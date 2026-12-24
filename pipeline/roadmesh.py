@@ -150,7 +150,7 @@ class Builder:
             d, at, _, past = project(o, q)
             yo = np.interp(at, o['s'], o['y0'])
             t = np.clip((d - np.interp(at, o['s'], o['w']) / 2 - .2) / 8, 0, 1)
-            w = (1 - t * t * (3 - 2 * t)) * (np.abs(yo - y) < 2.5)
+            w = (1 - t * t * (3 - 2 * t)) * np.clip(2.5 - np.abs(yo - y), 0, 1)    # not across levels
             w = w * np.clip(1 - past / .5, 0, 1)    # a road only counts alongside its own length
             y = y + (yo - y) * w
         return y
@@ -184,6 +184,33 @@ class Builder:
         nor = np.tile([out[0], 0, out[1]], (4, 1))
         uv = np.array([[0, v], [0, v + length], [height, v], [height, v + length]])
         self.emit(kind, material, pos, nor, [uv], np.array([[0, 1, 2], [1, 3, 2]]))
+
+    def skirt(self, a, b, ya, yb, out_a, out_b):
+        """A bank of gravel from an open edge down into the ground, so that no gap shows below it."""
+        low_a, low_b = a + out_a * .7, b + out_b * .7
+        pos = np.array([[a[0], ya, a[1]], [b[0], yb, b[1]], [low_a[0], ya - 1.5, low_a[1]],
+                        [low_b[0], yb - 1.5, low_b[1]]])
+        normal = np.array([(out_a[0] + out_b[0]) / 2, .5, (out_a[1] + out_b[1]) / 2])
+        v = a @ (b - a) / max(np.hypot(*(b - a)), 1e-6) % WRAP
+        uv = np.array([[.35, v], [.35, v + np.hypot(*(b - a))], [.9, v], [.9, v + np.hypot(*(b - a))]])
+        self.emit('Road', 'M_Shoulder', pos, np.tile(normal / np.linalg.norm(normal), (4, 1)), [uv],
+                  np.array([[0, 1, 2], [1, 3, 2]]))
+
+    def built(self, q, y, covers):
+        """Is there a surface at this point and about this height already?"""
+        probe = Point(q)
+        return any(o.contains(probe) for cover in covers for o in cover.near(probe.buffer(.05), None, 0, y))
+
+    def outer_skirt(self, l, k, side, width):
+        """The skirt along the outer side of the verge of piece k."""
+        edge = offsets(l['p'][k:k + 2], l['t'][k:k + 2], l['w'][k:k + 2] / 2 + width, side)
+        out = normals_of(l['t'][k:k + 2]) * side
+        mid = edge.mean(0)
+        ym = float(l['y'][k] + l['y'][k + 1]) / 2
+        if self.built(mid + out.mean(0) * .05, ym, [self.asphalt, self.pavement]):
+            return
+        y = self.surface(l, edge, l['s'][k:k + 2]) - .14
+        self.skirt(edge[0], edge[1], y[0], y[1], out[0], out[1])
 
     # ---- road markings -------------------------------------------------------------------------
 
@@ -343,6 +370,18 @@ class Builder:
                           np.c_[np.full(len(pts), 100.), np.zeros(len(pts))],
                           np.c_[np.zeros(len(pts)), np.full(len(pts), tone)]]
                     self.emit('Road', 'M_Asphalt', pos, np.tile(UP, (len(pts), 1)), uv, tri)
+                    # the open side of the corner
+                    ring = np.asarray(shapely.segmentize(shapely.geometry.polygon.orient(piece), 1.5).exterior.coords)
+                    for a, b in zip(ring[:-1], ring[1:]):
+                        length = np.hypot(*(b - a))
+                        if length < .05:
+                            continue
+                        out = np.array([b[1] - a[1], a[0] - b[0]]) / length
+                        probe = (a + b) / 2 + out * .1
+                        if union.buffer(.02).contains(Point(probe)) or self.built(probe, y0, [self.asphalt]):
+                            continue
+                        h = self.blend_height(near, np.array([a, b])) + self.lift - .01
+                        self.skirt(a, b, h[0], h[1], out, out)
                     self.asphalt.add(piece, key, 0, y0)
                     self.gaps.append(pos)
 
@@ -384,6 +423,7 @@ class Builder:
                             self.pave(l, k, side, pavement['width'], pavement['kerb'])
                         else:
                             self.gravel(l, k, side, gravel)
+                            self.outer_skirt(l, k, side, gravel)
 
     def pieces_beside(self, quad, l, k, covers):
         ym = float(l['y'][k] + l['y'][k + 1]) / 2
@@ -430,7 +470,7 @@ class Builder:
                 if road:
                     self.wall('Road', 'M_Kerb', a, b, base[0] - .03, base[1] - .03, kerb + .03, out, float(ends[0] % WRAP))
                 else:
-                    self.wall('Road', 'M_Kerb', a, b, base[0] - .35, base[1] - .35, kerb + .35, out, float(ends[0] % WRAP))
+                    self.skirt(a, b, base[0] + kerb, base[1] + kerb, out, out)
 
     def gravel(self, l, k, side, width):
         quad = self.band(l, k, side, 0, width)
@@ -502,7 +542,7 @@ class Builder:
         if top - floor < 3.5:
             return
         # not through a road below
-        probe = Point(at).buffer(2)
+        probe = Point(at).buffer(float(l['w'][k]) * .35 + 1)
         for j in self.ribbon_tree.query(probe, predicate='intersects'):
             if self.roads[j]['chain'] != l['chain'] and np.mean(self.roads[j]['y']) < top - 2:
                 return
