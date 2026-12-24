@@ -9,3 +9,5 @@ game/**/*.exr filter=lfs diff=lfs merge=lfs -text
 game/**/*.hdr filter=lfs diff=lfs merge=lfs -text
 game/**/*.r16 filter=lfs diff=lfs merge=lfs -text
 game/**/*.wav filter=lfs diff=lfs merge=lfs -text
+assets/**/*.blend filter=lfs diff=lfs merge=lfs -text
+assets/**/*.glb filter=lfs diff=lfs merge=lfs -text
