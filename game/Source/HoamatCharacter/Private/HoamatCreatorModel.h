@@ -59,6 +59,8 @@ public:
 	/** Shows the look from before the changes: as opened, loaded or saved last */
 	void SetCompare(bool bOn);
 	bool IsComparing() const { return bComparing; }
+	/** Base body of the look on screen, which is the earlier one while comparing */
+	int32 ShownPerson() const { return bComparing ? Before.Person : Current.Person; }
 
 	const FString& GetName() const { return Name; }
 	void SetName(const FString& NewName) { Name = NewName.TrimStartAndEnd().Left(32); }

@@ -82,6 +82,8 @@ private:
 	TSharedPtr<SScrollBox> ContentBox;
 	TSharedPtr<SWrapBox> ToolBox;
 	TSharedPtr<SVerticalBox> ToolArea;
+	TSharedPtr<SWrapBox> HintBox;
+	TSharedPtr<SWidget> Panel;
 	TSharedPtr<class SBox> DialogBox;
 	TSharedPtr<SScrollBox> DialogScroll;
 	TSharedPtr<SEditableTextBox> NameBox;
@@ -101,6 +103,9 @@ private:
 	TFunction<void()> ConfirmAction;
 	bool bShift = true;
 	bool bGamepad = false;
+	bool bBuiltGamepad = false;
+	/** Fades a newly opened page in */
+	float PageShown = 1;
 	bool bDirty = true;
 	int32 BuiltPerson = -1;
 	FString BuiltLanguage;
@@ -135,6 +140,7 @@ private:
 	void BuildEntryTitle(const FHoamatEntry& Entry);
 	void BuildHsv(const FHoamatEntry& Entry);
 	void BuildTools();
+	void BuildHints();
 	void BuildDialog();
 	TSharedRef<SWidget> BuildCharacters();
 	TSharedRef<SWidget> BuildNameDialog();

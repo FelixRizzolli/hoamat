@@ -24,6 +24,19 @@ namespace HoamatTheme
 	inline FLinearColor Accent() { return Hex(TEXT("D4895F")); }
 
 	inline FSlateFontInfo Font(int32 Size, const char* Weight = "Regular") { return FCoreStyle::GetDefaultFontStyle(Weight, Size); }
+	/** Spread letters, for headings in capitals */
+	inline FSlateFontInfo Spaced(int32 Size, const char* Weight = "Bold", int32 Spacing = 120)
+	{
+		FSlateFontInfo Out = Font(Size, Weight);
+		Out.LetterSpacing = Spacing;
+		return Out;
+	}
+
+	/** A round dot, for the knob of a slider */
+	const FSlateBrush* Dot();
+	/** A colour that runs from one side of a box into another, left to right or top to bottom */
+	void Fade(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2D& At, const FVector2D& Size,
+		const FLinearColor& From, const FLinearColor& To, bool bDown);
 
 	/** A filled box with rounded corners */
 	const FSlateBrush* Box();
@@ -65,7 +78,9 @@ enum class EHoamatItem : uint8 { Button, Tab, Tile, Swatch };
 class SHoamatItem : public SHoamatFocusable
 {
 public:
-	SLATE_BEGIN_ARGS(SHoamatItem) : _Kind(EHoamatItem::Button), _FontSize(13), _Focusable(true) {}
+	SLATE_BEGIN_ARGS(SHoamatItem) : _Kind(EHoamatItem::Button), _FontSize(15), _Focusable(true), _Primary(false) {}
+		/** The one button of a group that stands out */
+		SLATE_ARGUMENT(bool, Primary)
 		SLATE_ARGUMENT(EHoamatItem, Kind)
 		SLATE_ARGUMENT(int32, FontSize)
 		SLATE_ARGUMENT(bool, Focusable)
@@ -93,6 +108,7 @@ private:
 	TOptional<FLinearColor> Swatch;
 	FSimpleDelegate OnPicked;
 	bool bPressed = false;
+	bool bPrimary = false;
 };
 
 DECLARE_DELEGATE_OneParam(FHoamatSliderValue, float);

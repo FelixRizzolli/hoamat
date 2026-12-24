@@ -413,6 +413,27 @@ void FHoamatCreatorDriver::BuildTest()
 		Add([this] { Check(Model->GetLook().Person == 0, TEXT("back to the first person")); }, 20);
 	}
 
+	if (M->NumPeople() > 1)
+	{
+		// the earlier look may be of the other person, the screen has to show that it is the earlier one
+		Add([this]
+		{
+			Model->SetPerson(1);
+			Model->SetCompare(true);
+		}, 10);
+		Add([this]
+		{
+			Check(Model->ShownPerson() == 0 && Model->GetLook().Person == 1 && Model->GetCharacter()->GetLook().Person == 0,
+				TEXT("compare shows the earlier person and keeps the chosen one"));
+			Model->SetCompare(false);
+		}, 20);
+		Add([this]
+		{
+			Check(Model->ShownPerson() == 1 && Model->GetCharacter()->GetLook().Person == 1, TEXT("after comparing the chosen person is back"));
+			Model->SetPerson(0);
+		}, 20);
+	}
+
 	// --- name, with mouse and keyboard
 	Click(TEXT("name"));
 	Add([this] { Check(Widget->GetDialog() == EHoamatDialog::Name, TEXT("name dialog")); });

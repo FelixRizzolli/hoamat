@@ -11,8 +11,8 @@ namespace
 {
 	constexpr float Corner = 4;
 	/** Height and side margin of the track of a slider */
-	constexpr float TrackBottom = 14;
-	constexpr float TrackSide = 12;
+	constexpr float TrackBottom = 17;
+	constexpr float TrackSide = 14;
 
 	void Fill(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2D& At, const FVector2D& Size,
 		const FSlateBrush* Brush, const FLinearColor& Colour)
@@ -26,6 +26,23 @@ const FSlateBrush* HoamatTheme::Box()
 {
 	static const FSlateRoundedBoxBrush Brush(FLinearColor::White, Corner);
 	return &Brush;
+}
+
+const FSlateBrush* HoamatTheme::Dot()
+{
+	static const FSlateRoundedBoxBrush Brush(FLinearColor::White, 11);
+	return &Brush;
+}
+
+void HoamatTheme::Fade(FSlateWindowElementList& Out, int32 Layer, const FGeometry& Geometry, const FVector2D& At, const FVector2D& Size,
+	const FLinearColor& From, const FLinearColor& To, bool bDown)
+{
+	TArray<FSlateGradientStop> Stops;
+	Stops.Emplace(FVector2D::ZeroVector, From);
+	Stops.Emplace(bDown ? FVector2D(0, Size.Y) : FVector2D(Size.X, 0), To);
+	// the orientation is that of the lines between the colours, not the direction they run in
+	FSlateDrawElement::MakeGradient(Out, Layer, Geometry.ToPaintGeometry(FVector2f(Size), FSlateLayoutTransform(FVector2f(At))), Stops,
+		bDown ? Orient_Horizontal : Orient_Vertical);
 }
 
 const FSlateBrush* HoamatTheme::FocusRing()
@@ -72,16 +89,17 @@ void SHoamatItem::Construct(const FArguments& Args, IHoamatItemHost* InHost)
 	Swatch = Args._Swatch;
 	OnPicked = Args._OnPicked;
 	bFocusable = Args._Focusable;
+	bPrimary = Args._Primary;
 	const bool bTab = Kind == EHoamatItem::Tab;
 	if (Kind == EHoamatItem::Swatch)
 	{
-		ChildSlot[SNew(SBox).WidthOverride(48).HeightOverride(40)];
+		ChildSlot[SNew(SBox).WidthOverride(52).HeightOverride(46)];
 		return;
 	}
 	ChildSlot
 	[
 		SNew(SBox)
-		.MinDesiredHeight(bTab ? 46 : Kind == EHoamatItem::Tile ? 62 : 36)
+		.MinDesiredHeight(bTab ? 58 : Kind == EHoamatItem::Tile ? 76 : 44)
 		.VAlign(VAlign_Center)
 		.HAlign(bTab ? HAlign_Left : HAlign_Center)
 		.Padding(FMargin(bTab ? 18 : 12, 6, 10, Kind == EHoamatItem::Tile && Swatch ? 16 : 6))
@@ -90,7 +108,7 @@ void SHoamatItem::Construct(const FArguments& Args, IHoamatItemHost* InHost)
 			.Text(Args._Text)
 			.Font(HoamatTheme::Font(Args._FontSize, bTab ? "Bold" : "Regular"))
 			.Justification(bTab ? ETextJustify::Left : ETextJustify::Center)
-			.WrapTextAt(Kind == EHoamatItem::Tile ? 126 : 0)
+			.WrapTextAt(Kind == EHoamatItem::Tile ? 138 : 0)
 			.ColorAndOpacity_Lambda([this]
 			{
 				if (!Active.Get(true))
@@ -98,6 +116,10 @@ void SHoamatItem::Construct(const FArguments& Args, IHoamatItemHost* InHost)
 					return FSlateColor(HoamatTheme::Muted().CopyWithNewOpacity(0.45f));
 				}
 				const bool bLit = Selected.Get(false) || HasKeyboardFocus() || IsHovered();
+				if (bPrimary)
+				{
+					return FSlateColor(HoamatTheme::Rail().CopyWithNewOpacity(1));
+				}
 				return FSlateColor(bLit || Kind != EHoamatItem::Tab ? HoamatTheme::Text() : HoamatTheme::Muted());
 			})
 		]
@@ -179,31 +201,40 @@ int32 SHoamatItem::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, co
 		return SHoamatFocusable::OnPaint(Args, Geometry, Culling, Out, Layer + 4, Style, bParentEnabled);
 	}
 
-	const FLinearColor Back = bFocus || bHover ? HoamatTheme::Hover() : HoamatTheme::Card();
-	if (Kind != EHoamatItem::Tab || bFocus || bHover || bSelected)
+	const FLinearColor Back = bPrimary ? HoamatTheme::Accent() * (bFocus || bHover ? 1.2f : 1.f)
+		: bFocus || bHover ? HoamatTheme::Hover() : HoamatTheme::Card();
+	const FLinearColor Glow = HoamatTheme::Accent().CopyWithNewOpacity(0.34f);
+	const FLinearColor NoGlow = HoamatTheme::Accent().CopyWithNewOpacity(0);
+	if (Kind == EHoamatItem::Tab)
+	{
+		if (bFocus || bHover)
+		{
+			Fill(Out, Layer, Geometry, FVector2D::ZeroVector, Size, HoamatTheme::Box(), Back);
+		}
+		if (bSelected)
+		{
+			HoamatTheme::Fade(Out, Layer + 1, Geometry, FVector2D::ZeroVector, Size, Glow, NoGlow, false);
+			Fill(Out, Layer + 2, Geometry, FVector2D::ZeroVector, FVector2D(5, Size.Y), HoamatTheme::Box(), HoamatTheme::Accent());
+		}
+	}
+	else
 	{
 		Fill(Out, Layer, Geometry, FVector2D::ZeroVector, Size, HoamatTheme::Box(), Back);
-	}
-	if (bSelected)
-	{
-		if (Kind == EHoamatItem::Tab)
+		if (bSelected)
 		{
-			Fill(Out, Layer + 1, Geometry, FVector2D(0, 6), FVector2D(4, Size.Y - 12), HoamatTheme::Box(), HoamatTheme::Accent());
-		}
-		else
-		{
-			Fill(Out, Layer + 1, Geometry, FVector2D::ZeroVector, Size, HoamatTheme::ChosenRing(), FLinearColor::Transparent);
+			HoamatTheme::Fade(Out, Layer + 1, Geometry, FVector2D(2), Size - FVector2D(4), NoGlow, Glow, true);
+			Fill(Out, Layer + 2, Geometry, FVector2D::ZeroVector, Size, HoamatTheme::ChosenRing(), FLinearColor::Transparent);
 		}
 	}
 	if (Swatch && Kind == EHoamatItem::Tile)
 	{
-		Fill(Out, Layer + 1, Geometry, FVector2D(12, Size.Y - 14), FVector2D(Size.X - 24, 7), HoamatTheme::Box(), *Swatch);
+		Fill(Out, Layer + 2, Geometry, FVector2D(14, Size.Y - 15), FVector2D(Size.X - 28, 8), HoamatTheme::Box(), *Swatch);
 	}
 	if (bFocus)
 	{
-		Fill(Out, Layer + 2, Geometry, FVector2D(-2), Size + FVector2D(4), HoamatTheme::FocusRing(), FLinearColor::Transparent);
+		Fill(Out, Layer + 3, Geometry, FVector2D(-2), Size + FVector2D(4), HoamatTheme::FocusRing(), FLinearColor::Transparent);
 	}
-	return SHoamatFocusable::OnPaint(Args, Geometry, Culling, Out, Layer + 3, Style, bParentEnabled);
+	return SHoamatFocusable::OnPaint(Args, Geometry, Culling, Out, Layer + 4, Style, bParentEnabled);
 }
 
 void SHoamatSlider::Construct(const FArguments& Args, IHoamatItemHost* InHost)
@@ -216,16 +247,18 @@ void SHoamatSlider::Construct(const FArguments& Args, IHoamatItemHost* InHost)
 	OnStep = Args._OnStep;
 	OnBegin = Args._OnBegin;
 	OnEnd = Args._OnEnd;
-	ChildSlot.Padding(TrackSide, 6, TrackSide, 30)
+	ChildSlot.Padding(TrackSide, 8, TrackSide, 34)
 	[
 		SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().FillWidth(1)
 		[
-			SNew(STextBlock).Text(Args._Label).Font(HoamatTheme::Font(13)).ColorAndOpacity(HoamatTheme::Text())
+			SNew(STextBlock).Text(Args._Label).Font(HoamatTheme::Font(16)).ColorAndOpacity(HoamatTheme::Text())
 		]
 		+ SHorizontalBox::Slot().AutoWidth()
 		[
-			SNew(STextBlock).Text(Args._ValueText).Font(HoamatTheme::Font(13)).ColorAndOpacity(HoamatTheme::Muted())
+			SNew(STextBlock).Text(Args._ValueText).Font(HoamatTheme::Font(16, "Bold"))
+			// a changed value shows in the accent
+			.ColorAndOpacity_Lambda([this] { return FSlateColor(Mark >= 0 && FMath::Abs(Value.Get(0) - Mark) > 0.001f ? HoamatTheme::Accent() : HoamatTheme::Muted()); })
 		]
 	];
 }
@@ -323,25 +356,27 @@ int32 SHoamatSlider::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, 
 		{
 			Stops.Emplace(FVector2D(Width * Index / (Colours.Num() - 1), 0), Colours[Index]);
 		}
-		FSlateDrawElement::MakeGradient(Out, Layer + 1, Geometry.ToPaintGeometry(FVector2f(Width, 10), FSlateLayoutTransform(FVector2f(TrackSide, Y - 5))),
+		FSlateDrawElement::MakeGradient(Out, Layer + 1, Geometry.ToPaintGeometry(FVector2f(Width, 14), FSlateLayoutTransform(FVector2f(TrackSide, Y - 7))),
 			Stops, Orient_Vertical);
 	}
 	else
 	{
-		Fill(Out, Layer + 1, Geometry, FVector2D(TrackSide, Y - 2), FVector2D(Width, 4), HoamatTheme::Box(), HoamatTheme::Hover() * 1.8f);
+		Fill(Out, Layer + 1, Geometry, FVector2D(TrackSide, Y - 3), FVector2D(Width, 6), HoamatTheme::Box(), HoamatTheme::Hover() * 1.8f);
 		// filled from the default to the value
 		const float From = Mark >= 0 ? Mark : 0;
-		Fill(Out, Layer + 2, Geometry, FVector2D(TrackSide + Width * FMath::Min(From, At), Y - 2), FVector2D(Width * FMath::Abs(At - From), 4),
+		Fill(Out, Layer + 2, Geometry, FVector2D(TrackSide + Width * FMath::Min(From, At), Y - 3), FVector2D(Width * FMath::Abs(At - From), 6),
 			HoamatTheme::Box(), HoamatTheme::Accent());
 		if (Mark >= 0)
 		{
-			Fill(Out, Layer + 2, Geometry, FVector2D(TrackSide + Width * Mark - 1, Y - 7), FVector2D(2, 14), HoamatTheme::Box(), HoamatTheme::Muted());
+			Fill(Out, Layer + 2, Geometry, FVector2D(TrackSide + Width * Mark - 1, Y - 9), FVector2D(2, 18), HoamatTheme::Box(), HoamatTheme::Muted());
 		}
 	}
-	Fill(Out, Layer + 3, Geometry, FVector2D(TrackSide + Width * At - 5, Y - 9), FVector2D(10, 18), HoamatTheme::Box(), HoamatTheme::Text());
+	const float Knob = bFocus || bDragging ? 12 : 10;
+	Fill(Out, Layer + 3, Geometry, FVector2D(TrackSide + Width * At - Knob, Y - Knob), FVector2D(2 * Knob), HoamatTheme::Dot(), HoamatTheme::Text());
+	Fill(Out, Layer + 4, Geometry, FVector2D(TrackSide + Width * At - 4, Y - 4), FVector2D(8), HoamatTheme::Dot(), HoamatTheme::Accent());
 	if (bFocus)
 	{
-		Fill(Out, Layer + 4, Geometry, FVector2D::ZeroVector, Size, HoamatTheme::FocusRing(), FLinearColor::Transparent);
+		Fill(Out, Layer + 5, Geometry, FVector2D::ZeroVector, Size, HoamatTheme::FocusRing(), FLinearColor::Transparent);
 	}
-	return SHoamatFocusable::OnPaint(Args, Geometry, Culling, Out, Layer + 5, Style, bParentEnabled);
+	return SHoamatFocusable::OnPaint(Args, Geometry, Culling, Out, Layer + 6, Style, bParentEnabled);
 }

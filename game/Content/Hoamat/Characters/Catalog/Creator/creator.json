@@ -200,15 +200,10 @@
       "de": "Hier gibt es noch nichts zu ändern.",
       "it": "Qui non c'è ancora nulla da modificare."
     },
-    "hint_mouse": {
-      "en": "Drag to turn  |  Wheel to zoom  |  Q / E page  |  R reset value  |  C compare  |  Ctrl+Z / Ctrl+Y undo, redo",
-      "de": "Ziehen zum Drehen  |  Mausrad zum Zoomen  |  Q / E Seite  |  R Wert zurück  |  C Vergleichen  |  Strg+Z / Strg+Y",
-      "it": "Trascina per ruotare  |  Rotella per lo zoom  |  Q / E pagina  |  R ripristina  |  C confronta  |  Ctrl+Z / Ctrl+Y"
-    },
-    "hint_pad": {
-      "en": "A select  |  B back  |  X reset value  |  Y random  |  LB / RB page  |  Right stick turn  |  LT / RT zoom  |  View compare  |  Menu save / load  |  L3 / R3 undo, redo",
-      "de": "A wählen  |  B zurück  |  X Wert zurück  |  Y Zufall  |  LB / RB Seite  |  Rechter Stick drehen  |  LT / RT Zoom  |  Ansicht Vergleich  |  Menü Speichern  |  L3 / R3 Rückgängig, Wiederholen",
-      "it": "A scegli  |  B indietro  |  X ripristina  |  Y casuale  |  LB / RB pagina  |  Levetta destra ruota  |  LT / RT zoom  |  Visualizza confronta  |  Menu salva  |  L3 / R3 annulla, ripeti"
+    "before_detail": {
+      "en": "How the character was when last opened, saved or loaded. Press Compare again to see your changes.",
+      "de": "So war die Figur beim letzten Öffnen, Speichern oder Laden. Erneut Vergleichen zeigt deine Änderungen.",
+      "it": "Com'era il personaggio all'ultima apertura, salvataggio o caricamento. Premi di nuovo Confronta per vedere le modifiche."
     }
   },
   "pageOrder": [
@@ -672,7 +667,7 @@
     "#c7a23c"
   ],
   "ui": {
-    "panelWidth": 660,
+    "panelWidth": 730,
     "tileColumns": 3,
     "swatchColumns": 8,
     "minScale": 0.8,
@@ -693,5 +688,153 @@
     "it": {
       "en": "Italiano"
     }
-  }
+  },
+  "hintsMouse": [
+    {
+      "key": {
+        "en": "Drag",
+        "de": "Ziehen",
+        "it": "Trascina"
+      },
+      "text": {
+        "en": "Turn",
+        "de": "Drehen",
+        "it": "Ruota"
+      }
+    },
+    {
+      "key": {
+        "en": "Wheel",
+        "de": "Mausrad",
+        "it": "Rotella"
+      },
+      "text": {
+        "en": "Zoom",
+        "de": "Zoom",
+        "it": "Zoom"
+      }
+    },
+    {
+      "key": {
+        "en": "Q  E",
+        "de": "Q  E",
+        "it": "Q  E"
+      },
+      "text": {
+        "en": "Page",
+        "de": "Seite",
+        "it": "Pagina"
+      }
+    },
+    {
+      "key": {
+        "en": "R",
+        "de": "R",
+        "it": "R"
+      },
+      "text": {
+        "en": "Reset value",
+        "de": "Wert zurück",
+        "it": "Ripristina"
+      }
+    },
+    {
+      "key": {
+        "en": "C",
+        "de": "C",
+        "it": "C"
+      },
+      "text": {
+        "en": "Compare",
+        "de": "Vergleichen",
+        "it": "Confronta"
+      }
+    },
+    {
+      "key": {
+        "en": "Ctrl Z / Y",
+        "de": "Strg Z / Y",
+        "it": "Ctrl Z / Y"
+      },
+      "text": {
+        "en": "Undo / redo",
+        "de": "Rückgängig / vor",
+        "it": "Annulla / ripeti"
+      }
+    }
+  ],
+  "hintsPad": [
+    {
+      "key": {
+        "en": "A",
+        "de": "A",
+        "it": "A"
+      },
+      "text": {
+        "en": "Select",
+        "de": "Wählen",
+        "it": "Scegli"
+      }
+    },
+    {
+      "key": {
+        "en": "B",
+        "de": "B",
+        "it": "B"
+      },
+      "text": {
+        "en": "Back",
+        "de": "Zurück",
+        "it": "Indietro"
+      }
+    },
+    {
+      "key": {
+        "en": "X",
+        "de": "X",
+        "it": "X"
+      },
+      "text": {
+        "en": "Reset value",
+        "de": "Wert zurück",
+        "it": "Ripristina"
+      }
+    },
+    {
+      "key": {
+        "en": "LB  RB",
+        "de": "LB  RB",
+        "it": "LB  RB"
+      },
+      "text": {
+        "en": "Page",
+        "de": "Seite",
+        "it": "Pagina"
+      }
+    },
+    {
+      "key": {
+        "en": "RS",
+        "de": "RS",
+        "it": "RS"
+      },
+      "text": {
+        "en": "Turn",
+        "de": "Drehen",
+        "it": "Ruota"
+      }
+    },
+    {
+      "key": {
+        "en": "LT  RT",
+        "de": "LT  RT",
+        "it": "LT  RT"
+      },
+      "text": {
+        "en": "Zoom",
+        "de": "Zoom",
+        "it": "Zoom"
+      }
+    }
+  ]
 }

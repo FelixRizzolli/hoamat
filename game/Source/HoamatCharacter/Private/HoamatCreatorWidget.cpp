@@ -80,6 +80,62 @@ namespace
 		float Last = 0;
 	};
 
+	/** The darkening that lifts the menu off the scene: beside the panel and along the bottom */
+	class SHoamatShade : public SLeafWidget
+	{
+	public:
+		SLATE_BEGIN_ARGS(SHoamatShade) {}
+			SLATE_ATTRIBUTE(float, Edge)
+		SLATE_END_ARGS()
+
+		void Construct(const FArguments& Args) { Edge = Args._Edge; }
+		virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D::ZeroVector; }
+
+		virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer,
+			const FWidgetStyle&, bool) const override
+		{
+			const FVector2D Size = Geometry.GetLocalSize();
+			const float Left = Size.X * Edge.Get(0.33f);
+			const FLinearColor Dark = HoamatTheme::Rail().CopyWithNewOpacity(0.75f);
+			const FLinearColor Clear = Dark.CopyWithNewOpacity(0);
+			HoamatTheme::Fade(Out, Layer, Geometry, FVector2D(Left, 0), FVector2D(Size.X * 0.14f, Size.Y), Dark, Clear, false);
+			HoamatTheme::Fade(Out, Layer, Geometry, FVector2D(Left, Size.Y * 0.72f), FVector2D(Size.X - Left, Size.Y * 0.28f), Clear, Dark, true);
+			return Layer + 1;
+		}
+
+	private:
+		TAttribute<float> Edge;
+	};
+
+	/** The line of a mountain ridge under the heading, the only ornament */
+	class SHoamatRidge : public SLeafWidget
+	{
+	public:
+		SLATE_BEGIN_ARGS(SHoamatRidge) {}
+		SLATE_END_ARGS()
+
+		void Construct(const FArguments&) {}
+		virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(100, 30); }
+
+		virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer,
+			const FWidgetStyle&, bool) const override
+		{
+			// towers and saddles, from 0 to 1 across and down
+			static const FVector2f Ridge[] = { { 0, 0.95f }, { 0.07f, 0.95f }, { 0.13f, 0.55f }, { 0.16f, 0.66f }, { 0.21f, 0.12f },
+				{ 0.235f, 0.3f }, { 0.255f, 0.08f }, { 0.3f, 0.62f }, { 0.34f, 0.5f }, { 0.4f, 0.86f }, { 0.47f, 0.72f }, { 0.52f, 0.95f },
+				{ 1, 0.95f } };
+			const FVector2f Size(Geometry.GetLocalSize());
+			TArray<FVector2f> Points;
+			for (const FVector2f& Point : Ridge)
+			{
+				Points.Add(Point * Size);
+			}
+			FSlateDrawElement::MakeLines(Out, Layer, Geometry.ToPaintGeometry(), Points, ESlateDrawEffect::None,
+				HoamatTheme::Accent().CopyWithNewOpacity(0.75f), true, 1.6f);
+			return Layer;
+		}
+	};
+
 	TSharedRef<STextBlock> Words(const TAttribute<FText>& Text, int32 Size, const FLinearColor& Colour, const char* Weight = "Regular",
 		float WrapAt = 0)
 	{
@@ -133,30 +189,24 @@ void SHoamatCreatorWidget::Construct(const FArguments& Args, TSharedRef<FHoamatC
 		return SNew(SDPIScaler).DPIScale_Lambda([this] { return Scale; }).Visibility(EVisibility::SelfHitTestInvisible)[Content];
 	};
 
-	TSharedRef<SWidget> Panel =
+	Panel =
 		SNew(SBox).WidthOverride(PanelWidth)
 		[
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth()
 			[
 				Plate(HoamatTheme::Rail(), FMargin(10, 24, 10, 16),
-					SNew(SBox).WidthOverride(140)
+					SNew(SBox).WidthOverride(176)
 					[
 						SNew(SScrollBox) + SScrollBox::Slot()[SAssignNew(TabBox, SVerticalBox)]
 					])
 			]
 			+ SHorizontalBox::Slot().FillWidth(1)
 			[
-				Plate(HoamatTheme::Panel(), FMargin(18, 20, 14, 12),
+				Plate(HoamatTheme::Panel(), FMargin(20, 22, 14, 14),
 					SNew(SVerticalBox)
 					+ SVerticalBox::Slot().AutoHeight()[SAssignNew(HeaderBox, SVerticalBox)]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 8)
-					[
-						SNew(SBox).HeightOverride(2).HAlign(HAlign_Left)
-						[
-							SNew(SBox).WidthOverride(56)[Plate(HoamatTheme::Accent(), FMargin(0), SNullWidget::NullWidget)]
-						]
-					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 8, 4)[SNew(SHoamatRidge)]
 					+ SVerticalBox::Slot().FillHeight(1)
 					[
 						SAssignNew(ContentBox, SScrollBox).AnimateWheelScrolling(true)
@@ -166,34 +216,49 @@ void SHoamatCreatorWidget::Construct(const FArguments& Args, TSharedRef<FHoamatC
 
 	TSharedRef<SWidget> Screen =
 		SNew(SOverlay).Visibility(EVisibility::SelfHitTestInvisible)
-		+ SOverlay::Slot().HAlign(HAlign_Left)[Panel]
+		+ SOverlay::Slot().HAlign(HAlign_Left)[Panel.ToSharedRef()]
 		+ SOverlay::Slot().VAlign(VAlign_Bottom).Padding(PanelWidth + 16, 0, 16, 12)
 		[
 			SAssignNew(ToolArea, SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
 			+ SVerticalBox::Slot().AutoHeight()
 			[
-				SAssignNew(ToolBox, SWrapBox).UseAllottedSize(true).HAlign(HAlign_Right).InnerSlotPadding(FVector2D(6, 6))
+				SAssignNew(ToolBox, SWrapBox).UseAllottedSize(true).HAlign(HAlign_Right).InnerSlotPadding(FVector2D(16, 8))
 			]
-			+ SVerticalBox::Slot().AutoHeight().Padding(0, 10, 0, 0).HAlign(HAlign_Right)
+			+ SVerticalBox::Slot().AutoHeight().Padding(0, 14, 0, 0)
 			[
-				SNew(SBorder).BorderImage(HoamatTheme::Box()).BorderBackgroundColor(HoamatTheme::Rail()).Padding(FMargin(10, 4))
+				SAssignNew(HintBox, SWrapBox).UseAllottedSize(true).HAlign(HAlign_Right).InnerSlotPadding(FVector2D(20, 6))
 				.Visibility(EVisibility::HitTestInvisible)
-				[
-					SNew(STextBlock).Font(HoamatTheme::Font(11)).ColorAndOpacity(HoamatTheme::Muted()).AutoWrapText(true)
-					.Text_Lambda([this] { return T(bGamepad ? TEXT("hint_pad") : TEXT("hint_mouse")); })
-				]
 			]
 		]
-		+ SOverlay::Slot().VAlign(VAlign_Top).HAlign(HAlign_Center).Padding(PanelWidth, 24, 0, 0)
+		// comparing: what is seen is not what the panel changes, so it has to be said loud. In the corner, off the head.
+		+ SOverlay::Slot().VAlign(VAlign_Top).HAlign(HAlign_Right).Padding(0, 16, 16, 0)
 		[
-			SNew(SBorder).BorderImage(HoamatTheme::Box()).BorderBackgroundColor(HoamatTheme::Panel()).Padding(FMargin(18, 8))
+			SNew(SBorder).BorderImage(HoamatTheme::Box()).BorderBackgroundColor(HoamatTheme::Accent()).Padding(FMargin(3))
+			.Visibility_Lambda([this] { return Model->IsComparing() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			[
+				Plate(HoamatTheme::Rail(), FMargin(20, 10),
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+					[
+						SNew(STextBlock).Font(HoamatTheme::Spaced(28, "Bold", 200)).ColorAndOpacity(HoamatTheme::Accent())
+						.Text_Lambda([this] { return FText::FromString(Model->T(TEXT("before")).ToUpper()); })
+					]
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 4, 0, 0)
+					[
+						SNew(STextBlock).Font(HoamatTheme::Font(14)).ColorAndOpacity(HoamatTheme::Text()).Justification(ETextJustify::Center)
+						.WrapTextAt(230).Text_Lambda([this] { return T(TEXT("before_detail")); })
+					])
+			]
+		]
+		+ SOverlay::Slot().VAlign(VAlign_Top).HAlign(HAlign_Center).Padding(PanelWidth / 2, 28, 0, 0)
+		[
+			SNew(SBorder).BorderImage(HoamatTheme::Box()).BorderBackgroundColor(HoamatTheme::Panel()).Padding(FMargin(24, 10))
 			.Visibility_Lambda([this]
 			{
-				return Model->IsComparing() || FPlatformTime::Seconds() < StatusUntil ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+				return !Model->IsComparing() && FPlatformTime::Seconds() < StatusUntil ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
 			})
 			[
-				SNew(STextBlock).Font(HoamatTheme::Font(15, "Bold")).ColorAndOpacity(HoamatTheme::Text())
-				.Text_Lambda([this] { return Model->IsComparing() ? T(TEXT("before")) : Status; })
+				SNew(STextBlock).Font(HoamatTheme::Font(17, "Bold")).ColorAndOpacity(HoamatTheme::Text()).Text_Lambda([this] { return Status; })
 			]
 		];
 
@@ -206,6 +271,7 @@ void SHoamatCreatorWidget::Construct(const FArguments& Args, TSharedRef<FHoamatC
 			.OnTurn_Lambda([this](float Pixel) { PendingTurn += Pixel * DragTurn; })
 			.OnZoom_Lambda([this](float Steps) { PendingZoom += Steps; })
 		]
+		+ SOverlay::Slot()[SNew(SHoamatShade).Visibility(EVisibility::HitTestInvisible).Edge_Lambda([this] { return Fraction; })]
 		+ SOverlay::Slot()[Scaler(Screen)]
 		+ SOverlay::Slot()[Scaler(SAssignNew(DialogBox, SBox).Visibility(EVisibility::Collapsed))]
 	];
@@ -412,6 +478,7 @@ void SHoamatCreatorWidget::Rebuild()
 	BuildTabs();
 	BuildContent();
 	BuildTools();
+	BuildHints();
 	BuildDialog();
 	ContentBox->SetScrollOffset(Offset);
 	if (DialogScroll)
@@ -442,11 +509,12 @@ void SHoamatCreatorWidget::BuildHeader()
 	HeaderBox->ClearChildren();
 	HeaderBox->AddSlot().AutoHeight().Padding(0, 0, 0, 2)
 	[
-		Words(T(TEXT("title")), 11, HoamatTheme::Accent(), "Bold")
+		SNew(STextBlock).Text(FText::FromString(Model->T(TEXT("title")).ToUpper()))
+		.Font(HoamatTheme::Spaced(13, "Bold", 260)).ColorAndOpacity(HoamatTheme::Accent())
 	];
 	HeaderBox->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 0, 0, 10)
 	[
-		Item(TEXT("name"), Header, 0, 0, SHoamatItem::FArguments().FontSize(20)
+		Item(TEXT("name"), Header, 0, 0, SHoamatItem::FArguments().FontSize(28)
 			.Text_Lambda([this] { return Model->GetName().IsEmpty() ? T(TEXT("unnamed")) : FText::FromString(Model->GetName()); })
 			.OnPicked_Lambda([this] { Open(EHoamatDialog::Name); }))
 	];
@@ -456,9 +524,9 @@ void SHoamatCreatorWidget::BuildHeader()
 		const FName Id = Model->PersonIdOf(Person);
 		Persons->AddSlot().FillWidth(1).Padding(0, 0, 6, 0)
 		[
-			Item(TEXT("person.") + Id.ToString(), Header, 1, Person, SHoamatItem::FArguments()
+			Item(TEXT("person.") + Id.ToString(), Header, 1, Person, SHoamatItem::FArguments().FontSize(16)
 				.Text(FText::FromString(Model->Label(TEXT("people"), Id)))
-				.Selected_Lambda([this, Person] { return Model->GetLook().Person == Person; })
+				.Selected_Lambda([this, Person] { return Model->ShownPerson() == Person; })
 				.OnPicked_Lambda([this, Person]
 				{
 					Model->SetPerson(Person);
@@ -477,7 +545,7 @@ void SHoamatCreatorWidget::BuildTabs()
 	{
 		TabBox->AddSlot().AutoHeight().Padding(0, 0, 0, 4)
 		[
-			Item(TEXT("tab.") + Id.ToString(), Tabs, Index++, 0, SHoamatItem::FArguments().Kind(EHoamatItem::Tab)
+			Item(TEXT("tab.") + Id.ToString(), Tabs, Index++, 0, SHoamatItem::FArguments().Kind(EHoamatItem::Tab).FontSize(18)
 				.Text(FText::FromString(Model->Label(TEXT("pages"), Id)))
 				.Selected_Lambda([this, Id] { return Page == Id; })
 				.OnPicked_Lambda([this, Id] { SetPage(Id); }))
@@ -489,6 +557,10 @@ void SHoamatCreatorWidget::BuildContent()
 {
 	ContentBox->ClearChildren();
 	Row = 0;
+	ContentBox->AddSlot().Padding(4, 2, 10, 0)
+	[
+		Words(FText::FromString(Model->Label(TEXT("pages"), Page)), 28, HoamatTheme::Text(), "Light")
+	];
 	const TArray<const FHoamatEntry*> Entries = Model->EntriesOf(Page);
 	if (!Entries.Num())
 	{
@@ -502,12 +574,13 @@ void SHoamatCreatorWidget::BuildContent()
 	}
 	for (const FName& Group : Groups)
 	{
-		ContentBox->AddSlot().Padding(4, 14, 10, 6)
+		ContentBox->AddSlot().Padding(4, 20, 10, 8)
 		[
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight()
 			[
-				Words(FText::FromString(Model->Label(TEXT("groups"), Group).ToUpper()), 11, HoamatTheme::Accent(), "Bold")
+				SNew(STextBlock).Text(FText::FromString(Model->Label(TEXT("groups"), Group).ToUpper()))
+				.Font(HoamatTheme::Spaced(13)).ColorAndOpacity(HoamatTheme::Accent())
 			]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
 			[
@@ -571,9 +644,9 @@ void SHoamatCreatorWidget::BuildSlider(const FHoamatEntry& Entry)
 		+ SHorizontalBox::Slot().FillWidth(1)[Slider]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Bottom).Padding(6, 0, 0, 2)
 		[
-			SNew(SBox).WidthOverride(84)
+			SNew(SBox).WidthOverride(96)
 			[
-				Item(TEXT("reset.") + Id, Content, Row, 1, SHoamatItem::FArguments().FontSize(11).Focusable(false)
+				Item(TEXT("reset.") + Id, Content, Row, 1, SHoamatItem::FArguments().FontSize(13).Focusable(false)
 					.Text(T(TEXT("reset")))
 					.Active_Lambda([this, E] { return Model->IsChanged(*E); })
 					.OnPicked_Lambda([this, E] { Model->Reset(*E); }), E)
@@ -592,13 +665,13 @@ void SHoamatCreatorWidget::BuildEntryTitle(const FHoamatEntry& Entry)
 		SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
 		[
-			Words(FText::FromString(FHoamatCatalog::Text(Entry.Label, Model->GetLanguage())), 13, HoamatTheme::Text())
+			Words(FText::FromString(FHoamatCatalog::Text(Entry.Label, Model->GetLanguage())), 16, HoamatTheme::Text())
 		]
 		+ SHorizontalBox::Slot().AutoWidth()
 		[
-			SNew(SBox).WidthOverride(84)
+			SNew(SBox).WidthOverride(96)
 			[
-				Item(TEXT("reset.") + Id, Content, Row, 0, SHoamatItem::FArguments().FontSize(11)
+				Item(TEXT("reset.") + Id, Content, Row, 0, SHoamatItem::FArguments().FontSize(13)
 					.Text(T(TEXT("reset")))
 					.Active_Lambda([this, E] { return Model->IsChanged(*E); })
 					.OnPicked_Lambda([this, E] { Model->Reset(*E); }), E)
@@ -629,7 +702,7 @@ void SHoamatCreatorWidget::BuildChoice(const FHoamatEntry& Entry)
 			Line->AddSlot().FillWidth(1).Padding(3)
 			[
 				Item(TEXT("tile.") + Entry.Id.ToString() + TEXT(".") + Id.ToString(), Content, Row, Col, SHoamatItem::FArguments()
-					.Kind(EHoamatItem::Tile).FontSize(12)
+					.Kind(EHoamatItem::Tile).FontSize(15)
 					.Text(FText::FromString(FHoamatCatalog::Text(Option.Label, Model->GetLanguage())))
 					.Swatch(Option.Swatch)
 					.Selected_Lambda([this, E, Id] { return Model->GetChoice(*E) == Id; })
@@ -690,7 +763,7 @@ void SHoamatCreatorWidget::BuildColour(const FHoamatEntry& Entry)
 		SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth()
 		[
-			Item(TEXT("custom.") + Id.ToString(), Content, Row, 0, SHoamatItem::FArguments().FontSize(12)
+			Item(TEXT("custom.") + Id.ToString(), Content, Row, 0, SHoamatItem::FArguments().FontSize(15)
 				.Text(T(TEXT("custom_colour")))
 				.Selected_Lambda([this, Id] { return CustomOpen.Contains(Id); })
 				.OnPicked_Lambda([this, Id]
@@ -776,24 +849,71 @@ void SHoamatCreatorWidget::BuildTools()
 {
 	ToolBox->ClearChildren();
 	int32 Col = 0;
-	const auto Add = [this, &Col](const TCHAR* Key, TFunction<void()> Do, TAttribute<bool> Active = true, TAttribute<bool> Selected = false)
+	TSharedPtr<SHorizontalBox> Group;
+	const auto Start = [this, &Group] { ToolBox->AddSlot()[SAssignNew(Group, SHorizontalBox)]; };
+	const auto Add = [this, &Col, &Group](const TCHAR* Key, TFunction<void()> Do, TAttribute<bool> Active = true,
+		TAttribute<bool> Selected = false, bool bPrimary = false)
 	{
-		ToolBox->AddSlot()
+		Group->AddSlot().AutoWidth().Padding(3, 0)
 		[
-			Item(FString(TEXT("btn.")) + Key, Tools, 0, Col++, SHoamatItem::FArguments().FontSize(12)
+			Item(FString(TEXT("btn.")) + Key, Tools, 0, Col++, SHoamatItem::FArguments().FontSize(15).Primary(bPrimary)
 				.Text(T(Key)).Active(Active).Selected(Selected).OnPicked_Lambda([Do] { Do(); }))
 		];
 	};
+	Start();
 	Add(TEXT("undo"), [this] { Model->Undo(); }, TAttribute<bool>::CreateLambda([this] { return Model->CanUndo(); }));
 	Add(TEXT("redo"), [this] { Model->Redo(); }, TAttribute<bool>::CreateLambda([this] { return Model->CanRedo(); }));
 	Add(TEXT("compare"), [this] { Model->SetCompare(!Model->IsComparing()); }, true,
 		TAttribute<bool>::CreateLambda([this] { return Model->IsComparing(); }));
+	Start();
 	Add(TEXT("random"), [this] { Model->Randomise(FMath::Rand()); });
 	Add(TEXT("presets"), [this] { Open(EHoamatDialog::Presets); });
+	Start();
 	Add(TEXT("reset_page"), [this] { Model->ResetPage(Page); });
 	Add(TEXT("reset_all"), [this] { Model->ResetAll(); });
-	Add(TEXT("characters"), [this] { Open(EHoamatDialog::Characters); });
+	Start();
 	Add(TEXT("settings"), [this] { Open(EHoamatDialog::Settings); });
+	Add(TEXT("characters"), [this] { Open(EHoamatDialog::Characters); }, true, false, true);
+}
+
+/** The keys or buttons of the input in use, each as a cap with what it does */
+void SHoamatCreatorWidget::BuildHints()
+{
+	HintBox->ClearChildren();
+	bBuiltGamepad = bGamepad;
+	const TArray<TSharedPtr<FJsonValue>>* Hints = nullptr;
+	if (!Model->Settings().TryGetArrayField(bGamepad ? TEXT("hintsPad") : TEXT("hintsMouse"), Hints))
+	{
+		return;
+	}
+	for (const TSharedPtr<FJsonValue>& Hint : *Hints)
+	{
+		const auto Read = [this, &Hint](const TCHAR* Field)
+		{
+			TMap<FString, FString> Label;
+			const TSharedPtr<FJsonObject>* Texts = nullptr;
+			if (Hint->AsObject()->TryGetObjectField(Field, Texts))
+			{
+				for (const auto& Value : (*Texts)->Values)
+				{
+					Label.Add(FString(*Value.Key), Value.Value->AsString());
+				}
+			}
+			return FText::FromString(FHoamatCatalog::Text(Label, Model->GetLanguage()));
+		};
+		HintBox->AddSlot()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth()
+			[
+				Plate(HoamatTheme::Text(), FMargin(8, 2), Words(Read(TEXT("key")), 12, HoamatTheme::Rail().CopyWithNewOpacity(1), "Bold"))
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(7, 0, 0, 0)
+			[
+				Words(Read(TEXT("text")), 13, HoamatTheme::Text())
+			]
+		];
+	}
 }
 
 void SHoamatCreatorWidget::BuildDialog()
@@ -818,14 +938,25 @@ void SHoamatCreatorWidget::BuildDialog()
 		.OnMouseButtonDown_Lambda([](const FGeometry&, const FPointerEvent&) { return FReply::Handled(); })
 		.Padding(24)
 		[
-			SNew(SBorder).BorderImage(&Frame).BorderBackgroundColor(HoamatTheme::Hex(TEXT("1F1D1A"))).Padding(24)[Body]
+			SNew(SBorder).BorderImage(&Frame).BorderBackgroundColor(HoamatTheme::Hex(TEXT("1F1D1A"))).Padding(32)
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 14)
+				[
+					SNew(SBox).HeightOverride(3).WidthOverride(64).HAlign(HAlign_Left)
+					[
+						SNew(SBox).WidthOverride(64)[Plate(HoamatTheme::Accent(), FMargin(0), SNullWidget::NullWidget)]
+					]
+				]
+				+ SVerticalBox::Slot().AutoHeight()[Body]
+			]
 		]);
 }
 
 TSharedRef<SWidget> SHoamatCreatorWidget::BuildPresets()
 {
 	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Box->AddSlot().AutoHeight().Padding(0, 0, 0, 14)[Words(T(TEXT("presets")), 18, HoamatTheme::Text(), "Bold")];
+	Box->AddSlot().AutoHeight().Padding(0, 0, 0, 14)[Words(T(TEXT("presets")), 26, HoamatTheme::Text(), "Light")];
 	for (int32 First = 0; First < Model->NumPresets(); First += 3)
 	{
 		TSharedRef<SHorizontalBox> Line = SNew(SHorizontalBox);
@@ -860,7 +991,7 @@ TSharedRef<SWidget> SHoamatCreatorWidget::BuildPresets()
 TSharedRef<SWidget> SHoamatCreatorWidget::BuildCharacters()
 {
 	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Box->AddSlot().AutoHeight().Padding(0, 0, 0, 14)[Words(T(TEXT("characters")), 18, HoamatTheme::Text(), "Bold")];
+	Box->AddSlot().AutoHeight().Padding(0, 0, 0, 14)[Words(T(TEXT("characters")), 26, HoamatTheme::Text(), "Light")];
 	Box->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 0, 0, 10)
 	[
 		Item(TEXT("save.new"), Modal, Row++, 0, SHoamatItem::FArguments().Text(T(TEXT("save_new"))).OnPicked_Lambda([this]
@@ -873,7 +1004,7 @@ TSharedRef<SWidget> SHoamatCreatorWidget::BuildCharacters()
 	const TArray<FHoamatSavedCharacter>& Saved = Model->Saved();
 	if (!Saved.Num())
 	{
-		DialogScroll->AddSlot().Padding(0, 8)[Words(T(TEXT("no_saves")), 13, HoamatTheme::Muted())];
+		DialogScroll->AddSlot().Padding(0, 8)[Words(T(TEXT("no_saves")), 15, HoamatTheme::Muted())];
 	}
 	for (int32 Index = 0; Index < Saved.Num(); ++Index)
 	{
@@ -881,7 +1012,7 @@ TSharedRef<SWidget> SHoamatCreatorWidget::BuildCharacters()
 		const FString Detail = Model->Label(TEXT("people"), Saved[Index].Person) + TEXT("  ·  ") + Saved[Index].Saved.ToString(TEXT("%d.%m.%Y %H:%M"));
 		const auto Button = [this, Index](const TCHAR* Kind, const TCHAR* Key, int32 Col, TFunction<void()> Do)
 		{
-			return Item(FString::Printf(TEXT("save.%s.%d"), Kind, Index), Modal, Row, Col, SHoamatItem::FArguments().FontSize(12)
+			return Item(FString::Printf(TEXT("save.%s.%d"), Kind, Index), Modal, Row, Col, SHoamatItem::FArguments().FontSize(14)
 				.Text(T(Key)).OnPicked_Lambda([Do] { Do(); }));
 		};
 		DialogScroll->AddSlot().Padding(0, 3, 10, 3)
@@ -891,8 +1022,8 @@ TSharedRef<SWidget> SHoamatCreatorWidget::BuildCharacters()
 				+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)
 				[
 					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight()[Words(FText::FromString(Name), 14, HoamatTheme::Text(), "Bold")]
-					+ SVerticalBox::Slot().AutoHeight()[Words(FText::FromString(Detail), 11, HoamatTheme::Muted())]
+					+ SVerticalBox::Slot().AutoHeight()[Words(FText::FromString(Name), 17, HoamatTheme::Text(), "Bold")]
+					+ SVerticalBox::Slot().AutoHeight()[Words(FText::FromString(Detail), 13, HoamatTheme::Muted())]
 				]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(4, 0)
 				[
@@ -947,7 +1078,7 @@ TSharedRef<SWidget> SHoamatCreatorWidget::BuildConfirm()
 	return SNew(SBox).WidthOverride(440)
 	[
 		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 20)[Words(ConfirmText, 15, HoamatTheme::Text(), "Regular", 430)]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 20)[Words(ConfirmText, 17, HoamatTheme::Text(), "Regular", 430)]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
 		[
 			SNew(SHorizontalBox)
@@ -973,7 +1104,7 @@ TSharedRef<SWidget> SHoamatCreatorWidget::BuildNameDialog()
 	// letters on screen, so that a name can be typed with a gamepad too
 	static const TCHAR* Lines[] = { TEXT("abcdefghij"), TEXT("klmnopqrst"), TEXT("uvwxyzäöüß"), TEXT("àèéìòù'-.") };
 	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Box->AddSlot().AutoHeight().Padding(0, 0, 0, 14)[Words(T(TEXT("name")), 18, HoamatTheme::Text(), "Bold")];
+	Box->AddSlot().AutoHeight().Padding(0, 0, 0, 14)[Words(T(TEXT("name")), 26, HoamatTheme::Text(), "Light")];
 	const FString Before = NameBox ? NameBox->GetText().ToString() : Model->GetName();
 	static const FEditableTextBoxStyle Field = []
 	{
@@ -1030,7 +1161,7 @@ TSharedRef<SWidget> SHoamatCreatorWidget::BuildNameDialog()
 	}
 	const auto Button = [this](const TCHAR* Id, const TCHAR* Key, int32 Col, TFunction<void()> Do, TAttribute<bool> Selected = false)
 	{
-		return Item(Id, Modal, Row, Col, SHoamatItem::FArguments().FontSize(12).Text(T(Key)).Selected(Selected).OnPicked_Lambda([Do] { Do(); }));
+		return Item(Id, Modal, Row, Col, SHoamatItem::FArguments().FontSize(14).Text(T(Key)).Selected(Selected).OnPicked_Lambda([Do] { Do(); }));
 	};
 	Box->AddSlot().AutoHeight().Padding(0, 6, 0, 0)
 	[
@@ -1059,8 +1190,8 @@ TSharedRef<SWidget> SHoamatCreatorWidget::BuildNameDialog()
 TSharedRef<SWidget> SHoamatCreatorWidget::BuildSettings()
 {
 	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
-	Box->AddSlot().AutoHeight().Padding(0, 0, 0, 14)[Words(T(TEXT("settings")), 18, HoamatTheme::Text(), "Bold")];
-	Box->AddSlot().AutoHeight().Padding(0, 0, 0, 6)[Words(T(TEXT("language")), 12, HoamatTheme::Muted())];
+	Box->AddSlot().AutoHeight().Padding(0, 0, 0, 14)[Words(T(TEXT("settings")), 26, HoamatTheme::Text(), "Light")];
+	Box->AddSlot().AutoHeight().Padding(0, 0, 0, 6)[Words(T(TEXT("language")), 14, HoamatTheme::Muted())];
 	TSharedRef<SHorizontalBox> Languages = SNew(SHorizontalBox);
 	const TCHAR* Codes[] = { TEXT("en"), TEXT("de"), TEXT("it") };
 	for (int32 Col = 0; Col < 3; ++Col)
@@ -1080,7 +1211,7 @@ TSharedRef<SWidget> SHoamatCreatorWidget::BuildSettings()
 	}
 	Box->AddSlot().AutoHeight()[Languages];
 	++Row;
-	Box->AddSlot().AutoHeight().Padding(0, 14, 0, 6)[Words(T(TEXT("ui_scale")), 12, HoamatTheme::Muted())];
+	Box->AddSlot().AutoHeight().Padding(0, 14, 0, 6)[Words(T(TEXT("ui_scale")), 14, HoamatTheme::Muted())];
 	TSharedRef<SHorizontalBox> Sizes = SNew(SHorizontalBox);
 	const TSharedPtr<FJsonObject>* Ui = nullptr;
 	const TArray<TSharedPtr<FJsonValue>>* Scales = nullptr;
@@ -1114,6 +1245,7 @@ void SHoamatCreatorWidget::SetPage(FName NewPage)
 		Page = NewPage;
 		LastContentFocus.Reset();
 		ContentBox->SetScrollOffset(0);
+		PageShown = 0;
 		MarkDirty();
 		const TArray<const FHoamatEntry*> Entries = Model->EntriesOf(Page);
 		OnView.ExecuteIfBound(Entries.Num() ? Entries[0]->View : FName(TEXT("full")));
@@ -1204,6 +1336,14 @@ void SHoamatCreatorWidget::Tick(const FGeometry& Geometry, const double Time, co
 	{
 		Rebuild();
 	}
+	else if (bGamepad != bBuiltGamepad)
+	{
+		BuildHints();
+	}
+	PageShown = FMath::Min(PageShown + DeltaTime * 6, 1.f);
+	ContentBox->SetRenderOpacity(PageShown);
+	ContentBox->SetRenderTransform(FSlateRenderTransform(FVector2D((1 - PageShown) * -18, 0)));
+	Panel->SetRenderOpacity(Model->IsComparing() ? 0.4f : 1);
 }
 
 FReply SHoamatCreatorWidget::OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event)
@@ -1334,7 +1474,8 @@ FReply SHoamatCreatorWidget::OnAnalogValueChanged(const FGeometry& Geometry, con
 float SHoamatCreatorWidget::ToolFraction() const
 {
 	const float Screen = GetTickSpaceGeometry().GetAbsoluteSize().Y;
-	return Screen > 0 ? FMath::Min(ToolArea->GetTickSpaceGeometry().GetAbsoluteSize().Y / Screen, 0.25f) : 0;
+	const float Margin = 12 * Scale;
+	return Screen > 0 ? FMath::Min((ToolArea->GetTickSpaceGeometry().GetAbsoluteSize().Y + Margin) / Screen, 0.38f) : 0;
 }
 
 void SHoamatCreatorWidget::TakeCameraInput(float DeltaTime, float& Turn, float& Zoom)
