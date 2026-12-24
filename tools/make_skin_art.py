@@ -759,14 +759,45 @@ def paint_mask(a):
 
 
 def paint_half(a):
-    """One half of the face, with a ragged brush edge"""
-    edge = [(0.0 + 0.035 * math.sin(y * 23) + a.random.uniform(-0.015, 0.015), y) for y in np.linspace(-1, 1, 90)]
-    a.poly(edge + [(1, 1), (1, -1)])
+    """One half of the face: a clean stroke down the middle, the lower end follows the jaw"""
+    edge = [(0.012 * math.sin(y * 2.3) + 0.006 * math.sin(y * 6.1), y) for y in np.linspace(-1, 0.6, 120)]
+    jaw = bezier(edge[-1], (0.3, 0.62), (0.62, 0.42), (1.0, 0.02), 60)
+    a.poly(edge + jaw + [(1, -1)])
+    # the brush leaves the colour a little uneven, most along its strokes
+    streaks = np.asarray(Image.fromarray((a.random.random((12, 90)) * 255).astype(np.uint8)).resize((BIG, BIG), Image.BICUBIC), float) / 255
+    a.image = Image.fromarray((np.asarray(a.image, float) * (0.86 + 0.14 * streaks)).astype(np.uint8))
+    a.draw = ImageDraw.Draw(a.image)
 
 
 def paint_flower(a):
-    """A painted edelweiss on one cheek"""
-    edelweiss_head(a, 0.48, 0.2, 0.26, 0.3)
+    """A painted blossom with two leaves on one cheek, in solid strokes so that it reads from afar"""
+    cx, cy, size = 0.45, 0.16, 0.23
+
+    def petal(angle, length, width, centre=(cx, cy), start=0.2):
+        along = (math.cos(angle), math.sin(angle))
+        across = (-along[1], along[0])
+
+        def at(u, v):
+            return (centre[0] + along[0] * u * length + across[0] * v * width, centre[1] + along[1] * u * length + across[1] * v * width)
+
+        return (bezier(at(start, 0), at(0.45, 0.75), at(1.12, 0.7), at(1.0, 0))
+                + bezier(at(1.0, 0), at(1.12, -0.7), at(0.45, -0.75), at(start, 0))), at
+
+    for turn_by, reach in ((2.35, 1.55), (0.95, 1.4)):
+        shape, at = petal(turn_by, size * reach, size * 0.55, start=0.5)
+        a.poly(shape)
+        a.line([at(0.55, 0), at(0.9, 0)], 0.012, 0.003, 0)
+    for i in range(5):
+        shape, at = petal(-math.pi / 2 + i * 2 * math.pi / 5, size, size * 0.78)
+        # a bare rim keeps the petals apart and apart from the leaves
+        a.line(shape + shape[:1], 0.03, value=0)
+        a.poly(shape)
+        a.line([at(0.34, 0), at(0.68, 0)], 0.016, 0.004, 0)
+    a.dot(cx, cy, size * 0.3, 0)
+    a.dot(cx, cy, size * 0.2)
+    for i in range(8):
+        angle = i * math.pi / 4
+        a.dot(cx + math.cos(angle) * size * 0.11, cy + math.sin(angle) * size * 0.11, 0.008, 0)
 
 
 def paint_dots(a):
@@ -870,18 +901,18 @@ def stubble(seed=5):
     rng = np.random.default_rng(seed)
     big = Image.new('L', (BIG, BIG), 0)
     draw = ImageDraw.Draw(big)
-    cells = 28
+    cells = 22
     step = BIG / cells
     for i in range(cells):
         for k in range(cells):
             if rng.random() > 0.86:
                 continue
             x, y = (i + rng.random()) * step, (k + rng.random()) * step
-            dx, dy = rng.uniform(-0.12, 0.12) * step, rng.uniform(0.1, 0.55) * step
-            value = int(rng.uniform(120, 255))
+            dx, dy = rng.uniform(-0.1, 0.1) * step, rng.uniform(0.08, 0.4) * step
+            value = int(rng.uniform(160, 255))
             for ox in (-BIG, 0, BIG):
                 for oy in (-BIG, 0, BIG):
-                    draw.line([x + ox, y + oy, x + ox + dx, y + oy + dy], fill=value, width=int(step * 0.3))
+                    draw.line([x + ox, y + oy, x + ox + dx, y + oy + dy], fill=value, width=int(step * 0.34))
     return big.resize((SIZE, SIZE), Image.LANCZOS)
 
 
@@ -911,40 +942,71 @@ def wrinkles(seed=21):
     def p(x, y):
         return ((x / 20 + 0.5) * big, (y / 22.7 + 0.5) * big)
 
-    def fold(points, width, depth):
-        """A line through points in cm that runs out at both ends and wavers a little"""
+    def fold(points, width, depth, waver=0.05):
+        """A line through points in cm that runs out at both ends, wavers and is deeper in some places"""
         layer = Image.new('L', (big, big), 0)
         draw = ImageDraw.Draw(layer)
         path = []
         for (ax, ay), (bx, by) in zip(points, points[1:]):
-            for t in np.linspace(0, 1, 24, endpoint=False):
+            for t in np.linspace(0, 1, 40, endpoint=False):
                 path.append((ax + (bx - ax) * t, ay + (by - ay) * t))
         path.append(points[-1])
+        phase = rng.uniform(0, 6.3, 3)
         for i, (x, y) in enumerate(path):
             t = i / (len(path) - 1)
-            w = width * (0.25 + 0.75 * math.sin(math.pi * (0.04 + 0.92 * t))) / 20 * big
-            y += 0.05 * math.sin(i * 0.31 + points[0][0])
+            wave = math.sin(t * 7 + phase[0]) * 0.6 + math.sin(t * 17 + phase[1]) * 0.4
+            strength = 0.72 + 0.28 * math.sin(t * 11 + phase[2])
+            w = width * (0.25 + 0.75 * math.sin(math.pi * (0.04 + 0.92 * t))) * (0.75 + 0.25 * strength) / 20 * big
+            y += waver * wave
             cx, cy = p(x, y)
-            draw.ellipse([cx - w / 2, cy - w / 2, cx + w / 2, cy + w / 2], fill=int(255 * depth * (0.4 + 0.6 * math.sin(math.pi * (0.06 + 0.88 * t)))))
+            draw.ellipse([cx - w / 2, cy - w / 2, cx + w / 2, cy + w / 2],
+                         fill=int(255 * min(1, depth * strength * (0.45 + 0.55 * math.sin(math.pi * (0.06 + 0.88 * t))))))
         nonlocal groove
-        groove = ImageChops.lighter(groove, layer.filter(ImageFilter.GaussianBlur(width / 20 * big * 0.35)))
+        groove = ImageChops.lighter(groove, layer.filter(ImageFilter.GaussianBlur(width / 20 * big * 0.33)))
 
-    for y, half, depth in ((-7.3, 4.6, 0.8), (-8.5, 4.0, 0.9), (-6.2, 3.2, 0.55), (-9.5, 2.4, 0.45)):
-        xs = np.linspace(-half, half, 6)
-        fold([(x, y + rng.uniform(-0.25, 0.25) - 0.25 * math.cos(x / half * 2.2)) for x in xs], 0.3, depth)
+    # forehead: broken pieces of different length and depth, none quite level, not the same on both sides
+    for y, pieces in ((-9.6, ((-1.6, 0.7),)), (-8.6, ((-4.1, -1.3), (-0.6, 1.9), (2.5, 3.9))),
+                      (-7.45, ((-4.7, -2.9), (-2.4, 1.2), (1.7, 4.5))), (-6.35, ((-3.3, -1.2), (0.4, 3.0)))):
+        for left, right in pieces:
+            xs = np.linspace(left, right, 5)
+            tilt = rng.uniform(-0.09, 0.09)
+            fold([(x, y + tilt * (x - left) + rng.uniform(-0.16, 0.16) + 0.04 * x * x / 2) for x in xs],
+                 rng.uniform(0.2, 0.3), rng.uniform(0.35, 0.85), 0.09)
+    for _ in range(14):
+        x, y = rng.uniform(-4.2, 4.2), rng.uniform(-9.6, -6.0)
+        fold([(x, y), (x + rng.uniform(0.4, 1.2), y + rng.uniform(-0.18, 0.18))], 0.12, rng.uniform(0.25, 0.45))
     for side in (-1, 1):
-        fold([(side * 0.55, -5.6), (side * 0.75, -4.4), (side * 0.85, -3.6)], 0.28, 0.7)
-        for angle, length, depth in ((-32, 1.3, 0.75), (-6, 1.7, 0.9), (22, 1.4, 0.8), (44, 1.0, 0.5)):
-            a = math.radians(angle)
-            x, y = side * 4.85, -2.75 + angle * 0.006
+        def vary(amount):
+            return 1 + rng.uniform(-amount, amount)
+        # between the brows
+        fold([(side * 0.55, -5.7), (side * 0.75, -4.5), (side * 0.85, -3.5)], 0.3, 0.85 if side < 0 else 0.65)
+        # crow's feet
+        for angle, length, depth in ((-36, 1.5, 0.85), (-17, 1.1, 0.6), (-2, 2.0, 1.0), (20, 1.7, 1.0), (40, 1.4, 0.8), (62, 0.9, 0.55)):
+            a = math.radians(angle + rng.uniform(-6, 6))
+            x, y = side * 4.75, -2.75 + angle * 0.008
+            length *= vary(0.2)
             fold([(x, y), (x + side * math.cos(a) * length * 0.55, y + math.sin(a) * length * 0.55),
-                  (x + side * math.cos(a) * length, y + math.sin(a) * length + 0.1)], 0.22, depth)
-        fold([(side * 1.6, -2.0), (side * 2.8, -1.35), (side * 4.0, -1.5), (side * 4.7, -2.0)], 0.3, 0.55)
-        fold([(side * 2.1, -1.2), (side * 3.2, -0.55), (side * 4.3, -0.8)], 0.26, 0.35)
-        fold([(side * 2.0, 0.7), (side * 2.75, 1.9), (side * 3.15, 3.2), (side * 3.3, 4.4)], 0.55, 0.95)
-        fold([(side * 2.9, 4.3), (side * 3.1, 5.4), (side * 3.0, 6.6)], 0.35, 0.6)
-        for x in (0.45, 1.05, 1.65):
-            fold([(side * x, 2.75), (side * (x + 0.08), 3.35)], 0.12, 0.4)
+                  (x + side * math.cos(a) * length, y + math.sin(a) * length + 0.12)], 0.24, depth * vary(0.1))
+        # under the eyes
+        fold([(side * 1.5, -2.05), (side * 2.8, -1.3), (side * 4.0, -1.45), (side * 4.75, -2.05)], 0.34, 0.85)
+        fold([(side * 1.9, -1.35), (side * 3.2, -0.55), (side * 4.4, -0.85)], 0.3, 0.6)
+        fold([(side * 2.6, -0.45), (side * 3.5, 0.1), (side * 4.5, 0.15)], 0.22, 0.4)
+        # from the nose past the mouth, and on down to the chin
+        # a broad soft valley with a narrow crease at its bottom
+        nose = [(side * 1.85, 0.45), (side * 2.7, 1.75), (side * 3.15, 3.1), (side * 3.3, 4.5 * vary(0.05))]
+        fold(nose, 0.7, 0.85, 0.03)
+        fold(nose, 0.28, 1.0, 0.03)
+        mouth = [(side * 2.85, 4.1), (side * 3.15, 5.3), (side * 3.0, 6.9)]
+        fold(mouth, 0.45, 0.7)
+        fold(mouth, 0.2, 0.95)
+        fold([(side * 4.3, 2.0), (side * 4.9, 3.6), (side * 4.7, 5.2)], 0.3, 0.5)
+        # fine lines into the lips and on the cheek
+        for x in (0.35, 0.8, 1.25, 1.75):
+            fold([(side * x * vary(0.08), 2.55), (side * (x + 0.1), 3.4)], 0.11, rng.uniform(0.25, 0.4))
+            fold([(side * x * vary(0.1), 4.55), (side * (x + 0.08), 5.2 * vary(0.04))], 0.11, rng.uniform(0.18, 0.32))
+        for _ in range(9):
+            x, y = side * rng.uniform(3.6, 5.6), rng.uniform(0.4, 4.0)
+            fold([(x, y), (x + side * rng.uniform(0.3, 0.9), y + rng.uniform(0.2, 0.8))], 0.13, rng.uniform(0.2, 0.4))
     depth = np.asarray(groove.resize((SIZE * 2, SIZE * 2), Image.LANCZOS), dtype=np.float32) / 255
     # the skin beside a fold bulges a little
     ridge = np.asarray(Image.fromarray((depth * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9)), dtype=np.float32) / 255
@@ -963,7 +1025,8 @@ def make(out):
     for index, design in enumerate(PAINTS):
         art = Art(300 + index)
         design(art)
-        pictures[design.__name__] = art.done().filter(ImageFilter.GaussianBlur(1.2))
+        # paint covers a whole face, it gets twice the pixels of the other masks
+        pictures[design.__name__] = art.image.resize((SIZE * 2, SIZE * 2), Image.LANCZOS).filter(ImageFilter.GaussianBlur(1.0))
     for index, kind in enumerate(SCARS):
         pictures[f'scar_{kind}'], pictures[f'scarh_{kind}'] = scar(kind, 500 + index * 10)
     pictures['moles'], pictures['molesh'] = moles(700, 26)
