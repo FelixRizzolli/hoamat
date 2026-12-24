@@ -17,6 +17,7 @@ from util import Surface
 
 ROOT = HERE.parents[2]
 BLEND = ROOT / 'assets' / 'vehicles' / 'golf' / 'golf.blend'
+GLB = BLEND.with_suffix('.glb')
 AERIAL_TIP = (0.64, 0.70, 1.80)
 
 
@@ -53,6 +54,10 @@ def main():
     BLEND.parent.mkdir(parents=True, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(BLEND), compress=True)
+    for obj in list(bpy.data.objects):      # a mesh must not share its name with a material
+        if obj.type == 'MESH' and not obj.hide_render:
+            obj.name = obj.data.name = 'SM_Golf' + obj.name
+    bpy.ops.export_scene.gltf(filepath=str(GLB), export_format='GLB', export_yup=True, use_renderable=True)
     for obj in bpy.data.objects:
         if obj.type == 'MESH' and not obj.hide_render:
             obj.data.calc_loop_triangles()

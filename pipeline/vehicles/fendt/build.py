@@ -49,6 +49,8 @@ def main():
     os.makedirs(ASSETS, exist_ok=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=ASSETS + '/fendt.blend', compress=True)
+    for o in objs:      # a mesh must not share its name with a material
+        o.name = o.data.name = 'SM_Fendt' + o.name
     bpy.ops.export_scene.gltf(filepath=ASSETS + '/fendt.glb', export_format='GLB', export_yup=True)
     print('triangles', tris, sum(tris.values()))
     print('bounds', [round(a, 3) for a in lo], [round(a, 3) for a in hi])
