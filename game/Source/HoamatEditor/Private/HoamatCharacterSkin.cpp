@@ -18,6 +18,7 @@
 #include "Materials/MaterialExpressionTextureObjectParameter.h"
 #include "MaterialDomain.h"
 #include "Materials/MaterialAttributeDefinitionMap.h"
+#include "Materials/MaterialExpressionUtils.h"
 #include "MetaHumanFaceTextureSynthesizer.h"
 #include "Rendering/SkeletalMeshModel.h"
 #include "MetaHumanCharacter.h"
@@ -150,9 +151,10 @@ namespace
 	/** Draw what HoamatSkinPart puts into its textures over the finished skin */
 	const TCHAR* ColourCode = TEXT(R"(
 float4 ink = Texture2DSample(Map, MapSampler, UV);
-// ink is under the underwear the skin material paints: red is the body, blue the chest of the head mesh
+// ink is under the underwear the skin material paints: red is the top and green the pants on the body,
+// blue the top where it reaches onto the head mesh
 float3 worn = Texture2DSample(Cover, CoverSampler, UV).rgb;
-float covered = IsBody > 0.5 ? worn.r * (frac(UV.y) > 0.42 ? 1 : Top) : worn.b * Top;
+float covered = IsBody > 0.5 ? worn.r * Top + worn.g : worn.b * Top;
 return lerp(In, In * ink.a + ink.rgb, On * (1 - saturate(covered)));
 )");
 
@@ -237,7 +239,7 @@ return normalize(In + float3(-across, -down, 0) * 5.0 * On);
 			auto* Cover = CastChecked<UMaterialExpressionTextureObjectParameter>(Make(UMaterialExpressionTextureObjectParameter::StaticClass()));
 			Cover->ParameterName = TEXT("HoamatCover");
 			Cover->Texture = LoadObject<UTexture>(nullptr, TEXT("/MetaHumanCharacter/Textures/Shared/1K/T_Underwear_M.T_Underwear_M"));
-			Cover->SamplerType = UMaterialExpressionTextureBase::GetSamplerTypeForTexture(Cover->Texture);
+			Cover->SamplerType = MaterialExpressionUtils::GetSamplerTypeForTexture(Cover->Texture);
 			FCustomInput& Added = Colour->Inputs.AddDefaulted_GetRef();
 			Added.InputName = TEXT("Cover");
 			Added.Input.Connect(0, Cover);

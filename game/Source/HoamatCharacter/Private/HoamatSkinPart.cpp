@@ -382,18 +382,27 @@ void UHoamatSkinPart::Tone(AHoamatCharacter& Character, bool bCheap)
 	Body->SetTextureParameterValue(TEXT("Basecolor"), Blend(&Character, TEXT("body"), From.BodyColour, To.BodyColour, Alpha));
 }
 
+/** The wrinkles follow the age of the skin and, if the face has its own age slider, the older of the two */
+static float Years(const AHoamatCharacter& Character)
+{
+	return FMath::Max(Character.GetSlider(TEXT("skin_age")), Character.GetSlider(TEXT("face_age")));
+}
+
 /** Age, redness, sunburn, dark circles, oiliness, freckles and the shade of stubble */
 void UHoamatSkinPart::Surface(AHoamatCharacter& Character)
 {
 	const auto Value = [&Character](const TCHAR* Id) { return Character.GetSlider(Id); };
-	const float Age = Value(TEXT("skin_age"));
-	const float Red = Value(TEXT("skin_redness"));
-	const float Burn = Value(TEXT("skin_sunburn"));
+	const float Age = Years(Character);
+	// blood and sunburn show much less through dark skin
+	const float Tone = Value(TEXT("skin_tone"));
+	const float Shows = 1 - 0.75f * Tone;
+	const float Red = Value(TEXT("skin_redness")) * Shows;
+	const float Burn = Value(TEXT("skin_sunburn")) * Shows;
 	const float Circles = Value(TEXT("skin_circles"));
 	const float Oil = Value(TEXT("skin_roughness"));
 	const float Freckles = Value(TEXT("skin_freckles"));
 	const FName Pattern = Character.GetChoice(TEXT("skin_freckle_type"));
-	if (!Changed(TEXT("surface"), HashCombine(Hash({ Age, Red, Burn, Circles, Oil, Freckles }), GetTypeHash(Pattern))))
+	if (!Changed(TEXT("surface"), HashCombine(Hash({ Age, Red, Burn, Circles, Oil, Freckles, Tone }), GetTypeHash(Pattern))))
 	{
 		return;
 	}
@@ -618,20 +627,20 @@ void UHoamatSkinPart::Layers(AHoamatCharacter& Character, bool bCheap)
 	const FLinearColor Skin = SkinColour(Character);
 
 	// age: folds where a face gets them, as relief with a little shade in them
-	const float Years = Value(TEXT("skin_age"));
-	if (Years > 0)
+	const float Old = Years(Character);
+	if (Old > 0)
 	{
 		FMark Mark;
 		Mark.Where = OnFace(Anchors, 0, 0.45, 3.2, 3.6, 0);
 		Mark.Where.Front = FVector(0, 1, 0);
 		Mark.Where.Reach = 9;
 		Mark.Picture = TEXT("wrinkles");
-		Mark.Strength = Years;
+		Mark.Strength = Old;
 		Mark.bRelief = true;
 		Marks.Add(Mark);
 		Mark.Picture = TEXT("wrinkle_shade");
 		Mark.Ink = Skin * FLinearColor(0.5f, 0.36f, 0.32f);
-		Mark.Strength = Years * 0.9f;
+		Mark.Strength = Old * 0.9f;
 		Mark.bRelief = false;
 		Marks.Add(Mark);
 	}
