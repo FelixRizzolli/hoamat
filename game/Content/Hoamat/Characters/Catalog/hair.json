@@ -122,7 +122,7 @@
       "view": "hair",
       "min": 0,
       "max": 1,
-      "default": 0.55,
+      "default": 0.62,
       "label": {"en": "Darkness", "de": "Dunkelheit", "it": "Scurezza"}
     },
     {
@@ -133,7 +133,7 @@
       "view": "hair",
       "min": 0,
       "max": 1,
-      "default": 0.15,
+      "default": 0.18,
       "label": {"en": "Redness", "de": "Rotanteil", "it": "Rosso"}
     },
     {
@@ -205,7 +205,7 @@
       "group": "highlights",
       "view": "hair",
       "min": 0,
-      "max": 1,
+      "max": 0.6,
       "default": 0,
       "label": {"en": "Highlights", "de": "Strähnchen", "it": "Colpi di sole"}
     },
@@ -217,7 +217,7 @@
       "view": "hair",
       "min": 0,
       "max": 1,
-      "default": 0.15,
+      "default": 0.3,
       "label": {"en": "Highlight darkness", "de": "Strähnchen Dunkelheit", "it": "Scurezza colpi di sole"}
     },
     {
@@ -355,7 +355,7 @@
       "view": "face",
       "min": 0,
       "max": 1,
-      "default": 0.55,
+      "default": 0.62,
       "label": {"en": "Darkness of beard", "de": "Dunkelheit Bart", "it": "Scurezza barba"},
       "people": ["Man"]
     },
@@ -367,7 +367,7 @@
       "view": "face",
       "min": 0,
       "max": 1,
-      "default": 0.15,
+      "default": 0.18,
       "label": {"en": "Redness of beard", "de": "Rotanteil Bart", "it": "Rosso barba"},
       "people": ["Man"]
     },
@@ -460,7 +460,7 @@
       "view": "eyes",
       "min": 0,
       "max": 1,
-      "default": 0.55,
+      "default": 0.62,
       "label": {"en": "Darkness of brows", "de": "Dunkelheit Brauen", "it": "Scurezza sopracciglia"}
     },
     {
@@ -471,7 +471,7 @@
       "view": "eyes",
       "min": 0,
       "max": 1,
-      "default": 0.15,
+      "default": 0.18,
       "label": {"en": "Redness of brows", "de": "Rotanteil Brauen", "it": "Rosso sopracciglia"}
     },
     {
