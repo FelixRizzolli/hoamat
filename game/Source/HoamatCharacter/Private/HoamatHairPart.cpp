@@ -65,6 +65,7 @@ void UHoamatHairPart::Build(AHoamatCharacter& Character)
 		}
 	}
 	// another face: every groom needs its other binding
+	TakeOffHat();
 	for (int32 Slot = 0; Slot < SlotCount; ++Slot)
 	{
 		Slots[Slot] = FSlot();
@@ -72,7 +73,6 @@ void UHoamatHairPart::Build(AHoamatCharacter& Character)
 		Grooms[Slot]->SetGroomAsset(nullptr);
 	}
 	Data = Cast<UHoamatHairData>(Character.GetData()->Hair);
-	bHatOn = false;
 }
 
 void UHoamatHairPart::Apply(AHoamatCharacter& Character, const FHoamatLook& Look)
@@ -81,6 +81,8 @@ void UHoamatHairPart::Apply(AHoamatCharacter& Character, const FHoamatLook& Look
 	{
 		return;
 	}
+	Hat = !HatOverride.IsNone() ? HatOverride : Look.Choices.FindRef(TEXT("hair_hat"));
+	const bool bHat = !Hat.IsNone() && Hat != None;
 	for (int32 Slot = 0; Slot < SlotCount; ++Slot)
 	{
 		FName Id = Character.GetChoice(ChoiceNames[Slot]);
@@ -95,17 +97,29 @@ void UHoamatHairPart::Apply(AHoamatCharacter& Character, const FHoamatLook& Look
 				Id = Data->Defaults.FindRef(TEXT("old_beard"));
 			}
 		}
-		Choose(Slot, Id == Auto ? Data->Defaults.FindRef(SlotNames[Slot]) : Id);
+		Id = Id == Auto ? Data->Defaults.FindRef(SlotNames[Slot]) : Id;
+		if (Slot == Hair && bHat && Data->UnderHat.Contains(Id))
+		{
+			Id = Data->UnderHat.FindRef(Id);
+		}
+		Choose(Slot, Id);
 	}
 
 	// the head jumps when its shape changes, simulated hair would be flung about by that
-	if (!Look.Sliders.OrderIndependentCompareEqual(Shape))
+	TMap<FName, float> NewShape = Look.Sliders;
+	for (auto Entry = NewShape.CreateIterator(); Entry; ++Entry)
 	{
-		Shape = Look.Sliders;
+		if (Entry.Key().ToString().StartsWith(TEXT("hair_")))
+		{
+			Entry.RemoveCurrent();
+		}
+	}
+	if (!NewShape.OrderIndependentCompareEqual(Shape))
+	{
+		Shape = MoveTemp(NewShape);
 		ResetFrames = 3;
 	}
 
-	Hat = !HatOverride.IsNone() ? HatOverride : Look.Choices.FindRef(TEXT("hair_hat"));
 	for (int32 Slot = 0; Slot < SlotCount; ++Slot)
 	{
 		if (Slots[Slot].Shown == Slots[Slot].Wanted)
@@ -155,6 +169,10 @@ void UHoamatHairPart::Show(AHoamatCharacter& Character, int32 Slot)
 	FSlot& State = Slots[Slot];
 	UGroomComponent* Groom = Grooms[Slot];
 	const FHoamatHairAsset* Asset = Data->Find(SlotNames[Slot], State.Wanted);
+	if (Slot == Hair)
+	{
+		TakeOffHat();
+	}
 	// without this the dynamic materials of the last groom would stay on the new one
 	Groom->EmptyOverrideMaterials();
 	Groom->SetGroomAsset(Asset ? Asset->Groom.Get() : nullptr, Asset ? Asset->Binding.Get() : nullptr);
@@ -263,13 +281,15 @@ void UHoamatHairPart::SetHat(AHoamatCharacter& Character, FName NewHat)
 
 /**
  * Strands cannot be cut by a material. So under a hat the head hair is drawn as cards, whose material leaves
- * out everything above the rim. Very short styles have no cards and fit under any hat as they are.
+ * out everything above the rim. Very short styles stay as they are, and styles that have cards only for a part
+ * of the head are replaced by a short one (UnderHat).
  */
 void UHoamatHairPart::WearHat(AHoamatCharacter& Character)
 {
 	UGroomComponent* Groom = Grooms[Hair];
 	const UGroomAsset* Asset = Groom->GroomAsset;
-	const bool bWanted = !Hat.IsNone() && Hat != None && Asset;
+	const FName Shown = Slots[Hair].Shown;
+	const bool bWanted = !Hat.IsNone() && Hat != None && Asset && Data->UnderHat.FindRef(Shown) != Shown;
 	int32 Cards = INDEX_NONE;
 	if (bWanted)
 	{
@@ -278,7 +298,21 @@ void UHoamatHairPart::WearHat(AHoamatCharacter& Character)
 			Cards = Cards == INDEX_NONE ? Source.LODIndex : FMath::Min(Cards, Source.LODIndex);
 		}
 	}
-	if (Cards != INDEX_NONE)
+	if (Cards == INDEX_NONE)
+	{
+		if (bHatOn)
+		{
+			TakeOffHat();
+			Groom->EmptyOverrideMaterials();
+			for (int32 Index = 0; Index < Groom->GetNumMaterials(); ++Index)
+			{
+				Groom->CreateDynamicMaterialInstance(Index);
+			}
+			Colour(Character, Character.GetLook(), Hair);
+		}
+		return;
+	}
+	if (!bHatOn)
 	{
 		Groom->SetUseCards(true);
 		Groom->SetForcedLOD(FMath::Max(Cards, Groom->GetForcedLOD()));
@@ -291,23 +325,21 @@ void UHoamatHairPart::WearHat(AHoamatCharacter& Character)
 			{
 				Groom->SetMaterial(Index, *Cut);
 				Groom->CreateDynamicMaterialInstance(Index);
-				Colour(Character, Character.GetLook(), Hair);
 			}
 		}
 		bHatOn = true;
-		PlaceHat(Character);
+		Colour(Character, Character.GetLook(), Hair);
 	}
-	else if (bHatOn)
+	PlaceHat(Character);
+}
+
+void UHoamatHairPart::TakeOffHat()
+{
+	if (bHatOn)
 	{
 		bHatOn = false;
-		Groom->SetUseCards(false);
-		Groom->SetForcedLOD(INDEX_NONE);
-		Groom->EmptyOverrideMaterials();
-		for (int32 Index = 0; Index < Groom->GetNumMaterials(); ++Index)
-		{
-			Groom->CreateDynamicMaterialInstance(Index);
-		}
-		Colour(Character, Character.GetLook(), Hair);
+		Grooms[Hair]->SetUseCards(false);
+		Grooms[Hair]->SetForcedLOD(INDEX_NONE);
 	}
 }
 
@@ -367,7 +399,6 @@ void UHoamatHairPart::Tick(AHoamatCharacter& Character, float DeltaSeconds)
 	}
 	if (bShown)
 	{
-		bHatOn = false;
 		WearHat(Character);
 	}
 	else if (bHatOn)

@@ -111,13 +111,20 @@
     },
     "Woman": {
       "slots": ["hair", "brows", "lashes", "fuzz"],
-      "defaults": {"hair": "s_pixie", "brows": "m_fine", "lashes": "l_slight_curl"},
+      "defaults": {"hair": "s_pixie", "brows": "m_dense", "lashes": "l_slight_curl"},
       "firstStyles": ["s_pixie", "m_bob_straight", "l_straight"]
     }
   },
   "material": {
     "HairRoughness": 0.52, "RoughnessOverall": 0.62, "Roughness": 0.68,
     "Desat": 0.18, "TRTIntensity": 0.07, "RIntensity": 0.17
+  },
+  "underHat": {
+    "s_buzz_cut": "s_buzz_cut", "s_balding_stubble": "s_balding_stubble", "s_coil_buzz_cut": "s_coil_buzz_cut",
+    "s_360_waves": "s_360_waves", "s_cornrows": "s_cornrows",
+    "s_brush_cut": "s_buzz_cut", "s_hair_loss": "s_buzz_cut", "s_pulled_back": "s_buzz_cut",
+    "m_mohawk": "s_buzz_cut", "m_faux_mohawk": "s_buzz_cut",
+    "s_afro_fade": "s_coil_buzz_cut", "s_curly_fade": "s_coil_buzz_cut"
   },
   "hats": {"cap": {"front": 6.5, "back": 1.0}, "brim": {"front": 5.5, "back": 0.0}}
 }

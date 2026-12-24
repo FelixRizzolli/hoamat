@@ -139,4 +139,5 @@ def bake(settings, person, data, face):
         shape.set_editor_property('back', rim['back'])
         hats.append(shape)
     hair.set_editor_property('hats', hats)
+    hair.set_editor_property('under_hat', SETTINGS['underHat'])
     data.set_editor_property('hair', hair)

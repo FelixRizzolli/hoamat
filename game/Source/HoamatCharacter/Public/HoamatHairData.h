@@ -85,6 +85,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hair")
 	TArray<FHoamatHatShape> Hats;
 
+	/** Hairstyle to the short one shown instead under a hat. A style that names itself fits under any hat. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hair")
+	TMap<FName, FName> UnderHat;
+
 	const FHoamatHairAsset* Find(FName Slot, FName Id) const
 	{
 		return Assets.FindByPredicate([&](const FHoamatHairAsset& Asset) { return Asset.Slot == Slot && Asset.Id == Id; });
