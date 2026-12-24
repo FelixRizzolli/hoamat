@@ -112,6 +112,13 @@ struct FHoamatLook
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Character")
 	TMap<FName, float> Sliders;
 
+	/** Catalog entry to the id of the chosen option */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Character")
+	TMap<FName, FName> Choices;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Character")
+	TMap<FName, FLinearColor> Colours;
+
 	/** Index into the hair styles, -1 for none */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Character")
 	int32 HairStyle = 0;
@@ -145,6 +152,10 @@ class HOAMATCHARACTER_API UHoamatCharacterData : public UDataAsset
 	GENERATED_BODY()
 
 public:
+	/** Man or Woman, as the catalog names them */
+	UPROPERTY(EditAnywhere, Category = "Character")
+	FName Id;
+
 	UPROPERTY(EditAnywhere, Category = "Meshes")
 	TObjectPtr<USkeletalMesh> Face;
 

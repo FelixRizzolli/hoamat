@@ -6,9 +6,12 @@
 #include "GroomAsset.h"
 #include "GroomBindingAsset.h"
 #include "GroomComponent.h"
+#include "HoamatCatalog.h"
 #include "HoamatCharacterAnim.h"
+#include "HoamatCharacterPart.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Rendering/SkeletalMeshRenderData.h"
+#include "UObject/UObjectIterator.h"
 
 AHoamatCharacter::AHoamatCharacter()
 {
@@ -43,6 +46,18 @@ AHoamatCharacter::AHoamatCharacter()
 void AHoamatCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	for (TObjectIterator<UClass> It; It; ++It)
+	{
+		if (It->IsChildOf<UHoamatCharacterPart>() && !It->HasAnyClassFlags(CLASS_Abstract | CLASS_Deprecated | CLASS_NewerVersionExists))
+		{
+			Parts.Add(NewObject<UHoamatCharacterPart>(this, *It));
+		}
+	}
+	Parts.Sort([](const UHoamatCharacterPart& A, const UHoamatCharacterPart& B)
+	{
+		return A.GetOrder() != B.GetOrder() ? A.GetOrder() < B.GetOrder() : A.GetClass()->GetName() < B.GetClass()->GetName();
+	});
+	Data = nullptr;
 	SetLook(Look);
 }
 
@@ -80,6 +95,10 @@ void AHoamatCharacter::Build()
 	SetGroom(Beard, Data->Beard);
 	SetGroom(Brows, Data->Brows);
 	SetGroom(Lashes, Data->Lashes);
+	for (UHoamatCharacterPart* Part : Parts)
+	{
+		Part->Build(*this);
+	}
 }
 
 void AHoamatCharacter::SetGroom(UGroomComponent* Component, const FHoamatGroom& Groom)
@@ -136,7 +155,32 @@ float AHoamatCharacter::GetSlider(FName Id) const
 		return *Value;
 	}
 	const FHoamatSlider* Slider = Data ? Data->Sliders.FindByPredicate([Id](const FHoamatSlider& S) { return S.Id == Id; }) : nullptr;
-	return Slider ? Slider->Default : 0;
+	if (Slider)
+	{
+		return Slider->Default;
+	}
+	const FHoamatEntry* Entry = FHoamatCatalog::Get().Find(Id);
+	return Entry ? Entry->Default : 0;
+}
+
+FName AHoamatCharacter::GetChoice(FName Id) const
+{
+	if (const FName* Value = Look.Choices.Find(Id))
+	{
+		return *Value;
+	}
+	const FHoamatEntry* Entry = FHoamatCatalog::Get().Find(Id);
+	return Entry ? Entry->DefaultOption : NAME_None;
+}
+
+FLinearColor AHoamatCharacter::GetColour(FName Id) const
+{
+	if (const FLinearColor* Value = Look.Colours.Find(Id))
+	{
+		return *Value;
+	}
+	const FHoamatEntry* Entry = FHoamatCatalog::Get().Find(Id);
+	return Entry ? Entry->DefaultColour : FLinearColor::White;
 }
 
 void AHoamatCharacter::SetLook(const FHoamatLook& NewLook)
@@ -248,6 +292,11 @@ void AHoamatCharacter::SetLook(const FHoamatLook& NewLook)
 			}
 		}
 	}
+
+	for (UHoamatCharacterPart* Part : Parts)
+	{
+		Part->Apply(*this, Look);
+	}
 }
 
 void AHoamatCharacter::SetFaceControls(const TMap<FName, float>& Controls)
@@ -283,6 +332,10 @@ void AHoamatCharacter::Tick(float DeltaSeconds)
 		--ResetFrames;
 		Hair->ResetSimulation();
 		Beard->ResetSimulation();
+	}
+	for (UHoamatCharacterPart* Part : Parts)
+	{
+		Part->Tick(*this, DeltaSeconds);
 	}
 	UHoamatCharacterAnim* Anim = AnimOf(Body);
 	if (Anim && Data)

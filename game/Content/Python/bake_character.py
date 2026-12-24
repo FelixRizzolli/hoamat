@@ -199,6 +199,7 @@ def sculpt(settings, person):
     for key in ('beard', 'brows', 'lashes'):
         if key in person:
             data.set_editor_property(key, bind(folder, person[key], face))
+    data.set_editor_property('id', person['name'])
     data.set_editor_property('idle', unreal.load_asset(settings['animations']['idle']))
     data.set_editor_property('walk', unreal.load_asset(settings['animations']['walk']))
     unreal.EditorAssetLibrary.save_directory(folder, only_if_is_dirty=False, recursive=True)

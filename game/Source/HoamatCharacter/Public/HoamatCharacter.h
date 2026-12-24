@@ -7,6 +7,7 @@
 
 class UGroomComponent;
 class UHoamatCharacterAnim;
+class UHoamatCharacterPart;
 class UMaterialInstanceDynamic;
 
 /** A character whose look can be changed while the game runs */
@@ -28,7 +29,13 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Character")
 	const FHoamatLook& GetLook() const { return Look; }
 
+	/** The value from the look, or the default of the slider or the catalog */
 	float GetSlider(FName Id) const;
+	FName GetChoice(FName Id) const;
+	FLinearColor GetColour(FName Id) const;
+
+	USkeletalMeshComponent* GetBody() const { return Body; }
+	USkeletalMeshComponent* GetFace() const { return Face; }
 
 	/** The base body in use */
 	UHoamatCharacterData* GetData() const { return Data; }
@@ -84,6 +91,9 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UHoamatCharacterData> Data;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UHoamatCharacterPart>> Parts;
 
 	FHoamatLook Look;
 	float Time = 0;
