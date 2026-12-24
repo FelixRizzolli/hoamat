@@ -10,6 +10,9 @@
 #include "HoamatSkinData.h"
 #include "Kismet/KismetRenderingLibrary.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#if WITH_EDITOR
+#include "TextureCompiler.h"
+#endif
 
 namespace
 {
@@ -21,6 +24,19 @@ namespace
 	constexpr int32 ReliefSize = 1024;
 
 	const FName SkinNpc = TEXT("npc");
+
+	/** Whatever is drawn once must have all its pixels first, not the stand-in shown while they are loaded */
+	void Ready(UTexture* Texture)
+	{
+#if WITH_EDITOR
+		FTextureCompilingManager::Get().FinishCompilation({ Texture });
+#endif
+		if (UTexture2D* Streamed = Cast<UTexture2D>(Texture))
+		{
+			Streamed->SetForceMipLevelsToBeResident(30);
+			Streamed->WaitForStreaming();
+		}
+	}
 
 	uint32 Hash(std::initializer_list<float> Values)
 	{
@@ -254,21 +270,14 @@ UTexture* UHoamatSkinPart::Blend(UObject* World, FName Name, UTexture* A, UTextu
 	{
 		return B;
 	}
+	Ready(A);
 	const int32 Size = FMath::Max(A->GetSurfaceWidth(), 512.f);
 	UTextureRenderTarget2D* Out = Target(World, Name, Size, true);
 	UMaterialInstanceDynamic* Tool = UMaterialInstanceDynamic::Create(Data->Tools.FindRef(TEXT("blend")), this);
 	Tool->SetTextureParameterValue(TEXT("A"), A);
 	Tool->SetTextureParameterValue(TEXT("B"), B);
 	Tool->SetScalarParameterValue(TEXT("Alpha"), Alpha);
-	// the pixels of both must be there at full size
-	for (UTexture* Source : { A, B })
-	{
-		if (UTexture2D* Streamed = Cast<UTexture2D>(Source))
-		{
-			Streamed->SetForceMipLevelsToBeResident(30);
-			Streamed->WaitForStreaming();
-		}
-	}
+	Ready(B);
 	UKismetRenderingLibrary::DrawMaterialToRenderTarget(World, Out, Tool);
 	return Out;
 }
@@ -542,11 +551,8 @@ void UHoamatSkinPart::Makeup(AHoamatCharacter& Character, bool bCheap)
 		UMaterialInstanceDynamic* Tool = UMaterialInstanceDynamic::Create(Data->Tools.FindRef(TEXT("eyemask")), this);
 		UTexture2D* A = Texture(*(TEXT("eye_") + (Shadow.IsEmpty() ? FString(TEXT("SoftSmokey")) : Shadow)));
 		UTexture2D* B = Texture(*(TEXT("eye_") + (Liner.IsEmpty() ? FString(TEXT("ThinLiner")) : Liner)));
-		for (UTexture2D* Source : { A, B })
-		{
-			Source->SetForceMipLevelsToBeResident(30);
-			Source->WaitForStreaming();
-		}
+		Ready(A);
+		Ready(B);
 		Tool->SetTextureParameterValue(TEXT("Shadow"), A);
 		Tool->SetTextureParameterValue(TEXT("Liner"), B);
 		Tool->SetScalarParameterValue(TEXT("ShadowOn"), Shadow.IsEmpty() ? 0 : 1);
@@ -820,14 +826,10 @@ void UHoamatSkinPart::Layers(AHoamatCharacter& Character, bool bCheap)
 			Stamp->SetScalarParameterValue(TEXT("Boost"), Mark.Picture == TEXT("moles") ? 3 : 1);
 			Stamp->SetVectorParameterValue(TEXT("Tiles"), FLinearColor(Mark.Tiles.X, Mark.Tiles.Y, 0, 0));
 			Stamp->SetScalarParameterValue(TEXT("Band"), Mark.Where.Repeat ? 1 : 0);
-			// the whole picture at once, there is no time for it to stream in
-			for (UTexture2D* Source : { Picture, Shape })
+			Ready(Picture);
+			if (Shape)
 			{
-				if (Source)
-				{
-					Source->SetForceMipLevelsToBeResident(30);
-					Source->WaitForStreaming();
-				}
+				Ready(Shape);
 			}
 			if (Mark.bHead)
 			{
@@ -843,8 +845,7 @@ void UHoamatSkinPart::Layers(AHoamatCharacter& Character, bool bCheap)
 			// the outline of the lips, straight in the texture space of the face
 			UMaterialInstanceDynamic* Tool = UMaterialInstanceDynamic::Create(Data->Tools.FindRef(TEXT("liner")), this);
 			UTexture2D* Lips = Texture(TEXT("lips_Natural"));
-			Lips->SetForceMipLevelsToBeResident(30);
-			Lips->WaitForStreaming();
+			Ready(Lips);
 			Tool->SetTextureParameterValue(TEXT("Lips"), Lips);
 			Tool->SetVectorParameterValue(TEXT("Ink"), LinerColour);
 			Tool->SetScalarParameterValue(TEXT("Strength"), Liner);
