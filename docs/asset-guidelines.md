@@ -60,11 +60,12 @@ A model made outside the pipeline replaces a generated one through `"model": "pa
 - Scale and axes: real size, 1 unit = 1 cm in Unreal (glTF is in metres). After import: X forward,
   Y right, Z up. Apply scale and rotation before export.
 - Mesh names: `Body`, `WheelFL`, `WheelFR`, `WheelRL`, `WheelRR`, and optionally `Glass`,
-  `Interior` and `Badges`. A prefix is fine, for example `SM_GolfBody`.
+  `Interior` and `Badges`. Use a prefix, for example `SM_GolfBody`:
+  a mesh called `Glass` is overwritten by a material of that name.
 - Pivots: body, glass, interior and badges share the origin, on the ground halfway along and across the car.
   Wheels turn around the centre of their bounds, so keep only round parts in them (no brake caliper).
   Each wheel is modelled as it is mounted, outer face outwards.
-- Glass and lamp lenses belong in `Glass`; the other meshes get Nanite.
+- Glass and lamp lenses belong in `Glass`. These models are imported without Nanite, in full detail.
 - Material slots named like the game's materials (`Paint`, `Glass`, `Lens`, `Chrome`, `Rubber`, ...)
   get those; all others keep what the file brings.
 - Set wheel positions, radius and width, and the collision box (`chassis.box` and `centre`) in
@@ -72,7 +73,8 @@ A model made outside the pipeline replaces a generated one through `"model": "pa
 
 ## Brands and licences
 
-- Vehicles, shops and signs use fictional brands. Do not copy real names, logos or distinctive designs.
+- Shops and signs use fictional brands. The Golf, Fendt and Audi are real models for private testing: keep
+  logos and lettering in the `Badges` mesh, and get permission from the makers before any release.
 - Record every external asset or data source in `CREDITS.md` with its licence.
 
 ## Working in parallel

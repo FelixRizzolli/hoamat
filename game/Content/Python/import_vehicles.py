@@ -183,7 +183,10 @@ def generated_meshes(key, source, folder, materials):
 
 
 def external_meshes(file, folder, materials):
-    """Meshes of a model made elsewhere. Their names end in the part names."""
+    """Meshes of a model made elsewhere. Their names end in the part names.
+
+    Without Nanite: its simplified fallback was drawn instead and lost the round edges and the seats.
+    """
     folder += '/Model'
     if assets.does_directory_exist(folder):
         assets.delete_directory(folder)
@@ -194,15 +197,10 @@ def external_meshes(file, folder, materials):
         if len(match) > 1 or (needed and not match):
             raise RuntimeError(f'{file}: need one mesh named {part}, found {sorted(found)}')
         meshes[part] = match[0] if match else None
+        if not match:
+            log(f'{file}: no {part}')
         if match:
             dress(match[0], materials, True)
-    for part, mesh in meshes.items():
-        if mesh and part != 'Glass':
-            settings = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
-            nanite = settings.get_nanite_settings(mesh)
-            nanite.enabled = True
-            settings.set_nanite_settings(mesh, nanite, True)
-            assets.save_loaded_asset(mesh, False)
     for path in assets.list_assets(folder):
         assets.save_asset(path, True)
     return meshes
@@ -234,6 +232,9 @@ def vehicle(key, v, source, materials):
     folder = f'{ROOT}/{key}'
     paint = instance(f'MI_{key}Paint', parent_material('M_VehiclePaint', True), v['paint'], .3, v['paintMetallic'])
     materials = dict(materials, Paint=paint)
+    # own colours of this vehicle for shared slots: colour, roughness, metallic
+    for slot, values in v.get('materials', {}).items():
+        materials[slot] = instance(f'MI_{key}{slot}', parent_material('M_Vehicle', False), *values)
     # meshes of the other kind from an earlier import are not used any more
     stale = folder + ('/Generated' if v.get('model') else '/Model')
     if assets.does_directory_exist(stale):
@@ -284,6 +285,10 @@ def vehicle(key, v, source, materials):
 def run(source):
     config = json.load(open(CONFIG, encoding='utf-8'))
     parent = parent_material('M_Vehicle', False)
+    if not parent.get_editor_property('two_sided'):      # thin strips and trims may face either way
+        parent.set_editor_property('two_sided', True)
+        edit.recompile_material(parent)
+        assets.save_loaded_asset(parent, False)
     materials = {name: instance('MI_Vehicle' + name, parent, *values) for name, values in SURFACES.items()}
     glass = glass_material()
     materials.update({name: clear_instance('MI_Vehicle' + name, glass, *values) for name, values in CLEAR.items()})
