@@ -23,3 +23,9 @@ know which sliders exist.
 For your own fitting in C++ (loose cloth that must not cut into a heavy body):
 `UHoamatCharacterBaker::GetSkin(End, Out)` gives body and head as one surface for any end (`NAME_None` is
 the base), with the same vertex ids in all of them, and `GetEnds()` lists the ends.
+
+## Age
+
+The player has one slider, `skin_age`. The skin part paints wrinkles with it, and the `face_age` shape
+(slacker cheeks, jowls, folds) follows the same value. The folds are lines in `shape.json`, in cm as seen
+from the front, at the same places as the painted ones in `tools/make_skin_art.py`. Move both together.

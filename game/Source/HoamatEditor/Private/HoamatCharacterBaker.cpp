@@ -1056,6 +1056,70 @@ bool UHoamatCharacterBaker::Grow(FName Name, const TArray<FName>& Bones, float F
 	return true;
 }
 
+bool UHoamatCharacterBaker::Crease(FName Name, const TArray<FVector>& Line, float Depth, float Width)
+{
+	FEndShape* Shape = State ? State->Variants.Find(Name) : nullptr;
+	if (!Shape || Line.Num() < 2 || Width <= 0)
+	{
+		return false;
+	}
+	for (int32 Lod = 0; Lod < Shape->Face.Num(); ++Lod)
+	{
+		const FMeshDescription Before = Shaped(State->Base.FaceLods[Lod], Shape->Face[Lod]);
+		FMeshDescription After = Before;
+		FMeshDescription& Mesh = const_cast<FMeshDescription&>(Before);
+		const TPolygonGroupAttributesConstRef<FName> Slots = FSkeletalMeshAttributes(Mesh).GetPolygonGroupMaterialSlotNames();
+		TSet<FVertexID> Skin;
+		for (const FTriangleID Triangle : Before.Triangles().GetElementIDs())
+		{
+			if (Slots[Before.GetTrianglePolygonGroup(Triangle)].ToString().StartsWith(TEXT("head")))
+			{
+				for (const FVertexID Vertex : Before.GetTriangleVertices(Triangle))
+				{
+					Skin.Add(Vertex);
+				}
+			}
+		}
+		TVertexAttributesRef<FVector3f> Points = After.GetVertexPositions();
+		for (const FVertexID Vertex : Skin)
+		{
+			const FVector3f Point = Before.GetVertexPositions()[Vertex];
+			const FVector3f Normal = VertexNormal(Before, Vertex);
+			// only what looks to the front, so that nothing inside the mouth or behind the head moves
+			if (Normal.Y < 0.25f)
+			{
+				continue;
+			}
+			const FVector2D At(FMath::Abs(Point.X), Point.Z);
+			double Distance = MAX_dbl;
+			for (int32 Index = 1; Index < Line.Num(); ++Index)
+			{
+				const FVector2D From(FMath::Abs(Line[Index - 1].X), Line[Index - 1].Z);
+				const FVector2D To(FMath::Abs(Line[Index].X), Line[Index].Z);
+				Distance = FMath::Min(Distance, FVector2D::Distance(At, FMath::ClosestPointOnSegment2D(At, From, To)));
+			}
+			if (Distance < Width * 2.5f)
+			{
+				Points[Vertex] = Point - Normal * (Depth * float(FMath::Exp(-FMath::Square(Distance / Width))));
+			}
+		}
+		// the normals of the head are made by the face model, so only their change is taken over
+		FMeshDescription Smooth = Before;
+		ComputeNormals(Smooth);
+		FMeshDescription Creased = After;
+		ComputeNormals(Creased);
+		const TArray<FVector3f> Old = InstanceNormals(Smooth);
+		const TArray<FVector3f> New = InstanceNormals(Creased);
+		for (const FVertexInstanceID Instance : Before.VertexInstances().GetElementIDs())
+		{
+			const int32 Index = Instance.GetValue();
+			Shape->Face[Lod].Normals[Index] = (Shape->Face[Lod].Normals[Index] + New[Index] - Old[Index]).GetSafeNormal();
+		}
+		Shape->Face[Lod].Points = Positions(After);
+	}
+	return true;
+}
+
 TArray<FName> UHoamatCharacterBaker::GetEnds() const
 {
 	TArray<FName> Out;

@@ -173,6 +173,14 @@ def capture_ends(baker, subsystem, character, sliders, base):
             sculpt_face(character, end.get('face'))
             if not baker.capture(name):
                 raise RuntimeError(baker.get_log())
+            # folds, in cm as seen from the front: to the side of the middle, down from a point 2.8 cm under the eyes.
+            # The painted wrinkles of the skin use the same places, so that paint and shape agree
+            marks = subsystem.get_face_landmarks(character)
+            middle = marks[18].z - 2.8
+            for crease in end.get('creases', []):
+                line = [unreal.Vector(side, 0, middle - down) for side, down in crease['line']]
+                if not baker.crease(name, line, crease['depth'], crease['width']):
+                    raise RuntimeError(f'cannot crease {name}')
     baker.reset()
 
 

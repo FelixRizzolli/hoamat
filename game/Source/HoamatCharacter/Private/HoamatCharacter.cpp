@@ -329,6 +329,11 @@ void AHoamatCharacter::SetLook(const FHoamatLook& NewLook)
 float AHoamatCharacter::EndWeight(const FHoamatSlider& Slider, bool bHigh) const
 {
 	float Value = FMath::Clamp(GetSlider(Slider.Id), Slider.Min, Slider.Max);
+	// age is one slider for the player, the one of the skin: its folds come with slacker shapes
+	if (Slider.Id == TEXT("face_age"))
+	{
+		Value = FMath::Clamp(GetSlider(TEXT("skin_age")), 0.0f, 1.0f);
+	}
 	// a face preset is no slider of its own: the two chosen ones share it by the mix
 	const FString Id = Slider.Id.ToString();
 	if (Id.StartsWith(TEXT("face_preset_")))
