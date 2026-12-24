@@ -282,6 +282,7 @@ def main():
         for person in settings['people']:
             sculpt(settings, person)
     make_level()
+    __import__('bake_creator').make_level()
     log('done')
 
 
