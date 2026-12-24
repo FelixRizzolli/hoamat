@@ -197,6 +197,11 @@ void UHoamatHairPart::Colour(const AHoamatCharacter& Character, const FHoamatLoo
 		Grey = Character.GetSlider(*FString::Printf(TEXT("%s_grey"), Own));
 		Dye = Character.GetColour(*FString::Printf(TEXT("%s_dye"), Own));
 	}
+	// brows are darker than the hair of the same head, lashes much darker
+	if (Slot == Brows && bLinked)
+	{
+		Melanin = FMath::Lerp(Melanin, 1.f, 0.25f);
+	}
 	if (Slot == Lashes)
 	{
 		Melanin = FMath::Lerp(Melanin, 1.f, 0.6f);

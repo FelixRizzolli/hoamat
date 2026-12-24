@@ -93,7 +93,7 @@
           "id": "m_bob_slick",
           "label": {"en": "Sleek bob", "de": "Glatt anliegender Bob", "it": "Caschetto tirato"}
         },
-        {"id": "m_mohawk", "label": {"en": "Mohawk", "de": "Irokese", "it": "Cresta"}},
+        {"id": "m_mohawk", "label": {"en": "Mohawk with tail", "de": "Irokese mit Zopf", "it": "Cresta con codino"}},
         {
           "id": "m_faux_mohawk",
           "label": {"en": "Faux hawk", "de": "Angedeuteter Irokese", "it": "Finta cresta"}

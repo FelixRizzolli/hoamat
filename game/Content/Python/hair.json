@@ -115,6 +115,9 @@
       "firstStyles": ["s_pixie", "m_bob_straight", "l_straight"]
     }
   },
-  "material": {},
+  "material": {
+    "HairRoughness": 0.52, "RoughnessOverall": 0.62, "Roughness": 0.68,
+    "Desat": 0.18, "TRTIntensity": 0.07, "RIntensity": 0.17
+  },
   "hats": {"cap": {"front": 6.5, "back": 1.0}, "brim": {"front": 5.5, "back": 0.0}}
 }
