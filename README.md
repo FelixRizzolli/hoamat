@@ -14,11 +14,20 @@ The map is split so that players only download the towns they want:
 | `pipeline/fetch.py` | Downloads the open source data into `raw/` (about 500 MB, not in Git) | Works |
 | `pipeline/build.py` | Generates the base pack and the town packs | Works |
 | `pipeline/towns.json` | The towns to build: currently Bozen/Bolzano and Meran/Merano | |
+| `game/` | The game: Unreal Engine 5.9 C++ project | Empty project, map not imported yet |
 | `web/data/` | The generated packs | Generated, not yet checked in a game |
 | `web/js/` | Browser preview: pack downloads, map streaming, materials | Unfinished; syntax-checked only, never run |
 | `web/vendor/` | three.js 0.170.0 | |
 
 Missing from the preview: the car, the controls, the town menu and the game page.
+
+## Set up the game project (Windows)
+
+1. Install Unreal Engine 5.9 and Visual Studio 2026 with the "Game development with C++" workload
+   and the MSVC 14.50 build tools (the version Epic recommends for 5.9).
+2. Install [Git LFS](https://git-lfs.com) and run `git lfs install`. Unreal assets are stored in LFS.
+3. Right-click `game/Hoamat.uproject` and choose "Generate Visual Studio project files".
+4. Open `game/Hoamat.uproject`.
 
 ## Regenerate the map
 
