@@ -169,7 +169,7 @@ def main(body_file, out_file, *only):
             n = np.concatenate([piece.cloth.normals() for piece in inner.pieces])
             # seen from the body, so that cords and loops count too
             outward = body.heights(p)[1]
-            mask = erode(covered(p, outward, tree, below=1.8), t, 1)
+            mask = erode(covered(p, outward, tree, below=3.0), t, 1)
             chosen = np.where(mask)[0]
             if not len(chosen):
                 continue

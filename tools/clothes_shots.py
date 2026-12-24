@@ -33,7 +33,7 @@ VIEWS = {
 def picture(name, view, outfit, person, sliders=None, **extra):
     eye, target, fov = VIEWS[view]
     base = shot(name, 'full', sliders, person=person, choices={f'clothes_{k}': v for k, v in outfit.items()}, **extra)
-    base.update(eye=eye, target=target, fov=fov, still=view in ('chest', 'waist', 'cloth', 'feet', 'seat', 'face'))
+    base.update(eye=eye, target=target, fov=fov, still=not extra.get('walk'))
     return base
 
 
