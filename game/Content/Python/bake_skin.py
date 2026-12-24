@@ -182,6 +182,8 @@ def textures(values, folder):
     for path in sorted(ART.glob('*.png')):
         texture = unreal.load_asset(f'{folder}/T_{path.stem}')
         texture.set_editor_property('srgb', False)
+        # they are drawn from once after loading, the small mips of a texture still streaming in would stay
+        texture.set_editor_property('never_stream', True)
         texture.set_editor_property('compression_settings', unreal.TextureCompressionSettings.TC_GRAYSCALE)
         found[path.stem] = texture
 

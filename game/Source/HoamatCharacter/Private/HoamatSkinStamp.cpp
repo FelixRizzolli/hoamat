@@ -50,8 +50,7 @@ FHoamatProjection FHoamatProjection::Flat(const FVector& Origin, const FVector& 
 	return Out;
 }
 
-void HoamatSkinStamp::Draw(UObject* World, UTextureRenderTarget2D* Target, UMaterialInterface* Material,
-	const FHoamatSkinSurface& Surface, const FHoamatProjection& P)
+TArray<FCanvasUVTri> HoamatSkinStamp::Project(const FHoamatSkinSurface& Surface, const FHoamatProjection& P, const FVector2D& Pixels)
 {
 	const FVector Down = P.Down.GetSafeNormal();
 	const FVector Front = (P.Front - Down * FVector::DotProduct(P.Front, Down)).GetSafeNormal();
@@ -88,7 +87,6 @@ void HoamatSkinStamp::Draw(UObject* World, UTextureRenderTarget2D* Target, UMate
 		}
 	}
 
-	const FVector2D Pixels(Target->SizeX, Target->SizeY);
 	TArray<FCanvasUVTri> Triangles;
 	for (int32 First = 0; First + 2 < Surface.Triangles.Num(); First += 3)
 	{
@@ -132,10 +130,11 @@ void HoamatSkinStamp::Draw(UObject* World, UTextureRenderTarget2D* Target, UMate
 		Triangle.V2_UV = Picture[2];
 		Triangle.V0_Color = Triangle.V1_Color = Triangle.V2_Color = FLinearColor::White;
 	}
-	if (!Triangles.Num())
-	{
-		return;
-	}
+	return Triangles;
+}
+
+void HoamatSkinStamp::Draw(UObject* World, UTextureRenderTarget2D* Target, UMaterialInterface* Material, const TArray<FCanvasUVTri>& Triangles)
+{
 	UCanvas* Canvas = nullptr;
 	FVector2D Size;
 	FDrawToRenderTargetContext Context;

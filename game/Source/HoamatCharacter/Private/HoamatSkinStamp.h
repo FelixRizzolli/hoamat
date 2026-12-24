@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/Canvas.h"
 
 class UMaterialInterface;
 class UTextureRenderTarget2D;
@@ -50,9 +51,11 @@ struct FHoamatProjection
 
 namespace HoamatSkinStamp
 {
-	/** Draws the part of the skin the picture covers into the texture space of the mesh */
-	void Draw(UObject* World, UTextureRenderTarget2D* Target, UMaterialInterface* Material,
-		const FHoamatSkinSurface& Surface, const FHoamatProjection& Projection);
+	/** The triangles of the skin the picture covers, in the texture space of the mesh. Safe on any thread. */
+	TArray<FCanvasUVTri> Project(const FHoamatSkinSurface& Surface, const FHoamatProjection& Projection, const FVector2D& Pixels);
+
+	/** Draws such triangles into a texture */
+	void Draw(UObject* World, UTextureRenderTarget2D* Target, UMaterialInterface* Material, const TArray<FCanvasUVTri>& Triangles);
 
 	/** The option of a catalog entry as it stands in the file, for the values the interface does not need */
 	TSharedPtr<FJsonObject> Option(const TCHAR* File, FName Entry, FName Id);
