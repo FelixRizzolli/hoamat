@@ -1,0 +1,64 @@
+{
+ "model": "Fendt 211 F Vario",
+ "axes": "Blender X forward, Y left, Z up; glTF +X forward, +Y up, +Z right",
+ "wheelbase": 2.29,
+ "wheels": {
+  "WheelFL": {
+   "centre": [
+    1.09,
+    0.532,
+    0.443
+   ],
+   "radius": 0.45,
+   "width": 0.28
+  },
+  "WheelFR": {
+   "centre": [
+    1.09,
+    -0.532,
+    0.443
+   ],
+   "radius": 0.45,
+   "width": 0.28
+  },
+  "WheelRL": {
+   "centre": [
+    -1.2,
+    0.5,
+    0.637
+   ],
+   "radius": 0.644,
+   "width": 0.34
+  },
+  "WheelRR": {
+   "centre": [
+    -1.2,
+    -0.5,
+    0.637
+   ],
+   "radius": 0.644,
+   "width": 0.34
+  }
+ },
+ "collision_box": {
+  "min": [
+   -1.837,
+   -0.7,
+   0.0
+  ],
+  "max": [
+   1.7,
+   0.7,
+   2.494
+  ]
+ },
+ "triangles": {
+  "Body": 155038,
+  "Glass": 4984,
+  "Badges": 9192,
+  "WheelFL": 9744,
+  "WheelFR": 9744,
+  "WheelRL": 24352,
+  "WheelRR": 24352
+ }
+}
