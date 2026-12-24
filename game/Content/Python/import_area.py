@@ -186,6 +186,7 @@ def run(source):
         at = unreal.Vector(x * 100, z * 100, y * 100)
         a = old.pop(mesh['name'], None)
         if a:
+            a.modify()    # otherwise the move is not saved
             a.set_actor_location(at, False, False)
         else:
             a = actors.spawn_actor_from_object(meshes[mesh['name']], at)
