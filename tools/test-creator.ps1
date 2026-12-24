@@ -1,0 +1,41 @@
+# Runs the character creator by itself: the automatic test, or pictures of all its screens.
+#   tools\test-creator.ps1                          the test, result in build\creator\test.txt
+#   tools\test-creator.ps1 -Shots -Width 1280 -Height 720
+# Needs tools\build-character.ps1 first. -Game <Hoamat.exe> runs a cooked build instead.
+[CmdletBinding(PositionalBinding = $false)]
+param([switch]$Shots, [int]$Width = 1920, [int]$Height = 1080, [string]$Engine = '', [string]$Game = '')
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+if (-not $Engine) {
+    $Engine = (Get-ItemProperty 'HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds' -ErrorAction SilentlyContinue).'5.9'
+    if (-not $Engine) { $Engine = (Get-ItemProperty 'HKLM:\SOFTWARE\EpicGames\Unreal Engine\5.9' -ErrorAction SilentlyContinue).InstalledDirectory }
+    if (-not $Engine) { throw 'Unreal Engine 5.9 not found. Pass its folder with -Engine.' }
+}
+$out = "$root\build\creator"
+New-Item -ItemType Directory -Force $out | Out-Null
+if ($Shots) {
+    $pictures = "$out\shots\${Width}x$Height"
+    New-Item -ItemType Directory -Force $pictures | Out-Null
+    $task = "-HoamatCreatorShots=`"$($pictures -replace '\\', '/')`""
+    $log = "$out\shots.log"
+} else {
+    $report = "$out\test.txt"
+    Remove-Item $report -ErrorAction SilentlyContinue
+    $task = "-HoamatCreatorTest=`"$($report -replace '\\', '/')`""
+    $log = "$out\test.log"
+}
+$arguments = @('/Game/Hoamat/Characters/Test/Generated/L_CharacterCreator', '-RenderOffscreen', '-windowed', "-ResX=$Width", "-ResY=$Height",
+    '-ForceRes', '-unattended', '-nosplash', '-nosound', $task, "-abslog=`"$log`"")
+if ($Game) {
+    $run = Start-Process $Game -Wait -PassThru -ArgumentList $arguments
+} else {
+    $run = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -Wait -PassThru -ArgumentList (@("`"$root\game\Hoamat.uproject`"") +
+        $arguments[0] + '-game' + $arguments[1..($arguments.Count - 1)])
+}
+Select-String -Path $log -Pattern 'Creator:|CREATOR FAIL|LogTemp: Error|Fatal error|Assertion failed|Ensure condition' | ForEach-Object Line | Select-Object -First 40
+if (-not $Shots) {
+    if (-not (Test-Path $report)) { throw "No report, see $log" }
+    Get-Content $report -Encoding UTF8
+    exit $run.ExitCode
+}
+Get-ChildItem $pictures -Filter *.png | ForEach-Object FullName
