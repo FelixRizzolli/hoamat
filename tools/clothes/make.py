@@ -17,6 +17,7 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0, str(Path(__file__).parent))
 
 import detail  # noqa: E402
+import extras  # noqa: E402
 import garments  # noqa: E402
 import shape  # noqa: E402
 import shoes  # noqa: E402
@@ -129,7 +130,7 @@ def main(body_file, out_file, *only):
             continue
         began = time.time()
         spec = dict(entry.get('shape', {}), **entry.get('people', {}).get(person, {}))
-        kinds = dict(garments.KINDS, shoes=shoes.shoes)
+        kinds = dict(garments.KINDS, **extras.KINDS, shoes=shoes.shoes)
         garment = kinds[entry['kind']](body, spec)
         trees = [shape.tree_of(piece.cloth) for piece in garment.pieces]
         uv1 = detail.paint(garment, entry.get('stitch', {}), trees, folder, f'{person}_{key}')
