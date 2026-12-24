@@ -33,6 +33,7 @@ Missing from the preview: the car, the controls, the town menu and the game page
 
 ## Rebuild a detailed area
 
+Road widths, smoothing, pavements and bridges are tuned in `pipeline/road_style.json`.
 The imported map is in the repo, so this is only needed after changing the pipeline. Close the Unreal
 editor first. The import updates the terrain and generated meshes and keeps everything else in the map.
 
