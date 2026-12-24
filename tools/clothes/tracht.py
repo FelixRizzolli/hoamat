@@ -37,7 +37,14 @@ def braces(body, spec):
             hit = surface_point(tree, (x, y, neck[2] + 8), (0, 0, -1))
             if hit:
                 over.append(np.array([x, y, np.clip(hit[0][2], neck[2] - 10, neck[2] + 3) + out]))
-        path = np.array(front + over + back)
+        front, back = np.array(front), np.array(back)
+        # what hangs over them (a shirt) falls from the chest and the shoulder blades
+        for part, side, order in ((front, 1, range(len(front) - 2, -1, -1)), (back, -1, range(1, len(back)))):
+            for k in order:
+                before = k + 1 if side > 0 else k - 1
+                reach = part[before, 1] * side - 0.1 * abs(part[before, 2] - part[k, 2])
+                part[k, 1] = side * max(part[k, 1] * side, reach)
+        path = np.concatenate([front, np.array(over).reshape(-1, 3), back])
         for _ in range(3):
             path[1:-1] = (path[:-2] + 2 * path[1:-1] + path[2:]) / 4
         ups = []
@@ -47,7 +54,7 @@ def braces(body, spec):
         g.add(tube(body, path, 1.9 * small, [near_anchor(body, p) for p in path], 'main', f'strap{sign}', 10, ups, 0.14))
     z = neck[2] - spec.get('band_down', 20)
     path = np.array([p for p in (on(x, z, True) for x in np.linspace(-8, 8, 18) * small) if p is not None])
-    path[:, 1] += 0.35
+    path[:, 1] = np.maximum(path[:, 1], np.percentile(path[:, 1], 85)) + 0.35
     g.add(tube(body, path, 2.6 * small, [near_anchor(body, p) for p in path], 'main', 'band', 10, [(0, 1, 0)] * len(path), 0.12))
     for sign in (1, -1):
         g.lines.append((path + (0, 0.4, sign * 1.7), 'stitch'))
@@ -60,6 +67,34 @@ def braces(body, spec):
 
 
 # ---------------------------------------------------------------- skirt
+
+def hanging(body, points):
+    """Skin weights for wide cloth: it follows the hips at the top and, further down, partly the leg on its side"""
+    pelvis = body.bone['pelvis'][2]
+    knee = body.bone['calf_l'][2]
+    centre_y = body.bone['pelvis'][1]
+    anchors, cache = [], {}
+
+    def skin(point):
+        key = tuple(np.round(point / 2).astype(int))
+        if key not in cache:
+            cache[key] = int(np.linalg.norm(body.points - point, axis=1).argmin())
+        return cache[key]
+
+    thigh = abs(body.bone['foot_l'][0]) + 2
+    for p in points:
+        angle = np.arctan2(p[0], p[1] - centre_y)
+        hip = skin(np.array([14 * np.sin(angle), centre_y + 12 * np.cos(angle), max(p[2], pelvis - 2)]))
+        legs = 0.75 * step(pelvis + 2, knee + 8, p[2])
+        left = np.clip(0.5 + p[0] / 30, 0, 1)
+        z = np.clip(p[2], knee - 6, pelvis - 14)
+        anchor = {hip: float(1 - legs)}
+        for x, share in ((thigh, left), (-thigh, 1 - left)):
+            index = skin(np.array([x, centre_y + 9 * np.cos(angle), z]))
+            anchor[index] = anchor.get(index, 0) + float(legs * share)
+        anchors.append({k: v for k, v in anchor.items() if v > 0.001})
+    return anchors
+
 
 def skirt(body, spec):
     """A wide skirt with folds, hanging from the waist over the hips"""
@@ -105,27 +140,7 @@ def skirt(body, spec):
     points = np.stack([shaped * np.sin(angles)[None, :], centre_y + shaped * np.cos(angles)[None, :],
                        np.repeat(heights[:, None], columns, 1)], 2).reshape(-1, 3)
 
-    # the cloth follows the hips at the top and, further down, partly the leg on its side
-    anchors, cache = [], {}
-
-    def skin(point):
-        key = tuple(np.round(point / 2).astype(int))
-        if key not in cache:
-            cache[key] = int(np.linalg.norm(body.points - point, axis=1).argmin())
-        return cache[key]
-
-    thigh = abs(body.bone['foot_l'][0]) + 2
-    for p in points:
-        angle = np.arctan2(p[0], p[1] - centre_y)
-        hip = skin(np.array([14 * np.sin(angle), centre_y + 12 * np.cos(angle), max(p[2], pelvis - 2)]))
-        legs = 0.85 * step(pelvis + 2, knee + 8, p[2])
-        left = np.clip(0.5 + p[0] / 30, 0, 1)
-        z = np.clip(p[2], knee - 6, pelvis - 14)
-        anchor = {hip: float(1 - legs)}
-        for x, share in ((thigh, left), (-thigh, 1 - left)):
-            index = skin(np.array([x, centre_y + 9 * np.cos(angle), z]))
-            anchor[index] = anchor.get(index, 0) + float(legs * share)
-        anchors.append({k: v for k, v in anchor.items() if v > 0.001})
+    anchors = hanging(body, points)
 
     triangles, uvs, panels = [], [], []
     around = 2 * np.pi * radius.mean(1)

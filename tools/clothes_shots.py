@@ -58,6 +58,10 @@ def shots():
             for name in ('basic', 'checked', 'work', 'apron'):
                 for view in ('front', 'side'):
                     out.append(picture(f'{p}_{end}_{name}_{view}', view, OUTFITS[name], person, sliders))
+        bare = {'legs': 'jeans', 'top': 'none', 'socks': 'socks', 'shoes': 'boots'}
+        for end, sliders in (('', {}), ('allmin_', {s: -1 for s in SLIDERS}), ('allmax_', {s: 1 for s in SLIDERS})):
+            for view in ('waist', 'side'):
+                out.append(picture(f'{p}_{end}bare_{view}', view, bare, person, sliders))
         for name in ('lederhosen', 'dirndl')[:person + 1]:
             out.append(picture(f'{p}_{name}_walk', 'side', OUTFITS[name], person, walk=True, time=0.2))
             out.append(picture(f'{p}_allmax_{name}_front', 'front', OUTFITS[name], person, {s: 1 for s in SLIDERS}))

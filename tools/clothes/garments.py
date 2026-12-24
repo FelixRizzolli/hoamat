@@ -458,7 +458,7 @@ def upper(body, spec):
     share, s = arm_values(cloth)
     p = cloth.points
     arm_ease = np.interp(s, [6, upper_arm, sleeve - 4, sleeve], [0.45, 0.85, 0.9, 0.7]) if long_sleeve else np.interp(s, [6, sleeve], [0.45, 0.85])
-    trunk_ease = np.interp(p[:, 2], [hem, pelvis + 22, neck[2] - 14, neck[2] - 4], [1.0, 0.85, 0.55, 0.3])
+    trunk_ease = np.interp(p[:, 2], [hem, pelvis + 8, pelvis + 22, neck[2] - 14, neck[2] - 4], [1.5, 1.35, 0.85, 0.55, 0.3])
     ease = np.where(share > 0.5, arm_ease + loose * step(8, 20, s), trunk_ease + loose * step(neck[2] - 4, neck[2] - 16, p[:, 2]))
     cloth.offset(ease + spec.get('thick', 0.0), 0.45)
     share, s = arm_values(cloth)

@@ -6,7 +6,7 @@ from mathutils import Vector
 from body import unit
 from cloth import Cloth
 from garments import Garment, button, lie_on, near_anchor, nearest_anchor, resample, strip, take
-from tracht import skirt
+from tracht import hanging, skirt
 from shape import Piece, bump, disc, hull_radius, noise, patch, piece, step, surface_point, tree_of, tube
 
 
@@ -82,6 +82,8 @@ def apron(body, spec):
         w = 1 / (d[best] + 1.5) ** 2
         anchor = {int(near[b]): float(v) for b, v in zip(best, w / w.sum())}
         anchors.append(anchor)
+    if 'skirt' in spec:
+        anchors = hanging(body, points)
     triangles, uvs = [], []
     for j in range(rows_count - 1):
         for i in range(columns - 1):
