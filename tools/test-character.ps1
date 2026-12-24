@@ -2,6 +2,7 @@
 #   tools\test-character.ps1            all pictures and the report
 #   tools\test-character.ps1 pose_      only pictures whose name starts like this
 # Results: build\character\shots
+# -Game <Hoamat.exe> runs a cooked build instead; its level and Test/Generated have to be cooked.
 [CmdletBinding(PositionalBinding = $false)]
 param([string]$Engine = '', [string]$Python = '', [string]$Game = '', [string]$Extra = '', [Parameter(ValueFromRemainingArguments)][string[]]$Only)
 $ErrorActionPreference = 'Stop'
@@ -28,7 +29,7 @@ $arguments = @('-RenderOffscreen', '-windowed', '-ResX=1600', '-ResY=900', '-una
 if ($Extra) { $arguments += $Extra }
 if ($Game) {
     # a cooked build
-    Start-Process $Game -Wait -ArgumentList $arguments
+    Start-Process $Game -Wait -ArgumentList (@('/Game/Hoamat/Characters/Test/L_CharacterTest') + $arguments)
 } else {
     Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -Wait -ArgumentList (@("`"$root\game\Hoamat.uproject`"",
         '/Game/Hoamat/Characters/Test/L_CharacterTest', '-game') + $arguments)
