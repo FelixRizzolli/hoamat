@@ -8,7 +8,7 @@ from prop_mesh import Model, unit
 NAME = 'SM_Prop_LampMontan'
 
 PAINT, STEEL, BLACK, LENS = 'MI_PropPaintMontan', 'MI_PropGalvanised', 'MI_PropPlasticBlack', 'MI_PropLampLens'
-MATERIALS = {PAINT: dict(colour=(.048, .062, .062), roughness=.45, metallic=.3)}
+MATERIALS = {PAINT: dict(colour=(.062, .076, .076), roughness=.45, metallic=.3)}
 
 HEIGHT, HEIGHT_SHORT = 4.8, 3.8     # to the top of the head
 R_FOOT, R_TOP = .057, .050          # post radius

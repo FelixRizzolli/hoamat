@@ -13,7 +13,9 @@ GLASS = 'MI_PropLampGlass'
 # lightly frosted pane; the translucent material should use an opacity of about 0.25
 MATERIALS = {GLASS: dict(colour=(.55, .6, .6), roughness=.25, metallic=0.)}
 
-# sizes in metres. Heights are measured from the arm, which is also the centre of the wall plate.
+SIZE = 1.2                      # the photo shows a lantern of about 1.1 m, the numbers below give 0.9 m
+
+# sizes in metres before scaling. Heights are measured from the arm, which is also the centre of the wall plate.
 AXIS = .25                      # distance from the wall to the middle of the lantern
 CAGE_Y0, CAGE_Y1 = .175, .505   # lower and upper end of the panes
 CAGE_B, CAGE_T = .038, .140     # half width of the cage at these ends
@@ -25,7 +27,7 @@ CROSS_HALF = .18                # half length of the cross piece
 CORNERS = ((1, 1), (1, -1), (-1, -1), (-1, 1))
 SIDES = tuple(zip(CORNERS, CORNERS[1:] + CORNERS[:1]))
 
-LIGHTS = [dict(at=(AXIS, CAGE_Y1 - .06, 0), aim=(0, -1, 0), lumens=1500, cone=75, radius=9, kelvin=2700)]
+LIGHTS = [dict(at=(SIZE * AXIS, SIZE * (CAGE_Y1 - .06), 0), aim=(0, -1, 0), lumens=1500, cone=75, radius=9, kelvin=2700)]
 COLLISION = []                  # high up on a house, nothing can hit it
 
 
@@ -118,6 +120,12 @@ def led(m):
             m.lathe(LENS, [(.008, y - .024), (.008, y - .018)], 12, (AXIS + x, 0, z))
 
 
+def scaled(m):
+    for part in m.parts.values():
+        part[0][:] = [p * SIZE for p in part[0]]
+    return m
+
+
 def build():
     m = Model()
     bracket(m)
@@ -125,7 +133,7 @@ def build():
     cage(m)
     lid(m)
     led(m)
-    return m
+    return scaled(m)
 
 
 def glass():
@@ -139,4 +147,4 @@ def glass():
         if n @ (np.mean(pos, 0) - inside) < 0:
             n = -n
         m.faces(GLASS, pos, [n] * 4, [(0, 1, 2), (0, 2, 3)], inside)
-    return m
+    return scaled(m)

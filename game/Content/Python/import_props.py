@@ -15,7 +15,6 @@ ROOT = '/Game/Hoamat/World/Props'
 MATERIALS, GENERATED = ROOT + '/Materials', ROOT + '/Generated'
 TEXTURES = GENERATED + '/Textures'
 TAG = 'HoamatProps'
-GLASS = 'SM_Prop_LampGlass'
 assets = unreal.EditorAssetLibrary
 edit = unreal.MaterialEditingLibrary
 Prop = unreal.MaterialProperty
@@ -40,9 +39,7 @@ SURFACES = dict(
     MI_PropCeramic=((.09, .05, .03), .15, 0, .1, 5))
 
 # simple collision: boxes as (centre, size) in cm; x to the road, y along the road, z up
-POSTS = {'SM_Prop_LampMain': [((0, 0, 350), (18, 18, 700))],
-         'SM_Prop_LampStreet': [((0, 0, 190), (20, 20, 380))],
-         'SM_Prop_Pole': [((0, 0, 390), (24, 24, 780))],
+POSTS = {'SM_Prop_Pole': [((0, 0, 390), (24, 24, 780))],
          'SM_Prop_Delineator': [((0, 0, 52), (12, 13, 105))],
          'SM_Prop_RailBeam': [((3, 0, 60), (11, 200, 31))],
          'SM_Prop_RailPost': [((-11, 0, 35), (6, 10, 76))]}
@@ -160,6 +157,26 @@ def master_sign():
     return finish(m)
 
 
+def glow_material(name, spec, mpc):
+    """A surface that shines at night, for example the reflector of an indirect lamp."""
+    path = f'{MATERIALS}/{name}'
+    if not assets.does_asset_exist(path):
+        m = create(name, MATERIALS, unreal.Material, unreal.MaterialFactoryNew())
+        base = node(m, unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(*spec['colour'], 1))
+        night = node(m, unreal.MaterialExpressionCollectionParameter, -900, 300, collection=mpc, parameter_name='Night')
+        glow = node(m, unreal.MaterialExpressionConstant3Vector, -900, 450,
+                    constant=unreal.LinearColor(*spec['emissive'], 1))
+        light = node(m, unreal.MaterialExpressionMultiply, -500, 300)
+        link(night, light, 'A')
+        link(glow, light, 'B')
+        edit.connect_material_property(base, '', Prop.MP_BASE_COLOR)
+        edit.connect_material_property(light, '', Prop.MP_EMISSIVE_COLOR)
+        for key, prop, y in (('roughness', Prop.MP_ROUGHNESS, 150), ('metallic', Prop.MP_METALLIC, 600)):
+            edit.connect_material_property(node(m, unreal.MaterialExpressionConstant, -300, y, r=spec[key]), '', prop)
+        finish(m)
+    return assets.load_asset(path)
+
+
 def lamp_materials(mpc):
     lens_path, function_path = MATERIALS + '/MI_PropLampLens', MATERIALS + '/M_PropLampFunction'
     if not assets.does_asset_exist(MATERIALS + '/M_PropLamp'):
@@ -168,7 +185,7 @@ def lamp_materials(mpc):
         night = node(m, unreal.MaterialExpressionCollectionParameter, -900, 300, collection=mpc,
                      parameter_name='Night')
         glow = node(m, unreal.MaterialExpressionConstant3Vector, -900, 450,
-                    constant=unreal.LinearColor(9, 5.9, 3.6, 1))
+                    constant=unreal.LinearColor(9, 7.2, 5.2, 1))
         light = node(m, unreal.MaterialExpressionMultiply, -500, 300)
         link(night, light, 'A')
         link(glow, light, 'B')
@@ -201,7 +218,7 @@ def glass_material(mpc):
         night = node(m, unreal.MaterialExpressionCollectionParameter, -900, 300, collection=mpc,
                      parameter_name='Night')
         glow = node(m, unreal.MaterialExpressionConstant3Vector, -900, 450,
-                    constant=unreal.LinearColor(.9, .6, .36, 1))
+                    constant=unreal.LinearColor(.9, .72, .52, 1))
         light = node(m, unreal.MaterialExpressionMultiply, -500, 300)
         link(night, light, 'A')
         link(glow, light, 'B')
@@ -224,14 +241,20 @@ def instance(name, folder, parent):
     return mi
 
 
-def materials(source):
+def materials(source, extra):
     """All materials by the slot names of the meshes."""
     mpc = night_collection()
     function = lamp_materials(mpc)
     surface = master_surface()
     out = {'MI_PropLampLens': assets.load_asset(MATERIALS + '/MI_PropLampLens'),
            'MI_PropLampGlass': glass_material(mpc)}
-    for name, (rgb, rough, metal, variation, grain) in SURFACES.items():
+    surfaces = dict(SURFACES)
+    for name, spec in extra.items():
+        if 'emissive' in spec:
+            out[name] = glow_material(name, spec, mpc)
+        else:
+            surfaces[name] = (spec['colour'], spec['roughness'], spec['metallic'], .1, 20)
+    for name, (rgb, rough, metal, variation, grain) in surfaces.items():
         path = f'{MATERIALS}/{name}'
         if not assets.does_asset_exist(path):
             mi = instance(name, MATERIALS, surface)
@@ -268,8 +291,11 @@ def task(filename, folder, options=None):
     return t
 
 
-def collision(mesh, name, depths):
+def collision(mesh, name, data):
+    depths = data['wallDepths']
     boxes = POSTS.get(name, [])
+    if name in data['collision']:       # from metres with y up
+        boxes = [[[v[i] * 100 for i in (0, 2, 1)] for v in box] for box in data['collision'][name]]
     if name.startswith('SM_Prop_Wall'):
         d = depths[int(name[len('SM_Prop_Wall')])] * 100      # the pivot is on the crest
         boxes = [((-24, 0, -d / 2), (55, 200, d))]
@@ -289,7 +315,8 @@ def collision(mesh, name, depths):
     body.set_editor_property('agg_geom', agg)
 
 
-def import_meshes(source, names, mats, depths):
+def import_meshes(source, data, mats):
+    names = data['meshes']
     pipeline = unreal.InterchangeGenericAssetsPipeline()
     pipeline.material_pipeline.set_editor_property('import_materials', False)
     pipeline.material_pipeline.texture_pipeline.set_editor_property('import_textures', False)
@@ -299,7 +326,7 @@ def import_meshes(source, names, mats, depths):
     for nanite in (True, False):      # glass cannot use Nanite
         pipeline.mesh_pipeline.set_editor_property('build_nanite', nanite)
         unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks(
-            [task(f'{source}/meshes/{name}.glb', GENERATED, stack) for name in names if (name != GLASS) == nanite])
+            [task(f'{source}/meshes/{name}.glb', GENERATED, stack) for name in names if name.endswith('Glass') != nanite])
     found = {}
     for path in assets.list_assets(GENERATED):
         asset = assets.load_asset(path)
@@ -314,11 +341,11 @@ def import_meshes(source, names, mats, depths):
             if key not in mats:
                 key = str(slot.get_editor_property('material_slot_name'))
             mesh.set_material(i, mats[key])
-        if name == GLASS:
+        if name.endswith('Glass'):
             settings = mesh.get_editor_property('nanite_settings')
             settings.set_editor_property('enabled', False)
             mesh.set_editor_property('nanite_settings', settings)
-        collision(mesh, name, depths)
+        collision(mesh, name, data)
         assets.save_loaded_asset(mesh)
     return found
 
@@ -391,8 +418,8 @@ def lights(actors, data, function):
     for tile, items in sorted(data['lights'].items()):
         first = items[0]
         actor = container(actors, 'PropLights_' + tile, unreal.Vector(first[1] * 100, first[3] * 100, first[2] * 100))
-        for kind, x, y, z in items:
-            k = data['lamp'][kind]
+        for kind, x, y, z, ax, ay, az in items:
+            k = data['lightKinds'][kind]
             c = add_component(actor, unreal.SpotLightComponent)
             for key, value in (('mobility', unreal.ComponentMobility.MOVABLE),
                                ('intensity_units', unreal.LightUnits.LUMENS), ('intensity', float(k['lumens'])),
@@ -404,7 +431,7 @@ def lights(actors, data, function):
                 c.set_editor_property(key, value)
             c.set_light_color(unreal.LinearColor(*data['lamp']['colour'], 1), False)
             c.set_world_location_and_rotation(unreal.Vector(x * 100, z * 100, y * 100),
-                                              unreal.Rotator(roll=0, pitch=-90, yaw=0), False, False)
+                                              unreal.MathLibrary.make_rot_from_x(unreal.Vector(ax, az, ay)), False, False)
             total += 1
     return total
 
@@ -415,8 +442,8 @@ def run(source, night):
     path = '/Game/Hoamat/Maps/L_' + ''.join(part.capitalize() for part in area['id'].split('-'))
     if not assets.does_asset_exist(path):
         raise RuntimeError(path + ' is missing. Run tools/import-area.ps1 first.')
-    mats, mpc, function = materials(source)
-    meshes = import_meshes(source, data['meshes'], mats, data['wallDepths'])
+    mats, mpc, function = materials(source, data['materials'])
+    meshes = import_meshes(source, data, mats)
     log(f'imported {len(data["meshes"])} meshes')
     value = data['lamp']['nightAtImport'] or night
     parameters = mpc.get_editor_property('scalar_parameters')

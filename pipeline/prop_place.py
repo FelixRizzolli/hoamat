@@ -5,6 +5,7 @@
 import collections
 import numpy as np
 from scipy import ndimage as nd
+from lamps import LAMPS
 import prop_models
 from prop_world import right
 
@@ -445,30 +446,46 @@ class Placer:
 
     # ---- lamps, poles, delineators
 
+    def lamp_model(self, l):
+        """The kind of lamp along a road, None for no lamps."""
+        main = l.cls in self.cfg['classes']['lampMain']
+        if not (main or l.cls in self.cfg['classes']['street']) or l.bridge:
+            return None
+        c, town = self.cfg['lamp'], self.w.village(l.at(l.length / 2)[0])
+        for rule in c['rules']:
+            if town == self.w.towns[rule['town']] and l.name.startswith(rule.get('road', '')) and \
+                    (main or not rule.get('mainOnly')):
+                return rule['model']
+        return c['main'] if main else c['street']
+
     def lamps(self):
         c, w = self.cfg['lamp'], self.w
+        first_light = dict(zip(LAMPS, np.cumsum([0] + [len(lamp.lights) for lamp in LAMPS.values()])))
         order = sorted(range(len(w.lines)), key=lambda i: w.lines[i].cls not in self.cfg['classes']['lampMain'])
         for n in order:
             l = w.lines[n]
-            main = l.cls in self.cfg['classes']['lampMain']
-            if not (main or l.cls in self.cfg['classes']['street']) or l.bridge:
+            usual = self.lamp_model(l)
+            if not usual:
                 continue
-            kind = 'main' if main else 'street'
-            k = c[kind]
+            k = c['models'][usual]
             preferred = 1 if n % 2 else -1
             for s in np.arange(min(9, l.length / 2), l.length, k['spacing']):
                 for side in (preferred, -preferred):
                     p = l.beside(s, side, k['offset'])
-                    f = -right(l.at(s)[1]) * side
-                    if w.village(p) and self.free(p, c['minGap'] / 2, 'lamp') and self.free(p, c['signGap'], 'sign') and self.free(p, .6, 'wall') and \
-                            self.upright(f'lamp_{kind}', p, f, p[None], .9, .5):
+                    f = unit(-right(l.at(s)[1]) * side)
+                    square = [q['model'] for q in c['squares'] if np.hypot(*(p - q['at'])) < q['radius']]
+                    model = 'lamp_' + (square or [usual])[0]
+                    if w.village(p) and self.free(p, c['minGap'] / 2, 'lamp') and self.free(p, c['signGap'], 'sign') and \
+                            self.free(p, .6, 'wall') and self.upright(model, p, f, p[None], .9, .5):
                         self.take(p, c['minGap'] / 2, 'lamp')
-                        forward, up = prop_models.LIGHT_AT[kind]
-                        at = p + unit(f) * forward
-                        if kind == 'street':
-                            self.add('lamp_glass', p, w.ground(p), f)
-                        self.lights.append([kind, round(float(at[0]), 3), round(self.w.ground(p) + up, 3),
-                                            round(float(at[1]), 3)])
+                        y = w.ground(p)
+                        if LAMPS[model].glass():
+                            self.add(model + '_glass', p, y, f)
+                        for i, light in enumerate(LAMPS[model].lights):
+                            (x, up, z), (ax, ay, az) = light['at'], light['aim']
+                            at, aim = p + f * x + right(f) * z, f * ax + right(f) * az
+                            self.lights.append([int(first_light[model]) + i] + [round(float(v), 3) for v in (
+                                at[0], y + up, at[1], aim[0], ay, aim[1])])
                         break
 
     def poles(self):

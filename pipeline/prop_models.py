@@ -13,10 +13,7 @@ STONES = ('MI_PropPorphyryRed', 'MI_PropPorphyryViolet', 'MI_PropPorphyryGrey', 
 STONE_SHARE, EARTH = (.48, .28, .17, .07), 'MI_PropEarth'
 RAIL_STEEL = 'MI_PropRailSteel'     # galvanised with rust in places
 WOOD, CERAMIC = 'MI_PropWood', 'MI_PropCeramic'
-LENS, GLASS = 'MI_PropLampLens', 'MI_PropLampGlass'
 
-# where the light sits: (forward, height)
-LIGHT_AT = {'main': (1.42, 7.33), 'street': (0.0, 3.93)}
 BEAM = 2.0      # length of one guard rail module
 
 
@@ -27,84 +24,6 @@ def bolts(m, radius, y, size=.014, count=4):
         m.lathe(STEEL, [(size * 1.5, y), (size * 1.5, y + .006)], 12, at)
         m.lathe(STEEL, [(size, y + .006), (size, y + .02), (size * .6, y + .024)], 6, at)
         m.lathe(STEEL, [(size * .5, y + .024), (size * .5, y + .05)], 8, at)
-
-
-def lamp_main():
-    """Galvanised 7 m mast with a flat LED head on a short arm."""
-    m = Model()
-    m.box(EARTH, (0, -.1, 0), (.55, .24, .55), .03)
-    m.box(STEEL, (0, .032, 0), (.36, .025, .36), .007)
-    bolts(m, .2, .045)
-    m.lathe(STEEL, [(.125, .045), (.125, .07), (.095, .11), (.09, .13)], 24)
-    m.lathe(STEEL, [(.09, .13), (.079, 2.5), (.067, 5.0), (.056, 7.0)], 24)
-    m.box(STEEL, (.083, .75, 0), (.014, .42, .085), .006)          # inspection door
-    for y in (.62, .88):
-        m.lathe(BLACK, [(.008, y), (.008, y + .02)], 8, (.091, 0, 0))
-    m.lathe(STEEL, [(.064, 6.86), (.064, 7.06), (.05, 7.09)], 24)   # arm collar
-    arm = [(0, 7.0, 0), (.03, 7.2, 0), (.14, 7.34, 0), (.36, 7.42, 0), (.7, 7.46, 0), (1.15, 7.45, 0)]
-    m.tube(STEEL, arm, [.05, .046, .043, .04, .037, .035], 16)
-    m.tube(GREY, [(1.08, 7.45, 0), (1.22, 7.445, 0)], .048, 16)
-    # head: tapered body, cooling fins, lens underneath
-    body = [np.array([1.2 + .52 * (i & 1), 7.385 + (i >> 1 & 1) * (.11 - .05 * (i & 1)),
-                      ((i >> 2 & 1) - .5) * (.24 + .06 * (i & 1))]) for i in range(8)]
-    m.block(GREY, body, .025)
-    for z in np.linspace(-.09, .09, 7):
-        m.box(GREY, (1.37, 7.492, z), (.24, .03, .008), .002)
-    m.box(DARK, (1.46, 7.377, 0), (.36, .018, .23), .006)
-    m.box(LENS, (1.46, 7.366, 0), (.31, .01, .19), .004)
-    m.lathe(DARK, [(.03, 7.49), (.028, 7.53), (.012, 7.545)], 16, (1.27, 0, 0))   # light sensor
-    return m
-
-
-def lamp_street():
-    """Traditional village lamp: turned cast iron column with a four-sided lantern."""
-    m = Model()
-    m.lathe(DARK, [(.2, -.1), (.2, .06), (.17, .09), (.155, .13), (.15, .5), (.165, .53), (.165, .57),
-                   (.12, .62), (.09, .72), (.075, .8), (.085, .84), (.06, .9)], 24)
-    for i in range(10):        # flutes of the base
-        a = i * np.pi / 5
-        m.tube(DARK, [(.092 * np.cos(a), .9, .092 * np.sin(a)), (.06 * np.cos(a), 2.0, .06 * np.sin(a))], .011, 8)
-    m.lathe(DARK, [(.06, .9), (.047, 2.0), (.062, 2.02), (.062, 2.07), (.045, 2.1), (.036, 3.45),
-                   (.055, 3.48), (.055, 3.52), (.035, 3.55), (.03, 3.65)], 24)
-    m.tube(DARK, [(0, 3.3, -.28), (0, 3.3, .28)], .012, 10)         # ladder rest
-    for z in (-.29, .29):
-        m.lathe(DARK, [(.012, 3.28), (.024, 3.3), (.012, 3.32)], 12, (0, 0, z))
-    m.lathe(DARK, [(.035, 3.65), (.115, 3.69), (.12, 3.72)], 4)
-
-    def corner(y, half, sx, sz):
-        return np.array([sx * half, y, sz * half])
-    for sx, sz in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
-        m.tube(DARK, [corner(3.72, .105, sx, sz), corner(4.16, .175, sx, sz)], .011, 8)
-    for y, half in ((3.72, .108), (4.16, .178)):
-        for a, b in (((1, 1), (1, -1)), ((1, -1), (-1, -1)), ((-1, -1), (-1, 1)), ((-1, 1), (1, 1))):
-            m.tube(DARK, [corner(y, half, *a), corner(y, half, *b)], .013, 8)
-    # LED bulb hanging under the roof
-    m.tube(DARK, [(0, 4.18, 0), (0, 4.07, 0)], .008, 8)
-    m.lathe(DARK, [(.022, 4.03), (.026, 4.035), (.026, 4.07), (.014, 4.078)], 16)
-    m.lathe(LENS, [(.01, 3.925), (.026, 3.937), (.036, 3.965), (.033, 3.995), (.023, 4.03)], 16)
-    a = np.pi / 4
-    for y0, y1, r0, r1 in ((4.16, 4.19, .29, .29), (4.19, 4.36, .28, .07), (4.36, 4.4, .09, .09)):
-        m.tube(DARK, [(0, y0, 0), (0, y1, 0)], [r0, r1], 4, phase=a)
-    m.lathe(DARK, [(.05, 4.4), (.03, 4.44), (.045, 4.48), (.02, 4.52), (.006, 4.6)], 16)
-    return m
-
-
-def lamp_glass():
-    """The four frosted panes of the village lantern. A separate mesh, because glass cannot use Nanite."""
-    m = Model()
-    y0, y1, a, b = 3.73, 4.155, .105, .17       # inside the corner bars
-    for k in range(4):
-        turn = k * np.pi / 2
-        c, s = np.cos(turn), np.sin(turn)
-        R = np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]])
-        pos = np.array([(a, y0, -a), (a, y0, a), (b, y1, b), (b, y1, -b)]) @ R.T
-        normal = np.cross(pos[1] - pos[0], pos[3] - pos[0])
-        normal /= np.linalg.norm(normal)
-        outward = pos.mean(0) * [1, 0, 1]
-        if normal @ outward < 0:
-            normal = -normal
-        m.faces(GLASS, pos, [normal] * 4, [(0, 1, 2), (0, 2, 3)], pos.mean(0) - normal)
-    return m
 
 
 W_PROFILE = [(-.012, -.155), (0, -.15), (.008, -.135), (.075, -.098), (.078, -.075), (.07, -.055),

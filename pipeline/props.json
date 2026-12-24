@@ -18,9 +18,22 @@
  },
  "junctionRadius": 5.0,
  "lamp": {
-  "main": {"spacing": 32, "offset": 1.6, "lumens": 6000, "radius": 22, "cone": 72},
-  "street": {"spacing": 28, "offset": 1.5, "lumens": 2800, "radius": 14, "cone": 80},
-  "minGap": 17, "signGap": 6, "drawDistance": 250, "nightAtImport": false, "colour": [1.0, 0.66, 0.40]
+  "models": {
+   "reflector": {"spacing": 22, "offset": 1.6},
+   "main_road": {"spacing": 32, "offset": 1.6},
+   "main_road_double": {"spacing": 32, "offset": 1.6},
+   "lantern": {"spacing": 28, "offset": 1.6},
+   "residential": {"spacing": 30, "offset": 1.5},
+   "montan": {"spacing": 26, "offset": 1.5}
+  },
+  "squares": [{"model": "reflector", "at": [-3926, 16895], "radius": 70}],
+  "rules": [
+   {"model": "montan", "town": "Montan"},
+   {"model": "main_road_double", "town": "Auer", "road": "Nationalstraße", "mainOnly": true},
+   {"model": "lantern", "town": "Auer", "road": "Fleimstalstraße"}
+  ],
+  "main": "main_road", "street": "residential",
+  "minGap": 17, "signGap": 6, "drawDistance": 250, "nightAtImport": false, "colour": [1.0, 0.80, 0.58]
  },
  "guardRail": {"offset": 0.6, "probe": [4.0, 6.0, 8.0], "drop": 4.0, "bendDrop": 2.0, "bendRadius": 45, "bendWindow": 20,
               "dropMinor": 6.0, "minRun": 10, "closeGap": 8, "bridgeApproach": 20},

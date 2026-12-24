@@ -11,6 +11,7 @@ import shutil
 import numpy as np
 import shapely
 from build_area import BUILD, HERE
+from lamps import LAMPS, MATERIALS
 import prop_models
 import prop_signs
 from prop_place import Placer
@@ -44,11 +45,13 @@ def sign_meshes(signs, cfg, textures):
 
 
 def models(depths):
-    out = dict(lamp_main=prop_models.lamp_main(), lamp_street=prop_models.lamp_street(),
-               lamp_glass=prop_models.lamp_glass(),
-               rail_beam=prop_models.rail_beam(), rail_post=prop_models.rail_post(),
+    out = dict(rail_beam=prop_models.rail_beam(), rail_post=prop_models.rail_post(),
                rail_end_plus=prop_models.rail_end(1), rail_end_minus=prop_models.rail_end(-1),
                delineator=prop_models.delineator(), pole=prop_models.pole(), wires=prop_models.wires())
+    for key, lamp in LAMPS.items():
+        out[key] = lamp.build()
+        if lamp.glass():
+            out[key + '_glass'] = lamp.glass()
     for i, h in enumerate(depths):
         for k, variant in enumerate('ab'):
             out[f'wall_{i}_{variant}'] = prop_models.wall(h, 10 * i + k)
@@ -156,7 +159,9 @@ def build(area, cfg):
                   entrances=entrances, hairpins=[[round(float(v)) for v in p] for p in placer.found_hairpins])
     with open(out + '/placement.json', 'w', encoding='utf-8') as f:
         json.dump(dict(meshes=sorted(names.values()), tiles=instances, lights=lights,
-                       lamp=cfg['lamp'], wallDepths=cfg['wall']['depths'], report=report), f, separators=(',', ':'))
+                       lamp={k: cfg['lamp'][k] for k in ('drawDistance', 'nightAtImport', 'colour')},
+                       lightKinds=[light for key in LAMPS for light in LAMPS[key].lights], materials=MATERIALS,
+                       collision={names[k]: LAMPS[k].collision for k in LAMPS if k in names}, wallDepths=cfg['wall']['depths'], report=report), f, separators=(',', ':'))
     print('counts:', counts)
     print('instances', sum(counts.values()), 'tiles', len(instances), 'lights', len(placer.lights),
           'junctions', len(world.junctions), 'hairpins', len(placer.found_hairpins), 'town signs', dict(entrances))
