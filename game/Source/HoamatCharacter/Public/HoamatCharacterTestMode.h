@@ -49,10 +49,12 @@ private:
 	double MemoryBefore = 0;
 
 	void ShowPanel();
+	void ChangeLook(TFunctionRef<void(FHoamatLook&)> Change);
 	void ViewFrom(const FVector& Eye, const FVector& Target, float FieldOfView);
 	void NextView();
 	void SetFace(FName Control, float Value);
 	void ApplyShot(const FJsonObject& Shot);
+	void Frame(const FJsonObject& Shot);
 	void TickScript(float DeltaSeconds);
 	void Measure();
 	void FinishScript();

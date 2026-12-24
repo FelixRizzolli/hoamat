@@ -34,7 +34,8 @@ namespace
 				}
 				// the root stays, so that walking is in place
 				const int32 SourceIndex = Source && !Index.IsRootBone() ? Source->GetReferenceSkeleton().FindBoneIndex(Name) : INDEX_NONE;
-				if (SourceIndex == INDEX_NONE)
+				// the animation was made for a mannequin whose head hangs forward, so neck and head stay upright
+				if (SourceIndex == INDEX_NONE || Name == TEXT("neck_01") || Name == TEXT("neck_02") || Name == TEXT("head"))
 				{
 					continue;
 				}

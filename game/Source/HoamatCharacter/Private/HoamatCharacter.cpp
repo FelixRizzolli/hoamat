@@ -17,13 +17,13 @@ AHoamatCharacter::AHoamatCharacter()
 	Body = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Body"));
 	RootComponent = Body;
 	Face = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Face"));
-	Jacket = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Jacket"));
-	Trousers = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Trousers"));
-	for (USkeletalMeshComponent* Mesh : { Face.Get(), Jacket.Get(), Trousers.Get() })
+	Top = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Top"));
+	Bottom = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Bottom"));
+	for (USkeletalMeshComponent* Mesh : { Face.Get(), Top.Get(), Bottom.Get() })
 	{
 		Mesh->SetupAttachment(Body);
 	}
-	for (USkeletalMeshComponent* Mesh : { Body.Get(), Face.Get(), Jacket.Get(), Trousers.Get() })
+	for (USkeletalMeshComponent* Mesh : { Body.Get(), Face.Get(), Top.Get(), Bottom.Get() })
 	{
 		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Mesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
@@ -31,17 +31,22 @@ AHoamatCharacter::AHoamatCharacter()
 		Mesh->BoundsScale = 1.3f;
 	}
 	Hair = CreateDefaultSubobject<UGroomComponent>(TEXT("Hair"));
+	Beard = CreateDefaultSubobject<UGroomComponent>(TEXT("Beard"));
 	Brows = CreateDefaultSubobject<UGroomComponent>(TEXT("Brows"));
-	Hair->SetupAttachment(Face);
-	Brows->SetupAttachment(Face);
+	Lashes = CreateDefaultSubobject<UGroomComponent>(TEXT("Lashes"));
+	for (UGroomComponent* Groom : { Hair.Get(), Beard.Get(), Brows.Get(), Lashes.Get() })
+	{
+		Groom->SetupAttachment(Face);
+	}
 }
 
 void AHoamatCharacter::BeginPlay()
 {
 	Super::BeginPlay();
-	Build();
+	SetLook(Look);
 }
 
+/** Puts on the meshes of the chosen base body */
 void AHoamatCharacter::Build()
 {
 	if (!Data || !Data->Body || !Data->Face)
@@ -49,12 +54,18 @@ void AHoamatCharacter::Build()
 		UE_LOG(LogTemp, Error, TEXT("HoamatCharacter without data"));
 		return;
 	}
+	HairStyle = INDEX_NONE;
+	Skin = INDEX_NONE;
+	for (UGroomComponent* Groom : { Hair.Get(), Beard.Get(), Brows.Get(), Lashes.Get() })
+	{
+		Groom->SetGroomAsset(nullptr);
+	}
 	Body->SetSkeletalMeshAsset(Data->Body);
 	Face->SetSkeletalMeshAsset(Data->Face);
-	Jacket->SetSkeletalMeshAsset(Data->Jacket);
-	Trousers->SetSkeletalMeshAsset(Data->Trousers);
-	Jacket->SetLeaderPoseComponent(Body);
-	Trousers->SetLeaderPoseComponent(Body);
+	Top->SetSkeletalMeshAsset(Data->Top);
+	Bottom->SetSkeletalMeshAsset(Data->Bottom);
+	Top->SetLeaderPoseComponent(Body);
+	Bottom->SetLeaderPoseComponent(Body);
 
 	for (USkeletalMeshComponent* Mesh : { Body.Get(), Face.Get() })
 	{
@@ -66,39 +77,51 @@ void AHoamatCharacter::Build()
 	{
 		Anim->Leader = Body;
 	}
+	SetGroom(Beard, Data->Beard);
+	SetGroom(Brows, Data->Brows);
+	SetGroom(Lashes, Data->Lashes);
+}
 
-	HairMaterials.Reset();
-	UGroomComponent* const Components[] = { Hair, Brows };
-	UGroomAsset* const Assets[] = { Data->Hair, Data->Brows };
-	UGroomBindingAsset* const Bindings[] = { Data->HairBinding, Data->BrowBinding };
-	for (int32 Groom = 0; Groom < 2; ++Groom)
+void AHoamatCharacter::SetGroom(UGroomComponent* Component, const FHoamatGroom& Groom)
+{
+	// without this the dynamic materials of the last groom would stay on the new one
+	Component->EmptyOverrideMaterials();
+	Component->SetGroomAsset(Groom.Groom, Groom.Binding);
+	for (int32 Slot = 0; Slot < Component->GetNumMaterials(); ++Slot)
 	{
-		UGroomComponent* Component = Components[Groom];
-		if (!Assets[Groom])
+		Component->CreateDynamicMaterialInstance(Slot);
+	}
+}
+
+void AHoamatCharacter::SetSkin(int32 Index)
+{
+	Skin = Index;
+	const FHoamatSkin& Wanted = Data->Skins[Index];
+	const TArray<FName> FaceSlots = Face->GetMaterialSlotNames();
+	for (int32 Slot = 0; Slot < FaceSlots.Num(); ++Slot)
+	{
+		if (const TObjectPtr<UMaterialInterface>* Material = Wanted.Face.Find(FaceSlots[Slot]))
 		{
-			continue;
-		}
-		Component->SetGroomAsset(Assets[Groom], Bindings[Groom]);
-		for (int32 Slot = 0; Slot < Component->GetNumMaterials(); ++Slot)
-		{
-			HairMaterials.Add(Component->CreateDynamicMaterialInstance(Slot));
+			Face->SetMaterial(Slot, *Material);
 		}
 	}
-
-	SkinMaterials.Reset();
-	for (USkeletalMeshComponent* Mesh : { Body.Get(), Face.Get() })
+	for (int32 Slot = 0; Slot < Body->GetNumMaterials(); ++Slot)
 	{
-		for (int32 Slot = 0; Slot < Mesh->GetNumMaterials(); ++Slot)
-		{
-			const UMaterialInterface* Material = Mesh->GetMaterial(Slot);
-			FLinearColor Tone;
-			if (Material && Material->GetVectorParameterValue(FHashedMaterialParameterInfo(TEXT("Tone")), Tone))
-			{
-				SkinMaterials.Add(Mesh->CreateDynamicMaterialInstance(Slot));
-			}
-		}
+		Body->SetMaterial(Slot, Wanted.Body);
 	}
-	SetLook(Look);
+}
+
+float AHoamatCharacter::GetEyeHeight() const
+{
+	return Face->GetBoneLocation(TEXT("FACIAL_L_Eye")).Z - GetActorLocation().Z;
+}
+
+void AHoamatCharacter::SetHairLod(int32 Lod)
+{
+	for (UGroomComponent* Groom : { Hair.Get(), Beard.Get() })
+	{
+		Groom->SetForcedLOD(Lod);
+	}
 }
 
 UHoamatCharacterAnim* AHoamatCharacter::AnimOf(USkeletalMeshComponent* Component) const
@@ -119,6 +142,12 @@ float AHoamatCharacter::GetSlider(FName Id) const
 void AHoamatCharacter::SetLook(const FHoamatLook& NewLook)
 {
 	Look = NewLook;
+	UHoamatCharacterData* Wanted = People.IsValidIndex(Look.Person) ? People[Look.Person].Get() : nullptr;
+	if (Wanted != Data)
+	{
+		Data = Wanted;
+		Build();
+	}
 	if (!Data || !Body->GetSkeletalMeshAsset())
 	{
 		return;
@@ -141,14 +170,13 @@ void AHoamatCharacter::SetLook(const FHoamatLook& NewLook)
 		const float Value = FMath::Clamp(GetSlider(Slider.Id), Slider.Min, Slider.Max);
 		if (Slider.Id == Data->SkinSlider)
 		{
-			if (Data->SkinTones.Num() > 1)
+			if (Data->Skins.Num())
 			{
-				const float At = (Value - Slider.Min) / (Slider.Max - Slider.Min) * (Data->SkinTones.Num() - 1);
-				const int32 First = FMath::Min(FMath::FloorToInt32(At), Data->SkinTones.Num() - 2);
-				const FLinearColor Tone = FMath::Lerp(Data->SkinTones[First], Data->SkinTones[First + 1], At - First);
-				for (UMaterialInstanceDynamic* Material : SkinMaterials)
+				const float At = (Value - Slider.Min) / (Slider.Max - Slider.Min);
+				const int32 Index = FMath::RoundToInt32(At * (Data->Skins.Num() - 1));
+				if (Index != Skin)
 				{
-					Material->SetVectorParameterValue(TEXT("Tone"), Tone);
+					SetSkin(Index);
 				}
 			}
 			continue;
@@ -157,7 +185,7 @@ void AHoamatCharacter::SetLook(const FHoamatLook& NewLook)
 		const float High = Value > 0 && Slider.Max > 0 ? Value / Slider.Max : 0;
 		for (const TPair<const FHoamatSliderEnd*, float>& End : { TPair<const FHoamatSliderEnd*, float>(&Slider.Low, Low), TPair<const FHoamatSliderEnd*, float>(&Slider.High, High) })
 		{
-			for (USkeletalMeshComponent* Mesh : { Body.Get(), Face.Get(), Jacket.Get(), Trousers.Get() })
+			for (USkeletalMeshComponent* Mesh : { Body.Get(), Face.Get(), Top.Get(), Bottom.Get() })
 			{
 				Mesh->SetMorphTarget(End.Key->Morph, End.Value, false);
 			}
@@ -178,19 +206,35 @@ void AHoamatCharacter::SetLook(const FHoamatLook& NewLook)
 		Anim->Offsets = MoveTemp(FaceOffsets);
 	}
 
-	for (UMaterialInstanceDynamic* Material : HairMaterials)
+	const int32 Style = Data->HairStyles.IsValidIndex(Look.HairStyle) ? Look.HairStyle : INDEX_NONE;
+	if (Style != HairStyle)
 	{
-		Material->SetVectorParameterValue(TEXT("Colour"), Look.HairColour);
+		HairStyle = Style;
+		SetGroom(Hair, Style == INDEX_NONE ? FHoamatGroom() : Data->HairStyles[Style]);
 	}
-	Hair->SetVisibility(Look.bHair);
-	Jacket->SetVisibility(Look.bJacket);
+	for (UGroomComponent* Groom : { Hair.Get(), Beard.Get(), Brows.Get(), Lashes.Get() })
+	{
+		for (int32 Slot = 0; Slot < Groom->GetNumMaterials(); ++Slot)
+		{
+			if (UMaterialInstanceDynamic* Material = Cast<UMaterialInstanceDynamic>(Groom->GetMaterial(Slot)))
+			{
+				Material->SetScalarParameterValue(TEXT("hairMelanin"), Look.HairMelanin);
+				Material->SetScalarParameterValue(TEXT("hairRedness"), Look.HairRedness);
+				Material->SetVectorParameterValue(TEXT("hairDye"), Look.HairDye);
+			}
+		}
+	}
+	Beard->SetVisibility(Look.bBeard);
+	ResetFrames = 3;
+	Top->SetVisibility(Look.bTop);
+	Bottom->SetVisibility(Look.bBottom);
 
 	// the skin under worn clothes is not drawn at all, so it cannot poke through
 	const TArray<FSkeletalMaterial>& Slots = Data->Body->GetMaterials();
 	for (int32 Slot = 0; Slot < Slots.Num(); ++Slot)
 	{
 		const FString Name = Slots[Slot].MaterialSlotName.ToString();
-		const bool bCovered = (Look.bJacket && Name.StartsWith(TEXT("under_jacket"))) || (Data->Trousers && Name.StartsWith(TEXT("under_trousers")));
+		const bool bCovered = (Look.bTop && Name.StartsWith(TEXT("under_top"))) || (Look.bBottom && Name.StartsWith(TEXT("under_bottom")));
 		const FSkeletalMeshRenderData* RenderData = Data->Body->GetResourceForRendering();
 		for (int32 Lod = 0; RenderData && Lod < RenderData->LODRenderData.Num(); ++Lod)
 		{
@@ -219,6 +263,11 @@ void AHoamatCharacter::SetWalking(bool bWalking)
 	bWalk = bWalking;
 }
 
+void AHoamatCharacter::SetStill(bool bStill)
+{
+	bRest = bStill;
+}
+
 void AHoamatCharacter::HoldAnimation(float Seconds)
 {
 	Held = Seconds;
@@ -228,10 +277,17 @@ void AHoamatCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	Time += DeltaSeconds;
+	// the head jumps when the look changes; simulated hair would be flung about by that
+	if (ResetFrames > 0)
+	{
+		--ResetFrames;
+		Hair->ResetSimulation();
+		Beard->ResetSimulation();
+	}
 	UHoamatCharacterAnim* Anim = AnimOf(Body);
 	if (Anim && Data)
 	{
-		Anim->Sequence = bWalk ? Data->Walk : Data->Idle;
+		Anim->Sequence = bRest ? nullptr : bWalk ? Data->Walk : Data->Idle;
 		if (Anim->Sequence)
 		{
 			Anim->Time = FMath::Fmod(Held >= 0 ? Held : Time, Anim->Sequence->GetPlayLength());
@@ -241,5 +297,5 @@ void AHoamatCharacter::Tick(float DeltaSeconds)
 
 TArray<UActorComponent*> AHoamatCharacter::GetCharacterComponents() const
 {
-	return { Body, Face, Jacket, Trousers, Hair, Brows };
+	return { Body, Face, Top, Bottom, Hair, Beard, Brows, Lashes };
 }

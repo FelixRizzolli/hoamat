@@ -9,21 +9,19 @@
 #include "DynamicMesh/DynamicMeshAABBTree3.h"
 #include "Editor.h"
 #include "Engine/SkeletalMesh.h"
-#include "GroomAsset.h"
-#include "Materials/MaterialInterface.h"
+#include "Engine/StaticMesh.h"
 #include "HoamatCharacterData.h"
-#include "HoamatCharacterGroom.h"
 #include "MetaHumanCharacter.h"
 #include "MetaHumanCharacterBodyIdentity.h"
 #include "MetaHumanCharacterEditorSubsystem.h"
 #include "MetaHumanCharacterIdentity.h"
-#include "Misc/FileHelper.h"
 #include "Rendering/SkeletalMeshLODModel.h"
 #include "Rendering/SkeletalMeshModel.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "SkelMeshDNAUtils.h"
 #include "SkeletalMeshAttributes.h"
+#include "StaticMeshAttributes.h"
 
 using UE::Geometry::FDynamicMesh3;
 using UE::Geometry::FDynamicMeshAABBTree3;
@@ -229,97 +227,6 @@ namespace
 			Normals[Entry.Key] = OtherNormals[Best];
 		}
 		return true;
-	}
-
-	/**
-	 * Continues the highest opening of a garment upwards and a little outwards.
-	 * The new points take over the skin weights of the edge they stand on.
-	 */
-	int32 AddCollar(FMeshDescription& Mesh, float Height)
-	{
-		TArray<FEdgeID> Open;
-		float Top = -MAX_flt;
-		for (const FEdgeID Edge : Mesh.Edges().GetElementIDs())
-		{
-			if (Mesh.GetNumEdgeConnectedTriangles(Edge) == 1)
-			{
-				Open.Add(Edge);
-				Top = FMath::Max(Top, Mesh.GetVertexPositions()[Mesh.GetEdgeVertex(Edge, 0)].Z);
-			}
-		}
-		// the neck opening is the one around the middle of the body, high up
-		FVector3f Middle = FVector3f::ZeroVector;
-		int32 Count = 0;
-		TArray<FEdgeID> Ring;
-		for (const FEdgeID Edge : Open)
-		{
-			const FVector3f P = Mesh.GetVertexPositions()[Mesh.GetEdgeVertex(Edge, 0)];
-			if (P.Z > Top - 14 && FMath::Abs(P.X) < 14)
-			{
-				Ring.Add(Edge);
-				Middle += P;
-				++Count;
-			}
-		}
-		if (!Count)
-		{
-			return 0;
-		}
-		Middle /= Count;
-
-		FSkeletalMeshAttributes Attributes(Mesh);
-		TVertexInstanceAttributesRef<FVector2f> Uvs = Attributes.GetVertexInstanceUVs();
-		TMap<FVertexID, FVertexID> Upper;
-		const auto Raise = [&](FVertexID Vertex)
-		{
-			if (const FVertexID* Found = Upper.Find(Vertex))
-			{
-				return *Found;
-			}
-			const FVertexID New = Mesh.CreateVertex();
-			const FVector3f P = Mesh.GetVertexPositions()[Vertex];
-			const FVector3f Away = FVector3f(P.X - Middle.X, P.Y - Middle.Y, 0).GetSafeNormal();
-			Mesh.GetVertexPositions()[New] = P + FVector3f(0, 0, Height) - Away * (Height * 0.3f);
-			FSkinWeightsVertexAttributesRef Weights = Attributes.GetVertexSkinWeights();
-			TArray<UE::AnimationCore::FBoneWeight> Copy;
-			for (const UE::AnimationCore::FBoneWeight Weight : Weights.Get(Vertex))
-			{
-				Copy.Add(Weight);
-			}
-			Weights.Set(New, Copy);
-			Upper.Add(Vertex, New);
-			return New;
-		};
-
-		const FPolygonGroupID Group = *Mesh.PolygonGroups().GetElementIDs().begin();
-		for (const FEdgeID Edge : Ring)
-		{
-			const FTriangleID Triangle = Mesh.GetEdgeConnectedTriangleIDs(Edge)[0];
-			FVertexID A = Mesh.GetEdgeVertex(Edge, 0);
-			FVertexID B = Mesh.GetEdgeVertex(Edge, 1);
-			// walk the edge the other way round than its triangle does, so both face the same side
-			const TArrayView<const FVertexID> Corners = Mesh.GetTriangleVertices(Triangle);
-			for (int32 Corner = 0; Corner < 3; ++Corner)
-			{
-				if (Corners[Corner] == A && Corners[(Corner + 1) % 3] == B)
-				{
-					Swap(A, B);
-					break;
-				}
-			}
-			const FVertexID C = Raise(B);
-			const FVertexID D = Raise(A);
-			const auto Instance = [&](FVertexID Vertex, FVertexID Source)
-			{
-				const FVertexInstanceID New = Mesh.CreateVertexInstance(Vertex);
-				const FVertexInstanceID Old = Mesh.GetVertexVertexInstanceIDs(Source)[0];
-				Uvs.Set(New, 0, Uvs.Get(Old, 0));
-				return New;
-			};
-			Mesh.CreateTriangle(Group, { Instance(A, A), Instance(B, B), Instance(C, B) });
-			Mesh.CreateTriangle(Group, { Instance(A, A), Instance(C, B), Instance(D, A) });
-		}
-		return Upper.Num();
 	}
 
 	/**
@@ -565,50 +472,6 @@ namespace
 		}
 	}
 
-	/** Which vertices of the body a garment covers, from the bones they follow and two heights */
-	TArray<bool> Region(const FMeshDescription& Body, const FReferenceSkeleton& Skeleton, const TArray<FTransform>& Pose, const FJsonObject& Settings)
-	{
-		const TArray<FTransform> Component = ComponentPose(Skeleton, Pose);
-		const auto Height = [&](const TCHAR* Field)
-		{
-			const TSharedPtr<FJsonObject> Limit = Settings.GetObjectField(Field);
-			const int32 Bone = Skeleton.FindBoneIndex(FName(*Limit->GetStringField(TEXT("bone"))));
-			return Component[Bone].GetTranslation().Z + Limit->GetNumberField(TEXT("offset"));
-		};
-		const double Top = Height(TEXT("top"));
-		const double Bottom = Height(TEXT("bottom"));
-		TArray<FString> Prefixes;
-		Settings.TryGetStringArrayField(TEXT("bones"), Prefixes);
-
-		FMeshDescription& Mutable = const_cast<FMeshDescription&>(Body);
-		const FSkinWeightsVertexAttributesRef Weights = FSkeletalMeshAttributes(Mutable).GetVertexSkinWeights();
-		TArray<bool> Out;
-		Out.SetNumZeroed(Body.Vertices().GetArraySize());
-		for (const FVertexID Vertex : Body.Vertices().GetElementIDs())
-		{
-			double Covered = 0;
-			for (const UE::AnimationCore::FBoneWeight Influence : Weights.Get(Vertex))
-			{
-				// corrective and twist joints count for the bone they hang on
-				int32 Bone = Influence.GetBoneIndex();
-				bool bMatch = false;
-				for (; Bone >= 0 && !bMatch; Bone = Skeleton.GetParentIndex(Bone))
-				{
-					const FString Name = Skeleton.GetBoneName(Bone).ToString();
-					if (Name.StartsWith(TEXT("hand_")) || Name.StartsWith(TEXT("head")) || Name.StartsWith(TEXT("foot_")))
-					{
-						break;
-					}
-					bMatch = Prefixes.ContainsByPredicate([&Name](const FString& Prefix) { return Name.StartsWith(Prefix); });
-				}
-				Covered += bMatch ? Influence.GetWeight() : 0;
-			}
-			const float Z = Body.GetVertexPositions()[Vertex].Z;
-			Out[Vertex.GetValue()] = Covered > 0.5 && Z < Top && Z > Bottom;
-		}
-		return Out;
-	}
-
 	TArray<TArray<int32>> Neighbours(const FMeshDescription& Mesh)
 	{
 		TArray<TArray<int32>> Out;
@@ -620,6 +483,299 @@ namespace
 			{
 				Out[C[Corner].GetValue()].AddUnique(C[(Corner + 1) % 3].GetValue());
 				Out[C[Corner].GetValue()].AddUnique(C[(Corner + 2) % 3].GetValue());
+			}
+		}
+		return Out;
+	}
+
+	/** Nearest point of a skin surface, with the direction the skin faces there */
+	class FSkin
+	{
+	public:
+		explicit FSkin(const FMeshDescription& Mesh)
+			: Triangles(Surface(Mesh)), Tree(&Triangles), Points(Positions(Mesh))
+		{
+			Normals.SetNumZeroed(Points.Num());
+			for (const FVertexID Vertex : Mesh.Vertices().GetElementIDs())
+			{
+				Normals[Vertex.GetValue()] = VertexNormal(Mesh, Vertex);
+			}
+		}
+
+		/** Height of a point over the skin, negative inside the body */
+		float Height(const FVector3f& Point, FVector3f& Near, FVector3f& Normal, int32* Closest = nullptr) const
+		{
+			double Distance = 0;
+			const UE::Geometry::FIndex3i C = Triangles.GetTriangle(Tree.FindNearestTriangle(FVector3d(Point), Distance));
+			const FVector P = FMath::ClosestPointOnTriangleToPoint(FVector(Point), FVector(Points[C.A]), FVector(Points[C.B]), FVector(Points[C.C]));
+			const FVector W = FMath::ComputeBaryCentric2D(P, FVector(Points[C.A]), FVector(Points[C.B]), FVector(Points[C.C]));
+			Near = FVector3f(P);
+			Normal = (Normals[C.A] * float(W.X) + Normals[C.B] * float(W.Y) + Normals[C.C] * float(W.Z)).GetSafeNormal();
+			if (Closest)
+			{
+				*Closest = W.X > W.Y && W.X > W.Z ? C.A : W.Y > W.Z ? C.B : C.C;
+			}
+			return FVector3f::DotProduct(Point - Near, Normal);
+		}
+
+	private:
+		FDynamicMesh3 Triangles;
+		FDynamicMeshAABBTree3 Tree;
+		TArray<FVector3f> Points;
+		TArray<FVector3f> Normals;
+	};
+
+	/**
+	 * Moves the points of a garment from the body it was made on to ours. Each point takes the
+	 * weights of the nearest skin there and follows the joints of the same name.
+	 */
+	TArray<FVector3f> Retarget(const TArray<FVector3f>& Garment, const USkeletalMesh* MadeOn,
+		const FReferenceSkeleton& Skeleton, const TArray<FTransform>& Pose)
+	{
+		FMeshDescription& Source = *MadeOn->GetMeshDescription(0);
+		const FReferenceSkeleton& From = MadeOn->GetRefSkeleton();
+		const TArray<FTransform> FromPose = ComponentPose(From, From.GetRefBonePose());
+		const TArray<FTransform> ToPose = ComponentPose(Skeleton, Pose);
+		const FSkinWeightsVertexAttributesRef Weights = FSkeletalMeshAttributes(Source).GetVertexSkinWeights();
+		const FSkin Skin(Source);
+
+		TArray<FVector3f> Out;
+		for (const FVector3f& Point : Garment)
+		{
+			FVector3f Near, Normal;
+			int32 Closest = 0;
+			Skin.Height(Point, Near, Normal, &Closest);
+			FVector Sum = FVector::ZeroVector;
+			double Total = 0;
+			for (const UE::AnimationCore::FBoneWeight Influence : Weights.Get(FVertexID(Closest)))
+			{
+				for (int32 Bone = Influence.GetBoneIndex(); Bone >= 0; Bone = From.GetParentIndex(Bone))
+				{
+					const int32 Other = Skeleton.FindBoneIndex(From.GetBoneName(Bone));
+					if (Other != INDEX_NONE)
+					{
+						Sum += ToPose[Other].TransformPosition(FromPose[Bone].InverseTransformPosition(FVector(Point))) * Influence.GetWeight();
+						Total += Influence.GetWeight();
+						break;
+					}
+				}
+			}
+			Out.Add(Total > 0 ? FVector3f(Sum / Total) : Point);
+		}
+		return Out;
+	}
+
+	/**
+	 * Moves a garment out of the skin. Points are pushed together with those around them, also those of
+	 * other layers, so that seams, collars and hems keep their shape.
+	 */
+	void Fit(TArray<FVector3f>& Points, const FSkin& Skin, float Gap)
+	{
+		constexpr float Reach = 2.5f;
+		for (int32 Pass = 0; Pass < 2; ++Pass)
+		{
+			TArray<FVector3f> Push;
+			TArray<float> Length;
+			for (const FVector3f& Point : Points)
+			{
+				FVector3f Near, Normal;
+				const float Height = Skin.Height(Point, Near, Normal);
+				Push.Add(Normal * FMath::Max(Gap - Height, 0.0f));
+				Length.Add(Push.Last().Size());
+			}
+			const TArray<FVector3f> Previous = Points;
+			for (int32 Vertex = 0; Vertex < Points.Num(); ++Vertex)
+			{
+				FVector3f Best = Push[Vertex];
+				float Most = Length[Vertex];
+				for (int32 Other = 0; Other < Points.Num(); ++Other)
+				{
+					const float Distance = FVector3f::DistSquared(Previous[Vertex], Previous[Other]);
+					if (Distance < Reach * Reach)
+					{
+						const float Share = Length[Other] * (1 - FMath::Sqrt(Distance) / Reach);
+						if (Share > Most)
+						{
+							Most = Share;
+							Best = Push[Other].GetSafeNormal() * Share;
+						}
+					}
+				}
+				Points[Vertex] += Best;
+			}
+		}
+	}
+
+	/**
+	 * Lets a garment hang: hollows are bridged, as cloth does not follow a navel or a chest into them.
+	 * Points only move away from the body and the hems stay where they are.
+	 */
+	void Drape(TArray<FVector3f>& Points, const FMeshDescription& Garment, const FSkin& Skin, int32 Passes)
+	{
+		const TArray<TArray<int32>> Near = Neighbours(Garment);
+		TArray<bool> Hem;
+		Hem.SetNumZeroed(Near.Num());
+		for (const FEdgeID Edge : Garment.Edges().GetElementIDs())
+		{
+			if (Garment.GetNumEdgeConnectedTriangles(Edge) == 1)
+			{
+				Hem[Garment.GetEdgeVertex(Edge, 0).GetValue()] = true;
+				Hem[Garment.GetEdgeVertex(Edge, 1).GetValue()] = true;
+			}
+		}
+		TArray<FVector3f> Out;
+		for (const FVector3f& Point : Points)
+		{
+			FVector3f OnSkin, Normal;
+			Skin.Height(Point, OnSkin, Normal);
+			Out.Add(Normal);
+		}
+		for (int32 Pass = 0; Pass < Passes; ++Pass)
+		{
+			const TArray<FVector3f> Previous = Points;
+			for (int32 Vertex = 0; Vertex < Points.Num(); ++Vertex)
+			{
+				// a hem is only evened out along itself, so that it keeps its line
+				FVector3f Sum = FVector3f::ZeroVector;
+				int32 Count = 0;
+				for (const int32 Other : Near[Vertex])
+				{
+					if (!Hem[Vertex] || Hem[Other])
+					{
+						Sum += Previous[Other];
+						++Count;
+					}
+				}
+				if (!Count)
+				{
+					continue;
+				}
+				const FVector3f Move = Sum / Count - Previous[Vertex];
+				if (FVector3f::DotProduct(Move, Out[Vertex]) > 0)
+				{
+					Points[Vertex] += Move;
+				}
+			}
+		}
+	}
+
+	/**
+	 * One piece of a garment model as a mesh on our skeleton: the triangles of the material slots
+	 * with Part in their name, moved onto our body.
+	 */
+	FMeshDescription Dress(const UStaticMesh* Model, const FString& Part, const USkeletalMesh* MadeOn,
+		const FMeshDescription& Template, const FMeshDescription& Body, const FReferenceSkeleton& Skeleton,
+		const TArray<FTransform>& Pose, float Gap, int32 Passes, FName Slot, int32& Material)
+	{
+		FMeshDescription& Source = *Model->GetMeshDescription(0);
+		FStaticMeshAttributes From(Source);
+
+		// the same attributes as the body, without its surface
+		FMeshDescription Mesh = Template;
+		Mesh.Empty();
+		FSkeletalMeshAttributes To(Mesh);
+		const int32 Channels = From.GetVertexInstanceUVs().GetNumChannels();
+		To.GetVertexInstanceUVs().SetNumChannels(Channels);
+		const FPolygonGroupID Group = Mesh.CreatePolygonGroup();
+		To.GetPolygonGroupMaterialSlotNames()[Group] = Slot;
+
+		TMap<FIntVector, FVertexID> Added;
+		TMap<FVertexInstanceID, FVertexInstanceID> Corners;
+		TArray<FVector3f> Points;
+		Material = INDEX_NONE;
+		for (const FTriangleID Triangle : Source.Triangles().GetElementIDs())
+		{
+			const FName SourceSlot = From.GetPolygonGroupMaterialSlotNames()[Source.GetTrianglePolygonGroup(Triangle)];
+			if (!SourceSlot.ToString().Contains(Part))
+			{
+				continue;
+			}
+			Material = Model->GetMaterialIndex(SourceSlot);
+			TArray<FVertexInstanceID> Three;
+			for (const FVertexInstanceID Old : Source.GetTriangleVertexInstances(Triangle))
+			{
+				FVertexInstanceID& New = Corners.FindOrAdd(Old, INDEX_NONE);
+				if (New == INDEX_NONE)
+				{
+					const FVertexID OldVertex = Source.GetVertexInstanceVertex(Old);
+					const FVector3f Place = From.GetVertexPositions()[OldVertex];
+					FVertexID& Vertex = Added.FindOrAdd(FIntVector(FMath::RoundToInt32(Place.X * 25),
+						FMath::RoundToInt32(Place.Y * 25), FMath::RoundToInt32(Place.Z * 25)), INDEX_NONE);
+					if (Vertex == INDEX_NONE)
+					{
+						Vertex = Mesh.CreateVertex();
+						Points.Add(Place);
+					}
+					New = Mesh.CreateVertexInstance(Vertex);
+					for (int32 Channel = 0; Channel < Channels; ++Channel)
+					{
+						To.GetVertexInstanceUVs().Set(New, Channel, From.GetVertexInstanceUVs().Get(Old, Channel));
+					}
+				}
+				Three.Add(New);
+			}
+			const FVertexID A = Mesh.GetVertexInstanceVertex(Three[0]);
+			const FVertexID B = Mesh.GetVertexInstanceVertex(Three[1]);
+			const FVertexID C = Mesh.GetVertexInstanceVertex(Three[2]);
+			if (A != B && B != C && C != A)
+			{
+				Mesh.CreateTriangle(Group, Three);
+			}
+		}
+		if (!Points.Num())
+		{
+			return Mesh;
+		}
+
+		Points = Retarget(Points, MadeOn, Skeleton, Pose);
+		const FSkin Skin(Body);
+		Fit(Points, Skin, Gap);
+		Drape(Points, Mesh, Skin, Passes);
+
+		const FSkinWeightsVertexAttributesRef BodyWeights = FSkeletalMeshAttributes(const_cast<FMeshDescription&>(Body)).GetVertexSkinWeights();
+		FSkinWeightsVertexAttributesRef Weights = To.GetVertexSkinWeights();
+		for (int32 Vertex = 0; Vertex < Points.Num(); ++Vertex)
+		{
+			Mesh.GetVertexPositions()[FVertexID(Vertex)] = Points[Vertex];
+			FVector3f Near, Normal;
+			int32 Closest = 0;
+			Skin.Height(Points[Vertex], Near, Normal, &Closest);
+			TArray<UE::AnimationCore::FBoneWeight> Copy;
+			for (const UE::AnimationCore::FBoneWeight Weight : BodyWeights.Get(FVertexID(Closest)))
+			{
+				Copy.Add(Weight);
+			}
+			Weights.Set(FVertexID(Vertex), Copy);
+		}
+		ComputeNormals(Mesh);
+		return Mesh;
+	}
+
+	/** Body vertices with the garment straight above them, without the outermost rings */
+	TArray<bool> Under(const FMeshDescription& Body, const FMeshDescription& Garment, int32 Rings)
+	{
+		const FDynamicMesh3 Cloth = Surface(Garment);
+		const FDynamicMeshAABBTree3 Tree(&Cloth);
+		TArray<bool> Out;
+		Out.SetNumZeroed(Body.Vertices().GetArraySize());
+		UE::Geometry::IMeshSpatial::FQueryOptions Options;
+		Options.MaxDistance = 8;
+		for (const FVertexID Vertex : Body.Vertices().GetElementIDs())
+		{
+			const FVector3d Normal(VertexNormal(Body, Vertex));
+			const FVector3d Point(Body.GetVertexPositions()[Vertex]);
+			Out[Vertex.GetValue()] = Tree.FindNearestHitTriangle(FRay3d(Point - Normal * 0.3, Normal), Options) >= 0;
+		}
+		const TArray<TArray<int32>> Near = Neighbours(Body);
+		for (int32 Ring = 0; Ring < Rings; ++Ring)
+		{
+			const TArray<bool> Previous = Out;
+			for (int32 Vertex = 0; Vertex < Out.Num(); ++Vertex)
+			{
+				for (const int32 Other : Near[Vertex])
+				{
+					Out[Vertex] &= Previous[Other];
+				}
 			}
 		}
 		return Out;
@@ -807,11 +963,11 @@ UHoamatCharacterData* UHoamatCharacterBaker::Build(const FString& SettingsJson)
 		}
 	}
 
-	UPackage* Package = NewAsset(OutFolder, TEXT("DA_TestPerson"));
-	UHoamatCharacterData* Data = NewObject<UHoamatCharacterData>(Package, TEXT("DA_TestPerson"), RF_Public | RF_Standalone);
+	UPackage* Package = NewAsset(OutFolder, TEXT("DA_Person"));
+	UHoamatCharacterData* Data = NewObject<UHoamatCharacterData>(Package, TEXT("DA_Person"), RF_Public | RF_Standalone);
 	FAssetRegistryModule::AssetCreated(Data);
 
-	// garments are cut from the skin, then tied to it like any other garment would be
+	// garments are moved onto this body, then tied to it like any other garment would be
 	const FMeshDescription Whole = Torso(Base.BodyLods[0], BodySkeleton, Base.FaceLods[0], FaceSkeleton, Base.BodyLods[0], Base.FaceLods[0]);
 	TMap<FName, FMeshDescription> WholeVariants;
 	for (const TPair<FName, FShape>& Variant : State->Variants)
@@ -824,124 +980,33 @@ UHoamatCharacterData* UHoamatCharacterBaker::Build(const FString& SettingsJson)
 	{
 		const FJsonObject& Garment = *Value->AsObject();
 		const FString Name = Garment.GetStringField(TEXT("name"));
-		const TArray<bool> Covered = Region(Whole, BodySkeleton, Base.BodyBones, Garment);
-
-		FMeshDescription Mesh = Whole;
-		TArray<FTriangleID> Outside;
-		for (const FTriangleID Triangle : Mesh.Triangles().GetElementIDs())
+		const UStaticMesh* Model = LoadObject<UStaticMesh>(nullptr, *Garment.GetStringField(TEXT("model")));
+		const USkeletalMesh* MadeOn = LoadObject<USkeletalMesh>(nullptr, *Garment.GetStringField(TEXT("madeOn")));
+		if (!Model || !MadeOn)
 		{
-			const TArrayView<const FVertexID> C = Mesh.GetTriangleVertices(Triangle);
-			if (!Covered[C[0].GetValue()] || !Covered[C[1].GetValue()] || !Covered[C[2].GetValue()])
-			{
-				Outside.Add(Triangle);
-			}
+			Log.Add(FString::Printf(TEXT("error: garment %s not found"), *Name));
+			return nullptr;
 		}
-		Mesh.DeleteTriangles(Outside);
+		const float Gap = Garment.GetNumberField(TEXT("gap"));
+		const int32 Passes = Garment.GetIntegerField(TEXT("drape"));
+		int32 Material = INDEX_NONE;
+		FMeshDescription Mesh = Dress(Model, Garment.GetStringField(TEXT("part")), MadeOn, Base.BodyLods[0], Whole,
+			BodySkeleton, Base.BodyBones, Gap, Passes, FName(*Name), Material);
+		if (Material == INDEX_NONE)
 		{
-			// points without a triangle would shift the numbering of the built mesh
-			TArray<FVertexID> Unused;
-			for (const FVertexID Vertex : Mesh.Vertices().GetElementIDs())
-			{
-				if (Mesh.GetVertexVertexInstanceIDs(Vertex).Num() == 0)
-				{
-					Unused.Add(Vertex);
-				}
-			}
-			for (const FVertexID Vertex : Unused)
-			{
-				Mesh.DeleteVertex(Vertex);
-			}
-			FElementIDRemappings Remap;
-			Mesh.Compact(Remap);
-		}
-		FSkeletalMeshAttributes Attributes(Mesh);
-		for (const FPolygonGroupID Group : Mesh.PolygonGroups().GetElementIDs())
-		{
-			Attributes.GetPolygonGroupMaterialSlotNames()[Group] = FName(*Name);
+			Log.Add(FString::Printf(TEXT("error: garment %s has no such part"), *Name));
+			return nullptr;
 		}
 
-		// shape: smooth the anatomy away, keep a distance to the skin, add folds
-		const TArray<TArray<int32>> Near = Neighbours(Mesh);
-		TVertexAttributesRef<FVector3f> Points = Mesh.GetVertexPositions();
-		TArray<FVector3f> Skin = Positions(Mesh);
-		TArray<FVector3f> Out;
-		for (const FVertexID Vertex : Mesh.Vertices().GetElementIDs())
-		{
-			Out.Add(VertexNormal(Mesh, Vertex));
-		}
-		TArray<bool> Edge;
-		Edge.SetNumZeroed(Near.Num());
-		for (const FEdgeID EdgeId : Mesh.Edges().GetElementIDs())
-		{
-			if (Mesh.GetNumEdgeConnectedTriangles(EdgeId) == 1)
-			{
-				Edge[Mesh.GetEdgeVertex(EdgeId, 0).GetValue()] = true;
-				Edge[Mesh.GetEdgeVertex(EdgeId, 1).GetValue()] = true;
-			}
-		}
-		const float Offset = Garment.GetNumberField(TEXT("thickness"));
-		const float Fold = Garment.GetNumberField(TEXT("folds"));
-		TArray<FVector3f> Shape = Skin;
-		for (int32 Vertex = 0; Vertex < Shape.Num(); ++Vertex)
-		{
-			Shape[Vertex] += Out[Vertex] * Offset;
-		}
-		const int32 Iterations = Garment.GetIntegerField(TEXT("smooth"));
-		for (int32 Iteration = 0; Iteration < Iterations; ++Iteration)
-		{
-			const TArray<FVector3f> Previous = Shape;
-			for (int32 Vertex = 0; Vertex < Shape.Num(); ++Vertex)
-			{
-				FVector3f Sum = FVector3f::ZeroVector;
-				int32 Count = 0;
-				for (const int32 Other : Near[Vertex])
-				{
-					// an edge is only smoothed along itself, so that it becomes a clean hem
-					if (!Edge[Vertex] || Edge[Other])
-					{
-						Sum += Previous[Other];
-						++Count;
-					}
-				}
-				if (Count)
-				{
-					Shape[Vertex] = FMath::Lerp(Previous[Vertex], Sum / Count, 0.6f);
-				}
-				const float Distance = FVector3f::DotProduct(Shape[Vertex] - Skin[Vertex], Out[Vertex]);
-				if (Distance < Offset)
-				{
-					Shape[Vertex] += Out[Vertex] * (Offset - Distance);
-				}
-			}
-		}
-		for (int32 Vertex = 0; Vertex < Shape.Num(); ++Vertex)
-		{
-			const FVector P(Skin[Vertex]);
-			const float Wave = FMath::PerlinNoise3D(FVector(P.X * 0.09, P.Y * 0.09, P.Z * 0.28));
-			Shape[Vertex] += Out[Vertex] * (FMath::Max(Wave, 0.0f) * Fold * (Edge[Vertex] ? 0 : 1));
-			// a raised strip down the front, where the zip is
-			double Placket = 0;
-			if (Garment.TryGetNumberField(TEXT("placket"), Placket) && Out[Vertex].Y > 0.5f && FMath::Abs(P.X) < 1.6)
-			{
-				Shape[Vertex] += Out[Vertex] * float(Placket * FMath::Clamp(1.6 - FMath::Abs(P.X), 0.0, 1.0));
-			}
-			Points[FVertexID(Vertex)] = Shape[Vertex];
-		}
-		double CollarHeight = 0;
-		if (Garment.TryGetNumberField(TEXT("collar"), CollarHeight))
-		{
-			const int32 Added = AddCollar(Mesh, float(CollarHeight));
-			Log.Add(FString::Printf(TEXT("%s: collar of %d points"), *Name, Added));
-			Shape = Positions(Mesh);
-		}
-		ComputeNormals(Mesh);
-
-		const TArray<FAnchor> Anchors = Wrap(Shape, Whole);
-		const TArray<FMeshDescription> Plain = { Mesh };
+		const TArray<FAnchor> Anchors = Wrap(Positions(Mesh), Whole);
+		const FMeshDescription Plain = Mesh;
 		for (const TPair<FName, FShape>& Variant : State->Variants)
 		{
-			FMeshDescription Target = Plain[0];
-			const TArray<FVector3f> Moved = Unwrap(Anchors, WholeVariants[Variant.Key]);
+			FMeshDescription Target = Plain;
+			TArray<FVector3f> Moved = Unwrap(Anchors, WholeVariants[Variant.Key]);
+			const FSkin Skin(WholeVariants[Variant.Key]);
+			Fit(Moved, Skin, Gap * 0.8f);
+			Drape(Moved, Plain, Skin, Passes);
 			TVertexAttributesRef<FVector3f> Changed = Target.GetVertexPositions();
 			for (int32 Vertex = 0; Vertex < Moved.Num(); ++Vertex)
 			{
@@ -964,33 +1029,19 @@ UHoamatCharacterData* UHoamatCharacterBaker::Build(const FString& SettingsJson)
 		Info.BuildSettings.bRecomputeNormals = false;
 		Info.BuildSettings.bRecomputeTangents = true;
 		Info.LODMaterialMap.Reset();
-		Clothing->SetMaterials({ FSkeletalMaterial(nullptr, FName(*Name), FName(*Name)) });
+		Clothing->SetMaterials({ FSkeletalMaterial(Model->GetMaterial(Material), FName(*Name), FName(*Name)) });
 		Commit(Clothing, 0, Mesh);
 		Clothing->SetImportedBounds(Body->GetImportedBounds());
 		Clothing->CalculateInvRefMatrices();
 		Clothing->PostEditChange();
-		Log.Add(FString::Printf(TEXT("%s: %d morph targets"), *AssetName, Clothing->GetMorphTargets().Num()));
 		Clothing->MarkPackageDirty();
-		(Name == TEXT("jacket") ? Data->Jacket : Data->Trousers) = Clothing;
+		(Name == TEXT("top") ? Data->Top : Data->Bottom) = Clothing;
 
-		// hide the skin that is two rings or more inside the garment, on every LOD of the body
-		TArray<bool> Inside = Covered;
-		Inside.SetNum(Base.BodyLods[0].Vertices().GetArraySize());
-		const TArray<TArray<int32>> BodyNear = Neighbours(Base.BodyLods[0]);
-		for (int32 Ring = 0; Ring < 3; ++Ring)
-		{
-			const TArray<bool> Previous = Inside;
-			for (int32 Vertex = 0; Vertex < Inside.Num(); ++Vertex)
-			{
-				for (const int32 Other : BodyNear[Vertex])
-				{
-					Inside[Vertex] &= Previous[Other];
-				}
-			}
-		}
+		// hide the skin under the garment, on every LOD of the body
+		const TArray<bool> Inside = Under(Base.BodyLods[0], Mesh, Garment.GetIntegerField(TEXT("rings")));
 		const FName Slot(*(TEXT("under_") + Name));
 		const TArray<FVector3f> Full = Positions(Base.BodyLods[0]);
-		int32 Hidden = SplitCovered(BodyLods[0], Inside, Slot);
+		const int32 Hidden = SplitCovered(BodyLods[0], Inside, Slot);
 		for (int32 Lod = 1; Lod < BodyLods.Num(); ++Lod)
 		{
 			const TArray<FVector3f> Coarse = Positions(BodyLods[Lod]);
@@ -1012,11 +1063,12 @@ UHoamatCharacterData* UHoamatCharacterBaker::Build(const FString& SettingsJson)
 			}
 			SplitCovered(BodyLods[Lod], CoarseInside, Slot);
 		}
-		FSkeletalMaterial Material = Body->GetMaterials()[0];
-		Material.MaterialSlotName = Slot;
-		Material.ImportedMaterialSlotName = Slot;
-		BodySlots.Add(Material);
-		Log.Add(FString::Printf(TEXT("%s: %d vertices, hides %d body polygons"), *Name, Mesh.Vertices().Num(), Hidden));
+		FSkeletalMaterial SkinSlot = Body->GetMaterials()[0];
+		SkinSlot.MaterialSlotName = Slot;
+		SkinSlot.ImportedMaterialSlotName = Slot;
+		BodySlots.Add(SkinSlot);
+		Log.Add(FString::Printf(TEXT("%s: %d vertices, %d morph targets, hides %d body polygons"),
+			*Name, Mesh.Vertices().Num(), Clothing->GetMorphTargets().Num(), Hidden));
 	}
 
 	Body->SetMaterials(BodySlots);
@@ -1056,77 +1108,8 @@ UHoamatCharacterData* UHoamatCharacterBaker::Build(const FString& SettingsJson)
 		Data->Sliders.Add(MoveTemp(Slider));
 	}
 
-	const TSharedPtr<FJsonObject> Hair = Settings->GetObjectField(TEXT("hair"));
-	const TSharedPtr<FJsonObject> Brows = Settings->GetObjectField(TEXT("brows"));
-	const TArray<FTransform> Rest = ComponentPose(FaceSkeleton, Base.FaceBones);
-	const int32 LeftEye = FaceSkeleton.FindBoneIndex(TEXT("FACIAL_L_Eye"));
-	const int32 RightEye = FaceSkeleton.FindBoneIndex(TEXT("FACIAL_R_Eye"));
-	if (LeftEye == INDEX_NONE || RightEye == INDEX_NONE)
-	{
-		Log.Add(TEXT("error: eye joints not found, no hair built"));
-	}
-	else
-	{
-		const FVector Eyes = (Rest[LeftEye].GetTranslation() + Rest[RightEye].GetTranslation()) / 2;
-		Data->Hair = HoamatGroom::Scalp(Base.FaceLods[0], FVector3f(Eyes), *Hair, NewAsset(OutFolder, TEXT("GR_PersonHair")), TEXT("GR_PersonHair"), Log);
-		Data->Brows = HoamatGroom::Brows(Base.FaceLods[0], FVector3f(Eyes), *Brows, NewAsset(OutFolder, TEXT("GR_PersonBrows")), TEXT("GR_PersonBrows"), Log);
-	}
-
 	Data->Face = Face;
 	Data->Body = Body;
 	Data->MarkPackageDirty();
 	return Data;
-}
-
-bool UHoamatCharacterBaker::ExportUvs(const FString& File)
-{
-	if (!State)
-	{
-		return false;
-	}
-	TArray<FString> Lines;
-	const TArray<FTransform> Rest = ComponentPose(Face->GetRefSkeleton(), State->Base.FaceBones);
-	const int32 LeftEye = Face->GetRefSkeleton().FindBoneIndex(TEXT("FACIAL_L_Eye"));
-	const int32 RightEye = Face->GetRefSkeleton().FindBoneIndex(TEXT("FACIAL_R_Eye"));
-	if (LeftEye != INDEX_NONE && RightEye != INDEX_NONE)
-	{
-		const FVector Eyes = (Rest[LeftEye].GetTranslation() + Rest[RightEye].GetTranslation()) / 2;
-		Lines.Add(FString::Printf(TEXT("eyes %.3f %.3f %.3f"), Eyes.X, Eyes.Y, Eyes.Z));
-	}
-	const auto Write = [&Lines](const FMeshDescription& Mesh, const TCHAR* Part)
-	{
-		FMeshDescription& Mutable = const_cast<FMeshDescription&>(Mesh);
-		const TPolygonGroupAttributesConstRef<FName> Slots = FSkeletalMeshAttributes(Mutable).GetPolygonGroupMaterialSlotNames();
-		const TVertexInstanceAttributesConstRef<FVector2f> Uvs = Mesh.VertexInstanceAttributes().GetAttributesRef<FVector2f>(MeshAttribute::VertexInstance::TextureCoordinate);
-		const TVertexInstanceAttributesConstRef<FVector3f> Normals = Mesh.VertexInstanceAttributes().GetAttributesRef<FVector3f>(MeshAttribute::VertexInstance::Normal);
-		for (const FTriangleID Triangle : Mesh.Triangles().GetElementIDs())
-		{
-			FString Line = FString::Printf(TEXT("%s %s"), Part, *Slots[Mesh.GetTrianglePolygonGroup(Triangle)].ToString());
-			for (const FVertexInstanceID Instance : Mesh.GetTriangleVertexInstances(Triangle))
-			{
-				const FVector3f P = Mesh.GetVertexPositions()[Mesh.GetVertexInstanceVertex(Instance)];
-				const FVector2f Uv = Uvs.Get(Instance, 0);
-				const FVector3f N = Normals[Instance];
-				Line += FString::Printf(TEXT(" %.5f %.5f %.3f %.3f %.3f %.3f %.3f %.3f"), Uv.X, Uv.Y, P.X, P.Y, P.Z, N.X, N.Y, N.Z);
-			}
-			Lines.Add(MoveTemp(Line));
-		}
-	};
-	Write(State->Base.FaceLods[0], TEXT("face"));
-	Write(State->Base.BodyLods[0], TEXT("body"));
-	return FFileHelper::SaveStringArrayToFile(Lines, *File);
-}
-
-void UHoamatCharacterBaker::SetGroomMaterial(UGroomAsset* Groom, UMaterialInterface* Material)
-{
-	const FName Slot(TEXT("Hair"));
-	FHairGroupsMaterial Entry;
-	Entry.Material = Material;
-	Entry.SlotName = Slot;
-	Groom->GetHairGroupsMaterials() = { Entry };
-	for (FHairGroupsRendering& Group : Groom->GetHairGroupsRendering())
-	{
-		Group.MaterialSlotName = Slot;
-	}
-	Groom->MarkPackageDirty();
 }

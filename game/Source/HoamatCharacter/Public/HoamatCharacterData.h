@@ -71,28 +71,75 @@ struct FHoamatSlider
 	FHoamatSliderEnd High;
 };
 
+/** A groom with its binding to one face */
+USTRUCT(BlueprintType)
+struct FHoamatGroom
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Character")
+	TObjectPtr<UGroomAsset> Groom;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Character")
+	TObjectPtr<UGroomBindingAsset> Binding;
+};
+
+/** The materials of one skin tone */
+USTRUCT(BlueprintType)
+struct FHoamatSkin
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Character")
+	TObjectPtr<UMaterialInterface> Body;
+
+	/** Face material slot name to material: skin per LOD, eyes, teeth */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Character")
+	TMap<FName, TObjectPtr<UMaterialInterface>> Face;
+};
+
 /** Everything a player has chosen. Small on purpose, so that it can go into a save game. */
 USTRUCT(BlueprintType)
 struct FHoamatLook
 {
 	GENERATED_BODY()
 
+	/** Which base body, an index into the people of the character */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Character")
+	int32 Person = 0;
+
 	/** Slider id to value. A missing slider has its default. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Character")
 	TMap<FName, float> Sliders;
 
+	/** Index into the hair styles, -1 for none */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Character")
-	FLinearColor HairColour = FLinearColor(0.055f, 0.03f, 0.017f);
+	int32 HairStyle = 0;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Character")
-	bool bHair = true;
+	bool bBeard = false;
+
+	/** 0 is white or grey, 1 black */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Character")
+	float HairMelanin = 0.55f;
+
+	/** 0 ash, 1 ginger */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Character")
+	float HairRedness = 0.3f;
+
+	/** Colour laid over the natural one, white leaves it alone */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Character")
+	FLinearColor HairDye = FLinearColor::White;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Character")
-	bool bJacket = true;
+	bool bTop = true;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame, Category = "Character")
+	bool bBottom = true;
 };
 
 /** Assets and slider ranges of one base character, written by the bake */
-UCLASS()
+UCLASS(BlueprintType)
 class HOAMATCHARACTER_API UHoamatCharacterData : public UDataAsset
 {
 	GENERATED_BODY()
@@ -104,39 +151,40 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Meshes")
 	TObjectPtr<USkeletalMesh> Body;
 
-	/** Follows the body pose. Body sections whose slot name starts with "under_jacket" are hidden while it is worn */
+	/** Follows the body pose. Body sections whose slot name starts with "under_top" are hidden while it is worn */
 	UPROPERTY(EditAnywhere, Category = "Meshes")
-	TObjectPtr<USkeletalMesh> Jacket;
+	TObjectPtr<USkeletalMesh> Top;
 
+	/** The same for "under_bottom" */
 	UPROPERTY(EditAnywhere, Category = "Meshes")
-	TObjectPtr<USkeletalMesh> Trousers;
+	TObjectPtr<USkeletalMesh> Bottom;
 
-	UPROPERTY(EditAnywhere, Category = "Hair")
-	TObjectPtr<UGroomAsset> Hair;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hair")
+	TArray<FHoamatGroom> HairStyles;
 
-	UPROPERTY(EditAnywhere, Category = "Hair")
-	TObjectPtr<UGroomBindingAsset> HairBinding;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hair")
+	FHoamatGroom Beard;
 
-	UPROPERTY(EditAnywhere, Category = "Hair")
-	TObjectPtr<UGroomAsset> Brows;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hair")
+	FHoamatGroom Brows;
 
-	UPROPERTY(EditAnywhere, Category = "Hair")
-	TObjectPtr<UGroomBindingAsset> BrowBinding;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hair")
+	FHoamatGroom Lashes;
 
-	UPROPERTY(EditAnywhere, Category = "Animation")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Animation")
 	TObjectPtr<UAnimSequence> Idle;
 
-	UPROPERTY(EditAnywhere, Category = "Animation")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Animation")
 	TObjectPtr<UAnimSequence> Walk;
 
 	UPROPERTY(EditAnywhere, Category = "Sliders")
 	TArray<FHoamatSlider> Sliders;
 
-	/** The slider with this id picks a colour along SkinTones instead of moving the shape */
+	/** The slider with this id steps through Skins instead of moving the shape */
 	UPROPERTY(EditAnywhere, Category = "Sliders")
 	FName SkinSlider = TEXT("skin");
 
-	/** Light to dark, used as the "Tone" parameter of the skin materials */
-	UPROPERTY(EditAnywhere, Category = "Sliders")
-	TArray<FLinearColor> SkinTones;
+	/** Light to dark */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skin")
+	TArray<FHoamatSkin> Skins;
 };

@@ -4,7 +4,6 @@
 #include "UObject/Object.h"
 #include "HoamatCharacterBaker.generated.h"
 
-class UGroomAsset;
 class UMaterialInterface;
 class UHoamatCharacterData;
 class UMetaHumanCharacter;
@@ -34,19 +33,22 @@ public:
 	bool Capture(FName Name);
 
 	/**
-	 * Adds morph targets, builds garments and hair, and writes the data asset.
-	 * The settings are the text of character.json.
+	 * Adds morph targets, moves the garments onto the body and writes the data asset.
+	 * The settings are the text of character.json for one person.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Hoamat")
 	UHoamatCharacterData* Build(const FString& SettingsJson);
 
-	/** Writes the triangles of the base face and body with their UVs, for painting textures */
+	/** Puts the MetaHuman skin, eye and teeth materials with their textures on the edited character */
 	UFUNCTION(BlueprintCallable, Category = "Hoamat")
-	bool ExportUvs(const FString& File);
+	static void ShowSkin(UMetaHumanCharacter* InCharacter);
 
-	/** The slot of a groom material cannot be set from a script */
+	/**
+	 * Saves the materials the edited character wears now, with the textures made for it, as assets.
+	 * Returns them by slot name; the body material is under "body".
+	 */
 	UFUNCTION(BlueprintCallable, Category = "Hoamat")
-	static void SetGroomMaterial(UGroomAsset* Groom, UMaterialInterface* Material);
+	static TMap<FName, UMaterialInterface*> SaveSkin(UMetaHumanCharacter* InCharacter, const FString& Folder, const FString& Suffix);
 
 	/** Problems and measures of the last calls */
 	UFUNCTION(BlueprintCallable, Category = "Hoamat")

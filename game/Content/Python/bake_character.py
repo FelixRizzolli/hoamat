@@ -5,8 +5,6 @@ character.json and is replaced by the next run.
 """
 
 import json
-import os
-import subprocess
 import sys
 import traceback
 from pathlib import Path
@@ -14,22 +12,9 @@ from pathlib import Path
 import unreal
 
 GAME = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
-ROOT = GAME.parent
 SETTINGS_FILE = GAME / 'Content/Python/character.json'
-WORK = ROOT / 'build/character'
 LEVEL = '/Game/Hoamat/Characters/Test/L_CharacterTest'
-PLUGIN = '/MetaHumanCharacter'
-
-# material of the face and body slots, by the start of the slot name
-PLUGIN_MATERIALS = {
-    'teeth': PLUGIN + '/Materials/MI_Teeth_MHC_UI',
-    'eyeLeft': PLUGIN + '/Materials/MI_Eye_Left_MHC',
-    'eyeRight': PLUGIN + '/Materials/MI_Eye_Right_MHC',
-    'eyelashes_HiLOD': PLUGIN + '/Materials/MI_Eyelashes_HigherLODs',
-    # the close-up lash material of the plugin expects lash hair, which is not installed
-    'eyelashes': PLUGIN + '/Materials/MI_Eyelashes_HigherLODs',
-}
-HIDDEN = ('saliva', 'eyeshell', 'eyeEdge', 'cartilage')
+CONTENT = '/MetaHumanCharacter/Optional'
 
 
 def log(*parts):
@@ -70,23 +55,126 @@ def move_landmarks(subsystem, character, operations):
     subsystem.commit_face_state(character)
 
 
-def sculpt(settings):
+def blend_face(subsystem, character, weights):
+    """Gives the face the weighted mean shape of some presets, so that it is nobody in particular"""
+    total = [0.0] * len(subsystem.get_face_model_coefficients(character))
+    for name, weight in weights.items():
+        preset = unreal.load_asset(f'{CONTENT}/Presets/{name}')
+        if not preset or not subsystem.try_add_object_to_edit(preset):
+            raise RuntimeError(f'no preset {name}')
+        for index, value in enumerate(subsystem.get_face_model_coefficients(preset)):
+            total[index] += value * weight / sum(weights.values())
+        subsystem.remove_object_to_edit(preset)
+    subsystem.set_face_model_coefficients(character, total)
+    subsystem.commit_face_state(character)
+
+
+def bake_skins(subsystem, character, person, tones, folder):
+    """The materials of every skin tone, with the face textures synthesized for it"""
+    unreal.HoamatCharacterBaker.show_skin(character)
+    skins = []
+    for index, (u, v) in enumerate(tones):
+        settings = character.get_editor_property('skin_settings')
+        skin = settings.skin
+        skin.u = u
+        skin.v = v
+        skin.face_texture_index = person['faceTexture']
+        skin.body_texture_index = person['bodyTexture']
+        skin.show_top_underwear = person['topUnderwear']
+        settings.skin = skin
+        subsystem.commit_skin_settings(character, settings)
+        materials = unreal.HoamatCharacterBaker.save_skin(character, folder, str(index))
+        body = None
+        face = {}
+        for slot, material in materials.items():
+            if str(slot) == 'body':
+                body = material
+            elif str(slot).startswith('eyelashes'):
+                # the lashes are a groom
+                face[slot] = unreal.load_asset('/MetaHumanCharacter/Materials/M_Hide')
+            else:
+                face[slot] = material
+        result = unreal.HoamatSkin()
+        result.set_editor_property('body', body)
+        result.set_editor_property('face', face)
+        skins.append(result)
+    return skins
+
+
+def bind(folder, name, face):
+    """A groom of the plugin on our face. The plugin's binding tells which head it was made on."""
+    kind = {'Hair': 'Hair', 'Beard': 'Beards', 'Eyebrows': 'Eyebrows', 'Eyelashes': 'Eyelashes'}[name.split('_')[0]]
+    groom = unreal.load_asset(f'{CONTENT}/Grooms/GroomAssets/{kind}/{name}/{name}')
+    theirs = unreal.load_asset(f'{CONTENT}/Grooms/Bindings/{kind}/{name}_Binding')
+    if not groom or not theirs:
+        raise RuntimeError(f'no groom {name}')
+    binding = unreal.GroomLibrary.create_new_groom_binding_asset_with_path(
+        f'{folder}/GB_{name}', groom, face, 100, theirs.get_editor_property('source_skeletal_mesh'), 0)
+    if not binding:
+        raise RuntimeError(f'no binding for {name}')
+    result = unreal.HoamatGroom()
+    result.set_editor_property('groom', groom)
+    result.set_editor_property('binding', binding)
+    return result
+
+
+def garments(settings, shape):
+    base = f'{CONTENT}/Clothing/DefaultGarment/ClothAssets/bodyShape{shape}/Meshes'
+    model = f'{base}/DG_bodyShape{shape}_LOD0.DG_bodyShape{shape}_LOD0'
+    made_on = f'{base}/bodyShape{shape}_CombinedSkelMesh.bodyShape{shape}_CombinedSkelMesh'
+    return [dict(garment, model=model, madeOn=made_on) for garment in settings['garments']]
+
+
+def cloth_materials(settings, data, folder):
+    """The garment materials of the plugin are made for cloth simulation. To be worn by a mesh with
+    morph targets, their base material needs one more switch, so a copy of it is made with that."""
+    assets = unreal.EditorAssetLibrary
+    library = unreal.MaterialEditingLibrary
+    shared = f"{settings['folder']}/Shared"
+    for garment, colour in zip(settings['garments'], (settings['garments'][0]['colour'], settings['garments'][1]['colour'])):
+        mesh = data.get_editor_property(garment['name'])
+        materials = list(mesh.materials)
+        original = materials[0].material_interface
+        master = original.get_base_material()
+        copy = f'{shared}/{master.get_name()}'
+        if not assets.does_asset_exist(copy):
+            material = assets.duplicate_asset(master.get_path_name(), copy)
+            library.set_material_usage(material, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH)
+            library.set_material_usage(material, unreal.MaterialUsage.MATUSAGE_MORPH_TARGETS)
+            library.recompile_material(material)
+        instance = assets.duplicate_asset(original.get_path_name(), f"{folder}/MI_{garment['name']}")
+        library.set_material_instance_parent(instance, unreal.load_asset(copy))
+        for name in ('diffuse_color_1', 'diffuse_color_2', 'B_diffuse_color_1'):
+            library.set_material_instance_vector_parameter_value(instance, name, unreal.LinearColor(*colour, 1))
+        library.update_material_instance(instance)
+        materials[0].material_interface = instance
+        mesh.set_editor_property('materials', materials)
+    assets.save_directory(shared, only_if_is_dirty=False)
+
+
+def sculpt(settings, person):
+    """Sculpts one base body to every slider end and writes its assets"""
+    name = person['name']
+    folder = f"{settings['folder']}/{name}"
     tools = unreal.AssetToolsHelpers.get_asset_tools()
-    character = tools.create_asset('MHC_TestPerson', '/Game/Hoamat/Characters/Test/Transient', unreal.MetaHumanCharacter,
+    character = tools.create_asset(f'MHC_{name}', '/Game/Hoamat/Characters/Test/Transient', unreal.MetaHumanCharacter,
                                    unreal.new_object(unreal.MetaHumanCharacterFactoryNew))
     subsystem = unreal.get_editor_subsystem(unreal.MetaHumanCharacterEditorSubsystem)
     if not subsystem.try_add_object_to_edit(character):
         raise RuntimeError('cannot edit the character')
-    set_body(subsystem, character, settings['base']['body'])
-    move_landmarks(subsystem, character, settings['base']['face'])
-    log('body after the base:', {str(c.name): round(c.target_measurement, 1) for c in subsystem.get_body_constraints(character, False)
-                                 if str(c.name) in ('Height', 'Fat', 'Waist', 'Masculine/Feminine')})
+    set_body(subsystem, character, person['body'])
+    blend_face(subsystem, character, person['faceBlend'])
+    move_landmarks(subsystem, character, person['face'])
+    log(name, 'after the base:', {str(c.name): round(c.target_measurement, 1) for c in subsystem.get_body_constraints(character, False)
+                                  if str(c.name) in ('Height', 'Fat', 'Waist', 'Masculine/Feminine')})
+    # the skin decides a little of the head shape, so it comes before the shapes are read
+    skins = bake_skins(subsystem, character, person, settings['skinTones'], folder)
 
+    sliders = [dict(slider, **person.get('sliders', {}).get(slider['id'], {})) for slider in settings['sliders']]
     baker = unreal.HoamatCharacterBaker()
-    folder = settings['folder']
     if not baker.start(character, folder):
         raise RuntimeError(baker.get_log())
-    for slider in settings['sliders']:
+    for slider in sliders:
         for side in ('low', 'high'):
             if side not in slider:
                 continue
@@ -98,207 +186,44 @@ def sculpt(settings):
             if not baker.capture(f"{slider['id']}_{side}"):
                 raise RuntimeError(baker.get_log())
     baker.reset()
-    data = baker.build(json.dumps(settings))
-    WORK.mkdir(parents=True, exist_ok=True)
-    baker.export_uvs(str(WORK / 'uvs.txt'))
+    data = baker.build(json.dumps({'sliders': sliders, 'garments': garments(settings, person['garmentShape'])}))
     for line in baker.get_log():
         log(line)
     if not data:
         raise RuntimeError('no data asset')
-    return data
 
-
-# ---------------------------------------------------------------- textures and materials
-
-def paint():
-    python = os.environ.get('HOAMAT_PYTHON', str(ROOT / '.venv/Scripts/python.exe'))
-    result = subprocess.run([python, str(ROOT / 'pipeline/paint_character.py'), str(WORK / 'uvs.txt'),
-                             str(SETTINGS_FILE), str(WORK)], capture_output=True, text=True)
-    log(result.stdout)
-    if result.returncode:
-        raise RuntimeError(result.stderr)
-
-
-def import_texture(folder, name):
-    task = unreal.AssetImportTask()
-    task.filename = str(WORK / f'{name}.png')
-    task.destination_path = folder
-    task.destination_name = name
-    task.automated = True
-    task.replace_existing = True
-    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
-    texture = unreal.load_asset(f'{folder}/{name}')
-    # the values are factors, not colours
-    texture.set_editor_property('srgb', False)
-    texture.set_editor_property('compression_settings', unreal.TextureCompressionSettings.TC_BC7)
-    return texture
-
-
-class Graph:
-    """A new material and the few node kinds used here"""
-
-    def __init__(self, folder, name):
-        self.material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
-            name, folder, unreal.Material, unreal.MaterialFactoryNew())
-
-    def node(self, kind, **properties):
-        node = unreal.MaterialEditingLibrary.create_material_expression(self.material, kind, -600, 0)
-        for key, value in properties.items():
-            node.set_editor_property(key, value)
-        return node
-
-    def join(self, source, output, target, pin):
-        unreal.MaterialEditingLibrary.connect_material_expressions(source, output, target, pin)
-
-    def out(self, source, output, pin):
-        unreal.MaterialEditingLibrary.connect_material_property(source, output, pin)
-
-    def scalar(self, value, pin=None):
-        node = self.node(unreal.MaterialExpressionConstant, r=value)
-        if pin:
-            self.out(node, '', pin)
-        return node
-
-    def colour(self, name, value):
-        return self.node(unreal.MaterialExpressionVectorParameter, parameter_name=name,
-                         default_value=unreal.LinearColor(*value, 1))
-
-    def multiply(self, a, a_output, b, b_output):
-        node = self.node(unreal.MaterialExpressionMultiply)
-        self.join(a, a_output, node, 'A')
-        self.join(b, b_output, node, 'B')
-        return node
-
-    def detail_normal(self, texture_path, tiling, strength):
-        coordinates = self.node(unreal.MaterialExpressionTextureCoordinate, u_tiling=tiling, v_tiling=tiling)
-        sample = self.node(unreal.MaterialExpressionTextureSample, texture=unreal.load_asset(texture_path),
-                           sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
-        self.join(coordinates, '', sample, 'UVs')
-        flat = self.node(unreal.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(0, 0, 1, 1))
-        lerp = self.node(unreal.MaterialExpressionLinearInterpolate, const_alpha=strength)
-        self.join(flat, '', lerp, 'A')
-        self.join(sample, 'RGB', lerp, 'B')
-        self.out(lerp, '', unreal.MaterialProperty.MP_NORMAL)
-
-    def finish(self):
-        unreal.MaterialEditingLibrary.recompile_material(self.material)
-        return self.material
-
-
-def skin_material(folder, name, texture, profile, tiling, tone):
-    graph = Graph(folder, name)
-    material = graph.material
-    material.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_SUBSURFACE_PROFILE)
-    material.set_editor_property('subsurface_profile', profile)
-    unreal.MaterialEditingLibrary.set_material_usage(material, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH)
-    unreal.MaterialEditingLibrary.set_material_usage(material, unreal.MaterialUsage.MATUSAGE_MORPH_TARGETS)
-    sample = graph.node(unreal.MaterialExpressionTextureSample, texture=texture,
-                        sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
-    base = graph.multiply(graph.multiply(graph.colour('Tone', tone), '', sample, 'RGB'), '', graph.scalar(2), '')
-    graph.out(base, '', unreal.MaterialProperty.MP_BASE_COLOR)
-    graph.out(sample, 'A', unreal.MaterialProperty.MP_ROUGHNESS)
-    graph.scalar(0.28, unreal.MaterialProperty.MP_SPECULAR)
-    graph.scalar(1, unreal.MaterialProperty.MP_OPACITY)
-    graph.detail_normal(PLUGIN + '/Textures/T_SkinMicroNormal', tiling, 0.55)
-    return graph.finish()
-
-
-def cloth_material(folder, garment):
-    name = 'M_Person' + garment['name'].title()
-    graph = Graph(folder, name)
-    graph.material.set_editor_property('two_sided', True)
-    unreal.MaterialEditingLibrary.set_material_usage(graph.material, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH)
-    unreal.MaterialEditingLibrary.set_material_usage(graph.material, unreal.MaterialUsage.MATUSAGE_MORPH_TARGETS)
-    graph.out(graph.colour('Colour', garment['colour']), '', unreal.MaterialProperty.MP_BASE_COLOR)
-    graph.scalar(garment['roughness'], unreal.MaterialProperty.MP_ROUGHNESS)
-    graph.scalar(0.3, unreal.MaterialProperty.MP_SPECULAR)
-    graph.detail_normal(PLUGIN + '/Textures/T_SkinMicroNormal', 45, 1.0)
-    return graph.finish()
-
-
-def hair_material(folder):
-    graph = Graph(folder, 'M_PersonHair')
-    graph.material.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_HAIR)
-    unreal.MaterialEditingLibrary.set_material_usage(graph.material, unreal.MaterialUsage.MATUSAGE_HAIR_STRANDS)
-    attributes = graph.node(unreal.MaterialExpressionHairAttributes)
-    # every strand a little lighter or darker than its neighbour
-    spread = graph.node(unreal.MaterialExpressionLinearInterpolate, const_a=0.6, const_b=1.5)
-    graph.join(attributes, 'Seed', spread, 'Alpha')
-    graph.out(graph.multiply(graph.colour('Colour', (0.055, 0.03, 0.017)), '', spread, ''), '',
-              unreal.MaterialProperty.MP_BASE_COLOR)
-    graph.scalar(0.45, unreal.MaterialProperty.MP_ROUGHNESS)
-    graph.scalar(0.4, unreal.MaterialProperty.MP_SPECULAR)
-    tangent = graph.node(unreal.MaterialExpressionHairTangent) if hasattr(unreal, 'MaterialExpressionHairTangent') else None
-    if tangent:
-        graph.out(tangent, '', unreal.MaterialProperty.MP_NORMAL)
-    return graph.finish()
-
-
-def assign(mesh, choose):
-    materials = list(mesh.materials)
-    for material in materials:
-        chosen = choose(str(material.material_slot_name))
-        if chosen:
-            material.material_interface = chosen
-    mesh.set_editor_property('materials', materials)
-
-
-def finish(settings, data):
-    folder = settings['folder']
-    paint()
-    face_texture = import_texture(folder, 'T_PersonFace_D')
-    body_texture = import_texture(folder, 'T_PersonBody_D')
-    profile = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
-        'SSP_PersonSkin', folder, unreal.SubsurfaceProfile, unreal.SubsurfaceProfileFactory())
-    # the default profile bleeds red through everything thin and dark
-    scatter = profile.get_editor_property('settings')
-    scatter.set_editor_property('mean_free_path_distance', 1.2)
-    scatter.set_editor_property('mean_free_path_color', unreal.LinearColor(0.75, 0.48, 0.34, 1))
-    profile.set_editor_property('settings', scatter)
-    tone = settings['skinTones'][1]
-    head = skin_material(folder, 'M_PersonHead', face_texture, profile, 34, tone)
-    body = skin_material(folder, 'M_PersonBodySkin', body_texture, profile, 60, tone)
-    hide = unreal.load_asset(PLUGIN + '/Materials/M_Hide')
-
-    def face_slot(slot):
-        if slot.startswith('head_'):
-            return head
-        if slot.startswith(HIDDEN):
-            return hide
-        for prefix, path in PLUGIN_MATERIALS.items():
-            if slot.startswith(prefix):
-                return unreal.load_asset(path)
-        return None
-
+    cloth_materials(settings, data, folder)
     face = data.get_editor_property('face')
-    assign(face, face_slot)
-    assign(data.get_editor_property('body'), lambda slot: body)
-    for garment in settings['garments']:
-        mesh = data.get_editor_property(garment['name'])
-        material = cloth_material(folder, garment)
-        assign(mesh, lambda slot: material)
-
-    hair = hair_material(folder)
-    for groom_name, binding_name in (('hair', 'hair_binding'), ('brows', 'brow_binding')):
-        groom = data.get_editor_property(groom_name)
-        if not groom:
-            continue
-        unreal.HoamatCharacterBaker.set_groom_material(groom, hair)
-        binding = unreal.GroomLibrary.create_new_groom_binding_asset_with_path(
-            f'{folder}/GB_Person{groom_name.title()}', groom, face, 100, None, 0)
-        if not binding:
-            raise RuntimeError(f'no binding for {groom_name}')
-        data.set_editor_property(binding_name, binding)
-
+    data.set_editor_property('skins', skins)
+    data.set_editor_property('hair_styles', [bind(folder, groom, face) for groom in person['hair']])
+    for key in ('beard', 'brows', 'lashes'):
+        if key in person:
+            data.set_editor_property(key, bind(folder, person[key], face))
     data.set_editor_property('idle', unreal.load_asset(settings['animations']['idle']))
     data.set_editor_property('walk', unreal.load_asset(settings['animations']['walk']))
-    data.set_editor_property('skin_tones', [unreal.LinearColor(*c, 1) for c in settings['skinTones']])
+    unreal.EditorAssetLibrary.save_directory(folder, only_if_is_dirty=False, recursive=True)
 
 
 # ---------------------------------------------------------------- test level
 
+def backdrop_material():
+    folder, name = '/Game/Hoamat/Characters/Test', 'M_Backdrop'
+    if unreal.EditorAssetLibrary.does_asset_exist(f'{folder}/{name}'):
+        return unreal.load_asset(f'{folder}/{name}')
+    library = unreal.MaterialEditingLibrary
+    material = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, unreal.Material, unreal.MaterialFactoryNew())
+    material.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_UNLIT)
+    material.set_editor_property('two_sided', True)
+    colour = library.create_material_expression(material, unreal.MaterialExpressionConstant3Vector, -400, 0)
+    colour.set_editor_property('constant', unreal.LinearColor(0.62, 0.64, 0.66, 1))
+    library.connect_material_property(colour, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    library.recompile_material(material)
+    unreal.EditorAssetLibrary.save_loaded_asset(material)
+    return material
+
+
 def make_level():
-    """A small studio: grey floor and wall, a soft key light, a fill and a light from behind"""
+    """A small photo studio"""
     levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     if unreal.EditorAssetLibrary.does_asset_exist(LEVEL):
         levels.load_level(LEVEL)
@@ -321,25 +246,19 @@ def make_level():
         component.set_editor_property('use_temperature', True)
         component.set_editor_property('temperature', temperature)
 
-    rect(unreal.Vector(-170, 220, 220), 60, 90, 90, 5800)
-    rect(unreal.Vector(230, 190, 140), 14, 150, 150, 7000)
-    rect(unreal.Vector(130, -160, 240), 45, 40, 90, 6500)
+    # a large soft key from the front left, a weak fill from the right, two rims from behind
+    rect(unreal.Vector(-130, 210, 205), 55, 150, 150, 5600)
+    rect(unreal.Vector(190, 210, 150), 22, 200, 200, 6500)
+    rect(unreal.Vector(150, -130, 215), 16, 50, 110, 6500)
+    rect(unreal.Vector(-170, -110, 190), 9, 50, 110, 5200)
 
-    sky = actors.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(0, 0, 300))
-    component = sky.get_component_by_class(unreal.SkyLightComponent)
-    component.set_mobility(unreal.ComponentMobility.MOVABLE)
-    component.set_editor_property('source_type', unreal.SkyLightSourceType.SLS_SPECIFIED_CUBEMAP)
-    component.set_editor_property('cubemap', unreal.load_asset('/Engine/MapTemplates/Sky/DaylightAmbientCubemap'))
-    component.set_editor_property('intensity', 0.35)
-
-    plane = unreal.load_asset('/Engine/BasicShapes/Plane')
-    grey = unreal.load_asset('/Engine/BasicShapes/BasicShapeMaterial')
-    for position, rotation in ((unreal.Vector(0, 0, 0), unreal.Rotator()),
-                               (unreal.Vector(0, -250, 0), unreal.Rotator(roll=90, pitch=0, yaw=0))):
-        floor = actors.spawn_actor_from_class(unreal.StaticMeshActor, position, rotation)
-        floor.static_mesh_component.set_static_mesh(plane)
-        floor.static_mesh_component.set_material(0, grey)
-        floor.set_actor_scale3d(unreal.Vector(12, 12, 1))
+    # an even grey all around, which is also the soft light from every other side
+    backdrop = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0), unreal.Rotator())
+    component = backdrop.static_mesh_component
+    component.set_static_mesh(unreal.load_asset('/Engine/BasicShapes/Sphere'))
+    component.set_material(0, backdrop_material())
+    component.set_editor_property('cast_shadow', False)
+    backdrop.set_actor_scale3d(unreal.Vector(40, 40, 40))
 
     volume = actors.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector())
     volume.set_editor_property('unbound', True)
@@ -358,11 +277,9 @@ def make_level():
 
 def main():
     settings = json.loads(SETTINGS_FILE.read_text())
-    folder = settings['folder']
     if '-LevelOnly' not in sys.argv:
-        data = sculpt(settings)
-        finish(settings, data)
-        unreal.EditorAssetLibrary.save_directory(folder, only_if_is_dirty=False, recursive=True)
+        for person in settings['people']:
+            sculpt(settings, person)
     make_level()
     log('done')
 

@@ -18,8 +18,9 @@ class HOAMATCHARACTER_API AHoamatCharacter : public AActor
 public:
 	AHoamatCharacter();
 
+	/** The base bodies the player can pick from */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Character")
-	TObjectPtr<UHoamatCharacterData> Data;
+	TArray<TObjectPtr<UHoamatCharacterData>> People;
 
 	UFUNCTION(BlueprintCallable, Category = "Character")
 	void SetLook(const FHoamatLook& NewLook);
@@ -29,10 +30,22 @@ public:
 
 	float GetSlider(FName Id) const;
 
+	/** The base body in use */
+	UHoamatCharacterData* GetData() const { return Data; }
+
+	/** Height of the eyes above the ground, for framing the face */
+	float GetEyeHeight() const;
+
+	/** Forces a level of detail of hair and beard, for comparing strands and cards. Negative chooses by distance. */
+	void SetHairLod(int32 Lod);
+
 	/** Facial rig controls, for example CTRL_expressions_jawOpen */
 	void SetFaceControls(const TMap<FName, float>& Controls);
 
 	void SetWalking(bool bWalking);
+
+	/** Stands in the rest pose of the skeleton, square to the front, for portraits */
+	void SetStill(bool bStill);
 
 	/** Holds the body animation at one time, for comparable pictures. Negative plays it. */
 	void HoldAnimation(float Seconds);
@@ -52,28 +65,38 @@ private:
 	TObjectPtr<USkeletalMeshComponent> Face;
 
 	UPROPERTY(VisibleAnywhere, Category = "Character")
-	TObjectPtr<USkeletalMeshComponent> Jacket;
+	TObjectPtr<USkeletalMeshComponent> Top;
 
 	UPROPERTY(VisibleAnywhere, Category = "Character")
-	TObjectPtr<USkeletalMeshComponent> Trousers;
+	TObjectPtr<USkeletalMeshComponent> Bottom;
 
 	UPROPERTY(VisibleAnywhere, Category = "Character")
 	TObjectPtr<UGroomComponent> Hair;
 
 	UPROPERTY(VisibleAnywhere, Category = "Character")
+	TObjectPtr<UGroomComponent> Beard;
+
+	UPROPERTY(VisibleAnywhere, Category = "Character")
 	TObjectPtr<UGroomComponent> Brows;
 
-	UPROPERTY(Transient)
-	TArray<TObjectPtr<UMaterialInstanceDynamic>> SkinMaterials;
+	UPROPERTY(VisibleAnywhere, Category = "Character")
+	TObjectPtr<UGroomComponent> Lashes;
 
 	UPROPERTY(Transient)
-	TArray<TObjectPtr<UMaterialInstanceDynamic>> HairMaterials;
+	TObjectPtr<UHoamatCharacterData> Data;
 
 	FHoamatLook Look;
 	float Time = 0;
 	float Held = -1;
 	bool bWalk = false;
+	bool bRest = false;
+
+	int32 HairStyle = INDEX_NONE;
+	int32 ResetFrames = 0;
+	int32 Skin = INDEX_NONE;
 
 	void Build();
+	void SetGroom(UGroomComponent* Component, const FHoamatGroom& Groom);
+	void SetSkin(int32 Index);
 	UHoamatCharacterAnim* AnimOf(USkeletalMeshComponent* Component) const;
 };

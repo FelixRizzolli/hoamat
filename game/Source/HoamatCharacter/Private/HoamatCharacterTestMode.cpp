@@ -32,7 +32,9 @@
 
 namespace
 {
-	const TCHAR* DataPath = TEXT("/Game/Hoamat/Characters/Test/Generated/DA_TestPerson.DA_TestPerson");
+	const TCHAR* DataPaths[] = {
+		TEXT("/Game/Hoamat/Characters/Test/Generated/Man/DA_Person.DA_Person"),
+		TEXT("/Game/Hoamat/Characters/Test/Generated/Woman/DA_Person.DA_Person") };
 
 	/** Frames to wait after a change, so that hair and temporal filtering have settled */
 	constexpr int32 SettleFrames = 45;
@@ -45,9 +47,9 @@ namespace
 		float Fov;
 	};
 	const FView Views[] = {
-		{ { 0, 420, 100 }, { 0, 0, 95 }, 30 },
-		{ { 0, 130, 160 }, { 0, 0, 160 }, 22 },
-		{ { 300, 300, 110 }, { 0, 0, 95 }, 30 },
+		{ { 0, 600, 110 }, { 0, 0, 95 }, 32 },
+		{ { 0, 135, 162 }, { 0, 0, 160 }, 26 },
+		{ { 400, 450, 130 }, { 0, 0, 95 }, 32 },
 	};
 
 	double UsedMemoryMB()
@@ -98,10 +100,12 @@ void AHoamatCharacterTestMode::StartPlay()
 		OutDir = Script->GetStringField(TEXT("out"));
 	}
 
-	UHoamatCharacterData* Data = LoadObject<UHoamatCharacterData>(nullptr, DataPath);
 	MemoryBefore = UsedMemoryMB();
 	Character = GetWorld()->SpawnActorDeferred<AHoamatCharacter>(AHoamatCharacter::StaticClass(), FTransform::Identity);
-	Character->Data = Data;
+	for (const TCHAR* Path : DataPaths)
+	{
+		Character->People.Add(LoadObject<UHoamatCharacterData>(nullptr, Path));
+	}
 	Character->FinishSpawning(FTransform::Identity);
 
 	ViewFrom(Views[0].Eye, Views[0].Target, Views[0].Fov);
@@ -150,7 +154,7 @@ void AHoamatCharacterTestMode::SetFace(FName Control, float Value)
 
 void AHoamatCharacterTestMode::ShowPanel()
 {
-	if (!GEngine || !GEngine->GameViewport || !Character || !Character->Data)
+	if (!GEngine || !GEngine->GameViewport || !Character || !Character->GetData())
 	{
 		return;
 	}
@@ -166,7 +170,7 @@ void AHoamatCharacterTestMode::ShowPanel()
 	};
 	TWeakObjectPtr<AHoamatCharacterTestMode> Self(this);
 
-	for (const FHoamatSlider& Slider : Character->Data->Sliders)
+	for (const FHoamatSlider& Slider : Character->GetData()->Sliders)
 	{
 		const FName Id = Slider.Id;
 		Row(Slider.Label, SNew(SSlider)
@@ -176,9 +180,7 @@ void AHoamatCharacterTestMode::ShowPanel()
 			{
 				if (Self.IsValid())
 				{
-					FHoamatLook Look = Self->Character->GetLook();
-					Look.Sliders.Add(Id, Value);
-					Self->Character->SetLook(Look);
+					Self->ChangeLook([Id, Value](FHoamatLook& Look) { Look.Sliders.Add(Id, Value); });
 				}
 			}));
 	}
@@ -214,14 +216,42 @@ void AHoamatCharacterTestMode::ShowPanel()
 			{
 				if (Self.IsValid())
 				{
-					FHoamatLook Look = Self->Character->GetLook();
-					Look.*Field = State == ECheckBoxState::Checked;
-					Self->Character->SetLook(Look);
+					Self->ChangeLook([Field, State](FHoamatLook& Look) { Look.*Field = State == ECheckBoxState::Checked; });
 				}
 			}));
 	};
-	Toggle(TEXT("Hair"), &FHoamatLook::bHair);
-	Toggle(TEXT("Jacket"), &FHoamatLook::bJacket);
+	const auto Button = [Self, &Row](const TCHAR* Label, const TCHAR* Text, TFunction<void(FHoamatLook&)> Change)
+	{
+		Row(Label, SNew(SButton).Text(FText::FromString(Text)).OnClicked_Lambda([Self, Change]
+		{
+			if (Self.IsValid())
+			{
+				Self->ChangeLook(Change);
+			}
+			return FReply::Handled();
+		}));
+	};
+	Button(TEXT("Body"), TEXT("Man / woman"), [this](FHoamatLook& Look) { Look.Person = (Look.Person + 1) % Character->People.Num(); });
+	Button(TEXT("Hair"), TEXT("Next style"), [this](FHoamatLook& Look)
+	{
+		Look.HairStyle = (Look.HairStyle + 2) % (Character->GetData()->HairStyles.Num() + 1) - 1;
+	});
+	const auto Colour = [Self, &Row](const TCHAR* Label, float FHoamatLook::* Field)
+	{
+		Row(Label, SNew(SSlider).Value_Lambda([Self, Field] { return Self.IsValid() ? Self->Character->GetLook().*Field : 0; })
+			.OnValueChanged_Lambda([Self, Field](float Value)
+			{
+				if (Self.IsValid())
+				{
+					Self->ChangeLook([Field, Value](FHoamatLook& Look) { Look.*Field = Value; });
+				}
+			}));
+	};
+	Colour(TEXT("Hair darkness"), &FHoamatLook::HairMelanin);
+	Colour(TEXT("Hair redness"), &FHoamatLook::HairRedness);
+	Toggle(TEXT("Beard"), &FHoamatLook::bBeard);
+	Toggle(TEXT("Shirt"), &FHoamatLook::bTop);
+	Toggle(TEXT("Shorts"), &FHoamatLook::bBottom);
 
 	Row(TEXT("Walk"), SNew(SCheckBox).OnCheckStateChanged_Lambda([Self](ECheckBoxState State)
 	{
@@ -248,6 +278,13 @@ void AHoamatCharacterTestMode::ShowPanel()
 	}
 }
 
+void AHoamatCharacterTestMode::ChangeLook(TFunctionRef<void(FHoamatLook&)> Change)
+{
+	FHoamatLook Look = Character->GetLook();
+	Change(Look);
+	Character->SetLook(Look);
+}
+
 void AHoamatCharacterTestMode::ApplyShot(const FJsonObject& Wanted)
 {
 	FHoamatLook Look;
@@ -259,13 +296,21 @@ void AHoamatCharacterTestMode::ApplyShot(const FJsonObject& Wanted)
 			Look.Sliders.Add(FName(*Value.Key), Value.Value->AsNumber());
 		}
 	}
-	Wanted.TryGetBoolField(TEXT("hair"), Look.bHair);
-	Wanted.TryGetBoolField(TEXT("jacket"), Look.bJacket);
+	Wanted.TryGetNumberField(TEXT("person"), Look.Person);
+	Wanted.TryGetNumberField(TEXT("hair"), Look.HairStyle);
+	Wanted.TryGetBoolField(TEXT("beard"), Look.bBeard);
+	Wanted.TryGetBoolField(TEXT("top"), Look.bTop);
+	Wanted.TryGetBoolField(TEXT("bottom"), Look.bBottom);
+	Wanted.TryGetNumberField(TEXT("melanin"), Look.HairMelanin);
+	Wanted.TryGetNumberField(TEXT("redness"), Look.HairRedness);
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
-	if (Wanted.TryGetArrayField(TEXT("colour"), List))
+	if (Wanted.TryGetArrayField(TEXT("dye"), List))
 	{
-		Look.HairColour = FLinearColor((*List)[0]->AsNumber(), (*List)[1]->AsNumber(), (*List)[2]->AsNumber());
+		Look.HairDye = FLinearColor((*List)[0]->AsNumber(), (*List)[1]->AsNumber(), (*List)[2]->AsNumber());
 	}
+	int32 HairLod = -1;
+	Wanted.TryGetNumberField(TEXT("hairlod"), HairLod);
+	Character->SetHairLod(HairLod);
 
 	const double Start = FPlatformTime::Seconds();
 	Character->SetLook(Look);
@@ -283,19 +328,31 @@ void AHoamatCharacterTestMode::ApplyShot(const FJsonObject& Wanted)
 	bool bWalk = false;
 	Wanted.TryGetBoolField(TEXT("walk"), bWalk);
 	Character->SetWalking(bWalk);
+	bool bStill = false;
+	Wanted.TryGetBoolField(TEXT("still"), bStill);
+	Character->SetStill(bStill);
 	double Held = 0.5;
 	Wanted.TryGetNumberField(TEXT("time"), Held);
 	Character->HoldAnimation(Held);
 
-	const TArray<TSharedPtr<FJsonValue>>& Eye = Wanted.GetArrayField(TEXT("eye"));
-	const TArray<TSharedPtr<FJsonValue>>& Target = Wanted.GetArrayField(TEXT("target"));
-	ViewFrom(FVector(Eye[0]->AsNumber(), Eye[1]->AsNumber(), Eye[2]->AsNumber()),
-		FVector(Target[0]->AsNumber(), Target[1]->AsNumber(), Target[2]->AsNumber()), Wanted.GetNumberField(TEXT("fov")));
+	Frame(Wanted);
 	bool bWithPanel = false;
 	if (Wanted.TryGetBoolField(TEXT("ui"), bWithPanel) && bWithPanel && !Panel)
 	{
 		ShowPanel();
 	}
+}
+
+/** Aims the camera. With "atEyes" the heights are counted from the eyes of the character. */
+void AHoamatCharacterTestMode::Frame(const FJsonObject& Wanted)
+{
+	const TArray<TSharedPtr<FJsonValue>>& Eye = Wanted.GetArrayField(TEXT("eye"));
+	const TArray<TSharedPtr<FJsonValue>>& Target = Wanted.GetArrayField(TEXT("target"));
+	bool bAtEyes = false;
+	Wanted.TryGetBoolField(TEXT("atEyes"), bAtEyes);
+	const FVector Up(0, 0, bAtEyes ? Character->GetEyeHeight() : 0);
+	ViewFrom(FVector(Eye[0]->AsNumber(), Eye[1]->AsNumber(), Eye[2]->AsNumber()) + Up,
+		FVector(Target[0]->AsNumber(), Target[1]->AsNumber(), Target[2]->AsNumber()) + Up, Wanted.GetNumberField(TEXT("fov")));
 }
 
 void AHoamatCharacterTestMode::Tick(float DeltaSeconds)
@@ -332,6 +389,11 @@ void AHoamatCharacterTestMode::TickScript(float DeltaSeconds)
 		if (Frames == 1)
 		{
 			ApplyShot(Wanted);
+		}
+		else if (Frames == SettleFrames / 2)
+		{
+			// by now the body has taken its new shape
+			Frame(Wanted);
 		}
 		else if (Frames == SettleFrames)
 		{
@@ -390,9 +452,14 @@ void AHoamatCharacterTestMode::FinishScript()
 	if (Frames == 1)
 	{
 		Character->SetActorHiddenInGame(false);
-		UHoamatCharacterData* Data = Character->Data;
+		UHoamatCharacterData* Data = Character->GetData();
 		Report.Add(FString::Printf(TEXT("process memory: %.0f MB before the character, %.0f MB at the end"), MemoryBefore, UsedMemoryMB()));
-		for (UObject* Asset : TArray<UObject*>{ Data->Face, Data->Body, Data->Jacket, Data->Trousers, Data->Hair, Data->HairBinding, Data->Brows, Data->BrowBinding })
+		TArray<UObject*> Assets = { Data->Face, Data->Body, Data->Top, Data->Bottom, Data->Beard.Groom, Data->Brows.Groom, Data->Lashes.Groom };
+		for (const FHoamatGroom& Style : Data->HairStyles)
+		{
+			Assets.Add(Style.Groom);
+		}
+		for (UObject* Asset : Assets)
 		{
 			if (Asset)
 			{
