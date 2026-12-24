@@ -3,12 +3,16 @@ import collections, json, os, struct
 import numpy as np
 
 
+def empty():
+    return dict(pos=[], nor=[], uv=[], idx=[], count=0)
+
+
 class Mesh:
     DIGITS = 3        # corners closer than this many decimals of a metre are shared
     MIN_AREA = 1e-6   # smaller triangles are dropped (twice the area, m2)
 
     def __init__(self):
-        self.parts = collections.defaultdict(lambda: dict(pos=[], nor=[], uv=[], idx=[], count=0))
+        self.parts = collections.defaultdict(empty)
 
     def add(self, material, pos, nor, uv, tri):
         """pos, nor: n x 3; uv: list of n x 2 arrays; tri: m x 3 indices. Front faces follow the normals."""

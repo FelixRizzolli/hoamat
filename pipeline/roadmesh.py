@@ -17,18 +17,13 @@ from shapely.geometry import LineString, Point, Polygon
 from shapely.strtree import STRtree
 
 from glb import Mesh
-from roadnet import RAIL, RIVER, arc, outgoing, priority
+from roadnet import RAIL, RIVER, normals_of, outgoing, priority
 
 WRAP = 240.0        # a common multiple of all dash patterns
 TILE = 1275.0       # one mesh per tile and kind, same size as a landscape component
 CELL = 8.0
 STYLE_JUNCTION, STYLE_PLAIN, STYLE_MOTORWAY, STYLE_EDGES, STYLE_RURAL, STYLE_URBAN = -1, 0, 1, 2, 3, 4
 UP = np.array([0., 1., 0.])
-
-
-def normals_of(t):
-    """Unit vectors to the right of the directions t (z is south)."""
-    return np.c_[-t[:, 1], t[:, 0]]
 
 
 def offsets(p, t, half, side):
@@ -46,6 +41,12 @@ def project(line, q):
 
     The running length is found between cross sections, the same way the surface is built."""
     p, s, tangent = line['p'], line['s'], line['t']
+    first, last = 0, len(p) - 1
+    if last > 24:       # only the part of a long line near the points
+        near = ((q[:, None] - p) ** 2).sum(2).argmin(1)
+        first, last = max(0, near.min() - 5), min(last, near.max() + 5)
+    total = len(p) - 1
+    p, s, tangent = p[first:last + 1], s[first:last + 1], tangent[first:last + 1]
     a, b = p[:-1], p[1:]
     ab = b - a
     t = np.clip(((q[:, None] - a) * ab).sum(2) / np.maximum((ab * ab).sum(1), 1e-9), 0, 1)
@@ -60,7 +61,7 @@ def project(line, q):
     k = np.clip(k - (d0 < 0) + (d1 > 0), 0, len(a) - 1)
     d0, d1 = ((q - p[k]) * tangent[k]).sum(1), ((q - p[k + 1]) * tangent[k + 1]).sum(1)
     u = np.clip(d0 / np.where(np.abs(d0 - d1) > 1e-6, d0 - d1, 1e-6), 0, 1)
-    past = np.where((k == 0) & (d0 < 0), -d0, 0) + np.where((k == len(a) - 1) & (d1 > 0), d1, 0)
+    past = np.where((k + first == 0) & (d0 < 0), -d0, 0) + np.where((k + first == total - 1) & (d1 > 0), d1, 0)
     return dist, s[k] + (s[k + 1] - s[k]) * u, dist * side, past
 
 
@@ -119,6 +120,9 @@ class Builder:
         self.asphalt, self.pavement, self.shoulder = Cover(), Cover(), Cover()
         self.gaps = []      # surface height above the terrain, for the check
         self.lift = style['lift']
+        self.land = None    # the finished terrain, for retaining walls
+        self.keep_free = None   # shape without pavements
+        self.rows = None    # (first, last) tile rows to build, for working in parallel
         self.roads = [l for l in lines if l['cls'] != RIVER]
         for l in lines:
             l['urban'] = built_up(l['p']) > style['pavement']['builtUpShare']
@@ -146,7 +150,10 @@ class Builder:
         Every road starts from its own height and takes over that of each more important one it comes
         close to, always in the same order, so two roads get the same height where they touch."""
         y = np.interp(s, l['s'], l['y0'])
+        low, high = q.min(0), q.max(0)
         for o in l['higher']:
+            if (o['box'][0] > high).any() or (o['box'][1] < low).any():      # too far away to matter
+                continue
             d, at, _, past = project(o, q)
             yo = np.interp(at, o['s'], o['y0'])
             t = np.clip((d - np.interp(at, o['s'], o['w']) / 2 - .2) / 8, 0, 1)
@@ -159,9 +166,18 @@ class Builder:
         for i, l in enumerate(self.roads):
             l['index'] = i
             l['y0'] = l['y']
+            reach = l['w'].max() / 2 + 8.3
+            l['box'] = l['p'].min(0) - reach, l['p'].max(0) + reach
         for l in self.roads:
             l['higher'] = self.higher(l)
             l['y'] = self.surface(l, l['p'], l['s'])
+
+    def here(self, p, margin=60.):
+        """Which points matter for the tile rows that are being built."""
+        z = np.atleast_2d(p)[:, 1] - self.area['z0']
+        if not self.rows:
+            return np.ones(len(z), bool)
+        return (z > self.rows[0] * TILE - margin) & (z < self.rows[1] * TILE + margin)
 
     # ---- output --------------------------------------------------------------------------------
 
@@ -171,23 +187,34 @@ class Builder:
             return
         mid = pos[tri[0]].mean(0)
         tx, tz = (int((mid[0] - self.area['x0']) // TILE), int((mid[2] - self.area['z0']) // TILE))
+        if self.rows and not self.rows[0] <= tz < self.rows[1]:
+            return
         key = (kind, tx, tz)
         if key not in self.origin:
             self.origin[key] = np.array([self.area['x0'] + (tx + .5) * TILE, round(float(mid[1])),
                                          self.area['z0'] + (tz + .5) * TILE])
         self.tiles[key].add(material, pos - self.origin[key], nor, uv, tri)
 
-    def wall(self, kind, material, a, b, ya, yb, height, out, v=0.):
-        """A vertical face from a to b (x, z), between the base heights ya/yb and height above them."""
+    def wall(self, kind, material, a, b, ya, yb, height, out, v=0., tops=None):
+        """A vertical face from a to b (x, z), between the base heights ya/yb and height above them, or tops."""
         length = float(np.hypot(*(b - a)))
-        pos = np.array([[a[0], ya, a[1]], [b[0], yb, b[1]], [a[0], ya + height, a[1]], [b[0], yb + height, b[1]]])
+        top_a, top_b = tops or (ya + height, yb + height)
+        pos = np.array([[a[0], ya, a[1]], [b[0], yb, b[1]], [a[0], top_a, a[1]], [b[0], top_b, b[1]]])
         nor = np.tile([out[0], 0, out[1]], (4, 1))
-        uv = np.array([[0, v], [0, v + length], [height, v], [height, v + length]])
+        uv = np.array([[0, v], [0, v + length], [top_a - ya, v], [top_b - yb, v + length]])
         self.emit(kind, material, pos, nor, [uv], np.array([[0, 1, 2], [1, 3, 2]]))
 
     def skirt(self, a, b, ya, yb, out_a, out_b):
         """A bank of gravel from an open edge down into the ground, so that no gap shows below it."""
         low_a, low_b = a + out_a * .7, b + out_b * .7
+        if self.land:
+            q = np.array([a, b, low_a, low_b])
+            floor = self.land(q[:, 0], q[:, 1])
+            deep = max(ya, yb) - floor.min()
+            if deep > 1.4:      # the land falls away: a retaining wall instead of a bank
+                foot = min(ya, yb, floor.min()) - .6
+                self.wall('Road', 'M_Concrete', a, b, foot, foot, 1., (out_a + out_b) / 2, tops=(ya, yb))
+                return
         pos = np.array([[a[0], ya, a[1]], [b[0], yb, b[1]], [low_a[0], ya - 1.5, low_a[1]],
                         [low_b[0], yb - 1.5, low_b[1]]])
         normal = np.array([(out_a[0] + out_b[0]) / 2, .5, (out_a[1] + out_b[1]) / 2])
@@ -220,6 +247,8 @@ class Builder:
             c, w = l['cls'], l['width']
             if c == 0:
                 l['style'] = STYLE_MOTORWAY if w >= 9 else STYLE_EDGES
+            elif l['oneway'] and c <= 4:
+                l['style'] = STYLE_MOTORWAY if w >= 7 and not l['link'] else STYLE_EDGES
             elif c <= 4:
                 l['style'] = (STYLE_URBAN if l['urban'].mean() > .5 else STYLE_RURAL) if w >= 6.4 else STYLE_EDGES
             else:
@@ -268,7 +297,7 @@ class Builder:
     def road(self, l):
         p, s, w = l['p'], l['s'], l['w']
         bridge, rail = l['bridge'], l['cls'] == RAIL
-        kind = 'Bridge' if bridge else 'Rail' if rail else 'Road'
+        kind = 'Bridge' if bridge else 'Rail' if rail else 'Tunnel' if l['tunnel'] else 'Road'
         material = 'M_Ballast' if rail else 'M_Asphalt'
         tangent = l['t']
         L, R = offsets(p, tangent, w / 2, -1), offsets(p, tangent, w / 2, 1)
@@ -280,7 +309,7 @@ class Builder:
         slope = np.gradient(l['y'], s)
         nor = np.c_[-slope * tangent[:, 0], np.ones(len(s)), -slope * tangent[:, 1]]
         nor /= np.linalg.norm(nor, axis=1)[:, None]
-        for k in range(len(s) - 1):
+        for k in np.flatnonzero(self.here(p[:-1])):
             quad = shapely.make_valid(Polygon([L[k], R[k], R[k + 1], L[k + 1]]))
             if quad.area < .02:
                 continue
@@ -331,7 +360,7 @@ class Builder:
                       np.c_[dist, np.full(len(pts), code)], np.c_[np.full(len(pts), flags), np.full(len(pts), tone)]]
                 normal = np.c_[np.interp(at, s, nor[:, 0]), np.interp(at, s, nor[:, 1]), np.interp(at, s, nor[:, 2])]
                 self.emit(kind, material, pos, normal, uv, tri)
-                if not bridge:
+                if not bridge and not l['tunnel']:
                     self.gaps.append(pos)
 
     def fillets(self):
@@ -339,7 +368,7 @@ class Builder:
         radius = self.style['filletRadius']
         for n in self.nodes:
             ends = [(self.lines[i], e) for i, e in n['ends'] if self.lines[i]['cls'] < RAIL]
-            if len(ends) < 3:
+            if len(ends) < 3 or not self.here(n['at'])[0]:
                 continue
             here = Point(n['at'])
             disk = here.buffer(22)
@@ -399,7 +428,7 @@ class Builder:
     # ---- verges --------------------------------------------------------------------------------
 
     def has_pavement(self, l):
-        return not l['bridge'] and l.get('name_cls') in self.style['pavement']['classes']
+        return not l['bridge'] and not l['tunnel'] and l.get('name_cls') in self.style['pavement']['classes']
 
     def band(self, l, k, side, inner, outer):
         """The quad beside piece k of a road, between two distances from its centre line."""
@@ -411,11 +440,12 @@ class Builder:
 
     def verges(self):
         pavement, gravel = self.style['pavement'], self.style['shoulderWidth']
-        solid = [l for l in sorted(self.roads, key=priority) if not l['bridge'] and l['cls'] < RAIL]
+        solid = [l for l in sorted(self.roads, key=priority) if not l['bridge'] and not l['tunnel'] and l['cls'] < RAIL]
         for paved in (True, False):
             for l in solid:
-                for k in range(len(l['s']) - 1):
-                    urban = self.has_pavement(l) and l['urban'][k]
+                for k in np.flatnonzero(self.here(l['p'][:-1])):
+                    urban = self.has_pavement(l) and l['urban'][k] and not (
+                        self.keep_free is not None and self.keep_free.contains(Point(l['p'][k])))
                     if paved != urban:
                         continue
                     for side in (-1, 1):
@@ -585,10 +615,14 @@ class Builder:
                 uv = [np.array([[0, v[0]], [0, v[1]], [w, v[0]], [w, v[1]]]), np.tile([w, 0], (4, 1))]
                 self.emit('River', 'M_Water', pos, np.tile(UP, (4, 1)), uv, np.array([[0, 1, 2], [1, 3, 2]]))
 
-    def build(self):
+    def build(self, places=None, tubes=None):
         self.plan_markings()
         self.carriageways()
         self.fillets()
+        if places:
+            places.build()
+        if tubes:
+            tubes.build()
         self.verges()
         self.bridges()
         self.rivers()
