@@ -162,7 +162,7 @@ class Materials:
         out(rough, 'MP_ROUGHNESS')
         out(values['Metal'], 'MP_METALLIC')
         out(fuzz, 'MP_SUBSURFACE_COLOR')
-        out(values['Cloth'], 'MP_CUSTOM_DATA_0')
+        out(values['Cloth'], 'MP_CUSTOM_DATA0')
         library.recompile_material(material)
         unreal.EditorAssetLibrary.save_loaded_asset(material)
         return material
