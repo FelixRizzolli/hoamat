@@ -10,8 +10,8 @@ class USkeletalMesh;
 
 /**
  * The way between the baked people and the garments modelled outside the engine (tools/clothes).
- * ExportBody writes the skin with its bones; Import turns the modelled garments into skeletal meshes that
- * follow every morph target of body and face, whoever made it.
+ * ExportBody writes the skin with its bones; Import turns the modelled garments into skeletal meshes.
+ * UHoamatCharacterBaker::Follow then lets them follow the sliders.
  */
 UCLASS()
 class UHoamatCharacterClothesBaker : public UBlueprintFunctionLibrary

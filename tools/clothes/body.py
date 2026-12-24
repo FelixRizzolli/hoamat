@@ -85,7 +85,8 @@ class Body:
         # normals have to point outwards
         normals = vertex_normals(self.points, self.triangles)
         top = self.points[:, 2].argmax()
-        if normals[top, 2] < 0:
+        self.flipped = normals[top, 2] < 0
+        if self.flipped:
             self.triangles = self.triangles[:, ::-1]
             normals = -normals
         self.normals = normals

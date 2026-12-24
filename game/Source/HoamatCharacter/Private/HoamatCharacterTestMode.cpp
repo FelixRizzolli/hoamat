@@ -308,6 +308,21 @@ void AHoamatCharacterTestMode::ApplyShot(const FJsonObject& Wanted)
 	{
 		Look.HairDye = FLinearColor((*List)[0]->AsNumber(), (*List)[1]->AsNumber(), (*List)[2]->AsNumber());
 	}
+	if (Wanted.TryGetObjectField(TEXT("choices"), Object))
+	{
+		for (const auto& Value : (*Object)->Values)
+		{
+			Look.Choices.Add(FName(*Value.Key), FName(*Value.Value->AsString()));
+		}
+	}
+	if (Wanted.TryGetObjectField(TEXT("colours"), Object))
+	{
+		for (const auto& Value : (*Object)->Values)
+		{
+			const TArray<TSharedPtr<FJsonValue>>& Parts = Value.Value->AsArray();
+			Look.Colours.Add(FName(*Value.Key), FLinearColor(Parts[0]->AsNumber(), Parts[1]->AsNumber(), Parts[2]->AsNumber()));
+		}
+	}
 	int32 HairLod = -1;
 	Wanted.TryGetNumberField(TEXT("hairlod"), HairLod);
 	Character->SetHairLod(HairLod);

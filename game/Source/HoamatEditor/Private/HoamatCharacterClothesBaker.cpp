@@ -1,6 +1,5 @@
 #include "HoamatCharacterClothesBaker.h"
 
-#include "Animation/MorphTarget.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "BoneWeights.h"
 #include "DNAAssetUserData.h"
@@ -286,31 +285,6 @@ UHoamatClothesData* UHoamatCharacterClothesBaker::Import(UHoamatCharacterData* D
 	USkeletalMesh* Face = Data->Face;
 	const FWholeSkin Skin = ReadSkin(Body, Face);
 
-	// every morph target of body and face, per point of the whole skin
-	TMap<FName, TArray<FVector3f>> Shapes;
-	for (const bool bHead : { false, true })
-	{
-		FMeshDescription& Mesh = *(bHead ? Face : Body)->GetMeshDescription(0);
-		FSkeletalMeshAttributes Attributes(Mesh);
-		for (const FName Name : Attributes.GetMorphTargetNames())
-		{
-			if (Name.ToString().StartsWith(TEXT("hide_")))
-			{
-				continue;
-			}
-			TArray<FVector3f>& Deltas = Shapes.FindOrAdd(Name);
-			Deltas.SetNumZeroed(Skin.Points.Num());
-			const TVertexAttributesConstRef<FVector3f> From = Attributes.GetVertexMorphPositionDelta(Name);
-			for (int32 Point = 0; Point < Skin.Points.Num(); ++Point)
-			{
-				if (Skin.Points[Point].bHead == bHead)
-				{
-					Deltas[Point] = From[Skin.Points[Point].Vertex];
-				}
-			}
-		}
-	}
-
 	const TSharedPtr<FJsonObject> Hide = Root->GetObjectField(TEXT("hide"));
 	for (const TSharedPtr<FJsonValue>& Value : Root->GetArrayField(TEXT("garments")))
 	{
@@ -343,8 +317,6 @@ UHoamatClothesData* UHoamatCharacterClothesBaker::Import(UHoamatCharacterData* D
 		const TArray<TSharedPtr<FJsonValue>>& Anchors = Garment.GetArrayField(TEXT("anchors"));
 		const int32 Count = Points.Num() / 3;
 		FSkinWeightsVertexAttributesRef Weights = Attributes.GetVertexSkinWeights();
-		TArray<TArray<TPair<int32, float>>> Anchor;
-		Anchor.SetNum(Count);
 		for (int32 Vertex = 0; Vertex < Count; ++Vertex)
 		{
 			const FVertexID Id = Mesh.CreateVertex();
@@ -355,7 +327,6 @@ UHoamatClothesData* UHoamatCharacterClothesBaker::Import(UHoamatCharacterData* D
 			{
 				const int32 Point = int32(List[At]->AsNumber());
 				const float Share = List[At + 1]->AsNumber();
-				Anchor[Vertex].Emplace(Point, Share);
 				for (const TPair<int32, float>& Bone : Skin.Weights[Point])
 				{
 					Bones.FindOrAdd(Bone.Key) += Bone.Value * Share;
@@ -391,26 +362,6 @@ UHoamatClothesData* UHoamatCharacterClothesBaker::Import(UHoamatCharacterData* D
 			Mesh.CreateTriangle(Groups[int32(Triangles[At + 3])], Three);
 		}
 
-		for (const TPair<FName, TArray<FVector3f>>& Shape : Shapes)
-		{
-			FDeltas Deltas;
-			for (int32 Vertex = 0; Vertex < Count; ++Vertex)
-			{
-				FVector3f Sum = FVector3f::ZeroVector;
-				for (const TPair<int32, float>& Share : Anchor[Vertex])
-				{
-					Sum += Shape.Value[Share.Key] * Share.Value;
-				}
-				if (Sum.SizeSquared() > 0.0001f)
-				{
-					Deltas.Add(Vertex, Sum);
-				}
-			}
-			if (Deltas.Num())
-			{
-				AddDeltas(Mesh, Shape.Key, Deltas);
-			}
-		}
 		// what is worn over this one
 		for (const auto& Over : Hide->Values)
 		{
@@ -451,8 +402,7 @@ UHoamatClothesData* UHoamatCharacterClothesBaker::Import(UHoamatCharacterData* D
 		Clothing->MarkPackageDirty();
 		FAssetRegistryModule::AssetCreated(Clothing);
 		Meshes.Add(Key, Clothing);
-		UE_LOG(LogTemp, Display, TEXT("CHARACTER %s: %d vertices, %d triangles, %d morph targets"), *Name, Count, Triangles.Num() / 4,
-			Clothing->GetMorphTargets().Num());
+		UE_LOG(LogTemp, Display, TEXT("CHARACTER %s: %d vertices, %d triangles"), *Name, Count, Triangles.Num() / 4);
 	}
 
 	// draw in the skin under each garment, on body and head

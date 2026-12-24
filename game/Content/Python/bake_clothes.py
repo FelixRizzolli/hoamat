@@ -1,15 +1,12 @@
 """Clothes of the baked people.
 
 The skin of each person is written out, Blender models the garments on it (tools/clothes), and the
-result comes back as skeletal meshes with materials. Called by bake_character.py, or alone:
-tools/build-clothes.ps1
+result comes back as skeletal meshes with materials. Called by sculpt() of bake_character.py.
 """
 
 import json
 import os
 import subprocess
-import sys
-import traceback
 from pathlib import Path
 
 import unreal
@@ -38,7 +35,7 @@ def model(body, out):
         raise RuntimeError('Blender failed:\n' + done.stdout[-4000:] + done.stderr[-4000:])
 
 
-def garment(entry, meshes, materials, folder):
+def garment(baker, entry, meshes, materials, folder):
     mesh = meshes[unreal.Name(entry['key'])]
     slots = list(mesh.materials)
     for slot in slots:
@@ -48,6 +45,9 @@ def garment(entry, meshes, materials, folder):
     lods = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
     if not lods.regenerate_lod(mesh, 3, True, False):
         raise RuntimeError('no levels of detail for ' + entry['key'])
+    # one morph target per slider end, on every level of detail
+    if not baker.follow(mesh):
+        raise RuntimeError(baker.get_log())
     result = unreal.HoamatGarment()
     result.set_editor_property('id', entry['id'])
     result.set_editor_property('slot', entry['slot'])
@@ -58,45 +58,24 @@ def garment(entry, meshes, materials, folder):
     return result
 
 
-def bake(settings):
+def bake(baker, settings, person, data, folder):
+    """The clothes of one person, right after baker.build"""
     WORK.mkdir(parents=True, exist_ok=True)
+    name = person['name']
     materials = clothes_material.Materials(f"{settings['folder']}/Clothes", WORK / 'textures')
-    for person in settings['people']:
-        name = person['name']
-        folder = f"{settings['folder']}/{name}"
-        data = unreal.load_asset(f'{folder}/DA_Person')
-        body = WORK / f'{name}_body.json'
-        out = WORK / f'{name}_clothes.json'
-        if not unreal.HoamatCharacterClothesBaker.export_body(data, str(body)):
-            raise RuntimeError(f'cannot write {body}')
-        model(body, out)
-        result = unreal.HoamatCharacterClothesBaker.import_(data, str(out), f'{folder}/Clothes')
-        if not result:
-            raise RuntimeError(f'no clothes for {name}')
-        clothes, meshes = result
-        entries = json.loads(out.read_text())['garments']
-        clothes.set_editor_property('garments', [garment(entry, meshes, materials, f'{folder}/Clothes') for entry in entries])
-        unreal.EditorAssetLibrary.save_directory(folder, only_if_is_dirty=False, recursive=True)
+    materials.sizes = json.loads((ROOT / 'tools/clothes/clothes.json').read_text())['fabrics']
+    body = WORK / f'{name}_body.json'
+    out = WORK / f'{name}_clothes.json'
+    if not unreal.HoamatCharacterClothesBaker.export_body(data, str(body)):
+        raise RuntimeError(f'cannot write {body}')
+    model(body, out)
+    result = unreal.HoamatCharacterClothesBaker.import_(data, str(out), f'{folder}/Clothes')
+    if not result:
+        raise RuntimeError(f'no clothes for {name}')
+    clothes, meshes = result
+    entries = json.loads(out.read_text())['garments']
+    done = [garment(baker, entry, meshes, materials, f'{folder}/Clothes') for entry in entries]
+    clothes.set_editor_property('garments', done)
+    for line in baker.get_log()[-len(entries):]:
+        log(line)
     unreal.EditorAssetLibrary.save_directory(materials.folder, only_if_is_dirty=False, recursive=True)
-
-
-def alone():
-    ticks = [0]
-
-    def tick(_delta):
-        ticks[0] += 1
-        if ticks[0] != 20:
-            return
-        try:
-            bake(json.loads((GAME / 'Content/Python/character.json').read_text()))
-            log('done')
-        except Exception:
-            unreal.log_error('CHARACTER failed: ' + traceback.format_exc())
-        unreal.unregister_slate_post_tick_callback(handle)
-        unreal.SystemLibrary.quit_editor()
-
-    handle = unreal.register_slate_post_tick_callback(tick)
-
-
-if __name__ == '__main__':
-    alone()

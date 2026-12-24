@@ -1,0 +1,97 @@
+{
+  "fabrics": { "denim": 4, "jersey": 4, "twill": 4, "poplin": 3, "rib": 6, "knit": 8, "fleece": 8, "felt": 8, "leather": 12, "canvas": 5, "plain": 8 },
+  "garments": [
+    {
+      "slot": "legs", "id": "jeans", "layer": 3, "kind": "trousers",
+      "people": { "Woman": { "thigh": 0.35, "knee": 0.8, "opening": 3.8, "rise": 11 } },
+      "shape": { "rise": 10, "hem": -3, "stack": 0.55 },
+      "stitch": { "seam": [0.22, 0.62], "hem": [1.9, 2.3], "patch": [0.2, 0.62] },
+      "materials": {
+        "main": { "fabric": "denim", "colour": [0.022, 0.052, 0.115], "thread": [0.27, 0.33, 0.42], "threads": 0.55, "rough": 0.82, "cloth": 0.45,
+                  "worn": [0.13, 0.2, 0.33], "stitch": [0.46, 0.24, 0.07], "wear": 0.55 },
+        "metal": { "fabric": "plain", "colour": [0.34, 0.22, 0.12], "rough": 0.35, "metal": 1, "cloth": 0 }
+      }
+    },
+    {
+      "slot": "top", "id": "tshirt", "layer": 4, "kind": "upper",
+      "shape": { "sleeve": 0.34, "collar": "band" },
+      "people": { "Woman": { "hang": 0.45, "gap": 0.35, "sleeve": 0.25, "hem": -1 } },
+      "stitch": { "seam": [], "hem": [1.7, 2.1], "patch": [0.2] },
+      "materials": {
+        "main": { "fabric": "jersey", "colour": [0.3, 0.29, 0.28], "thread": [0.1, 0.1, 0.11], "threads": 0.5, "rough": 0.9, "cloth": 0.55,
+                  "worn": [0.42, 0.41, 0.4], "stitch": [0.2, 0.2, 0.2], "wear": 0.2 },
+        "second": { "fabric": "rib", "colour": [0.24, 0.23, 0.22], "thread": [0.1, 0.1, 0.11], "threads": 0.3, "rough": 0.9, "cloth": 0.55, "tile": 2 }
+      }
+    },
+    {
+      "slot": "socks", "id": "socks", "layer": 1, "kind": "socks",
+      "shape": {},
+      "stitch": {},
+      "materials": {
+        "main": { "fabric": "jersey", "colour": [0.035, 0.035, 0.04], "thread": [0.12, 0.12, 0.13], "threads": 0.4, "rough": 0.95, "cloth": 0.7, "tile": 3, "wear": 0.15 },
+        "second": { "fabric": "rib", "colour": [0.03, 0.03, 0.035], "rough": 0.95, "cloth": 0.7, "tile": 2, "wear": 0.15 }
+      }
+    },
+    {
+      "slot": "shoes", "id": "boots", "layer": 2, "kind": "shoes",
+      "shape": { "lift": 2.4, "top": 8.5, "ease": 0.6, "lugs": true, "lip": 0.45, "band": 0.55, "spring": 1.4 },
+      "stitch": { "seam": [], "hem": [0.7], "patch": [0.18, 0.42] },
+      "materials": {
+        "main": { "fabric": "leather", "colour": [0.105, 0.052, 0.024], "worn": [0.2, 0.13, 0.08], "rough": 0.55, "cloth": 0.1, "stitch": [0.28, 0.18, 0.08], "wear": 0.6, "tile": 9 },
+        "second": { "fabric": "leather", "colour": [0.052, 0.028, 0.015], "worn": [0.14, 0.09, 0.055], "rough": 0.6, "cloth": 0.1, "stitch": [0.28, 0.18, 0.08], "wear": 0.6, "tile": 9 },
+        "sole": { "fabric": "plain", "colour": [0.014, 0.013, 0.012], "worn": [0.07, 0.06, 0.05], "rough": 0.85, "cloth": 0, "wear": 0.5 },
+        "lace": { "fabric": "canvas", "colour": [0.12, 0.07, 0.025], "rough": 0.8, "cloth": 0.5, "tile": 2 },
+        "metal": { "fabric": "plain", "colour": [0.12, 0.11, 0.1], "rough": 0.4, "metal": 1, "cloth": 0 }
+      }
+    },
+    {
+      "slot": "shoes", "id": "trainers", "layer": 2, "kind": "shoes",
+      "shape": { "lift": 1.9, "top": 0.8, "ease": 0.45, "lip": 0.35, "band": 0.62, "spring": 1.7, "toe_height": 4.0, "cap": 3.6, "heel_height": 7.5,
+                 "side_panel": true, "tongue": 2.4, "tab": 1.0, "padding": 0.55, "creases": 0.5, "lace": 0.27, "lace_end": 9.0 },
+      "stitch": { "seam": [], "hem": [0.6], "patch": [0.18, 0.4] },
+      "materials": {
+        "main": { "fabric": "canvas", "colour": [0.16, 0.17, 0.19], "thread": [0.06, 0.06, 0.07], "threads": 0.6, "rough": 0.85, "cloth": 0.4, "wear": 0.3, "tile": 3 },
+        "second": { "fabric": "leather", "colour": [0.5, 0.5, 0.48], "worn": [0.32, 0.29, 0.25], "rough": 0.55, "cloth": 0, "wear": 0.3, "tile": 10, "stitch": [0.3, 0.3, 0.3] },
+        "sole": { "fabric": "plain", "colour": [0.68, 0.66, 0.6], "worn": [0.3, 0.26, 0.2], "rough": 0.7, "cloth": 0, "wear": 0.4 },
+        "lace": { "fabric": "canvas", "colour": [0.62, 0.62, 0.6], "rough": 0.85, "cloth": 0.5, "tile": 2 },
+        "metal": { "fabric": "plain", "colour": [0.45, 0.45, 0.44], "rough": 0.4, "metal": 0.6, "cloth": 0 }
+      }
+    },
+    {
+      "slot": "shirt", "id": "shirt", "layer": 5, "kind": "upper",
+      "shape": { "sleeve": 0.97, "hem": -8, "collar": "fold", "placket": 3.2, "pockets": ["chest"], "cuff": 5.5, "hug": 0.55, "v": 11,
+                 "neck": [7.2, 6.6, 5.8], "gap": 0.65, "hang": 0.6, "bunch": 0.45, "band_material": "main", "creases": 0.9 },
+      "people": { "Woman": { "hang": 0.4, "hem": -6 } },
+      "stitch": { "seam": [0.3], "hem": [1.2], "patch": [0.2] },
+      "materials": {
+        "main": { "fabric": "poplin", "colour": [0.42, 0.52, 0.66], "pattern_colour": [0.06, 0.1, 0.2], "rough": 0.8, "cloth": 0.4, "stitch": [0.3, 0.38, 0.5], "wear": 0.15, "pattern_size": 5, "fuzz": 0.15 },
+        "button": { "fabric": "plain", "colour": [0.7, 0.68, 0.62], "rough": 0.3, "cloth": 0 }
+      }
+    },
+    {
+      "slot": "shirt", "id": "checked", "layer": 5, "kind": "upper",
+      "shape": { "sleeve": 0.6, "hem": -8, "collar": "fold", "placket": 3.2, "pockets": ["chest"], "cuff": 4.5, "hug": 0.6, "v": 12,
+                 "neck": [7.2, 6.6, 5.8], "gap": 0.65, "hang": 0.6, "bunch": 0.8, "band_material": "main" },
+      "people": { "Woman": { "hang": 0.4, "hem": -6 } },
+      "stitch": { "seam": [0.3], "hem": [1.2], "patch": [0.2] },
+      "materials": {
+        "main": { "fabric": "poplin", "colour": [0.33, 0.035, 0.03], "pattern_colour": [0.72, 0.68, 0.6], "pattern": 1, "pattern_size": 3.6, "rough": 0.85, "cloth": 0.55, "stitch": [0.3, 0.1, 0.08], "wear": 0.2 },
+        "button": { "fabric": "plain", "colour": [0.28, 0.18, 0.1], "rough": 0.4, "cloth": 0 }
+      }
+    },
+    {
+      "slot": "jacket", "id": "hoodie", "layer": 7, "kind": "upper",
+      "shape": { "sleeve": 0.98, "hem": -7, "hood": 27, "pockets": ["kangaroo"], "cuff": 6, "band": 6, "cords": true, "thick": 0.55,
+                 "loose": 0.5, "gap": 0.8, "neck": [8.2, 8.0, 6.4], "bunch": 0.85, "edge": 0.4, "hug": 0.55, "creases": 1.15 },
+      "people": { "Woman": { "hang": 0.5, "loose": 0.35 } },
+      "stitch": { "seam": [0.35], "hem": [0.6], "patch": [0.25, 0.75] },
+      "materials": {
+        "main": { "fabric": "fleece", "tile": 4, "strength": 0.5, "colour": [0.028, 0.07, 0.045], "thread": [0.09, 0.14, 0.11], "threads": 0.35, "rough": 0.95, "cloth": 0.75, "fuzz": 0.4, "wear": 0.2 },
+        "second": { "fabric": "rib", "colour": [0.024, 0.06, 0.038], "rough": 0.95, "cloth": 0.7, "tile": 3 },
+        "cord": { "fabric": "canvas", "colour": [0.5, 0.48, 0.43], "rough": 0.85, "cloth": 0.5, "tile": 1.5 },
+        "metal": { "fabric": "plain", "colour": [0.3, 0.3, 0.3], "rough": 0.35, "metal": 1, "cloth": 0 }
+      }
+    }
+  ]
+}
+

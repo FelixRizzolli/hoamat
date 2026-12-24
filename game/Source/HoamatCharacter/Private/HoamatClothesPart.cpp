@@ -1,6 +1,5 @@
 #include "HoamatClothesPart.h"
 
-#include "Animation/MorphTarget.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "HoamatCharacter.h"
@@ -151,24 +150,6 @@ void UHoamatClothesPart::Apply(AHoamatCharacter& Character, const FHoamatLook& L
 		}
 	}
 
-	// shape: whatever morph target the body or the face has, the clothes take over
-	const auto Follow = [&](USkeletalMeshComponent* Mesh)
-	{
-		const USkeletalMesh* Asset = Mesh->GetSkeletalMeshAsset();
-		if (!Asset)
-		{
-			return;
-		}
-		for (const UMorphTarget* Morph : Asset->GetMorphTargets())
-		{
-			const FName Name = Morph->GetFName();
-			if (!Name.ToString().StartsWith(HidePrefix))
-			{
-				const float Value = Body->GetMorphTarget(Name);
-				Mesh->SetMorphTarget(Name, Value != 0 ? Value : Face->GetMorphTarget(Name), false);
-			}
-		}
-	};
 	// skin and lower layers under a garment are drawn in, so that they cannot poke through
 	const auto Hide = [&](USkeletalMeshComponent* Mesh, int32 Layer)
 	{
@@ -183,17 +164,20 @@ void UHoamatClothesPart::Apply(AHoamatCharacter& Character, const FHoamatLook& L
 	for (const FHoamatGarment* Garment : On)
 	{
 		USkeletalMeshComponent* Mesh = Slots[Garment->Slot];
-		Follow(Mesh);
+		Character.ApplyShape(Mesh);
 		Hide(Mesh, Garment->Layer);
 	}
 
-	// the character sets these offsets anew on every change of the look, so this adds up only once
+	// the character sets these offsets anew on every change of the look; the root is joint 0
 	if (UHoamatCharacterAnim* Anim = Cast<UHoamatCharacterAnim>(Body->GetAnimInstance()))
 	{
-		FTransform& Root = Anim->Offsets.FindOrAdd(TEXT("root"), FTransform::Identity);
-		FVector Place = Root.GetTranslation();
-		Place.Z = Lift;
-		Root.SetTranslation(Place);
+		if (!Anim->Offsets.Moves.Num())
+		{
+			const int32 Bones = Body->GetSkeletalMeshAsset()->GetRefSkeleton().GetNum();
+			Anim->Offsets.Moves.SetNumZeroed(Bones);
+			Anim->Offsets.Turns.SetNumZeroed(Bones);
+		}
+		Anim->Offsets.Moves[0].Z = Lift;
 	}
 
 	const FName HairHat = Hat.IsNone() ? FName(TEXT("none")) : Hat;

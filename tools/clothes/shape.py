@@ -149,15 +149,6 @@ def widen(cloth, axis, mask, z_profile, radius_profile, blend=1.0):
     p[chosen, :2] = centre + offset * scale[:, None]
 
 
-def chain_widen(cloth, chain, mask, s_profile, radius_profile):
-    """The same around a chain of joints, for sleeves"""
-    chosen = np.where(mask)[0]
-    s, _angle, now, axis = chain.coordinates(cloth.points[chosen])
-    minimum = np.interp(s, s_profile, radius_profile)
-    scale = np.maximum(now, minimum) / np.maximum(now, 0.1)
-    cloth.points[chosen] = axis + (cloth.points[chosen] - axis) * scale[:, None]
-
-
 # ---------------------------------------------------------------- unwrapping
 
 class Piece:
@@ -284,7 +275,7 @@ def patch(cloth, sdf, out, material, mode='upper', name=None, raise_edge=True):
     return result
 
 
-def edge_rows(piece, depth, thickness, loops=None):
+def edge_rows(piece, depth, thickness, atlas, keep):
     """Gives the open borders of a piece thickness: the cloth turns inwards and goes back a little way"""
     cloth = piece.cloth
     triangles = cloth.triangles
@@ -296,6 +287,7 @@ def edge_rows(piece, depth, thickness, loops=None):
     points = list(cloth.points)
     new_triangles = []
     new_uv = []
+    new_second = []
     new_panel = []
     for loop in cloth.loops():
         # towards the inside of the garment, seen from the border
@@ -324,18 +316,26 @@ def edge_rows(piece, depth, thickness, loops=None):
             t, k = owner[(a, b)]
             ua, ub = piece.uv[t][k], piece.uv[t][(k + 1) % 3]
             t_edge = thickness + 0.02
+            # in the atlas a rim lies beside the edge it belongs to, at the same scale
+            flat = piece.uv[t][(k + 1) % 3] - piece.uv[t][k]
+            other = atlas[t][(k + 1) % 3] - atlas[t][k]
+            scale = np.linalg.norm(other) / max(np.linalg.norm(flat), 1e-6)
+            sa = atlas[t][k]
             down = np.array([0, t_edge])
             # fold, then facing
             for quad, uvs in (((b, a, first[i], first[j]), (ub, ua, ua + down, ub + down)),
                               ((first[j], first[i], second[i], second[j]), (ub + down, ua + down, ua + down * 3, ub + down * 3))):
                 new_triangles += [(quad[0], quad[1], quad[2]), (quad[0], quad[2], quad[3])]
                 new_uv += [(uvs[0], uvs[1], uvs[2]), (uvs[0], uvs[2], uvs[3])]
+                in_atlas = [sa + (x - ua) * scale for x in uvs]
+                new_second += [(in_atlas[0], in_atlas[1], in_atlas[2]), (in_atlas[0], in_atlas[2], in_atlas[3])]
                 new_panel += [piece.panel[t]] * 2
     if new_triangles:
         cloth.points = np.array(points)
         cloth.triangles = np.concatenate([triangles, np.array(new_triangles)])
         piece.uv = np.concatenate([piece.uv, np.array(new_uv)])
         piece.panel = np.concatenate([piece.panel, np.array(new_panel, dtype=object)])
+        keep(np.concatenate([atlas, np.array(new_second)]))
 
 
 def surface_point(cloth_tree, origin, direction):
