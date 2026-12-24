@@ -41,6 +41,8 @@ namespace
 	/** Frames to wait after a change, so that hair and temporal filtering have settled */
 	constexpr int32 SettleFrames = 45;
 	constexpr int32 MeasureFrames = 300;
+	/** For a single picture with "measure" */
+	constexpr int32 ShotMeasureFrames = 60;
 
 	struct FView
 	{
@@ -441,10 +443,10 @@ void AHoamatCharacterTestMode::TickScript(float DeltaSeconds)
 		const FJsonObject& Wanted = *Shots[Shot]->AsObject();
 		// with "measure" the picture comes after the frame times have been taken
 		bool bMeasured = false;
-		if (Wanted.TryGetBoolField(TEXT("measure"), bMeasured) && bMeasured && Frames >= SettleFrames && Frames < SettleFrames + MeasureFrames)
+		if (Wanted.TryGetBoolField(TEXT("measure"), bMeasured) && bMeasured && Frames >= SettleFrames && Frames < SettleFrames + ShotMeasureFrames)
 		{
 			GpuTimes.Add(FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()));
-			if (++Frames == SettleFrames + MeasureFrames)
+			if (++Frames == SettleFrames + ShotMeasureFrames)
 			{
 				Report.Add(FString::Printf(TEXT("%s: gpu %.2f ms%s"), *Wanted.GetStringField(TEXT("name")), Average(GpuTimes), *HairLods(*Character)));
 				GpuTimes.Reset();
