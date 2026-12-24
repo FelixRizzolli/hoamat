@@ -12,6 +12,8 @@ import unreal
 
 FPS = 60
 SHOT = '1600x900'
+# the test driver: sideways and braking acceleration in m/s2, how far ahead it aims in s
+CORNERING, BRAKING, AIM = 2.5, 4.0, .5
 # a standing tyre may be this far above or below the road as it is drawn, in cm
 TYRE_TOLERANCE = 2.0
 # steep part of the Dolomites road: a point near its lower end and one higher up
@@ -220,7 +222,7 @@ class Test:
         for name in ('WheelFL', 'WheelFR', 'WheelRL', 'WheelRR'):
             wheel = meshes[name]
             box = wheel.static_mesh.get_bounding_box()
-            at = wheel.get_world_location()
+            at = unreal.SystemLibrary.get_component_bounds(wheel)[0]
             bottom = at.z - (box.max.z - box.min.z) / 2
             hit = unreal.SystemLibrary.line_trace_single(
                 self.world, at, unreal.Vector(at.x, at.y, at.z - 500), unreal.TraceTypeQuery.TRACE_TYPE_QUERY1,
@@ -232,6 +234,35 @@ class Test:
             worst = max(worst, abs(bottom - drawn))
         if worst > TYRE_TOLERANCE:
             unreal.log_error(f'HOAMAT FAIL {key}: a standing tyre is {worst:.1f} cm off the visible road')
+
+    def wheels(self, key):
+        """Every wheel mesh sits on its hub, and the front ones steer around it."""
+        car = self.car()
+        data = car.get_editor_property('data')
+        meshes = {c.get_name(): c for c in car.get_components_by_class(unreal.StaticMeshComponent)}
+
+        def place(name):
+            """Centre of the drawn wheel seen from the car, and the direction its axle points."""
+            wheel, at = meshes[name], car.get_actor_transform()
+            centre = unreal.MathLibrary.inverse_transform_location(
+                at, unreal.SystemLibrary.get_component_bounds(wheel)[0])
+            return centre, wheel.get_editor_property('relative_rotation').yaw
+
+        for steer in (0, 1, -1):
+            car.set_steering(steer)
+            yield from frames(1.5)
+            for name, axle, side in (('WheelFL', 'front', -1), ('WheelFR', 'front', 1),
+                                     ('WheelRL', 'rear', -1), ('WheelRR', 'rear', 1)):
+                hub = data.get_editor_property(f'{axle}_wheel_position')
+                box = data.get_editor_property('box_centre')
+                centre, yaw = place(name)
+                off = math.hypot(centre.x - (hub.x - box.x), centre.y - (side * hub.y - box.y))
+                turns = axle == 'front' and steer
+                log(f'{key} {name} steer {steer:+}: {off:.1f} cm off its hub, turned {yaw:+.0f} degrees')
+                if off > 1 or (turns and yaw * steer < 15) or (not turns and abs(yaw) > 1):
+                    unreal.log_error(f'HOAMAT FAIL {key} {name}: wrong pivot, side or steering')
+        car.set_steering(0)
+        yield from frames(1)
 
     def run(self):
         yield from frames(2)
@@ -270,10 +301,14 @@ class Test:
             yield from self.rest(key, village)
             if os.environ.get('HOAMAT_LOOK'):
                 continue
-            yield from self.drive(key, 'village', village, 25, 50, shots=True)
-            yield from self.drive(key, 'steep', steep, 30, 80, shots=True)
-            yield from self.drive(key, 'straight', flat, 90, 999)
-        if not os.environ.get('HOAMAT_LOOK') and self.only == 'all':
+            runs = os.environ.get('HOAMAT_RUNS') or 'village,steep,straight'
+            if 'village' in runs:
+                yield from self.drive(key, 'village', village, 25, 50, shots=True)
+            if 'steep' in runs:
+                yield from self.drive(key, 'steep', steep, 30, 80, shots=True)
+            if 'straight' in runs:
+                yield from self.drive(key, 'straight', flat, 90, 999)
+        if not os.environ.get('HOAMAT_LOOK') and not os.environ.get('HOAMAT_RUNS') and self.only == 'all':
             yield from self.keys(village)
         log('done')
 
@@ -294,8 +329,8 @@ class Test:
         log(f'{key} rest: chassis {z - centre - traced:+.2f} m above the surface under it, wheels {wheels}/4, height above road {z - centre - road:+.2f} m, {off:.1f} m from the '
             f'centre line, moved {moved:.2f} m, speed {speed:.1f} km/h')
         self.tyres(key)
-        for name, dx in (('low', 0),):
-            self.view(90, 420, 35, 45)
+        for name in ("low",):
+            self.view(90, 600, 30, 45)
             yield from frames(1.5)
             yield from self.shot(f'{key}_{name}')
         for name, angle, distance, height in (('front', 35, 700, 190), ('side', 90, 700, 120), ('rear', 215, 700, 210)):
@@ -303,6 +338,7 @@ class Test:
             yield from frames(1.5)
             yield from self.shot(f'{key}_{name}')
         self.player.view_vehicle()
+        yield from self.wheels(key)
 
     def drive(self, key, label, points, seconds, limit, shots=False):
         """Full throttle along the route, braking only for corners and the speed limit."""
@@ -316,7 +352,7 @@ class Test:
         car, x, y, z, speed, wheels = self.state()
         centre = data['chassis']['centre'][2] / 100
         begin = (x, y, z)
-        to30 = to50 = None
+        to30 = to50 = to100 = None
         top, frame, airborne, lowest, highest, worst_off, worst_up, climb, shot_done = 0, 0, 0, 9, -9, 0, 1, 0, False
         while frame < seconds * FPS:
             car, x, y, z, speed, wheels = self.state()
@@ -324,7 +360,7 @@ class Test:
             s, off, road = route.locate(x, y)
             if s > route.s[-1] - max(15, v * v / 12):
                 break
-            target = route.at(s + max(5, .9 * v))
+            target = route.at(s + max(4, AIM * v))
             yaw = math.radians(car.get_actor_rotation().yaw)
             alpha = turn(yaw, math.atan2(target[1] - y, target[0] - x))
             angle = math.degrees(math.atan2(2 * wheelbase * math.sin(alpha), max(math.dist(target[:2], (x, y)), 1)))
@@ -333,13 +369,14 @@ class Test:
                 if speed >= s0:
                     factor = f0 + (f1 - f0) * min(1, (speed - s0) / (s1 - s0))
             car.set_steering(max(-1, min(1, angle / (lock * factor))))
-            # slowest speed that the corners ahead allow, at 3.5 m/s2 sideways and 5 m/s2 braking
+            # slowest speed that the corners ahead allow
             allowed = limit / 3.6
-            for ahead in range(8, int(v * v / 8) + 40, 8):
-                a, b, c = route.at(s + ahead - 8), route.at(s + ahead), route.at(s + ahead + 8)
-                bend = abs(turn(math.atan2(b[1] - a[1], b[0] - a[0]), math.atan2(c[1] - b[1], c[0] - b[0]))) / 8
+            corners = 0 if label == 'straight' else int(v * v / (2 * BRAKING)) + 30
+            for ahead in range(2, corners, 2):
+                a, b, c = route.at(s + ahead - 5), route.at(s + ahead), route.at(s + ahead + 5)
+                bend = abs(turn(math.atan2(b[1] - a[1], b[0] - a[0]), math.atan2(c[1] - b[1], c[0] - b[0]))) / 5
                 if bend > .004:
-                    allowed = min(allowed, math.sqrt(3.5 / bend + 2 * 5 * max(0, ahead - 8)))
+                    allowed = min(allowed, math.sqrt(CORNERING / bend + 2 * BRAKING * max(0, ahead - 8)))
             car.set_throttle(1 if v < allowed else 0)
             car.set_brake(min(1, (v - allowed) / 3) if v > allowed + 1 else 0)
             yield
@@ -347,6 +384,7 @@ class Test:
             t = frame / FPS
             to30 = to30 or (t if speed >= 30 else None)
             to50 = to50 or (t if speed >= 50 else None)
+            to100 = to100 or (t if speed >= 100 else None)
             top = max(top, speed)
             airborne += wheels < 4
             if frame > 30:
@@ -366,7 +404,7 @@ class Test:
                 self.player.view_vehicle()
         travelled, _, _ = route.locate(x, y)
         number = lambda value: f'{value:.1f} s' if value else 'not reached'
-        log(f'{key} {label} result: 0-30 {number(to30)}, 0-50 {number(to50)}, top {top:.1f} km/h, {frame / FPS:.0f} s, '
+        log(f'{key} {label} result: 0-30 {number(to30)}, 0-50 {number(to50)}, 0-100 {number(to100)}, top {top:.1f} km/h, {frame / FPS:.0f} s, '
             f'{travelled:.0f} m, climbed {climb:+.1f} m, frames with a wheel off the ground {airborne}/{frame}, '
             f'height over road {lowest:+.2f}..{highest:+.2f} m, farthest from the centre line {worst_off:.1f} m, '
             f'lowest up vector {worst_up:.2f}')

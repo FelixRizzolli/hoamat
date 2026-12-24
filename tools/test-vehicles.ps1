@@ -1,8 +1,9 @@
 # Drives every vehicle in Play in Editor without a window and logs the results.
 #   tools\test-vehicles.ps1 [-Only Hatchback|CityCar|Tractor] [-Look]
+# -Runs village,steep,straight limits the drives and skips the key presses.
 # -Look only takes the screenshots of the standing vehicles. Needs a built HoamatEditor target and
 # build\auer-montan\roads.json.
-param([string]$Engine = '', [string]$Only = 'all', [switch]$Look, [string]$Project = '')
+param([string]$Engine = '', [string]$Only = 'all', [switch]$Look, [string]$Runs = '')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
@@ -15,6 +16,7 @@ New-Item -ItemType Directory -Force $out | Out-Null
 $env:HOAMAT_OUT = $out -replace '\\', '/'
 $env:HOAMAT_ROADS = "$root/build/auer-montan/roads.json" -replace '\\', '/'
 $env:HOAMAT_ONLY = $Only
+$env:HOAMAT_RUNS = $Runs
 $env:HOAMAT_LOOK = if ($Look) { '1' } else { '' }
 $log = "$out\test.log"
 Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -Wait -ArgumentList @(
