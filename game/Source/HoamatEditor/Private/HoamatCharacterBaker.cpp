@@ -56,7 +56,7 @@ struct UHoamatCharacterBaker::FState
 	FShape Base;
 	TMap<FName, FEndShape> Variants;
 	/** Further levels of detail get the joints only, their vertices are too far away to matter */
-	int32 FaceMorphLods = 4;
+	int32 FaceMorphLods = 3;
 	int32 BodyMorphLods = 3;
 };
 
@@ -1423,6 +1423,12 @@ UHoamatCharacterData* UHoamatCharacterBaker::Build(const FString& SettingsJson)
 		Slider.Min = Wanted.GetNumberField(TEXT("min"));
 		Slider.Max = Wanted.GetNumberField(TEXT("max"));
 		Slider.Default = Wanted.GetNumberField(TEXT("default"));
+		FString Shared;
+		if (Wanted.TryGetStringField(TEXT("shared"), Shared))
+		{
+			Slider.Shared = *Shared;
+			Slider.SharedLimit = Wanted.GetNumberField(TEXT("sharedLimit"));
+		}
 		// joints turned by hand, for what no body shape gives, such as posture
 		const auto Turns = [&](FHoamatSliderEnd& End, const TCHAR* Side)
 		{

@@ -220,6 +220,14 @@ void AHoamatCharacter::SetLook(const FHoamatLook& NewLook)
 	};
 
 	Shape.Reset();
+	TMap<FName, float> Sum;
+	for (const FHoamatSlider& Slider : Data->Sliders)
+	{
+		if (!Slider.Shared.IsNone())
+		{
+			Sum.FindOrAdd(Slider.Shared) += EndWeight(Slider, false) + EndWeight(Slider, true);
+		}
+	}
 	for (const FHoamatSlider& Slider : Data->Sliders)
 	{
 		if (Slider.Id == Data->SkinSlider)
@@ -242,7 +250,11 @@ void AHoamatCharacter::SetLook(const FHoamatLook& NewLook)
 			{
 				continue;
 			}
-			const float Weight = EndWeight(Slider, bHigh);
+			float Weight = EndWeight(Slider, bHigh);
+			if (const float* Total = Sum.Find(Slider.Shared))
+			{
+				Weight *= FMath::Min(1.0f, Slider.SharedLimit / FMath::Max(*Total, UE_SMALL_NUMBER));
+			}
 			Shape.Add(End.Morph, Weight);
 			if (Weight > 0)
 			{
