@@ -1,0 +1,11 @@
+[
+  {
+    "id": "auer-montan",
+    "towns": ["auer", "montan-an-der-weinstrasse"],
+    "x0": -6360,
+    "z0": 11265,
+    "cell": 2.5,
+    "components": [8, 11],
+    "quads": 510
+  }
+]
