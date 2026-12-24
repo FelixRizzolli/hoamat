@@ -34,6 +34,12 @@ public:
 	/** Rig controls such as CTRL_expressions_jawOpen */
 	TMap<FName, float> Controls;
 
+	/** Laid over Controls, which win: blinking and looking around */
+	TMap<FName, float> IdleControls;
+
+	/** Small turns of bones in the space of the mesh, after everything else: breathing and head */
+	TMap<FName, FQuat> IdleTurns;
+
 protected:
 	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override;
 };
