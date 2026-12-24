@@ -8,7 +8,7 @@ public class HoamatEditor : ModuleRules
 
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "UnrealEd", "HoamatWorld", "HoamatCharacter" });
 		PrivateDependencyModuleNames.AddRange(new string[] {
-			"AssetRegistry", "Json", "MeshDescription", "StaticMeshDescription", "SkeletalMeshDescription", "GeometryCore",
-			"MetaHumanCharacter", "MetaHumanCharacterEditor", "ImageCore", "StaticMeshDescription", "MetaHumanCoreTechLib", "RigLogicModule", "HairStrandsCore" });
+			"AssetRegistry", "Foliage", "Json", "Landscape", "MeshDescription", "StaticMeshDescription", "SkeletalMeshDescription", "GeometryCore",
+			"MetaHumanCharacter", "MetaHumanCharacterEditor", "ImageCore", "MetaHumanCoreTechLib", "RigLogicModule", "HairStrandsCore" });
 	}
 }

@@ -55,12 +55,17 @@ every vehicle without a window and logs speeds and wheel contact.
 Road widths, smoothing, pavements and bridges are tuned in `pipeline/road_style.json`.
 The imported map is in the repo, so this is only needed after changing the pipeline. Close the Unreal
 editor first. The import updates the terrain and generated meshes and keeps everything else in the map.
+`check_lanes.py` lists everything that stands in a lane, and holes and steps in the roads. To drive whole routes,
+run `python pipeline\routes.py` and then `tools\test-vehicles.ps1 -Runs routes`, or only a stretch in metres with
+`-Runs routes:bozen@3000-3500`. The game starts at the car park of the sports ground in Montan (`pipeline/places.json`).
 
 ```powershell
 py -3 -m venv .venv
 .venv\Scripts\pip install -r pipeline\requirements.txt
 .venv\Scripts\python pipeline\fetch_dtm.py
+.venv\Scripts\python pipeline\fetch_osm.py
 .venv\Scripts\python pipeline\build_area.py
+.venv\Scripts\python pipeline\check_lanes.py
 powershell -ExecutionPolicy Bypass -File tools\import-area.ps1 auer-montan
 ```
 

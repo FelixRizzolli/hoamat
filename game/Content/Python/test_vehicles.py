@@ -4,9 +4,11 @@ Each vehicle starts on the road at the PlayerStart and on a steep part of the Do
 does a top speed run on the longest straight. A simple driver follows the road centre line. After
 that the keys are pressed as a player would. Lines starting with HOAMAT are the results.
 """
+import bisect
 import json
 import math
 import os
+import time
 
 import unreal
 
@@ -109,11 +111,9 @@ class Route:
 
     def at(self, s):
         s = max(0, min(s, self.s[-1]))
-        for i in range(len(self.s) - 1):
-            if self.s[i + 1] >= s:
-                t = (s - self.s[i]) / max(self.s[i + 1] - self.s[i], 1e-6)
-                return tuple(a + (b - a) * t for a, b in zip(self.p[i], self.p[i + 1]))
-        return self.p[-1]
+        i = max(0, min(bisect.bisect_left(self.s, s) - 1, len(self.s) - 2))
+        t = (s - self.s[i]) / max(self.s[i + 1] - self.s[i], 1e-6)
+        return tuple(a + (b - a) * t for a, b in zip(self.p[i], self.p[i + 1]))
 
     def locate(self, x, y):
         """Distance along the route and distance from it, searching forward from the last point."""
@@ -284,6 +284,11 @@ class Test:
             f'"{self.roads.roads[start[0]]["name"]}"')
         yield from frames(12)     # shaders and textures
 
+        if (os.environ.get('HOAMAT_RUNS') or '').startswith('routes'):
+            yield from self.routes(os.environ['HOAMAT_RUNS'].split(':')[1:])
+            log('done')
+            return
+
         i, j = start
         step = max((1, -1), key=lambda s: math.cos(turn(math.radians(start_yaw), heading(
             self.roads.roads[i]['points'][j], self.roads.roads[i]['points'][max(0, min(j + s, len(self.roads.roads[i]['points']) - 1))]))))
@@ -420,6 +425,115 @@ class Test:
         _, x, y, _, _, _ = self.state()
         if label == 'straight':
             log(f'{key} braking from {stop[4]:.0f} km/h: {math.dist(stop[1:3], (x, y)):.0f} m')
+
+    def draw(self, on):
+        """The scenery is only drawn for pictures, so that the drives run much faster than real time."""
+        unreal.SystemLibrary.execute_console_command(self.world, f'ShowFlag.Rendering {int(on)}')
+        unreal.SystemLibrary.execute_console_command(self.world, 't.MaxFPS 0')
+
+    def picture(self, name):
+        self.draw(True)
+        yield from frames(.4)
+        yield from self.shot(name)
+        self.draw(False)
+
+    def routes(self, names):
+        """Drive whole routes with the first vehicle and report every place that stops or shakes it.
+
+        A name may carry a stretch in metres: bozen@3000-3500."""
+        for _ in range(2):
+            yield from self.shot('start')
+        for name, angle, distance, height in (('start_front', 30, 1500, 500), ('start_wide', 200, 6000, 3500)):
+            self.view(angle, distance, height, 60)
+            yield from frames(1.5)
+            yield from self.shot(name)
+        self.player.view_vehicle()
+        every = json.load(open(os.path.join(os.path.dirname(os.environ['HOAMAT_ROADS']), 'routes.json')))
+        key = next(iter(self.config))
+        data = self.config[key]
+        wheelbase = (data['wheels']['front']['position'][0] - data['wheels']['rear']['position'][0]) / 100
+        lock, curve = data['wheels']['front']['steer'], data['drive']['steering']
+        centre = data['chassis']['centre'][2] / 100
+        self.draw(False)
+        for name in names or every:
+            name, _, part = name.partition('@')
+            points = every[name]
+            if part:
+                whole, (begin, end) = Route(points), map(float, part.split('-'))
+                points = [p for p, s in zip(points, whole.s) if begin <= s <= end]
+                name = f'{name}_{int(begin):05d}'
+            route = Route(points)
+            clock, driven = time.time(), 0
+            car = self.car()
+            car.place_on_ground(ground(route.p[0]), unreal.Rotator(0, 0, route.facing()))
+            yield from frames(2)
+            problems, slow, next_shot, frame, last_up, shakes, air = [], 0, 50 if part else 300, 0, 0, 0, 0
+            while True:
+                car, x, y, z, speed, wheels = self.state()
+                v = speed / 3.6
+                s, off, road = route.locate(x, y)
+                if s > route.s[-1] - 15:
+                    break
+                target = route.at(s + max(4, AIM * v))
+                yaw = math.radians(car.get_actor_rotation().yaw)
+                alpha = turn(yaw, math.atan2(target[1] - y, target[0] - x))
+                angle = math.degrees(math.atan2(2 * wheelbase * math.sin(alpha), max(math.dist(target[:2], (x, y)), 1)))
+                factor = 1
+                for (s0, f0), (s1, f1) in zip(curve, curve[1:]):
+                    if speed >= s0:
+                        factor = f0 + (f1 - f0) * min(1, (speed - s0) / (s1 - s0))
+                car.set_steering(max(-1, min(1, angle / (lock * factor))))
+                allowed = 80 / 3.6
+                if frame % 4 == 0:
+                    for ahead in range(2, int(v * v / (2 * BRAKING)) + 30, 3):
+                        a, b, c = route.at(s + ahead - 5), route.at(s + ahead), route.at(s + ahead + 5)
+                        bend = abs(turn(math.atan2(b[1] - a[1], b[0] - a[0]), math.atan2(c[1] - b[1], c[0] - b[0]))) / 5
+                        if bend > .004:
+                            allowed = min(allowed, math.sqrt(CORNERING / bend + 2 * BRAKING * max(0, ahead - 8)))
+                    wanted = allowed
+                car.set_throttle(1 if v < wanted else 0)
+                car.set_brake(min(1, (v - wanted) / 3) if v > wanted + 1 else 0)
+                yield
+                frame += 1
+                driven += 1
+                rise = car.get_velocity().z / 100
+                if frame > 60 and abs(rise - last_up) > .5:      # more than 3 g within one frame
+                    shakes += 1
+                    problems.append(('bump', s, x, y, z))
+                last_up = rise
+                air += wheels < 3
+                slow = slow + 1 if speed < 4 and frame > 180 else 0
+                height = z - centre - road
+                if slow > FPS * 4 or abs(height) > 1.2 or off > 7 or car.get_actor_up_vector().z < .5:
+                    kind = 'stuck' if slow else 'fell' if abs(height) > 1.2 else 'left the road' if off > 7 else 'tipped over'
+                    problems.append((kind, s, x, y, z))
+                    log(f'{name}: {kind} at {s:.0f} m, {x:.1f} {y:.1f} {z:.1f}, height over road {height:+.2f} m, off {off:.1f} m')
+                    yield from self.picture(f'{name}_problem_{len(problems):02d}')
+                    s = min(s + 25, route.s[-1] - 20)
+                    p = route.at(s)
+                    car.place_on_ground(ground(p), unreal.Rotator(0, 0, route.facing(s)))
+                    while route.s[min(route.i + 1, len(route.s) - 1)] < s:
+                        route.i += 1
+                    yield from frames(1.5)
+                    slow, frame, last_up = 0, 0, 0
+                    if len(problems) > 60:
+                        break
+                if s > next_shot:
+                    next_shot += 100 if part else 1500
+                    yield from self.picture(f'{name}_{int(s):05d}')
+            seen = []
+            for kind, at, x, y, z in problems:
+                if not seen or at - seen[-1][1] > 15:
+                    seen.append((kind, at))
+                    log(f'{name} problem: {kind} at {at:.0f} m, {x:.1f} {y:.1f} {z:.1f}')
+            log(f'{name} result: {s / 1000:.1f} of {route.s[-1] / 1000:.1f} km, {len(seen)} problem places, bumps {shakes}, frames in the air {air}, '
+                f'{driven / FPS / max(time.time() - clock, 1):.1f} times real time')
+            if any(k != 'bump' for k, _ in seen):
+                unreal.log_error(f'HOAMAT FAIL {name}: the car could not drive the whole route')
+            car.set_throttle(0)
+            car.set_brake(1)
+            yield from frames(3)
+            car.set_brake(0)
 
     def keys(self, points):
         """Presses keys through the input system."""

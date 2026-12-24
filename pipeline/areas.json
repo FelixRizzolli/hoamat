@@ -2,10 +2,11 @@
   {
     "id": "auer-montan",
     "towns": ["auer", "montan-an-der-weinstrasse"],
-    "x0": -6360,
-    "z0": 11265,
-    "cell": 2.5,
-    "components": [8, 11],
-    "quads": 510
+    "x0": -6400,
+    "z0": -1500,
+    "cell": 3.3,
+    "components": [8, 16],
+    "quads": 510,
+    "service": [[-3760, 18570, 60]]
   }
 ]
