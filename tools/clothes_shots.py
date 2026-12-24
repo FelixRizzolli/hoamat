@@ -16,19 +16,24 @@ OUTFITS = {
     'shirt': {'legs': 'jeans', 'top': 'none', 'shirt': 'shirt', 'socks': 'socks', 'shoes': 'boots'},
     'checked': {'legs': 'jeans', 'top': 'none', 'shirt': 'checked', 'socks': 'socks', 'shoes': 'boots'},
     'hoodie': {'legs': 'jeans', 'top': 'tshirt', 'jacket': 'hoodie', 'socks': 'socks', 'shoes': 'trainers'},
+    'fleece': {'legs': 'chino', 'top': 'tshirt', 'jacket': 'fleece', 'socks': 'socks', 'shoes': 'boots', 'hat': 'beanie'},
+    'work': {'legs': 'jeans', 'top': 'tshirt', 'jacket': 'work', 'socks': 'socks', 'shoes': 'hay', 'hat': 'cap'},
+    'knit': {'legs': 'chino', 'top': 'none', 'shirt': 'shirt', 'jacket': 'knit', 'socks': 'socks', 'shoes': 'boots', 'hat': 'felt'},
+    'apron': {'legs': 'jeans', 'top': 'none', 'shirt': 'checked', 'apron': 'blue', 'socks': 'socks', 'shoes': 'hay', 'hat': 'felt'},
+    'summer': {'legs': 'shorts', 'top': 'tshirt', 'socks': 'socks', 'shoes': 'trainers', 'hat': 'cap'},
 }
 # eye, target; heights count from the ground
 VIEWS = {
     'front': ([0, 640, 105], [0, 0, 92], 17), 'side': ([640, 0, 105], [0, 0, 92], 17), 'back': ([0, -640, 105], [0, 0, 92], 17),
     'chest': ([55, 190, 150], [0, 0, 130], 24), 'waist': ([55, 170, 120], [0, 0, 98], 22), 'seat': ([-30, -180, 110], [0, 0, 88], 22),
-    'feet': ([90, 150, 55], [0, 5, 9], 20), 'cloth': ([20, 80, 140], [8, 0, 132], 16),
+    'feet': ([90, 150, 55], [0, 5, 9], 20), 'cloth': ([20, 80, 140], [8, 0, 132], 16), 'face': ([60, 130, 165], [0, 0, 162], 22),
 }
 
 
 def picture(name, view, outfit, person, sliders=None, **extra):
     eye, target, fov = VIEWS[view]
     base = shot(name, 'full', sliders, person=person, choices={f'clothes_{k}': v for k, v in outfit.items()}, **extra)
-    base.update(eye=eye, target=target, fov=fov, still=view in ('chest', 'waist', 'cloth', 'feet', 'seat'))
+    base.update(eye=eye, target=target, fov=fov, still=view in ('chest', 'waist', 'cloth', 'feet', 'seat', 'face'))
     return base
 
 
@@ -42,9 +47,11 @@ def shots():
             out.append(picture(f'{p}_basic_{view}', view, OUTFITS['basic'], person))
         out.append(picture(f'{p}_shirt_feet', 'feet', OUTFITS['shirt'], person))
         out.append(picture(f'{p}_checked_cloth', 'cloth', OUTFITS['checked'], person))
+        for name in ('fleece', 'work', 'knit', 'apron', 'summer'):
+            out.append(picture(f'{p}_{name}_face', 'face', OUTFITS[name], person))
         for end, value in (('allmin', -1), ('allmax', 1)):
             sliders = {s: value for s in SLIDERS}
-            for name in ('basic', 'checked', 'hoodie'):
+            for name in ('basic', 'checked', 'work', 'apron'):
                 for view in ('front', 'side'):
                     out.append(picture(f'{p}_{end}_{name}_{view}', view, OUTFITS[name], person, sliders))
         for i, when in enumerate((0.2, 0.6)):
