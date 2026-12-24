@@ -1,0 +1,40 @@
+{
+  "folder": "/Game/Hoamat/Characters/Test/Generated",
+  "base": {
+    "body": { "Height": 176, "Masculine/Feminine": -1.4, "Muscularity": 0.3, "Fat": -0.8 },
+    "face": [ { "landmarks": [64, 65], "move": [0, 0.15, -0.1] }, { "landmarks": [8], "move": [0, 0.2, -0.15] } ]
+  },
+  "sliders": [
+    { "id": "weight", "label": "Body weight", "min": -1, "max": 1, "default": 0,
+      "low": { "body": { "Fat": -2.0, "Muscularity": -0.6 } }, "high": { "body": { "Fat": 2.6 } } },
+    { "id": "height", "label": "Height", "min": -1, "max": 1, "default": 0,
+      "low": { "body": { "Height": 160 } }, "high": { "body": { "Height": 194 } } },
+    { "id": "nose", "label": "Nose width", "min": -1, "max": 1, "default": 0,
+      "low": { "face": [ { "landmarks": [45, 67], "widen": -1.82 }, { "landmarks": [40, 57], "widen": -0.65 } ] },
+      "high": { "face": [ { "landmarks": [45, 67], "widen": 2.08 }, { "landmarks": [40, 57], "widen": 0.78 } ] } },
+    { "id": "jaw", "label": "Jaw width", "min": -1, "max": 1, "default": 0,
+      "low": { "face": [ { "landmarks": [1, 28, 46, 68], "widen": -2.60 }, { "landmarks": [43, 63], "widen": -1.56 } ] },
+      "high": { "face": [ { "landmarks": [1, 28, 46, 68], "widen": 2.86 }, { "landmarks": [43, 63], "widen": 1.82 } ] } },
+    { "id": "skin", "label": "Skin tone", "min": 0, "max": 1, "default": 0.25 }
+  ],
+  "skinTones": [ [0.62, 0.40, 0.29], [0.50, 0.29, 0.19], [0.33, 0.17, 0.095], [0.17, 0.08, 0.042], [0.10, 0.050, 0.031] ],
+  "garments": [
+    { "name": "jacket", "bones": ["spine_", "clavicle_", "upperarm_", "lowerarm_", "pelvis", "neck_01"],
+      "top": { "bone": "neck_01", "offset": 2.5 }, "bottom": { "bone": "pelvis", "offset": -5 },
+      "collar": 2.6, "placket": 0.45,
+      "thickness": 1.3, "folds": 1.1, "smooth": 14, "colour": [0.03, 0.045, 0.07], "roughness": 0.72 },
+    { "name": "trousers", "bones": ["pelvis", "thigh_", "calf_", "spine_01", "spine_02"],
+      "top": { "bone": "pelvis", "offset": 8 }, "bottom": { "bone": "foot_l", "offset": 1 },
+      "thickness": 0.6, "folds": 0.7, "smooth": 8, "colour": [0.035, 0.033, 0.03], "roughness": 0.85 }
+  ],
+  "hair": {
+    "strands": 34000, "locks": 900, "width": 0.014, "lengthTop": 5.0, "lengthSides": 1.6, "lift": 0.2,
+    "hairline": [ [0, 7.3], [28, 7.2], [48, 5.6], [62, 1.0], [72, -1.2], [80, 1.0], [95, 1.3], [112, -0.8], [132, -4.5], [180, -6.5] ]
+  },
+  "brows": { "strands": 900, "halfWidth": 0.55, "length": 0.75, "width": 0.008,
+    "curve": [ [1.2, 2.1], [2.8, 2.6], [4.4, 2.9], [6.0, 2.0] ] },
+  "animations": {
+    "idle": "/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle",
+    "walk": "/Game/Characters/Mannequins/Anims/Unarmed/Walk/MF_Unarmed_Walk_Fwd"
+  }
+}
