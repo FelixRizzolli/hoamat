@@ -1,0 +1,24 @@
+# Drives every vehicle in Play in Editor without a window and logs the results.
+#   tools\test-vehicles.ps1 [-Only Hatchback|CityCar|Tractor] [-Look]
+# -Look only takes the screenshots of the standing vehicles. Needs a built HoamatEditor target and
+# build\auer-montan\roads.json.
+param([string]$Engine = '', [string]$Only = 'all', [switch]$Look, [string]$Project = '')
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+if (-not $Engine) {
+    $Engine = (Get-ItemProperty 'HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds' -ErrorAction SilentlyContinue).'5.9'
+    if (-not $Engine) { $Engine = (Get-ItemProperty 'HKLM:\SOFTWARE\EpicGames\Unreal Engine\5.9' -ErrorAction SilentlyContinue).InstalledDirectory }
+    if (-not $Engine) { throw 'Unreal Engine 5.9 not found. Pass its folder with -Engine.' }
+}
+$out = "$root\build\vehicle-test"
+New-Item -ItemType Directory -Force $out | Out-Null
+$env:HOAMAT_OUT = $out -replace '\\', '/'
+$env:HOAMAT_ROADS = "$root/build/auer-montan/roads.json" -replace '\\', '/'
+$env:HOAMAT_ONLY = $Only
+$env:HOAMAT_LOOK = if ($Look) { '1' } else { '' }
+$log = "$out\test.log"
+Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -Wait -ArgumentList @(
+    "`"$root\game\Hoamat.uproject`"", '/Game/Hoamat/Maps/L_AuerMontan', '-ExecCmds="py test_vehicles.py"', '-RenderOffscreen',
+    '-unattended', '-nosplash', '-UseFixedTimeStep', '-FPS=60', "-abslog=`"$log`"")
+Select-String -Path $log -Pattern 'HOAMAT |LogPython: Error' | ForEach-Object Line
+if (-not (Select-String -Path $log -Pattern 'HOAMAT done' -Quiet)) { throw "Test failed, see $log" }

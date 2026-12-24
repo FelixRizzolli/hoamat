@@ -1,0 +1,408 @@
+"""Drive every vehicle in Play in Editor and log what happens. Run with tools/test-vehicles.ps1.
+
+Each vehicle starts on the road at the PlayerStart and on a steep part of the Dolomites road, then
+does a top speed run on the longest straight. A simple driver follows the road centre line. After
+that the keys are pressed as a player would. Lines starting with HOAMAT are the results.
+"""
+import json
+import math
+import os
+
+import unreal
+
+FPS = 60
+SHOT = '1600x900'
+# steep part of the Dolomites road: a point near its lower end and one higher up
+STEEP = ((-3476.7, 17965.3), (-3391.4, 17841.9))
+
+
+def log(text):
+    unreal.log('HOAMAT ' + text)
+
+
+def heading(a, b):
+    return math.atan2(b[2] - a[2], b[0] - a[0])
+
+
+def turn(a, b):
+    return (b - a + math.pi) % (2 * math.pi) - math.pi
+
+
+class Roads:
+    """Centre lines from roads.json: metres, x east, y up, z south."""
+
+    def __init__(self, path):
+        self.roads = json.load(open(path, encoding='utf-8'))
+        self.ends = {}
+        for i, r in enumerate(self.roads):
+            if r['cls'] not in ('rail', 'river'):
+                for end in (0, -1):
+                    p = r['points'][end]
+                    self.ends.setdefault((round(p[0] / 2), round(p[2] / 2)), []).append((i, end))
+
+    def nearest(self, x, z):
+        return min(((math.hypot(p[0] - x, p[2] - z), i, j) for i, r in enumerate(self.roads)
+                    if r['cls'] not in ('rail', 'river') for j, p in enumerate(r['points'])))[1:]
+
+    def follow(self, i, j, step, length=3000):
+        """Points from point j of road i onwards, going straight on at joints."""
+        r = self.roads[i]['points']
+        route = list(r[j:] if step > 0 else r[j::-1])
+        used, total = {i}, 0
+        while total < length:
+            end = route[-1]
+            best = None
+            for dx in (-1, 0, 1):
+                for dz in (-1, 0, 1):
+                    for k, e in self.ends.get((round(end[0] / 2) + dx, round(end[2] / 2) + dz), []):
+                        p = self.roads[k]['points'] if e == 0 else self.roads[k]['points'][::-1]
+                        if k in used or math.hypot(p[0][0] - end[0], p[0][2] - end[2]) > 3 or len(route) < 2:
+                            continue
+                        bend = abs(turn(heading(route[-2], end), heading(p[0], p[1])))
+                        if bend < .7 and (best is None or bend < best[0]):
+                            best = bend, k, p
+            if not best:
+                break
+            used.add(best[1])
+            route += best[2][1:]
+            total = sum(math.dist((a[0], a[2]), (b[0], b[2])) for a, b in zip(route, route[1:]))
+        return route
+
+    def straight(self):
+        """The longest straight and flat stretch of a main road, away from bridges."""
+        cell = lambda x, z: (int(x // 15), int(z // 15))
+        bridges = {cell(p[0], p[2]) for r in self.roads if r['bridge'] for p in r['points']}
+        clear = lambda p: not any((cell(p[0], p[2])[0] + dx, cell(p[0], p[2])[1] + dz) in bridges
+                                  for dx in (-1, 0, 1) for dz in (-1, 0, 1))
+        best = (0, None)
+        for i, r in enumerate(self.roads):
+            if r['cls'] not in ('motorway', 'trunk', 'primary'):
+                continue
+            for step, j in ((1, 0), (-1, len(r['points']) - 1)):
+                route = self.follow(i, j, step, 4000)
+                a = 0
+                for b in range(2, len(route)):
+                    if not clear(route[b]):
+                        a = b + 1
+                        continue
+                    if b - a < 2:
+                        continue
+                    while b - a > 1 and abs(turn(heading(route[a], route[a + 1]), heading(route[b - 1], route[b]))) > .09:
+                        a += 1
+                    length = math.hypot(route[b][0] - route[a][0], route[b][2] - route[a][2])
+                    if length > best[0] and abs(route[b][1] - route[a][1]) < .02 * length:
+                        best = length, route[a:b + 1], r['name'] or r['cls']
+        return best
+
+
+class Route:
+    def __init__(self, points):
+        self.p = [(x, z, y) for x, y, z in points]      # metres, as Unreal: x, y, height
+        self.s = [0]
+        for a, b in zip(self.p, self.p[1:]):
+            self.s.append(self.s[-1] + math.dist(a[:2], b[:2]))
+        self.i = 0
+
+    def at(self, s):
+        s = max(0, min(s, self.s[-1]))
+        for i in range(len(self.s) - 1):
+            if self.s[i + 1] >= s:
+                t = (s - self.s[i]) / max(self.s[i + 1] - self.s[i], 1e-6)
+                return tuple(a + (b - a) * t for a, b in zip(self.p[i], self.p[i + 1]))
+        return self.p[-1]
+
+    def locate(self, x, y):
+        """Distance along the route and distance from it, searching forward from the last point."""
+        best = None
+        for i in range(max(0, self.i - 2), min(len(self.p) - 1, self.i + 25)):
+            (ax, ay, az), (bx, by, bz) = self.p[i], self.p[i + 1]
+            dx, dy = bx - ax, by - ay
+            t = max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / max(dx * dx + dy * dy, 1e-6)))
+            d = math.hypot(x - ax - dx * t, y - ay - dy * t)
+            if best is None or d < best[0]:
+                best = d, i, self.s[i] + (self.s[i + 1] - self.s[i]) * t, az + (bz - az) * t
+        self.i = best[1]
+        return best[2], best[0], best[3]
+
+    def facing(self, s=0):
+        a, b = self.at(s), self.at(s + 8)
+        return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+
+
+def ground(p):
+    return unreal.Vector(p[0] * 100, p[1] * 100, p[2] * 100)
+
+
+def frames(seconds):
+    for _ in range(int(seconds * FPS)):
+        yield
+
+
+class Test:
+    def __init__(self):
+        self.out = os.environ['HOAMAT_OUT']
+        self.roads = Roads(os.environ['HOAMAT_ROADS'])
+        self.config = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vehicles.json')))
+        self.only = os.environ.get('HOAMAT_ONLY', 'all')
+        self.steps = self.run()
+        self.handle = unreal.register_slate_post_tick_callback(self.tick)
+
+    def tick(self, _):
+        try:
+            next(self.steps)
+        except StopIteration:
+            self.quit()
+        except Exception as error:
+            import traceback
+            unreal.log_error(f'HOAMAT failed: {error} {traceback.format_exc()}')
+            self.quit()
+
+    def quit(self):
+        unreal.unregister_slate_post_tick_callback(self.handle)
+        unreal.SystemLibrary.quit_editor()
+
+    # helpers that need the running game
+    def car(self):
+        return unreal.GameplayStatics.get_player_pawn(self.world, 0)
+
+    def use(self, index):
+        unreal.GameplayStatics.get_game_mode(self.world).use_vehicle(self.player, index)
+
+    def shot(self, name):
+        unreal.SystemLibrary.execute_console_command(self.world, f'HighResShot {SHOT} filename="{self.out}/{name}.png"')
+        yield from frames(.5)
+
+    def view(self, angle, distance, height, fov=45):
+        car = self.car()
+        at = car.get_actor_location()
+        a = math.radians(car.get_actor_rotation().yaw + angle)
+        base = at.z - car.get_editor_property('data').get_editor_property('box_centre').z
+        eye = unreal.Vector(at.x + math.cos(a) * distance, at.y + math.sin(a) * distance, base + height)
+        self.player.view_from(eye, unreal.Vector(at.x, at.y, base + 80), fov)
+
+    def state(self):
+        car = self.car()
+        p = car.get_actor_location()
+        return car, p.x / 100, p.y / 100, p.z / 100, car.get_speed_kmh(), car.get_wheels_on_ground()
+
+    def run(self):
+        yield from frames(2)
+        levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+        levels.editor_request_begin_play()
+        editor = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
+        for _ in range(FPS * 120):
+            self.world = editor.get_game_world()
+            if self.world and unreal.GameplayStatics.get_player_pawn(self.world, 0):
+                break
+            yield
+        self.player = unreal.GameplayStatics.get_player_controller(self.world, 0)
+        unreal.SystemLibrary.execute_console_command(self.world, 'DisableAllScreenMessages')
+        car, x, y, z, _, wheels = self.state()
+        start_yaw = car.get_actor_rotation().yaw
+        start = self.roads.nearest(x, y)
+        log(f'spawned {type(car).__name__} at {x:.1f} {y:.1f} {z:.2f} yaw {start_yaw:.0f}, road '
+            f'"{self.roads.roads[start[0]]["name"]}"')
+        yield from frames(12)     # shaders and textures
+
+        i, j = start
+        step = max((1, -1), key=lambda s: math.cos(turn(math.radians(start_yaw), heading(
+            self.roads.roads[i]['points'][j], self.roads.roads[i]['points'][max(0, min(j + s, len(self.roads.roads[i]['points']) - 1))]))))
+        village = self.roads.follow(i, j, step)
+        a, b = self.roads.nearest(*STEEP[0]), self.roads.nearest(*STEEP[1])
+        steep = self.roads.follow(a[0], a[1], 1 if b[1] > a[1] else -1)
+        length, flat, flat_name = self.roads.straight()
+        log(f'top speed straight: {length:.0f} m of "{flat_name}"')
+
+        for index, key in enumerate(self.config):
+            if self.only not in ('all', key):
+                continue
+            self.use(index)
+            yield from frames(.2)
+            yield from self.rest(key, village)
+            if os.environ.get('HOAMAT_LOOK'):
+                continue
+            yield from self.drive(key, 'village', village, 25, 50, shots=True)
+            yield from self.drive(key, 'steep', steep, 30, 80, shots=True)
+            yield from self.drive(key, 'straight', flat, 90, 999)
+        if not os.environ.get('HOAMAT_LOOK') and self.only == 'all':
+            yield from self.keys(village)
+        log('done')
+
+    def rest(self, key, points):
+        route = Route(points)
+        car = self.car()
+        car.place_on_ground(ground(route.p[0]), unreal.Rotator(0, 0, route.facing()))
+        start = car.get_actor_location()
+        yield from frames(3)
+        car, x, y, z, speed, wheels = self.state()
+        _, off, road = route.locate(x, y)
+        centre = car.get_editor_property('data').get_editor_property('box_centre').z / 100
+        moved = math.dist((start.x, start.y), (x * 100, y * 100)) / 100
+        hit = unreal.SystemLibrary.line_trace_single(
+            self.world, unreal.Vector(x * 100, y * 100, z * 100), unreal.Vector(x * 100, y * 100, z * 100 - 1000),
+            unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, [car], unreal.DrawDebugTrace.NONE, True)
+        traced = hit.to_tuple()[5].z / 100
+        log(f'{key} rest: chassis {z - centre - traced:+.2f} m above the surface under it, wheels {wheels}/4, height above road {z - centre - road:+.2f} m, {off:.1f} m from the '
+            f'centre line, moved {moved:.2f} m, speed {speed:.1f} km/h')
+        for name, angle, distance, height in (('front', 35, 700, 190), ('side', 90, 700, 120), ('rear', 215, 700, 210)):
+            self.view(angle, distance, height, 40)
+            yield from frames(1.5)
+            yield from self.shot(f'{key}_{name}')
+        self.player.view_vehicle()
+
+    def drive(self, key, label, points, seconds, limit, shots=False):
+        """Full throttle along the route, braking only for corners and the speed limit."""
+        route = Route(points)
+        car = self.car()
+        car.place_on_ground(ground(route.p[0]), unreal.Rotator(0, 0, route.facing()))
+        yield from frames(2)
+        data = self.config[key]
+        wheelbase = (data['wheels']['front']['position'][0] - data['wheels']['rear']['position'][0]) / 100
+        lock, curve = data['wheels']['front']['steer'], data['drive']['steering']
+        car, x, y, z, speed, wheels = self.state()
+        centre = data['chassis']['centre'][2] / 100
+        begin = (x, y, z)
+        to30 = to50 = None
+        top, frame, airborne, lowest, highest, worst_off, worst_up, climb, shot_done = 0, 0, 0, 9, -9, 0, 1, 0, False
+        while frame < seconds * FPS:
+            car, x, y, z, speed, wheels = self.state()
+            v = speed / 3.6
+            s, off, road = route.locate(x, y)
+            if s > route.s[-1] - max(15, v * v / 12):
+                break
+            target = route.at(s + max(5, .9 * v))
+            yaw = math.radians(car.get_actor_rotation().yaw)
+            alpha = turn(yaw, math.atan2(target[1] - y, target[0] - x))
+            angle = math.degrees(math.atan2(2 * wheelbase * math.sin(alpha), max(math.dist(target[:2], (x, y)), 1)))
+            factor = 1
+            for (s0, f0), (s1, f1) in zip(curve, curve[1:]):
+                if speed >= s0:
+                    factor = f0 + (f1 - f0) * min(1, (speed - s0) / (s1 - s0))
+            car.set_steering(max(-1, min(1, angle / (lock * factor))))
+            # slowest speed that the corners ahead allow, at 3.5 m/s2 sideways and 5 m/s2 braking
+            allowed = limit / 3.6
+            for ahead in range(8, int(v * v / 8) + 40, 8):
+                a, b, c = route.at(s + ahead - 8), route.at(s + ahead), route.at(s + ahead + 8)
+                bend = abs(turn(math.atan2(b[1] - a[1], b[0] - a[0]), math.atan2(c[1] - b[1], c[0] - b[0]))) / 8
+                if bend > .004:
+                    allowed = min(allowed, math.sqrt(3.5 / bend + 2 * 5 * max(0, ahead - 8)))
+            car.set_throttle(1 if v < allowed else 0)
+            car.set_brake(min(1, (v - allowed) / 3) if v > allowed + 1 else 0)
+            yield
+            frame += 1
+            t = frame / FPS
+            to30 = to30 or (t if speed >= 30 else None)
+            to50 = to50 or (t if speed >= 50 else None)
+            top = max(top, speed)
+            airborne += wheels < 4
+            if frame > 30:
+                lowest, highest = min(lowest, z - centre - road), max(highest, z - centre - road)
+            worst_off = max(worst_off, off)
+            worst_up = min(worst_up, car.get_actor_up_vector().z)
+            climb = z - begin[2]
+            if frame % (FPS * 5) == 0:
+                log(f'{key} {label} t={t:.0f}s pos {x:.1f} {y:.1f} {z:.1f} speed {speed:.1f} km/h gear {car.get_gear()} wheels {wheels}')
+            if shots and not shot_done and t >= 6:
+                shot_done = True
+                yield from self.shot(f'{key}_{label}_chase')
+                self.view(150, 750, 220, 50)
+                yield
+                yield
+                yield from self.shot(f'{key}_{label}_outside')
+                self.player.view_vehicle()
+        travelled, _, _ = route.locate(x, y)
+        number = lambda value: f'{value:.1f} s' if value else 'not reached'
+        log(f'{key} {label} result: 0-30 {number(to30)}, 0-50 {number(to50)}, top {top:.1f} km/h, {frame / FPS:.0f} s, '
+            f'{travelled:.0f} m, climbed {climb:+.1f} m, frames with a wheel off the ground {airborne}/{frame}, '
+            f'height over road {lowest:+.2f}..{highest:+.2f} m, farthest from the centre line {worst_off:.1f} m, '
+            f'lowest up vector {worst_up:.2f}')
+        car.set_throttle(0)
+        car.set_brake(1)
+        car.set_steering(0)
+        stop = self.state()
+        for _ in range(FPS * 15):
+            yield
+            if abs(self.car().get_speed_kmh()) < 1:
+                break
+        car.set_brake(0)
+        _, x, y, _, _, _ = self.state()
+        if label == 'straight':
+            log(f'{key} braking from {stop[4]:.0f} km/h: {math.dist(stop[1:3], (x, y)):.0f} m')
+
+    def keys(self, points):
+        """Presses keys through the input system."""
+        route = Route(points)
+
+        def hold(key, seconds, value=1.0):
+            for _ in range(int(seconds * FPS)):
+                self.player.simulate_key(key, value)
+                yield
+            self.player.simulate_key(key, 0)
+            yield
+
+        def again(index=0):
+            self.use(index)
+            yield from frames(.2)
+            self.car().place_on_ground(ground(route.p[0]), unreal.Rotator(0, 0, route.facing()))
+            yield from frames(2)
+
+        # a vehicle that stood for a while must still drive off
+        yield from again()
+        yield from frames(20)
+        yield from hold('W', 2)
+        log(f'W after standing 20 s: {self.car().get_speed_kmh():.1f} km/h')
+        for key, axis in (('W', False), ('Up', False), ('Gamepad_RightTriggerAxis', True)):
+            yield from again()
+            for _ in range(FPS * 2):
+                if axis or _ == 0:
+                    self.player.simulate_key(key, 1)
+                yield
+            log(f'key {key}: {self.car().get_speed_kmh():.1f} km/h after 2 s')
+            self.player.simulate_key(key, 0)
+        for key, value in (('A', 1), ('D', 1), ('Gamepad_LeftX', -1), ('Gamepad_LeftX', 1)):
+            yield from again()
+            yaw = self.car().get_actor_rotation().yaw
+            self.player.simulate_key('W', 1)
+            yield from hold(key, 1.5, value)
+            self.player.simulate_key('W', 0)
+            log(f'key {key} {value:+}: yaw changed {turn(math.radians(yaw), math.radians(self.car().get_actor_rotation().yaw)) * 57.3:+.1f} degrees')
+        for key, axis in (('S', False), ('Gamepad_LeftTriggerAxis', True)):
+            yield from again()
+            yield from hold('W', 2.5)
+            before = self.car().get_speed_kmh()
+            for _ in range(FPS * 4):
+                if axis or _ == 0:
+                    self.player.simulate_key(key, 1)
+                yield
+            log(f'key {key}: {before:.1f} km/h, then {self.car().get_speed_kmh():.1f} km/h after 4 s (negative is reversing)')
+            self.player.simulate_key(key, 0)
+        for key in ('SpaceBar', 'Gamepad_FaceButton_Bottom'):
+            yield from again()
+            yield from hold('W', 2.5)
+            before = self.car().get_speed_kmh()
+            yield from hold(key, 2)
+            log(f'key {key}: {before:.1f} km/h, then {self.car().get_speed_kmh():.1f} km/h after 2 s')
+        for key in ('R', 'Gamepad_FaceButton_Top'):
+            yield from again()
+            car = self.car()
+            at = car.get_actor_location()
+            car.set_actor_rotation(unreal.Rotator(170, 0, route.facing()), True)
+            yield from frames(.5)
+            tipped = car.get_actor_up_vector().z
+            yield from hold(key, .2)
+            yield from frames(1.5)
+            log(f'key {key}: up vector {tipped:.2f} -> {car.get_actor_up_vector().z:.2f}')
+        for key in ('V', 'Gamepad_DPad_Up', 'V'):
+            before = self.car().get_editor_property('data').get_name()
+            yield from hold(key, .2)
+            yield from frames(1)
+            log(f'key {key}: {before} -> {self.car().get_editor_property("data").get_name()}')
+        for key in ('C', 'Gamepad_RightShoulder'):
+            yield from again()
+            yield from hold(key, .2)
+            yield from frames(1)
+            yield from self.shot(f'camera_{key}')
+            log(f'key {key}: see camera_{key}.png')
+
+
+test = Test()
