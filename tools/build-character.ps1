@@ -1,7 +1,7 @@
 # Builds the test character and its level: game/Content/Hoamat/Characters/Test.
 #   tools\build-character.ps1
-# Needs a built HoamatEditor target and the .venv of the map pipeline. Close the editor first.
-param([string]$Engine = '', [string]$Python = '', [switch]$LevelOnly)
+# Needs a built HoamatEditor target and the optional MetaHuman content of the engine. Close the editor first.
+param([string]$Engine = '', [switch]$LevelOnly)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
@@ -9,8 +9,6 @@ if (-not $Engine) {
     if (-not $Engine) { $Engine = (Get-ItemProperty 'HKLM:\SOFTWARE\EpicGames\Unreal Engine\5.9' -ErrorAction SilentlyContinue).InstalledDirectory }
     if (-not $Engine) { throw 'Unreal Engine 5.9 not found. Pass its folder with -Engine.' }
 }
-if (-not $Python) { $Python = "$root\.venv\Scripts\python.exe" }
-$env:HOAMAT_PYTHON = $Python
 New-Item -ItemType Directory -Force "$root\build\character" | Out-Null
 $log = "$root\build\character\bake.log"
 # every run starts from an empty folder; the old assets are in git
