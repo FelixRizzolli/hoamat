@@ -33,7 +33,11 @@ void UHoamatClothesPart::Build(AHoamatCharacter& Character)
 	Worn.Reset();
 	for (const TPair<FName, TObjectPtr<USkeletalMeshComponent>>& Pair : Slots)
 	{
-		Pair.Value->SetSkeletalMeshAsset(nullptr);
+		// slots that were never filled have no component
+		if (Pair.Value)
+		{
+			Pair.Value->SetSkeletalMeshAsset(nullptr);
+		}
 	}
 }
 
