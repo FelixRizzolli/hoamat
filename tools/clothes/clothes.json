@@ -197,6 +197,46 @@
         "button": {"fabric": "plain", "colour": [0.3, 0.22, 0.12], "rough": 0.4, "cloth": 0},
         "metal": {"fabric": "plain", "colour": [0.2, 0.2, 0.2], "rough": 0.4, "metal": 1, "cloth": 0}
       }
+    },
+    {
+      "slot": "legs", "id": "leather", "layer": 3, "kind": "trousers",
+      "shape": {"short": true, "rise": 10, "hem": 4, "thigh": 0.9, "flap": true, "creases": 1.4, "button": "button"},
+      "people": {"Woman": {"thigh": 0.5, "rise": 11, "hem": 8}},
+      "stitch": {"seam": [0.3], "hem": [1.4, 2.0], "patch": [0.3, 0.8]},
+      "materials": {
+        "main": {"fabric": "leather", "colour": [0.05, 0.028, 0.014], "worn": [0.16, 0.1, 0.055], "rough": 0.75, "cloth": 0.25, "stitch": [0.45, 0.36, 0.2], "wear": 0.65, "tile": 9},
+        "button": {"fabric": "plain", "colour": [0.33, 0.27, 0.17], "rough": 0.45, "cloth": 0},
+        "metal": {"fabric": "plain", "colour": [0.33, 0.27, 0.17], "rough": 0.45, "cloth": 0}
+      }
+    },
+    {
+      "slot": "belt", "id": "braces", "layer": 6, "kind": "braces", "shape": {},
+      "stitch": {"hem": [0.3], "patch": [0.3]},
+      "materials": {
+        "main": {"fabric": "leather", "colour": [0.05, 0.028, 0.014], "worn": [0.16, 0.1, 0.055], "rough": 0.7, "cloth": 0.2, "stitch": [0.45, 0.36, 0.2], "wear": 0.55, "tile": 7},
+        "button": {"fabric": "plain", "colour": [0.33, 0.27, 0.17], "rough": 0.45, "cloth": 0}
+      }
+    },
+    {
+      "slot": "legs", "id": "skirt", "layer": 6, "kind": "skirt", "for": ["Woman"], "shape": {},
+      "stitch": {"hem": [2.0]},
+      "materials": {"main": {"fabric": "canvas", "colour": [0.018, 0.075, 0.05], "rough": 0.85, "cloth": 0.6, "stitch": [0.03, 0.12, 0.08], "wear": 0.15}}
+    },
+    {
+      "slot": "shirt", "id": "dirndl", "layer": 5, "kind": "dirndl", "for": ["Woman"],
+      "shape": {"blouse": {"sleeve": 0.24, "hem": 5, "neck": [9.5, 9.5, 6.5], "loose": 0.9, "cuff": 2.5, "hug": 0.35, "gap": 0.4, "hang": 0.2, "creases": 0.8, "band_material": "blouse"}},
+      "stitch": {"seam": [0.3], "hem": [0.6], "patch": [0.25, 0.6]},
+      "materials": {
+        "blouse": {"fabric": "poplin", "colour": [0.72, 0.7, 0.66], "rough": 0.85, "cloth": 0.6, "stitch": [0.65, 0.63, 0.6], "wear": 0.05},
+        "main": {"fabric": "canvas", "colour": [0.12, 0.012, 0.022], "rough": 0.82, "cloth": 0.6, "stitch": [0.2, 0.04, 0.05], "wear": 0.15},
+        "metal": {"fabric": "plain", "colour": [0.55, 0.53, 0.48], "rough": 0.3, "metal": 1, "cloth": 0}
+      }
+    },
+    {
+      "slot": "apron", "id": "dirndl", "layer": 8, "kind": "apron", "for": ["Woman"],
+      "shape": {"bib": false, "rise": 12.5, "hem": -4, "clear": 1.3, "taper": 0.12, "skirt": {}},
+      "stitch": {"hem": [0.5, 1.4], "patch": [0.25]},
+      "materials": {"main": {"fabric": "poplin", "colour": [0.34, 0.4, 0.55], "pattern_colour": [0.72, 0.7, 0.66], "pattern": 2, "pattern_size": 2.2, "rough": 0.7, "cloth": 0.5, "stitch": [0.3, 0.35, 0.5]}}
     }
   ]
 }

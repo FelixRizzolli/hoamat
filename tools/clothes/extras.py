@@ -5,7 +5,8 @@ from mathutils import Vector
 
 from body import unit
 from cloth import Cloth
-from garments import Garment, button, lie_on, nearest_anchor, resample, strip, take
+from garments import Garment, button, lie_on, near_anchor, nearest_anchor, resample, strip, take
+from tracht import skirt
 from shape import Piece, bump, disc, hull_radius, noise, patch, piece, step, surface_point, tree_of, tube
 
 
@@ -19,17 +20,24 @@ def apron(body, spec):
     neck = body.bone['neck_01']
     waist = pelvis + spec.get('rise', 11)
     bottom = knee + spec.get('hem', -2)
-    top = neck[2] - spec.get('bib_down', 16)
+    bib = spec.get('bib', True)
+    top = neck[2] - spec.get('bib_down', 16) if bib else waist + 1.5
+    # over a skirt the apron lies on the skirt, not on the legs
+    under = tree_of(skirt(body, spec['skirt']).pieces[0].cloth) if 'skirt' in spec else body.tree
     clear = spec.get('clear', 2.6)
     small = 0.85 if body.height < 172 else 1.0
     columns, rows_count = 36, 64
 
     def half_width(z):
+        if not bib:
+            return small * np.interp(z, [bottom, top], [23.0, 15.0])
         return small * np.interp(z, [bottom, waist - 16, waist - 1, waist + 1.5, top], [27.0, 24.0, 17.0, 12.5, 10.5])
 
     # what stands out furthest at each place in front, from below the knee to the chest
     def front_of(x, z):
-        hit = body.tree.ray_cast(Vector((x, 100, z)), Vector((0, -1, 0)), 200)
+        if 'skirt' in spec:
+            z = min(z, body.bone['pelvis'][2] + spec['skirt'].get('rise', 13) - 0.5)
+        hit = under.ray_cast(Vector((x, 100, z)), Vector((0, -1, 0)), 200)
         return None if hit[0] is None else hit[0][1]
 
     heights = np.linspace(top, bottom, rows_count)
@@ -117,29 +125,30 @@ def apron(body, spec):
         for path, name in ((loop, 'bow'), (tail, 'tail')):
             g.add(tube(body, resample(np.array(path), 16), 1.0, [near_anchor(body, back)] * 16, 'main', f'{name}{sign}', 8,
                        [(0, -1, 0)] * 16, 0.2))
-    # the strap: up from the bib, over the shoulders and behind the neck
-    corners = [grid[0, -3], grid[0, 2]]
-    path = [corners[0]]
-    for angle in np.linspace(0.75, 2 * np.pi - 0.75, 30):
-        x, y_ = np.sin(angle) * 8.0 * small, neck[1] + 0.6 + np.cos(angle) * 8.0
-        hit = body.tree.ray_cast(Vector((x, y_, neck[2] + 6)), Vector((0, 0, -1)), 60)
-        # behind the neck the ray can miss the shoulders and hit something far below
-        z = np.clip(hit[0][2] if hit[0] else neck[2], neck[2] - 4, neck[2] + 3.5)
-        path.append(np.array([x, y_, z + 1.3]))
-    path.append(corners[1])
-    path = resample(np.array(path), 48)
-    ups = []
-    for i, p in enumerate(path):
-        nearest = body.tree.find_nearest(Vector(p))
-        ups.append(unit(p - np.array(nearest[0])))
-        if np.linalg.norm(p - np.array(nearest[0])) < 1.4:
-            path[i] = np.array(nearest[0]) + ups[-1] * 1.4
-    g.add(tube(body, path, 1.1, [near_anchor(body, p) for p in path], 'main', 'strap', 8, ups, 0.2))
-    # one pocket across the front
-    pocket = patch(cloth, lambda q: np.maximum.reduce([np.abs(q[:, 0]) - 15 * small, q[:, 2] - waist + 6, waist - 24 - q[:, 2]]),
-                   0.25, 'main', 'upper', 'pocket')
-    g.add(pocket, rim=0.4, thickness=0.2)
-    g.lines.append((np.array([grid[j, columns // 2] for j in range(rows_count) if waist - 24 < heights[j] < waist - 6]), 'double'))
+    if bib:
+        # the strap: up from the bib, over the shoulders and behind the neck
+        corners = [grid[0, -3], grid[0, 2]]
+        path = [corners[0]]
+        for angle in np.linspace(0.75, 2 * np.pi - 0.75, 30):
+            x, y_ = np.sin(angle) * 8.0 * small, neck[1] + 0.6 + np.cos(angle) * 8.0
+            hit = body.tree.ray_cast(Vector((x, y_, neck[2] + 6)), Vector((0, 0, -1)), 60)
+            # behind the neck the ray can miss the shoulders and hit something far below
+            z = np.clip(hit[0][2] if hit[0] else neck[2], neck[2] - 4, neck[2] + 3.5)
+            path.append(np.array([x, y_, z + 1.3]))
+        path.append(corners[1])
+        path = resample(np.array(path), 48)
+        ups = []
+        for i, p in enumerate(path):
+            nearest = body.tree.find_nearest(Vector(p))
+            ups.append(unit(p - np.array(nearest[0])))
+            if np.linalg.norm(p - np.array(nearest[0])) < 1.4:
+                path[i] = np.array(nearest[0]) + ups[-1] * 1.4
+        g.add(tube(body, path, 1.1, [near_anchor(body, p) for p in path], 'main', 'strap', 8, ups, 0.2))
+        # one pocket across the front
+        pocket = patch(cloth, lambda q: np.maximum.reduce([np.abs(q[:, 0]) - 15 * small, q[:, 2] - waist + 6, waist - 24 - q[:, 2]]),
+                       0.25, 'main', 'upper', 'pocket')
+        g.add(pocket, rim=0.4, thickness=0.2)
+        g.lines.append((np.array([grid[j, columns // 2] for j in range(rows_count) if waist - 24 < heights[j] < waist - 6]), 'double'))
 
     def folds(p, fine=True):
         z = p[:, 2]
@@ -152,11 +161,6 @@ def apron(body, spec):
     g.folds = folds
     g.wear = lambda p: np.clip((0.5 * bump(p[:, 2] - waist + 20, 14) + 0.3 * bump(p[:, 2] - bottom, 5)) * (0.5 + noise(p, 4, 46)), 0, 1)
     return g
-
-
-def near_anchor(body, point):
-    index = int(np.linalg.norm(body.points - point, axis=1).argmin())
-    return {index: 1.0}
 
 
 # ---------------------------------------------------------------- hats

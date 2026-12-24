@@ -21,6 +21,7 @@ import extras  # noqa: E402
 import garments  # noqa: E402
 import shape  # noqa: E402
 import shoes  # noqa: E402
+import tracht  # noqa: E402
 import textures  # noqa: E402
 from body import Body, unit, vertex_normals  # noqa: E402
 
@@ -130,7 +131,7 @@ def main(body_file, out_file, *only):
             continue
         began = time.time()
         spec = dict(entry.get('shape', {}), **entry.get('people', {}).get(person, {}))
-        kinds = dict(garments.KINDS, **extras.KINDS, shoes=shoes.shoes)
+        kinds = dict(garments.KINDS, **extras.KINDS, **tracht.KINDS, shoes=shoes.shoes)
         garment = kinds[entry['kind']](body, spec)
         trees = [shape.tree_of(piece.cloth) for piece in garment.pieces]
         uv1 = detail.paint(garment, entry.get('stitch', {}), trees, folder, f'{person}_{key}')

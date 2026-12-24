@@ -21,6 +21,8 @@ OUTFITS = {
     'knit': {'legs': 'chino', 'top': 'none', 'shirt': 'shirt', 'jacket': 'knit', 'socks': 'socks', 'shoes': 'boots', 'hat': 'felt'},
     'apron': {'legs': 'jeans', 'top': 'none', 'shirt': 'checked', 'apron': 'blue', 'socks': 'socks', 'shoes': 'hay', 'hat': 'felt'},
     'summer': {'legs': 'shorts', 'top': 'tshirt', 'socks': 'socks', 'shoes': 'trainers', 'hat': 'cap'},
+    'lederhosen': {'legs': 'leather', 'belt': 'braces', 'top': 'none', 'shirt': 'checked', 'socks': 'socks', 'shoes': 'hay', 'hat': 'felt'},
+    'dirndl': {'legs': 'skirt', 'top': 'none', 'shirt': 'dirndl', 'apron': 'dirndl', 'socks': 'socks', 'shoes': 'boots'},
 }
 # eye, target; heights count from the ground
 VIEWS = {
@@ -41,6 +43,8 @@ def shots():
     out = []
     for person, p in ((0, 'man'), (1, 'woman')):
         for name, outfit in OUTFITS.items():
+            if name == 'dirndl' and person == 0:
+                continue
             for view in ('front', 'side', 'back', 'chest'):
                 out.append(picture(f'{p}_{name}_{view}', view, outfit, person))
         for view in ('waist', 'seat', 'feet', 'cloth'):
@@ -54,6 +58,10 @@ def shots():
             for name in ('basic', 'checked', 'work', 'apron'):
                 for view in ('front', 'side'):
                     out.append(picture(f'{p}_{end}_{name}_{view}', view, OUTFITS[name], person, sliders))
+        for name in ('lederhosen', 'dirndl')[:person + 1]:
+            out.append(picture(f'{p}_{name}_walk', 'side', OUTFITS[name], person, walk=True, time=0.2))
+            out.append(picture(f'{p}_allmax_{name}_front', 'front', OUTFITS[name], person, {s: 1 for s in SLIDERS}))
+            out.append(picture(f'{p}_allmin_{name}_front', 'front', OUTFITS[name], person, {s: -1 for s in SLIDERS}))
         for i, when in enumerate((0.2, 0.6)):
             for name in ('basic', 'hoodie'):
                 out.append(picture(f'{p}_walk_{name}{i}', 'side', OUTFITS[name], person, walk=True, time=when))

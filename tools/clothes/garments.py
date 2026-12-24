@@ -86,6 +86,11 @@ def nearest_anchor(cloth, point):
     return cloth.anchors[index]
 
 
+def near_anchor(body, point):
+    """Tied to the one closest point of the skin"""
+    return {int(np.linalg.norm(body.points - point, axis=1).argmin()): 1.0}
+
+
 def button(garment, cloth, x, z, material, radius=0.85, front=True, height=0.35):
     hit = surface_point(tree_of(cloth), (x, 100 if front else -100, z), (0, -1 if front else 1, 0))
     if hit:
@@ -214,6 +219,16 @@ def trousers(body, spec):
                 anchors.append(nearest_anchor(cloth, hit[0]))
         if len(path) > 2:
             g.add(tube(body, path, 0.55, anchors, 'main', f'loop{len(g.pieces)}', 8, ups, 0.35))
+
+    if spec.get('flap'):
+        # the front flap with its two buttons, held by plain stitched seams
+        outline = [(-8.5, waist - 4), (8.5, waist - 4), (7.5, waist - 17), (-7.5, waist - 17)]
+        flap = patch(cloth, lambda q: np.maximum(polygon_sdf(q[:, 0], q[:, 2], outline), centre_y - q[:, 1]), 0.45, 'main',
+                     'trousers', 'flap')
+        g.add(flap, rim=0.6, thickness=0.25)
+        for side in (-1, 1):
+            button(g, flap.cloth, side * 7.0, waist - 5.6, 'button', 1.0)
+        line([(-7, waist - 7), (-6.3, waist - 15.5), (6.3, waist - 15.5), (7, waist - 7)], 'double', True, flap.cloth)
 
     # back pockets
     top = waist - spec.get('pocket', 9.5)
@@ -484,7 +499,7 @@ def upper(body, spec):
 
     g.folds = folds
     shaped(cloth, folds, gap, 0.8)
-    main = g.add(piece(cloth, 'main', 'upper'), rim=1.2, thickness=spec.get('edge', 0.22))
+    main = g.add(piece(cloth, spec.get('material', 'main'), 'upper'), rim=1.2, thickness=spec.get('edge', 0.22))
 
     def panel(sdf, out, material, rim=0.4, thickness=0.15, name=None):
         part = patch(cloth, sdf, out, material, 'upper', name)
