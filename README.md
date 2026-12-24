@@ -15,7 +15,7 @@ The map is split so that players only download the towns they want:
 | `pipeline/build.py` | Generates the base pack and the town packs | Works |
 | `pipeline/fetch_dtm.py`, `pipeline/build_area.py` | Build a detailed area for Unreal (listed in `pipeline/areas.json`) | Works |
 | `pipeline/towns.json` | The towns to build: currently Bozen/Bolzano and Meran/Merano | |
-| `game/` | The game: Unreal Engine 5.9 C++ project | Auer/Ora and Montan/Montagna: terrain, roads, railway, rivers. No buildings or vehicles yet |
+| `game/` | The game: Unreal Engine 5.9 C++ project | Auer/Ora and Montan/Montagna: terrain, roads, railway, rivers, three drivable vehicles. No buildings yet |
 | `tools/import-area.ps1` | Imports a detailed area into Unreal | Works |
 | `web/data/` | The generated packs | Generated, not yet checked in a game |
 | `web/js/` | Browser preview: pack downloads, map streaming, materials | Unfinished; syntax-checked only, never run |
@@ -30,6 +30,25 @@ Missing from the preview: the car, the controls, the town menu and the game page
 2. Install [Git LFS](https://git-lfs.com) and run `git lfs install`. Unreal assets are stored in LFS.
 3. Right-click `game/Hoamat.uproject` and choose "Generate Visual Studio project files".
 4. Open `game/Hoamat.uproject`.
+
+## Drive
+
+Build the project, open `L_AuerMontan` and press Play. You start in a car on the road in Auer.
+
+| Action | Keyboard | Gamepad |
+|---|---|---|
+| Throttle | W or Up | right trigger |
+| Brake, then reverse | S or Down | left trigger |
+| Steer | A and D, Left and Right | left stick |
+| Handbrake | Space | A |
+| Look around | mouse | right stick |
+| Camera | C | right shoulder |
+| Back on the wheels | R | Y |
+| Next vehicle | V | D-pad up |
+
+The vehicles are described in `game/Content/Python/vehicles.json`. After changing it or the models in
+`tools/vehicles/`, close the editor and run `tools\import-vehicles.ps1`. `tools\test-vehicles.ps1` drives
+every vehicle without a window and logs speeds and wheel contact.
 
 ## Rebuild a detailed area
 
