@@ -52,6 +52,20 @@ def panel_edges(pieces):
     return out
 
 
+def straighten(edges, times=8):
+    """Borders of panels follow triangle edges; their seams should not zigzag"""
+    where, around = {}, {}
+    name = lambda uv: (round(float(uv[0]), 3), round(float(uv[1]), 3))
+    for _kind, a, b in edges:
+        ka, kb = name(a), name(b)
+        where[ka], where[kb] = a, b
+        around.setdefault(ka, set()).add(kb)
+        around.setdefault(kb, set()).add(ka)
+    for _ in range(times):
+        where = {k: (where[k] * 2 + sum(where[n] for n in around[k])) / 4 if len(around[k]) == 2 else where[k] for k in where}
+    return [(kind, where[name(a)], where[name(b)]) for kind, a, b in edges]
+
+
 def project(piece, tree, points):
     """Points on the surface of a piece to (panel, uv)"""
     cloth = piece.cloth
@@ -155,7 +169,7 @@ def paint(garment, stitch, trees, folder, name):
     for key, list_ in edges.items():
         if key not in offsets:
             continue
-        for kind, a, b in list_:
+        for kind, a, b in straighten(list_):
             length[kind] = fields[kind].stroke(a + offsets[key], b + offsets[key], length[kind])
     doubles = Field(scale, reach)
     along = {'seam': 0.0, 'stitch': 0.0, 'double': 0.0}

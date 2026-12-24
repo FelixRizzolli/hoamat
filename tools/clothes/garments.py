@@ -228,8 +228,8 @@ def trousers(body, spec):
         line([(side * 6.5, waist - 5.5), (side * 8, waist - 9), (side * 10.5, waist - 11.5), (side * 16, waist - 12.5)], 'double')
         line([(0, waist - 8.5), (side * 5, waist - 7.6), (side * 16, waist - 6.2)], 'double', False)
     line([(0, waist - 6), (0, crotch + 2)], 'seam', False)
-    line([(0.0, waist - 5), (0.0, crotch + 1)], 'seam')
-    line([(3.3, waist - 5.3), (3.3, waist - 12), (2.4, waist - 14.5), (0.2, waist - 16)], 'double')
+    # the fly
+    line([(3.0, waist - 5.3), (3.0, waist - 11), (2.2, waist - 13), (0.2, waist - 14)], 'stitch')
 
     def wear(points):
         x, y, z = points[:, 0], points[:, 1], points[:, 2]
