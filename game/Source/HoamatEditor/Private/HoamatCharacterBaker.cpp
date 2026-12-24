@@ -999,6 +999,63 @@ bool UHoamatCharacterBaker::Capture(FName Name)
 	return true;
 }
 
+bool UHoamatCharacterBaker::Grow(FName Name, const TArray<FName>& Bones, float Factor)
+{
+	if (!State || !Face || !Body)
+	{
+		return false;
+	}
+	const FShape& Base = State->Base;
+	const FReferenceSkeleton& Skeleton = Body->GetRefSkeleton();
+	const TArray<FTransform> Rest = ComponentPose(Skeleton, Base.BodyBones);
+
+	FEndShape Shape;
+	Shape.FaceBones = Base.FaceBones;
+	Shape.BodyBones = Base.BodyBones;
+	// the bone each one grows around, none for the rest of the body
+	TArray<int32> Around;
+	Around.Init(INDEX_NONE, Skeleton.GetNum());
+	for (int32 Bone = 0; Bone < Skeleton.GetNum(); ++Bone)
+	{
+		const int32 Parent = Skeleton.GetParentIndex(Bone);
+		if (Bones.Contains(Skeleton.GetBoneName(Bone)))
+		{
+			Around[Bone] = Bone;
+		}
+		else if (Parent != INDEX_NONE && Around[Parent] != INDEX_NONE)
+		{
+			Around[Bone] = Around[Parent];
+			Shape.BodyBones[Bone].ScaleTranslation(Factor);
+		}
+	}
+	for (int32 Lod = 0; Lod < FMath::Min(Base.FaceLods.Num(), State->FaceMorphLods); ++Lod)
+	{
+		Shape.Face.Add(LodOf(Base.FaceLods[Lod]));
+	}
+	for (int32 Lod = 0; Lod < FMath::Min(Base.BodyLods.Num(), State->BodyMorphLods); ++Lod)
+	{
+		Shape.Body.Add(LodOf(Base.BodyLods[Lod]));
+		FMeshDescription& Mesh = const_cast<FMeshDescription&>(Base.BodyLods[Lod]);
+		const FSkinWeightsVertexAttributesRef Weights = FSkeletalMeshAttributes(Mesh).GetVertexSkinWeights();
+		for (const FVertexID Vertex : Mesh.Vertices().GetElementIDs())
+		{
+			const FVector3f Point = Mesh.GetVertexPositions()[Vertex];
+			FVector3f Move = FVector3f::ZeroVector;
+			for (const UE::AnimationCore::FBoneWeight Weight : Weights.Get(Vertex))
+			{
+				const int32 Pivot = Around[Weight.GetBoneIndex()];
+				if (Pivot != INDEX_NONE)
+				{
+					Move += (Point - FVector3f(Rest[Pivot].GetTranslation())) * (Factor - 1) * Weight.GetWeight();
+				}
+			}
+			Shape.Body.Last().Points[Vertex.GetValue()] += Move;
+		}
+	}
+	State->Variants.Add(Name, MoveTemp(Shape));
+	return true;
+}
+
 TArray<FName> UHoamatCharacterBaker::GetEnds() const
 {
 	TArray<FName> Out;
@@ -1386,8 +1443,8 @@ UHoamatCharacterData* UHoamatCharacterBaker::Build(const FString& SettingsJson)
 					const int32 Index = Skeleton.FindBoneIndex(Bone);
 					if (Index != INDEX_NONE)
 					{
-						const FQuat Parent = ComponentPose(Skeleton, Rest)[Index].GetRotation();
-						const FVector Own = Parent.UnrotateVector(About * (UE_PI / 180));
+						const FQuat World = ComponentPose(Skeleton, Rest)[Index].GetRotation();
+						const FVector Own = World.UnrotateVector(About * (UE_PI / 180));
 						Into.Bones.Add(uint16(Index));
 						Into.Moves.Add(FVector3f::ZeroVector);
 						Into.Turns.Add(FVector3f(Own));

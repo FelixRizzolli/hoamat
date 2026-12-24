@@ -13,6 +13,8 @@ import unreal
 
 GAME = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
 SETTINGS_FILE = GAME / 'Content/Python/character.json'
+# the sliders of body and face and the face presets
+SHAPE_FILE = GAME / 'Content/Python/shape.json'
 LEVEL = '/Game/Hoamat/Characters/Test/L_CharacterTest'
 CONTENT = '/MetaHumanCharacter/Optional'
 
@@ -23,7 +25,12 @@ def log(*parts):
 
 # ---------------------------------------------------------------- sculpting
 
-def set_body(subsystem, character, values):
+def measures(subsystem, character):
+    return {str(c.name): c.target_measurement for c in subsystem.get_body_constraints(character, False)}
+
+
+def set_body(subsystem, character, values, base=None):
+    """Sets body measurements, as they are or, with a base, as a change to it"""
     constraints = subsystem.get_body_constraints(character, False)
     names = {str(c.name) for c in constraints}
     for name in values:
@@ -31,28 +38,19 @@ def set_body(subsystem, character, values):
             raise RuntimeError(f'no body constraint {name}: {sorted(names)}')
     changed = []
     for constraint in constraints:
-        if str(constraint.name) in values:
+        name = str(constraint.name)
+        if name in values:
             constraint.is_active = True
-            constraint.target_measurement = values[str(constraint.name)]
+            constraint.target_measurement = values[name] + (base[name] if base else 0)
         changed.append(constraint)
     subsystem.set_body_constraints(character, changed)
     subsystem.commit_body_state(character)
 
 
-def move_landmarks(subsystem, character, operations):
-    """'widen' moves landmarks away from the middle of the face, 'move' shifts them all"""
-    for operation in operations:
-        indices = operation['landmarks']
-        landmarks = subsystem.get_face_landmarks(character)
-        deltas = []
-        for index in indices:
-            x, y, z = operation.get('move', (0, 0, 0))
-            position = landmarks[index]
-            if abs(position.x) > 0.1:
-                x += operation.get('widen', 0) * (1 if position.x > 0 else -1)
-            deltas.append(unreal.Vector(x, y, z))
-        subsystem.translate_face_landmarks(character, indices, deltas)
-    subsystem.commit_face_state(character)
+def sculpt_face(character, operations):
+    """Moves handles and landmarks of the face, see HoamatCharacterBaker::SculptFace"""
+    if operations and not unreal.HoamatCharacterBaker.sculpt_face(character, json.dumps(operations)):
+        raise RuntimeError(f'cannot sculpt {operations}')
 
 
 def blend_face(subsystem, character, weights):
@@ -152,6 +150,28 @@ def cloth_materials(settings, data, folder):
     assets.save_directory(shared, only_if_is_dirty=False)
 
 
+def capture_ends(baker, subsystem, character, sliders, base):
+    """Sculpts the character to every slider end and remembers the shapes"""
+    for slider in sliders:
+        for side in ('low', 'high'):
+            end = slider.get(side, {})
+            name = f"{slider['id']}_{side}"
+            if 'grow' in end:
+                if not baker.grow(name, end['grow']['bones'], end['grow']['factor']):
+                    raise RuntimeError(baker.get_log())
+            if not any(key in end for key in ('body', 'face', 'blend')):
+                continue
+            baker.reset()
+            if 'blend' in end:
+                blend_face(subsystem, character, end['blend'])
+            if 'body' in end:
+                set_body(subsystem, character, end['body'], base)
+            sculpt_face(character, end.get('face'))
+            if not baker.capture(name):
+                raise RuntimeError(baker.get_log())
+    baker.reset()
+
+
 def sculpt(settings, person):
     """Sculpts one base body to every slider end and writes its assets"""
     name = person['name']
@@ -164,28 +184,21 @@ def sculpt(settings, person):
         raise RuntimeError('cannot edit the character')
     set_body(subsystem, character, person['body'])
     blend_face(subsystem, character, person['faceBlend'])
-    move_landmarks(subsystem, character, person['face'])
-    log(name, 'after the base:', {str(c.name): round(c.target_measurement, 1) for c in subsystem.get_body_constraints(character, False)
-                                  if str(c.name) in ('Height', 'Fat', 'Waist', 'Masculine/Feminine')})
+    sculpt_face(character, person['face'])
+    base = measures(subsystem, character)
+    log(name, 'after the base:', {key: round(value, 1) for key, value in base.items()})
     # the skin decides a little of the head shape, so it comes before the shapes are read
     skins = bake_skins(subsystem, character, person, settings['skinTones'], folder)
 
-    sliders = [dict(slider, **person.get('sliders', {}).get(slider['id'], {})) for slider in settings['sliders']]
+    shape = json.loads(SHAPE_FILE.read_text(encoding='utf-8'))
+    sliders = shape['sliders'] + settings['sliders']
+    sliders += [{'id': f'face_preset_p{index}', 'label': f'Face {index}', 'min': 0, 'max': 1, 'default': 0,
+                 'high': {'blend': weights}} for index, weights in enumerate(shape['presets'][name], 1)]
+    sliders = [dict(slider, **person.get('sliders', {}).get(slider['id'], {})) for slider in sliders]
     baker = unreal.HoamatCharacterBaker()
     if not baker.start(character, folder):
         raise RuntimeError(baker.get_log())
-    for slider in sliders:
-        for side in ('low', 'high'):
-            if side not in slider:
-                continue
-            baker.reset()
-            if 'body' in slider[side]:
-                set_body(subsystem, character, slider[side]['body'])
-            if 'face' in slider[side]:
-                move_landmarks(subsystem, character, slider[side]['face'])
-            if not baker.capture(f"{slider['id']}_{side}"):
-                raise RuntimeError(baker.get_log())
-    baker.reset()
+    capture_ends(baker, subsystem, character, sliders, base)
     data = baker.build(json.dumps({'sliders': sliders, 'garments': garments(settings, person['garmentShape'])}))
     for line in baker.get_log():
         log(line)
@@ -277,7 +290,7 @@ def make_level():
 
 
 def main():
-    settings = json.loads(SETTINGS_FILE.read_text())
+    settings = json.loads(SETTINGS_FILE.read_text(encoding='utf-8'))
     if '-LevelOnly' not in sys.argv:
         for person in settings['people']:
             sculpt(settings, person)

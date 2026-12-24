@@ -34,6 +34,13 @@ public:
 	bool Capture(FName Name);
 
 	/**
+	 * Stores a slider end without sculpting: what hangs on these bones of the body grows by the factor,
+	 * for hands and feet, which no body measurement changes.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Hoamat")
+	bool Grow(FName Name, const TArray<FName>& Bones, float Factor);
+
+	/**
 	 * Adds morph targets, moves the garments onto the body and writes the data asset.
 	 * The settings are the text of character.json for one person.
 	 */
