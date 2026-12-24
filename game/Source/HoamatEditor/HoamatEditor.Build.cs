@@ -7,5 +7,6 @@ public class HoamatEditor : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "UnrealEd", "HoamatWorld" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "Foliage", "ImageCore", "Landscape" });
 	}
 }
