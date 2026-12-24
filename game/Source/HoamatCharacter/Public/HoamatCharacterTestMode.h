@@ -53,6 +53,8 @@ private:
 	void ViewFrom(const FVector& Eye, const FVector& Target, float FieldOfView);
 	void NextView();
 	void SetFace(FName Control, float Value);
+	/** True once the pulling of the slider is over */
+	bool Drag(const FJsonObject& Wanted);
 	void ApplyShot(const FJsonObject& Shot);
 	void Frame(const FJsonObject& Shot);
 	void TickScript(float DeltaSeconds);
