@@ -7,5 +7,6 @@ public class HoamatVehicles : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "ChaosVehicles" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "PhysicsCore" });
 	}
 }
