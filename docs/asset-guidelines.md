@@ -51,6 +51,24 @@ Use PascalCase after the prefix, for example `SM_StreetLampSingle`. Texture suff
 - One material per surface type. Share materials from `Materials/` before adding new ones.
 - Props that repeat, such as lamps and guard rails, must work as instances.
 
+## Vehicle models
+
+A model made outside the pipeline replaces a generated one through `"model": "path/to/car.glb"` (or
+`.fbx`, path from the repository root) in `game/Content/Python/vehicles.json`.
+
+- Scale and axes: real size, 1 unit = 1 cm in Unreal (glTF is in metres). After import: X forward,
+  Y right, Z up. Apply scale and rotation before export.
+- Mesh names: `Body`, `WheelFL`, `WheelFR`, `WheelRL`, `WheelRR`, and optionally `Glass`,
+  `Interior` and `Badges`. A prefix is fine, for example `SM_GolfBody`.
+- Pivots: body, glass, interior and badges share the origin, on the ground halfway along and across the car.
+  Wheels turn around the centre of their bounds, so keep only round parts in them (no brake caliper).
+  Each wheel is modelled as it is mounted, outer face outwards.
+- Glass and lamp lenses belong in `Glass`; the other meshes get Nanite.
+- Material slots named like the game's materials (`Paint`, `Glass`, `Lens`, `Chrome`, `Rubber`, ...)
+  get those; all others keep what the file brings.
+- Set wheel positions, radius and width, and the collision box (`chassis.box` and `centre`) in
+  `vehicles.json` to match the model, then run `tools/import-vehicles.ps1`.
+
 ## Brands and licences
 
 - Vehicles, shops and signs use fictional brands. Do not copy real names, logos or distinctive designs.
