@@ -9,6 +9,7 @@ These credits must also appear in the game.
 | [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) (Mapzen/Tilezen) | Elevation | Several open sources; see [attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) |
 | [Autonomous Province of Bolzano/Bozen](https://geonetwork1.civis.bz.it/geonetwork/srv/api/records/p_bz:Elevation:DigitalTerrainModel-2.5m), digital terrain model 2.5 m | Detailed terrain | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [three.js](https://threejs.org) 0.170.0 | 3D library | MIT, see `web/vendor/three-LICENSE.txt` |
+| Unreal Engine 5.9 template content (mannequin skeleton, idle and walk animation) in `game/Content/Characters/` | Character test animation | Unreal Engine EULA; for use in Unreal Engine projects only |
 
 The files in `web/data/` are derived from this data. ODbL has share-alike terms for derived
 databases, so check them before the game is released.
