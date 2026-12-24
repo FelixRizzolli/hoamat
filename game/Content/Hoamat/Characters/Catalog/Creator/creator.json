@@ -583,8 +583,8 @@
   },
   "views": {
     "full": {
-      "height": 242,
-      "center": 80,
+      "height": 212,
+      "center": 94,
       "atEyes": false,
       "yaw": 0,
       "still": false

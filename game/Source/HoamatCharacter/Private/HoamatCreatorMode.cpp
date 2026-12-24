@@ -213,9 +213,12 @@ void AHoamatCreatorMode::UpdateCamera(float DeltaSeconds)
 	FVector2D Screen(16, 9);
 	GEngine->GameViewport->GetViewportSize(Screen);
 	const float Aspect = Screen.Y > 0 ? Screen.X / Screen.Y : 16.f / 9;
-	const float Distance = Height / 2 / (FMath::Tan(FMath::DegreesToRadians(FieldOfView / 2)) * 9 / 16);
+	// the view fits above the toolbar
+	const float Tools = Widget->ToolFraction();
+	const float Seen = Height / (1 - Tools);
+	const float Distance = Seen / 2 / (FMath::Tan(FMath::DegreesToRadians(FieldOfView / 2)) * 9 / 16);
 	// the camera looks along -Y, so +X is to the right on the screen. Shifted left, the character stands
 	// in the middle of what the panel leaves free.
-	const FVector Shift(-Height * Aspect * Widget->PanelFraction() / 2, 0, 0);
+	const FVector Shift(-Seen * Aspect * Widget->PanelFraction() / 2, 0, -Seen * Tools / 2);
 	Camera->SetActorLocationAndRotation(Target + Shift + FVector(0, Distance, 0), FRotator(0, -90, 0));
 }

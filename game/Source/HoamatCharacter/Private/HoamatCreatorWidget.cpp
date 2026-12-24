@@ -169,7 +169,7 @@ void SHoamatCreatorWidget::Construct(const FArguments& Args, TSharedRef<FHoamatC
 		+ SOverlay::Slot().HAlign(HAlign_Left)[Panel]
 		+ SOverlay::Slot().VAlign(VAlign_Bottom).Padding(PanelWidth + 16, 0, 16, 12)
 		[
-			SNew(SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
+			SAssignNew(ToolArea, SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
 			+ SVerticalBox::Slot().AutoHeight()
 			[
 				SAssignNew(ToolBox, SWrapBox).UseAllottedSize(true).HAlign(HAlign_Right).InnerSlotPadding(FVector2D(6, 6))
@@ -179,7 +179,7 @@ void SHoamatCreatorWidget::Construct(const FArguments& Args, TSharedRef<FHoamatC
 				SNew(SBorder).BorderImage(HoamatTheme::Box()).BorderBackgroundColor(HoamatTheme::Rail()).Padding(FMargin(10, 4))
 				.Visibility(EVisibility::HitTestInvisible)
 				[
-					SNew(STextBlock).Font(HoamatTheme::Font(10)).ColorAndOpacity(HoamatTheme::Muted()).AutoWrapText(true)
+					SNew(STextBlock).Font(HoamatTheme::Font(11)).ColorAndOpacity(HoamatTheme::Muted()).AutoWrapText(true)
 					.Text_Lambda([this] { return T(bGamepad ? TEXT("hint_pad") : TEXT("hint_mouse")); })
 				]
 			]
@@ -333,10 +333,14 @@ TSharedPtr<SWidget> SHoamatCreatorWidget::Neighbour(const SWidget* From, EUINavi
 		const FNavItem* const* Found = All.FindByPredicate([Region](const FNavItem* It) { return It->Region == Region; });
 		return Found ? (*Found)->Widget.Pin() : nullptr;
 	};
-	const auto BackToContent = [this, &First]() -> TSharedPtr<SWidget>
+	const auto BackToContent = [this, &First, &All]() -> TSharedPtr<SWidget>
 	{
-		const TSharedPtr<SWidget> Last = Find(LastContentFocus);
-		return Last ? Last : First(Content);
+		if (const TSharedPtr<SWidget> Last = Find(LastContentFocus))
+		{
+			return Last;
+		}
+		const FNavItem* const* Value = All.FindByPredicate([](const FNavItem* It) { return It->Region == Content && !It->Id.StartsWith(TEXT("reset.")); });
+		return Value ? (*Value)->Widget.Pin() : First(Content);
 	};
 
 	if (Direction == EUINavigation::Left || Direction == EUINavigation::Right)
@@ -393,6 +397,7 @@ void SHoamatCreatorWidget::Rebuild()
 {
 	bDirty = false;
 	BuiltPerson = Model->GetLook().Person;
+	BuiltLanguage = Model->GetLanguage();
 	const TArray<FName> Pages = Model->Pages();
 	if (!Pages.Contains(Page))
 	{
@@ -568,7 +573,7 @@ void SHoamatCreatorWidget::BuildSlider(const FHoamatEntry& Entry)
 		[
 			SNew(SBox).WidthOverride(84)
 			[
-				Item(TEXT("reset.") + Id, Content, Row, 1, SHoamatItem::FArguments().FontSize(10).Focusable(false)
+				Item(TEXT("reset.") + Id, Content, Row, 1, SHoamatItem::FArguments().FontSize(11).Focusable(false)
 					.Text(T(TEXT("reset")))
 					.Active_Lambda([this, E] { return Model->IsChanged(*E); })
 					.OnPicked_Lambda([this, E] { Model->Reset(*E); }), E)
@@ -593,7 +598,7 @@ void SHoamatCreatorWidget::BuildEntryTitle(const FHoamatEntry& Entry)
 		[
 			SNew(SBox).WidthOverride(84)
 			[
-				Item(TEXT("reset.") + Id, Content, Row, 0, SHoamatItem::FArguments().FontSize(10)
+				Item(TEXT("reset.") + Id, Content, Row, 0, SHoamatItem::FArguments().FontSize(11)
 					.Text(T(TEXT("reset")))
 					.Active_Lambda([this, E] { return Model->IsChanged(*E); })
 					.OnPicked_Lambda([this, E] { Model->Reset(*E); }), E)
@@ -887,7 +892,7 @@ TSharedRef<SWidget> SHoamatCreatorWidget::BuildCharacters()
 				[
 					SNew(SVerticalBox)
 					+ SVerticalBox::Slot().AutoHeight()[Words(FText::FromString(Name), 14, HoamatTheme::Text(), "Bold")]
-					+ SVerticalBox::Slot().AutoHeight()[Words(FText::FromString(Detail), 10, HoamatTheme::Muted())]
+					+ SVerticalBox::Slot().AutoHeight()[Words(FText::FromString(Detail), 11, HoamatTheme::Muted())]
 				]
 				+ SHorizontalBox::Slot().AutoWidth().Padding(4, 0)
 				[
@@ -970,9 +975,19 @@ TSharedRef<SWidget> SHoamatCreatorWidget::BuildNameDialog()
 	TSharedRef<SVerticalBox> Box = SNew(SVerticalBox);
 	Box->AddSlot().AutoHeight().Padding(0, 0, 0, 14)[Words(T(TEXT("name")), 18, HoamatTheme::Text(), "Bold")];
 	const FString Before = NameBox ? NameBox->GetText().ToString() : Model->GetName();
+	static const FEditableTextBoxStyle Field = []
+	{
+		FEditableTextBoxStyle Style = FCoreStyle::Get().GetWidgetStyle<FEditableTextBoxStyle>("NormalEditableTextBox");
+		const FSlateRoundedBoxBrush Plain(HoamatTheme::Rail(), 4, HoamatTheme::Muted(), 1);
+		const FSlateRoundedBoxBrush Lit(HoamatTheme::Rail(), 4, HoamatTheme::Accent(), 2);
+		Style.SetBackgroundImageNormal(Plain).SetBackgroundImageHovered(Plain).SetBackgroundImageFocused(Lit);
+		Style.SetForegroundColor(HoamatTheme::Text()).SetFocusedForegroundColor(HoamatTheme::Text());
+		return Style;
+	}();
 	Box->AddSlot().AutoHeight().Padding(0, 0, 0, 12)
 	[
 		SAssignNew(NameBox, SEditableTextBox)
+		.Style(&Field)
 		.Text(FText::FromString(Model->GetName()))
 		.Font(HoamatTheme::Font(16))
 		.OnTextChanged_Lambda([this](const FText& Text) { Model->SetName(Text.ToString()); })
@@ -1185,7 +1200,7 @@ void SHoamatCreatorWidget::Tick(const FGeometry& Geometry, const double Time, co
 		Scale = Wanted / Geometry.Scale;
 		Fraction = PanelWidth * Wanted / Pixels.X;
 	}
-	if (bDirty || Model->GetLook().Person != BuiltPerson)
+	if (bDirty || Model->GetLook().Person != BuiltPerson || Model->GetLanguage() != BuiltLanguage)
 	{
 		Rebuild();
 	}
@@ -1314,6 +1329,12 @@ FReply SHoamatCreatorWidget::OnAnalogValueChanged(const FGeometry& Geometry, con
 		return FReply::Unhandled();
 	}
 	return FReply::Handled();
+}
+
+float SHoamatCreatorWidget::ToolFraction() const
+{
+	const float Screen = GetTickSpaceGeometry().GetAbsoluteSize().Y;
+	return Screen > 0 ? FMath::Min(ToolArea->GetTickSpaceGeometry().GetAbsoluteSize().Y / Screen, 0.25f) : 0;
 }
 
 void SHoamatCreatorWidget::TakeCameraInput(float DeltaTime, float& Turn, float& Zoom)

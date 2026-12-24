@@ -90,7 +90,7 @@ void SHoamatItem::Construct(const FArguments& Args, IHoamatItemHost* InHost)
 			.Text(Args._Text)
 			.Font(HoamatTheme::Font(Args._FontSize, bTab ? "Bold" : "Regular"))
 			.Justification(bTab ? ETextJustify::Left : ETextJustify::Center)
-			.WrapTextAt(Kind == EHoamatItem::Tile ? 140 : 0)
+			.WrapTextAt(Kind == EHoamatItem::Tile ? 126 : 0)
 			.ColorAndOpacity_Lambda([this]
 			{
 				if (!Active.Get(true))
@@ -165,16 +165,18 @@ int32 SHoamatItem::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, co
 	if (Kind == EHoamatItem::Swatch)
 	{
 		const float Inset = bFocus || bSelected ? 5 : bHover ? 3 : 4;
-		Fill(Out, Layer, Geometry, FVector2D(Inset), Size - FVector2D(2 * Inset), HoamatTheme::Box(), Swatch.Get(FLinearColor::White));
+		// a thin edge, or the darkest colours would vanish in the panel
+		Fill(Out, Layer, Geometry, FVector2D(Inset - 1), Size - FVector2D(2 * Inset - 2), HoamatTheme::Box(), HoamatTheme::Muted().CopyWithNewOpacity(0.5f));
+		Fill(Out, Layer + 1, Geometry, FVector2D(Inset), Size - FVector2D(2 * Inset), HoamatTheme::Box(), Swatch.Get(FLinearColor::White));
 		if (bSelected)
 		{
-			Fill(Out, Layer + 1, Geometry, FVector2D(1), Size - FVector2D(2), HoamatTheme::ChosenRing(), FLinearColor::Transparent);
+			Fill(Out, Layer + 2, Geometry, FVector2D(1), Size - FVector2D(2), HoamatTheme::ChosenRing(), FLinearColor::Transparent);
 		}
 		if (bFocus)
 		{
-			Fill(Out, Layer + 2, Geometry, FVector2D(-2), Size + FVector2D(4), HoamatTheme::FocusRing(), FLinearColor::Transparent);
+			Fill(Out, Layer + 3, Geometry, FVector2D(-2), Size + FVector2D(4), HoamatTheme::FocusRing(), FLinearColor::Transparent);
 		}
-		return SHoamatFocusable::OnPaint(Args, Geometry, Culling, Out, Layer + 3, Style, bParentEnabled);
+		return SHoamatFocusable::OnPaint(Args, Geometry, Culling, Out, Layer + 4, Style, bParentEnabled);
 	}
 
 	const FLinearColor Back = bFocus || bHover ? HoamatTheme::Hover() : HoamatTheme::Card();

@@ -51,6 +51,8 @@ public:
 	virtual FNavigationReply OnNavigation(const FGeometry& Geometry, const FNavigationEvent& Event) override;
 	virtual void OnMouseEnter(const FGeometry& Geometry, const FPointerEvent& Event) override;
 	virtual FCursorReply OnCursorQuery(const FGeometry& Geometry, const FPointerEvent& Event) const override;
+	/** The items draw their own ring */
+	virtual const FSlateBrush* GetFocusBrush() const override { return nullptr; }
 
 protected:
 	IHoamatItemHost* Host = nullptr;

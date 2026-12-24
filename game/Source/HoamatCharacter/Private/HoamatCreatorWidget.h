@@ -45,6 +45,8 @@ public:
 	void TakeCameraInput(float DeltaTime, float& Turn, float& Zoom);
 	/** Part of the width of the screen that the panel covers */
 	float PanelFraction() const { return Fraction; }
+	/** Part of the height of the screen that the toolbar covers at the bottom */
+	float ToolFraction() const;
 
 	void SetPage(FName NewPage);
 	FName GetPage() const { return Page; }
@@ -79,6 +81,7 @@ private:
 	TSharedPtr<SVerticalBox> TabBox;
 	TSharedPtr<SScrollBox> ContentBox;
 	TSharedPtr<SWrapBox> ToolBox;
+	TSharedPtr<SVerticalBox> ToolArea;
 	TSharedPtr<class SBox> DialogBox;
 	TSharedPtr<SScrollBox> DialogScroll;
 	TSharedPtr<SEditableTextBox> NameBox;
@@ -100,6 +103,7 @@ private:
 	bool bGamepad = false;
 	bool bDirty = true;
 	int32 BuiltPerson = -1;
+	FString BuiltLanguage;
 	int32 Row = 0;
 
 	FText Status;
