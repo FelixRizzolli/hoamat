@@ -53,8 +53,10 @@ def sculpt_face(character, operations):
         raise RuntimeError(f'cannot sculpt {operations}')
 
 
-def blend_face(subsystem, character, weights):
-    """Gives the face the weighted mean shape of some presets, so that it is nobody in particular"""
+def blend_face(subsystem, character, weights, strength=None):
+    """Gives the face the weighted mean shape of some presets, so that it is nobody in particular.
+    With a strength, the face moves that far from what it is towards the mean; above 1 it goes beyond."""
+    before = list(subsystem.get_face_model_coefficients(character))
     total = [0.0] * len(subsystem.get_face_model_coefficients(character))
     for name, weight in weights.items():
         preset = unreal.load_asset(f'{CONTENT}/Presets/{name}')
@@ -63,6 +65,8 @@ def blend_face(subsystem, character, weights):
         for index, value in enumerate(subsystem.get_face_model_coefficients(preset)):
             total[index] += value * weight / sum(weights.values())
         subsystem.remove_object_to_edit(preset)
+    if strength is not None:
+        total = [old + (new - old) * strength for old, new in zip(before, total)]
     subsystem.set_face_model_coefficients(character, total)
     subsystem.commit_face_state(character)
 
@@ -163,7 +167,7 @@ def capture_ends(baker, subsystem, character, sliders, base):
                 continue
             baker.reset()
             if 'blend' in end:
-                blend_face(subsystem, character, end['blend'])
+                blend_face(subsystem, character, end['blend'], end.get('strength'))
             if 'body' in end:
                 set_body(subsystem, character, end['body'], base)
             sculpt_face(character, end.get('face'))
@@ -193,7 +197,7 @@ def sculpt(settings, person):
     shape = json.loads(SHAPE_FILE.read_text(encoding='utf-8'))
     sliders = shape['sliders'] + settings['sliders']
     sliders += [{'id': f'face_preset_p{index}', 'label': f'Face {index}', 'min': 0, 'max': 1, 'default': 0,
-                 'high': {'blend': weights}} for index, weights in enumerate(shape['presets'][name], 1)]
+                 'high': {'blend': weights, 'strength': shape['presetStrength']}} for index, weights in enumerate(shape['presets'][name], 1)]
     sliders = [dict(slider, **person.get('sliders', {}).get(slider['id'], {})) for slider in sliders]
     baker = unreal.HoamatCharacterBaker()
     if not baker.start(character, folder):
