@@ -13,8 +13,10 @@ The map is split so that players only download the towns they want:
 |---|---|---|
 | `pipeline/fetch.py` | Downloads the open source data into `raw/` (about 500 MB, not in Git) | Works |
 | `pipeline/build.py` | Generates the base pack and the town packs | Works |
+| `pipeline/fetch_dtm.py`, `pipeline/build_area.py` | Build a detailed area for Unreal (listed in `pipeline/areas.json`) | Works |
 | `pipeline/towns.json` | The towns to build: currently Bozen/Bolzano and Meran/Merano | |
-| `game/` | The game: Unreal Engine 5.9 C++ project | Empty project, map not imported yet |
+| `game/` | The game: Unreal Engine 5.9 C++ project | Auer/Ora and Montan/Montagna: terrain, roads, railway, rivers. No buildings or vehicles yet |
+| `tools/import-area.ps1` | Imports a detailed area into Unreal | Works |
 | `web/data/` | The generated packs | Generated, not yet checked in a game |
 | `web/js/` | Browser preview: pack downloads, map streaming, materials | Unfinished; syntax-checked only, never run |
 | `web/vendor/` | three.js 0.170.0 | |
@@ -28,6 +30,19 @@ Missing from the preview: the car, the controls, the town menu and the game page
 2. Install [Git LFS](https://git-lfs.com) and run `git lfs install`. Unreal assets are stored in LFS.
 3. Right-click `game/Hoamat.uproject` and choose "Generate Visual Studio project files".
 4. Open `game/Hoamat.uproject`.
+
+## Rebuild a detailed area
+
+The imported map is in the repo, so this is only needed after changing the pipeline. Close the Unreal
+editor first. The import updates the terrain and generated meshes and keeps everything else in the map.
+
+```powershell
+py -3 -m venv .venv
+.venv\Scripts\pip install -r pipeline\requirements.txt
+.venv\Scripts\python pipeline\fetch_dtm.py
+.venv\Scripts\python pipeline\build_area.py
+powershell -ExecutionPolicy Bypass -File tools\import-area.ps1 auer-montan
+```
 
 ## Regenerate the map
 
