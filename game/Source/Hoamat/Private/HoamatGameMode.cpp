@@ -2,6 +2,7 @@
 
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "GameFramework/PlayerStart.h"
 #include "HoamatHud.h"
 #include "HoamatPlayerController.h"
 #include "HoamatVehicle.h"
@@ -100,7 +101,15 @@ void AHoamatGameMode::RestartPlayer(AController* Player)
 	const AActor* Start = FindPlayerStart(Player);
 	FVector Ground = Start ? Start->GetActorLocation() : FVector::ZeroVector;
 	FRotator Facing = Start ? Start->GetActorRotation() : FRotator::ZeroRotator;
-	AlignToRoad(GetWorld(), Ground, Facing);
+	const APlayerStart* Placed = Cast<APlayerStart>(Start);
+	if (Placed && Placed->PlayerStartTag == TEXT("Exact"))
+	{
+		FindGround(GetWorld(), Ground, Ground);
+	}
+	else
+	{
+		AlignToRoad(GetWorld(), Ground, Facing);
+	}
 
 	if (AHoamatVehicle* Vehicle = SpawnVehicle(Current, Ground, Facing))
 	{
