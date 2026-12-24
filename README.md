@@ -46,4 +46,6 @@ To add a town, add its id (listed in `web/data/region.json`) to `pipeline/towns.
 - Tunnels are left out, so roads stop at the tunnel entrance.
 - Many buildings have no recorded height; theirs is estimated from neighbours or building type.
 
+Rules for assets, names and modules: [docs/asset-guidelines.md](docs/asset-guidelines.md)
+
 Data sources and licences: [CREDITS.md](CREDITS.md)

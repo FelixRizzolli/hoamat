@@ -1,0 +1,64 @@
+# Asset guidelines
+
+Every asset follows these rules, so that work done in parallel fits together.
+
+## World
+
+- Units: 1 Unreal unit = 1 cm. Source data is in metres.
+- Axes: X = east, Y = south, Z = height above sea level.
+- Origin: 46.5° N, 11.35° E, shared by the whole map. Never move it.
+
+## Modules
+
+| Module | Contains | May use |
+|---|---|---|
+| `HoamatWorld` | Terrain, roads, streaming | Engine only |
+| `HoamatVehicles` | Vehicle physics | Engine only |
+| `Hoamat` | Game rules, player | `HoamatWorld`, `HoamatVehicles` |
+| `HoamatEditor` | Import tools, never shipped | `HoamatWorld` |
+
+## Folders
+
+```
+game/Content/Hoamat/
+  Maps/
+  Materials/
+  World/Roads/  World/Rail/  World/Props/
+  Vehicles/<VehicleName>/
+```
+
+Assets that a script generates go in a `Generated/` folder. Never edit those by hand: the next import
+replaces them.
+
+## Names
+
+| Prefix | Type | Prefix | Type |
+|---|---|---|---|
+| `SM_` | Static mesh | `T_` | Texture |
+| `SK_` | Skeletal mesh | `BP_` | Blueprint |
+| `M_` | Material | `DA_` | Data asset |
+| `MI_` | Material instance | `L_` | Map |
+
+Use PascalCase after the prefix, for example `SM_StreetLampSingle`. Texture suffixes: `_D` base colour,
+`_N` normal, `_ORM` occlusion, roughness and metallic in one texture.
+
+## Models
+
+- Pivot: on the ground, at the centre of the base. Roadside props face the road along +X. Vehicles drive along +X.
+- Real-world size. Apply scale and rotation before export.
+- Nanite on for solid meshes, off for glass and other translucent parts.
+- Simple collision for props and vehicles. Roads and bridges use their own triangles.
+- One material per surface type. Share materials from `Materials/` before adding new ones.
+- Props that repeat, such as lamps and guard rails, must work as instances.
+
+## Brands and licences
+
+- Vehicles, shops and signs use fictional brands. Do not copy real names, logos or distinctive designs.
+- Record every external asset or data source in `CREDITS.md` with its licence.
+
+## Working in parallel
+
+- One branch per topic, for example `feat/street-lamps`.
+- Only one person or agent changes a map at a time. Unreal's binary files cannot be merged.
+- Put tunable values such as spacing, widths and speeds in data, not in code.
+- A branch reaches `main` only when the editor and game targets build.
