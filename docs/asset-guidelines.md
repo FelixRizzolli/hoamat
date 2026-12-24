@@ -47,7 +47,8 @@ Use PascalCase after the prefix, for example `SM_StreetLampSingle`. Texture suff
 - Pivot: on the ground, at the centre of the base. Roadside props face the road along +X. Vehicles drive along +X.
 - Real-world size. Apply scale and rotation before export.
 - Nanite on for solid meshes, off for glass and other translucent parts.
-- Simple collision for props and vehicles. Roads and bridges use their own triangles.
+- Simple collision for props and vehicles. Roads and bridges use their own triangles, without Nanite
+  (its reduced clusters tear holes into thin flat strips).
 - One material per surface type. Share materials from `Materials/` before adding new ones.
 - Props that repeat, such as lamps and guard rails, must work as instances.
 
