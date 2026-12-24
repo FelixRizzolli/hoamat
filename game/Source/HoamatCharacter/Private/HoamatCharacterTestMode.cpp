@@ -6,6 +6,8 @@
 #include "Dom/JsonObject.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/RectLight.h"
+#include "EngineUtils.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/Texture.h"
 #include "GameFramework/PlayerController.h"
@@ -326,6 +328,18 @@ void AHoamatCharacterTestMode::ApplyShot(const FJsonObject& Wanted)
 	int32 HairLod = -1;
 	Wanted.TryGetNumberField(TEXT("hairlod"), HairLod);
 	Character->SetHairLod(HairLod);
+
+	// the same studio seen from another side: the lights turn around the person
+	double Turn = 0;
+	Wanted.TryGetNumberField(TEXT("lightturn"), Turn);
+	static TMap<TWeakObjectPtr<ARectLight>, FTransform> Placed;
+	for (TActorIterator<ARectLight> It(Character->GetWorld()); It; ++It)
+	{
+		const FTransform At = Placed.FindOrAdd(*It, It->GetActorTransform());
+		const FQuat By(FVector::UpVector, FMath::DegreesToRadians(Turn));
+		It->GetRootComponent()->SetMobility(EComponentMobility::Movable);
+		It->SetActorLocationAndRotation(By.RotateVector(At.GetLocation()), By * At.GetRotation());
+	}
 
 	const double Start = FPlatformTime::Seconds();
 	Character->SetLook(Look);
