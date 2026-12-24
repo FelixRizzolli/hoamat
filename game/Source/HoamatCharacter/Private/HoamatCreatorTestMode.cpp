@@ -271,8 +271,8 @@ void AHoamatCreatorTestMode::TickScript(float DeltaSeconds)
 			{
 				Sum += Time;
 			}
-			Report.Add(FString::Printf(TEXT("%s: gpu %.2f ms average, %.2f ms 95th percentile (%d x %d)"), *Name,
-				Sum / GpuTimes.Num(), GpuTimes[GpuTimes.Num() * 95 / 100], GSystemResolution.ResX, GSystemResolution.ResY));
+			Report.Add(FString::Printf(TEXT("%s: gpu %.2f ms median, %.2f ms average, %.2f ms 95th percentile (%d x %d)"), *Name,
+				GpuTimes[GpuTimes.Num() / 2], Sum / GpuTimes.Num(), GpuTimes[GpuTimes.Num() * 95 / 100], GSystemResolution.ResX, GSystemResolution.ResY));
 			bDone = true;
 		}
 	}
