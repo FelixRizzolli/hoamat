@@ -6,7 +6,7 @@
 Output: heightmap.png (16 bit), area.json (what the Unreal import needs), roads.json (centre lines
 for placing props), meshes/*.glb and textures/*.png. Road settings are in road_style.json. Coordinates as in build.py: metres, x east, y up, z south.
 """
-import collections, json, os, shutil
+import collections, json, math, os, shutil
 import numpy as np
 from PIL import Image
 from pyproj import Transformer
@@ -151,40 +151,70 @@ def carve(H, lines, area, depth):
     return H
 
 
-def grade(H, lines, area):
-    """Level the terrain under every road and railway and blend it back at the sides."""
+def slope_limit(level, rise, cell, steps):
+    """Lowest surface that is nowhere steeper than rise above any point of level (inf where unknown)."""
+    out = level
+    for _ in range(steps):
+        new = out.copy()
+        for dr, dc in ((0, 1), (1, 0), (1, 1), (1, -1)):
+            d = np.float32(rise * cell * math.hypot(dr, dc))
+            a = (slice(dr, None), slice(max(dc, 0), out.shape[1] + min(dc, 0)))
+            b = (slice(None, out.shape[0] - dr), slice(max(-dc, 0), out.shape[1] + min(-dc, 0)))
+            np.minimum(new[a], out[b] + d, out=new[a])
+            np.minimum(new[b], out[a] + d, out=new[b])
+        out = new
+    return out
+
+
+def grade(H, lines, area, banks):
+    """Level the terrain under every road and railway and join it to the land with even banks."""
     P, Y, W = [], [], []
     for l in lines:
         if l['bridge'] or l['cls'] == RIVER:
             continue
-        n = max(2, int(l['s'][-1]) + 1)
+        n = max(2, int(l['s'][-1] * 2) + 1)
         s = np.linspace(0, l['s'][-1], n)
         P.append(np.c_[np.interp(s, l['s'], l['p'][:, 0]), np.interp(s, l['s'], l['p'][:, 1])])
         Y.append(np.interp(s, l['s'], l['y']))
         W.append(np.full(n, l['width'] / 2))
     P, Y, W = np.concatenate(P), np.concatenate(Y), np.concatenate(W)
     cell = area['cell']
-    flat = 1.5 * cell   # the level strip must cover whole terrain cells next to the road
+    flat = 1.5 * cell    # the level strip must cover whole terrain cells next to the road
+    seed = flat + 2 * cell   # the banks start from true distances, so that the grid does not show in them
     mask = np.zeros(H.shape, bool)
     q = np.round((P - [area['x0'], area['z0']]) / cell).astype(int)
     mask[q[:, 1], q[:, 0]] = True
-    reach = W.max() + flat + SLOPE
+    reach = W.max() + seed
     mask = nd.distance_transform_edt(~mask) * cell < reach + cell
     r, c = np.nonzero(mask)
-    d, i = cKDTree(P).query(np.c_[area['x0'] + c * cell, area['z0'] + r * cell], k=12, distance_upper_bound=reach)
+    d, i = cKDTree(P).query(np.c_[area['x0'] + c * cell, area['z0'] + r * cell], k=24, distance_upper_bound=reach)
     ok = np.isfinite(d)
     i = np.where(ok, i, 0)
     side = np.where(ok, np.maximum(d - W[i], 0), 1e6)
     w = np.where(ok, 1 / (.3 + side) ** 3, 0)
-    any_ = ok.any(1)
-    level = (w * Y[i]).sum(1)[any_] / w.sum(1)[any_] - SINK
-    near = side.min(1)[any_]
-    t = np.clip((near - flat) / SLOPE, 0, 1)
-    t = t * t * (3 - 2 * t)
-    r, c = r[any_], c[any_]
-    G = H.copy()
-    G[r, c] = level * (1 - t) + H[r, c] * t
-    print('graded cells', len(r), 'largest change', round(float(np.abs(G - H).max()), 1), 'm')
+    any_ = (side <= seed).any(1)
+    side, w, i, r, c = side[any_], w[any_], i[any_], r[any_], c[any_]
+    level = (w * Y[i]).sum(1) / w.sum(1) - SINK
+    off = np.maximum(side - flat, 0)
+    top = np.where(side <= seed, Y[i] - SINK + banks['cut'] * off, np.inf).min(1)
+    bottom = np.where(side <= seed, Y[i] - SINK - banks['fill'] * off, -np.inf).max(1)
+    near = side.min(1) <= flat
+    upper = np.full(H.shape, np.inf, np.float32)
+    lower = np.full(H.shape, np.inf, np.float32)
+    upper[r, c] = np.where(near, level, top)
+    lower[r, c] = -np.where(near, level, bottom)
+    upper = slope_limit(upper, banks['cut'], cell, banks['steps'])
+    lower = -slope_limit(lower, banks['fill'], cell, banks['steps'])
+    # banks of embankments first, then cuts: where two roads disagree, no land stands above the lower one
+    G = np.minimum(np.maximum(H.astype(np.float32), lower), upper).astype(float)
+    # a bank only reaches so far: farther out the land keeps its own shape, gorges and cliffs included
+    strip = np.ones(H.shape, bool)
+    strip[r[near], c[near]] = False
+    t = np.clip((nd.distance_transform_edt(strip) * cell - banks['full']) / (banks['end'] - banks['full']), 0, 1)
+    G += (H - G) * t * t * (3 - 2 * t)
+    G[r[near], c[near]] = level[near]
+    print('graded cells', int((np.abs(G - H) > .01).sum()), 'largest change',
+          round(float(np.abs(G - H).max()), 1), 'm')
     return G
 
 
@@ -232,9 +262,11 @@ def build(area):
     roadnet.smooth_lines(lines, nodes, roadnet.make_chains(lines, nodes), style['smoothing'], style['step'])
     roadnet.taper_widths(lines, nodes)
     roadnet.set_heights(lines, nodes, ground)
+    roadnet.clear_bridges(lines, nodes, style['clearance'], style['deck'])
     builder = roadmesh.Builder(lines, nodes, area, style, built_up(area), ground)
     builder.settle_heights()
-    G = grade(carve(H, lines, area, style['riverBed']), lines, area)
+    roadnet.report_clearance(lines, nodes, style['deck'])
+    G = grade(carve(H, lines, area, style['riverBed']), lines, area, style['banks'])
     tiles, origin = builder.build()
     check(G, lines, area, builder.gaps)
     v = np.round(32768 + (G - CENTRE) * 100 * 128 / ZSCALE)

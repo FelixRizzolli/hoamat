@@ -4,7 +4,9 @@ A line is a dict with cls, name, bridge, width and p (n x 2, metres). Pieces tha
 form a chain: it is smoothed as one curve and carries one running length for the road markings.
 """
 import collections
+import heapq
 import numpy as np
+import shapely
 from scipy import ndimage as nd, sparse
 from scipy.sparse.linalg import spsolve
 
@@ -218,3 +220,128 @@ def set_heights(lines, nodes, ground):
     for l in spans:
         a, b = height[l['node'][0]], height[l['node'][1]]
         l['y'] = a + (b - a) * l['s'] / l['s'][-1]
+
+
+def point_at(l, s):
+    return np.array([np.interp(s, l['s'], l['p'][:, 0]), np.interp(s, l['s'], l['p'][:, 1])])
+
+
+def spread(lines, nodes, start, at, reach, blocked=()):
+    """Distance along the network from the point at running length 'at' of line start to every node."""
+    l = lines[start]
+    out, queue = {}, [(at, l['node'][0]), (l['s'][-1] - at, l['node'][1])]
+    heapq.heapify(queue)
+    while queue:
+        d, n = heapq.heappop(queue)
+        if n in out or d > reach:
+            continue
+        out[n] = d
+        for i, end in nodes[n]['ends']:
+            if i not in blocked:
+                heapq.heappush(queue, (d + lines[i]['s'][-1], lines[i]['node'][1 - end]))
+    return out
+
+
+def distances(lines, nodes, start, at, reach, blocked=()):
+    """For every line within reach: the network distance of each of its points from the start point."""
+    near = spread(lines, nodes, start, at, reach, blocked)
+    out = {}
+    for i in {i for n in near for i, _ in nodes[n]['ends'] if i not in blocked} | {start}:
+        l = lines[i]
+        d = np.minimum(near.get(l['node'][0], np.inf) + l['s'], near.get(l['node'][1], np.inf) + l['s'][-1] - l['s'])
+        out[i] = np.minimum(d, np.abs(l['s'] - at)) if i == start else d
+    return out
+
+
+def find_crossings(lines, nodes):
+    """Where a bridge passes over another road or railway: dicts of the two lines and where they cross."""
+    solid = [i for i, l in enumerate(lines) if l['cls'] != RIVER]
+    shapes = [shapely.LineString(lines[i]['p']) for i in solid]
+    tree = shapely.STRtree(shapes)
+    out = []
+    for a, i in enumerate(solid):
+        up = lines[i]
+        if not up['bridge']:
+            continue
+        for b in tree.query(shapes[a], predicate='intersects'):
+            j = solid[b]
+            low = lines[j]
+            if j == i or low['bridge'] and low['y'].mean() >= up['y'].mean():
+                continue
+            for x in shapely.get_parts(shapes[a].intersection(shapes[b])):
+                q = np.array(x.coords[0])
+                su, sl = shapes[a].project(shapely.Point(q)), shapes[b].project(shapely.Point(q))
+                # lines that join close by only merge here, they do not pass over each other
+                if group(up['cls']) == group(low['cls']):
+                    d = distances(lines, nodes, i, su, 80).get(j)
+                    if d is not None and np.interp(sl, low['s'], d) < 60:
+                        continue
+                tu = point_at(up, min(su + 1, up['s'][-1])) - point_at(up, max(su - 1, 0))
+                tl = point_at(low, min(sl + 1, low['s'][-1])) - point_at(low, max(sl - 1, 0))
+                sine = abs(tu[0] * tl[1] - tu[1] * tl[0]) / max(np.linalg.norm(tu) * np.linalg.norm(tl), 1e-9)
+                span = min((low['width'] + up['width']) / 2 / max(sine, .3) + 2, 30)
+                out.append(dict(up=i, low=j, su=float(su), sl=float(sl), span=float(span), at=q))
+    return out
+
+
+def gap(lines, c, deck):
+    """Smallest height between the lower surface and the underside of the deck at one crossing."""
+    up, low = lines[c['up']], lines[c['low']]
+    s = np.linspace(max(0, c['su'] - c['span']), min(up['s'][-1], c['su'] + c['span']), 30)
+    q = np.c_[np.interp(s, up['s'], up['p'][:, 0]), np.interp(s, up['s'], up['p'][:, 1])]
+    d = np.linalg.norm(q[:, None] - low['p'][None], axis=2)
+    over = d.min(1) < low['width'] / 2 + 1.5
+    under = low['y'][d.argmin(1)]
+    values = (np.interp(s, up['s'], up['y']) - deck - under)[over]
+    return float(values.min()) if len(values) else np.inf
+
+
+def ramp(d, height, grade, flat, curve):
+    """Height left at distance d from a crossing: level over it, a rounded crest, then a straight ramp."""
+    x = np.maximum(d - flat, 0)
+    bend = grade * curve
+    return np.maximum(height - np.where(x < curve, grade * x * x / (2 * curve), grade * x - bend / 2), 0)
+
+
+def clear_bridges(lines, nodes, style, deck):
+    """Raise roads that pass too low over others. Under a railway the road dips instead."""
+    crossings = find_crossings(lines, nodes)
+    base = [l['y'].copy() for l in lines]
+    for c in crossings:
+        c['need'] = 0.
+    for _ in range(8):
+        worst = 0
+        for c in crossings:
+            short = style['height'] + .15 - gap(lines, c, deck)
+            if short > .05:
+                c['need'] += short
+                worst = max(worst, short)
+        if not worst:
+            break
+        up, down = [np.zeros(len(l['y'])) for l in lines], [np.zeros(len(l['y'])) for l in lines]
+        for c in crossings:
+            if not c['need']:
+                continue
+            dip = lines[c['up']]['cls'] == RAIL and lines[c['low']]['cls'] != RAIL
+            start, other, at = (c['low'], c['up'], c['sl']) if dip else (c['up'], c['low'], c['su'])
+            cls = lines[start]['cls']
+            grade = style['ramp']['motorway' if cls == 0 else 'rail' if cls == RAIL else 'other']
+            flat = c['span']
+            reach = flat + style['curve'] + c['need'] / grade
+            # the ramp must not take along what passes on the other side of the same crossing
+            blocked = {x['up' if dip else 'low'] for x in crossings if np.linalg.norm(x['at'] - c['at']) < 60}
+            blocked.discard(start)
+            for i, d in distances(lines, nodes, start, at, reach, blocked).items():
+                target = down if dip else up
+                target[i] = np.maximum(target[i], ramp(d, c['need'], grade, flat, style['curve']))
+        for l, y, a, b in zip(lines, base, up, down):
+            l['y'] = y + a - b
+    print('bridge crossings', len(crossings), 'raised or lowered', sum(c['need'] > 0 for c in crossings),
+          'by up to', round(max((c['need'] for c in crossings), default=0), 1), 'm')
+
+
+def report_clearance(lines, nodes, deck):
+    found = [(gap(lines, c, deck), c) for c in find_crossings(lines, nodes)]
+    found = [f for f in found if np.isfinite(f[0])]
+    value, c = min(found, key=lambda f: f[0])
+    print(f"smallest clearance under a bridge {value:.2f} m at x {c['at'][0]:.0f} z {c['at'][1]:.0f}")

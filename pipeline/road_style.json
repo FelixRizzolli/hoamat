@@ -7,6 +7,8 @@
   "shoulderWidth": 0.9,
   "parapet": {"verge": 0.5, "width": 0.25, "height": 1.0},
   "deck": 1.2,
+  "clearance": {"height": 4.8, "ramp": {"motorway": 0.045, "rail": 0.03, "other": 0.08}, "curve": 30.0},
+  "banks": {"cut": 1.3, "fill": 0.9, "steps": 14, "full": 4.0, "end": 26.0},
   "pierSpacing": 28.0,
   "tone": {"motorway": 0.2, "trunk": 0.3, "primary": 0.35, "secondary": 0.5, "tertiary": 0.62, "unclassified": 0.75,
            "residential": 0.8, "service": 0.9, "pedestrian": 0.9, "footway": 0.9, "cycleway": 0.6},
