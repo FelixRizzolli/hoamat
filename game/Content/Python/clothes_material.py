@@ -55,7 +55,7 @@ class Materials:
         self.tools = unreal.AssetToolsHelpers.get_asset_tools()
         self.library = unreal.MaterialEditingLibrary
 
-    def texture(self, name, normal):
+    def texture(self, name, normal, stream=True):
         if name in self.imported:
             return self.imported[name]
         task = unreal.AssetImportTask()
@@ -71,6 +71,8 @@ class Materials:
         texture.set_editor_property('compression_settings', unreal.TextureCompressionSettings.TC_NORMALMAP if normal
                                     else unreal.TextureCompressionSettings.TC_MASKS)
         texture.set_editor_property('srgb', False)
+        # stitches and seams of a garment turn into blotches when a low mip level is shown
+        texture.set_editor_property('never_stream', not stream)
         unreal.EditorAssetLibrary.save_loaded_asset(texture)
         self.imported[name] = texture
         return texture
@@ -173,8 +175,8 @@ class Materials:
         fabric = look['fabric']
         weave = self.texture(f'{fabric}_w', False)
         weave_normal = self.texture(f'{fabric}_n', True)
-        detail = self.texture(f"{entry['detail']}_d", False)
-        detail_normal = self.texture(f"{entry['detail']}_n", True)
+        detail = self.texture(f"{entry['detail']}_d", False, False)
+        detail_normal = self.texture(f"{entry['detail']}_n", True, False)
         master = self.build_master(weave, weave_normal, detail, detail_normal)
         name = f"MI_{entry['key']}_{slot}"
         instance = self.tools.create_asset(name, folder, unreal.MaterialInstanceConstant,
