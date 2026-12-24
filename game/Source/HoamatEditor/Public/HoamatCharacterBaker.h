@@ -8,9 +8,10 @@ class UMaterialInterface;
 class UHoamatCharacterData;
 class UMetaHumanCharacter;
 class USkeletalMesh;
+struct FMeshDescription;
 
 /**
- * Turns a sculptable character into assets that can change shape in the game.
+ * Turns a sculptable character into assets that can change shape in the game. See docs/character.md.
  * A script sculpts the character to each slider end and calls Capture; Build then stores the differences
  * as morph targets and joint offsets. The character must be added for editing while this is used.
  */
@@ -38,6 +39,37 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Hoamat")
 	UHoamatCharacterData* Build(const FString& SettingsJson);
+
+	/** Names of the captured slider ends, "<slider>_low" or "<slider>_high". These are the morph target names. */
+	UFUNCTION(BlueprintCallable, Category = "Hoamat")
+	TArray<FName> GetEnds() const;
+
+	/**
+	 * Lets any skeletal mesh follow the sliders, for example hair cards, a hat or a jacket. It has to be
+	 * modelled to fit the base shape of this person and to be skinned to bones with the names of the body's.
+	 * Each point is tied to the nearest skin of body or head, and gets one morph target per slider end.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Hoamat")
+	bool Follow(USkeletalMesh* Mesh);
+
+	/**
+	 * The skin of one captured shape as one surface, body and head together, NAME_None for the base.
+	 * The vertex ids are the same in all shapes, so a point tied to one triangle stays on it.
+	 */
+	bool GetSkin(FName End, FMeshDescription& Out) const;
+
+	/** Where the handles of the face model are and how far each may go, and the face landmarks, as text */
+	UFUNCTION(BlueprintCallable, Category = "Hoamat")
+	static FString DescribeFace(UMetaHumanCharacter* InCharacter);
+
+	/**
+	 * Changes the face of the edited character. A list of
+	 * {"gizmo": 3, "move": [x,y,z], "turn": [x,y,z], "scale": 0.1, "symmetric": true} and
+	 * {"landmarks": [1,2], "move": [x,y,z], "widen": 0.5, "symmetric": false}.
+	 * Positions are in cm. "widen" is away from the middle of the face, "scale" is added to the current scale.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Hoamat")
+	static bool SculptFace(UMetaHumanCharacter* InCharacter, const FString& OperationsJson);
 
 	/** Puts the MetaHuman skin, eye and teeth materials with their textures on the edited character */
 	UFUNCTION(BlueprintCallable, Category = "Hoamat")
