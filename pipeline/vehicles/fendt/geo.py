@@ -159,7 +159,7 @@ def cyl(name, p0, p1, r, mat='Frame', steps=24, bevel=0.006, **kw):
     return obj(name, verts, faces, mat, bevel=bevel, **kw)
 
 
-def sweep(name, path, section, mat='Paint', side=(0, 1, 0), **kw):
+def sweep(name, path, section, mat='Paint', side=(0, 1, 0), scale=None, **kw):
     """Closed section [(u, v), ...] carried along the path; u is along 'side', v across it."""
     pts = [Vector(p) for p in path]
     s = Vector(side).normalized()
@@ -169,7 +169,8 @@ def sweep(name, path, section, mat='Paint', side=(0, 1, 0), **kw):
         t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
         u = (s - t * s.dot(t)).normalized()
         v = t.cross(u)
-        verts += [p + u * a + v * b for a, b in section]
+        k = scale[i] if scale else 1.0
+        verts += [p + u * a * k + v * b * k for a, b in section]
     faces = []
     for i in range(len(pts) - 1):
         for k in range(m):
@@ -208,3 +209,19 @@ def join(group, name, origin=(0, 0, 0)):
     o.data.transform(Matrix.Translation(-Vector(origin)))
     o.location = origin
     return o
+
+
+def loft(name, outlines, mat='Frame', cap=True, mats=None, **kw):
+    """Closed outlines of equal length joined in order, with end caps."""
+    n = len(outlines[0])
+    verts = [p for o in outlines for p in o]
+    faces, fm = [], []
+    for i in range(len(outlines) - 1):
+        for k in range(n):
+            a, b = i * n + k, i * n + (k + 1) % n
+            faces.append((a, b, b + n, a + n))
+            fm.append(mats(i, k) if mats else mat)
+    if cap:
+        faces += [tuple(range(n - 1, -1, -1)), tuple(range((len(outlines) - 1) * n, len(outlines) * n))]
+        fm += [mat, mat]
+    return obj(name, verts, faces, mat, face_mats=fm, **kw)

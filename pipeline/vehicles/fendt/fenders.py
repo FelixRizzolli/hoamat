@@ -13,21 +13,24 @@ def build():
     for s in (1, -1):
         rows = []
         for g, f in zip(green, flare):
-            def p(y, a, t, drop=0.0):
-                q = a.lerp(f, t)
-                return Vector((q.x, s * y, q.y - drop))
-            # painted inner part: flat on top, then a shoulder down to the plastic flare
-            rows.append([p(0.270, g, 0, 0.030), p(0.380, g, 0, 0.004), p(0.500, g, 0, 0.002), p(0.540, g, 0.12),
-                         p(0.562, g, 0.60), p(0.575, f, 0), p(0.640, f, 0, 0.006), p(out - 0.015, f, 0, 0.028),
-                         p(out, f, 0, 0.070)])
-        geo.grid('rear_fender', rows, mats=lambda i, j: 'Paint' if j < 5 else 'Plastic', subdiv=1,
-                 crease_cols=(5,), crease_rows=(0, N - 1), solidify=0.012)
-        # grey end plate of the painted part, then the red reflector below it
-        geo.prism('end_plate', [(-1.742, 0.995), (-1.712, 0.995), (-1.662, 1.180), (-1.694, 1.190)],
-                  s * 0.300, s * (out - 0.140), 'Plastic', bevel=0.010)
-        geo.box('reflector_case', -1.742, -1.700, s * 0.50, s * 0.66, 0.950, 1.010, 'Plastic')
-        geo.box('reflector', -1.752, -1.740, s * 0.52, s * 0.64, 0.964, 0.996, 'LensRed', bevel=0.004,
+            def p(y, a, drop=0.0, step=0.0):
+                q = g.lerp(f, a)
+                return Vector((q.x, s * y, q.y - drop + step))
+            # painted part flat on top, then the plastic band that rolls over the tyre
+            rows.append([p(0.232, 0, 0.060), p(0.248, 0, 0.004), p(0.380, 0), p(0.522, 0), p(0.534, 0, 0.014),
+                         p(0.546, 0.75), p(0.575, 1.0, -0.006), p(0.645, 1.0), p(out - 0.020, 1.0, 0.018),
+                         p(out, 1.0, 0.070)])
+
+        def mats(i, j, rows=rows):
+            end = rows[i][2].x < -1.45 and rows[i][2].z < 1.215      # the lower end is all plastic
+            return 'Plastic' if j >= 4 or end else 'Paint'
+        geo.grid('rear_fender', rows, mats=mats, subdiv=2, crease_cols=(1, 3, 4),
+                 crease_rows=(0, N - 1), solidify=0.014)
+        geo.box('reflector_case', -1.750, -1.712, s * 0.34, s * 0.54, 0.950, 1.000, 'Plastic')
+        geo.box('reflector', -1.760, -1.748, s * 0.36, s * 0.52, 0.960, 0.990, 'LensRed', bevel=0.004,
                 group='Glass')
+        for y in (0.28, 0.51):          # screws of the end plate
+            geo.cyl('screw', (-1.700, s * y, 1.150), (-1.722, s * y, 1.140), 0.009, 'Chrome', steps=8)
         # tail lamp blocks on the rear posts
         geo.box('tail_case', -1.500, -1.415, s * 0.455, s * 0.545, 1.455, 1.625, 'Plastic', bevel=0.020)
         geo.box('tail_lens', -1.512, -1.498, s * 0.475, s * 0.530, 1.475, 1.605, 'Lens', bevel=0.006,

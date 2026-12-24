@@ -6,7 +6,7 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 import geo
 import materials
-from measures import HOOD
+from measures import HOOD_TOP_Z
 
 
 def text(body, size, origin, right, up, mat='Letter', width=None, shear=0.0):
@@ -84,8 +84,8 @@ def build():
                                                      ('211 F  VARIO', 0.036, 0.255, 1.485, 0.25, 'Stripe', 0.0)):
             o = text(body, size, (x, s, z), (-s, 0, s * 0.030), (0, 0, 1), mat, width=width, shear=shear)
             wrap(tree, o.data, s, 0.0065)
-    # name and triangle on the nose
-    text('FENDT', 0.060, (1.572, 0, 1.228), (0, 1, 0), (-0.30, 0, 1), 'Letter', width=0.27, shear=0.2)
-    pts = [(1.598, 0.0, 1.392), (1.588, -0.045, 1.320), (1.588, 0.045, 1.320), (1.570, 0.0, 1.345)]
-    geo.obj('triangle', pts, [(0, 1, 2), (0, 3, 1), (0, 2, 3), (1, 3, 2)], 'Letter', group='Badges',
-            smooth=False, bevel=0.004)
+    # name on the grille and the triangle emblem above it
+    text('FENDT', 0.056, (1.492, 0, 1.180), (0, 1, 0), (-0.14, 0, 1), 'Letter', width=0.235, shear=0.12)
+    pts = [(1.508, 0.0, 1.405), (1.514, -0.048, 1.316), (1.514, 0.048, 1.316), (1.526, 0.0, 1.346)]
+    geo.obj('triangle', pts, [(0, 1, 3), (1, 2, 3), (2, 0, 3), (0, 2, 1)], 'Letter', group='Badges',
+            smooth=False, bevel=0.003)

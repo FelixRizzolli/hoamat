@@ -53,12 +53,12 @@
   ]
  },
  "triangles": {
-  "Body": 110116,
-  "Glass": 3724,
+  "Body": 155038,
+  "Glass": 4984,
   "Badges": 9192,
   "WheelFL": 9744,
   "WheelFR": 9744,
-  "WheelRL": 23200,
-  "WheelRR": 23200
+  "WheelRL": 24352,
+  "WheelRR": 24352
  }
 }

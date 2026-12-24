@@ -41,6 +41,29 @@ def ring_plate(group, name, c, s, r_in, r_out, a, thick, mat, angles=(), lug=0.0
     geo.obj(name, verts, faces, mat, group=group, bevel=0.004)
 
 
+def hex_disc(group, c, s, r_in, r_corner, a, thick, angles):
+    n = 180
+    verts, faces = [], []
+    for i in range(n):
+        t = 2 * math.pi * i / n
+        d = (t - angles[0]) % (math.pi / 3) - math.pi / 6       # angle from the middle of an edge
+        flat = r_corner * math.cos(math.pi / 6) / math.cos(d)
+        bow = 0.050 * r_corner * math.cos(3 * d) ** 2            # edges curve inwards
+        r = min(flat - bow, r_corner - 0.016)
+        near = math.pi / 6 - abs(d)
+        if near < 0.085:                                         # the lug that carries the clamp bolt
+            r = r_corner
+        for rr in (r_in, r):
+            for off in (a, a - thick):
+                verts.append(Vector((c[0] + rr * math.cos(t), c[1] + s * off, c[2] + rr * math.sin(t))))
+    for i in range(n):
+        j = (i + 1) % n
+        p, q = 4 * i, 4 * j
+        faces += [(p, p + 2, q + 2, q), (p + 1, q + 1, q + 3, p + 3),
+                  (p + 2, p + 3, q + 3, q + 2), (p, q, q + 1, p + 1)]
+    geo.obj('disc', verts, faces, 'Rim', group=group, bevel=0.004)
+
+
 def bolts(group, c, s, a, r, count, size, phase=0.0):
     for i in range(count):
         t = 2 * math.pi * i / count + phase
@@ -83,7 +106,7 @@ def rear_wheel(group, c, s):
     angles = [math.pi / 2 + i * math.pi / 3 for i in range(6)]
     # welded clamps on the barrel, the disc with its six arms, the raised hub face
     ring_plate(group, 'clamp_ring', c, s, ri - 0.072, ri - 0.050, 0.035, 0.012, 'Rim')
-    ring_plate(group, 'disc', c, s, 0.075, ri - 0.108, 0.052, 0.016, 'Rim', angles, 0.050, 0.44)
+    hex_disc(group, c, s, 0.075, ri - 0.048, 0.052, 0.016, angles)
     geo.lathe('press', [(s * a, r) for a, r in ((0.052, 0.190), (0.072, 0.165), (0.072, 0.075))], c,
               (0, 1, 0), 'Rim', steps=72, group=group)
     geo.lathe('hub', [(s * a, r) for a, r in ((0.060, 0.078), (0.105, 0.072), (0.115, 0.050), (0.116, 0.0))], c,

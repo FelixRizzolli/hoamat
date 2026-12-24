@@ -1,7 +1,7 @@
 """Materials by slot name. Colours are linear."""
 import bpy
 
-GREEN = (0.046, 0.138, 0.006)    # Fendt nature green
+GREEN = (0.030, 0.096, 0.006)    # Fendt nature green
 RED = (0.520, 0.008, 0.004)      # Fendt red rims
 
 # name: colour, roughness, metallic, clear coat
@@ -21,7 +21,9 @@ TABLE = {
     'LensRed': ((0.30, 0.004, 0.004), 0.12, 0.0, 0.5),
     'Led': ((0.80, 0.82, 0.85), 0.22, 0.6, 0.0),
     'Letter': ((0.70, 0.71, 0.72), 0.25, 0.9, 0.0),
-    'Glass': ((0.55, 0.66, 0.63), 0.02, 0.0, 0.0),
+    'Glass': ((0.76, 0.93, 0.84), 0.01, 0.0, 0.0),
+    'LensAmber': ((0.75, 0.25, 0.005), 0.10, 0.0, 0.5),
+    'Plate': ((0.80, 0.62, 0.02), 0.35, 0.0, 0.3),
 }
 
 
@@ -39,7 +41,7 @@ def get(name):
     node.inputs['Coat Weight'].default_value = coat
     node.inputs['Coat Roughness'].default_value = 0.04
     if name in ('Glass', 'Lens'):
-        node.inputs['Transmission Weight'].default_value = 0.94 if name == 'Glass' else 0.85
+        node.inputs['Transmission Weight'].default_value = 0.98 if name == 'Glass' else 0.85
         node.inputs['IOR'].default_value = 1.05 if name == 'Glass' else 1.45
     mat.diffuse_color = (*colour, 1)
     return mat

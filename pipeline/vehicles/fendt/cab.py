@@ -2,7 +2,7 @@
 import math
 from mathutils import Vector
 import geo
-from measures import A_PILLAR, C_PILLAR, DOOR_SILL, CAB_Y, ROOF_X, ROOF_HALF, ROOF_Z, ROOF_LAMP_Y
+from measures import A_PILLAR, C_PILLAR, DOOR_SILL, CAB_Y, ROOF_X, ROOF_HALF, ROOF_Z, ROOF_LAMPS
 
 REAR_NARROW = 0.955      # the cab is a little narrower at the back and at the front
 FRONT_NARROW = 0.975
@@ -138,7 +138,7 @@ def roof():
     x_f, x_r = ROOF_X
     zb, zc = ROOF_Z
     # stations from front to back: x, half width, top edge z, crown z
-    st = [(x_f - 0.02, 0.440, 2.330, 2.360), (x_f - 0.09, 0.490, 2.350, 2.386),
+    st = [(x_f - 0.035, 0.440, 2.318, 2.345), (x_f - 0.09, 0.490, 2.350, 2.386),
           (-0.34, 0.508, 2.362, 2.412), (-0.55, ROOF_HALF, 2.374, 2.432),
           (-0.85, ROOF_HALF, 2.386, zc), (-1.15, ROOF_HALF, 2.388, zc - 0.002),
           (-1.40, 0.505, 2.378, 2.432), (x_r + 0.05, 0.492, 2.362, 2.410), (x_r, 0.470, 2.345, 2.385)]
@@ -161,19 +161,8 @@ def roof():
         pts = r + [Vector((r[0].x, 0, zb))]
         geo.obj('roof_end', pts, [tuple(range(len(pts)))], mat, mirror=True)
     geo.box('ceiling', x_r + 0.06, x_f - 0.07, -0.46, 0.46, zb - 0.006, zb + 0.03, 'Trim')
-    # lamp pods in the front corners, two lamps each
-    for s in (1, -1):
-        geo.prism('pod', [(-0.135, 2.234), (-0.042, 2.240), (-0.048, 2.345), (-0.135, 2.362)],
-                  s * 0.232, s * 0.490, 'Trim', bevel=0.025)
-        for y in ROOF_LAMP_Y:
-            c = (-0.050, s * y, 2.292)
-            geo.lathe('pod_ring', [(0.0, 0.052), (0.016, 0.050), (0.012, 0.040)], c, (1, 0, 0), 'Plastic', steps=32)
-            geo.lathe('pod_bowl', [(0.012, 0.040), (0.006, 0.022), (0.004, 0.0)], c, (1, 0, 0), 'Chrome', steps=32)
-            geo.lathe('pod_lens', [(0.014, 0.040), (0.022, 0.028), (0.026, 0.0)], c, (1, 0, 0), 'Lens',
-                      steps=32, group='Glass')
-    # rear panel of the roof with the plate holder
-    geo.prism('rear_panel', [(x_r - 0.035, 2.205), (x_r + 0.14, 2.165), (x_r + 0.14, 2.262), (x_r + 0.02, 2.262),
-                             (x_r + 0.02, 2.368), (x_r - 0.040, 2.350)], -0.455, 0.455, 'Plastic', bevel=0.025)
+    roof_front()
+    roof_rear()
     # dome of the air filter housing / receiver
     rows = []
     for x, w, h in ((-0.74, 0.14, 0.0), (-0.80, 0.21, 0.042), (-1.00, 0.24, 0.060), (-1.30, 0.23, 0.060),
@@ -182,3 +171,57 @@ def roof():
         rows.append([Vector((x, y, base + hh)) for y, hh in
                      ((w, 0), (w - 0.008, h * 0.8 + 0.004), (w - 0.04, h + 0.012), (w * 0.4, h + 0.018), (0, h + 0.02))])
     geo.grid('dome', rows, 'RoofWhite', mirror=True, subdiv=2, crease_cols=(0,))
+
+
+def roof_front():
+    """Black lamp housings built into both front corners, slanted back towards the top."""
+    for s in (1, -1):
+        def face(x, pts):
+            return [Vector((x + dx, s * y, z)) for dx, y, z in pts]
+        front = [(0.000, 0.170, 2.222), (0.000, 0.482, 2.222), (-0.045, 0.462, 2.392), (-0.045, 0.200, 2.372)]
+        back = [(-0.19, 0.165, 2.222), (-0.19, 0.500, 2.222), (-0.19, 0.480, 2.398), (-0.19, 0.195, 2.380)]
+        geo.loft('lamp_housing', [face(0.0, back), face(-0.032, front)], 'Trim', bevel=0.014)
+        # lip under the housing
+        geo.loft('lamp_lip', [[Vector((x, s * y, z)) for y, z in
+                               ((0.140, 2.214), (0.495, 2.214), (0.495, 2.236), (0.140, 2.236))]
+                              for x in (-0.17, -0.020)], 'Trim', bevel=0.006)
+        slant = Vector((1, 0, 0.26)).normalized()
+        for y, r in ROOF_LAMPS:
+            z = 2.300
+            c = Vector((-0.032 - 0.045 * (z - 2.222) / 0.17, s * y, z))
+            geo.lathe('roof_ring', [(-0.004, r + 0.010), (0.012, r + 0.008), (0.010, r)], c, slant, 'Plastic',
+                      steps=32)
+            geo.lathe('roof_bowl', [(0.009, r), (0.005, r * 0.5), (0.003, 0.0)], c, slant, 'Chrome', steps=32)
+            geo.lathe('roof_bulb', [(0.003, r * 0.3), (0.009, r * 0.2), (0.011, 0.0)], c, slant, 'Led', steps=16)
+            geo.lathe('roof_lens', [(0.010, r), (0.017, r * 0.7), (0.021, 0.0)], c, slant, 'Lens', steps=32,
+                      group='Glass')
+    # bracket in the middle
+    geo.sweep('bracket', [(-0.058, -0.075, 2.318), (-0.045, -0.045, 2.306), (-0.045, 0.045, 2.306),
+                          (-0.058, 0.075, 2.318)], geo.rounded(0.016, 0.014, 0.004), 'Plastic', side=(1, 0, 0))
+
+
+def roof_rear():
+    """Tapered box with bevelled corners, plate recess and two work lamps below."""
+    def outline(x, w, top_w, z0, z1):
+        pts = ((-w + 0.07, z0), (w - 0.07, z0), (w, z0 + 0.065), (w, z1 - 0.045), (top_w, z1),
+               (-top_w, z1), (-w, z1 - 0.045), (-w, z0 + 0.065))
+        return [Vector((x, y, z)) for y, z in pts]
+    geo.loft('rear_box', [outline(-1.50, 0.505, 0.470, 2.170, 2.392), outline(-1.61, 0.495, 0.462, 2.185, 2.388),
+                          outline(-1.700, 0.468, 0.430, 2.220, 2.375)], 'Plastic', bevel=0.012)
+    # raised frame around the plate recess
+    for y0, y1, z0, z1 in ((-0.250, 0.310, 2.366, 2.380), (-0.250, 0.310, 2.226, 2.240),
+                           (-0.250, -0.236, 2.240, 2.366), (0.296, 0.310, 2.240, 2.366)):
+        geo.box('plate_frame', -1.716, -1.690, y0, y1, z0, z1, 'Trim', bevel=0.004)
+    geo.box('plate', -1.710, -1.698, -0.228, 0.288, 2.245, 2.360, 'Plate', bevel=0.004)
+    geo.box('plate_lamp', -1.722, -1.695, -0.345, -0.300, 2.270, 2.345, 'Trim', bevel=0.010)
+    geo.box('marker', -1.712, -1.695, -0.425, -0.395, 2.295, 2.335, 'LensAmber', bevel=0.006, group='Glass')
+    for s in (1, -1):
+        y0, y1 = s * 0.285, s * 0.440
+        geo.box('rear_lamp_case', -1.700, -1.640, y0, y1, 2.140, 2.190, 'Trim', bevel=0.012)
+        geo.box('rear_lamp_base', -1.660, -1.640, s * 0.345, s * 0.380, 2.180, 2.225, 'Plastic')
+        for k in range(4):
+            y = s * (0.305 + 0.037 * k)
+            geo.lathe('led_cup', [(0.0, 0.015), (0.006, 0.010), (0.007, 0.0)], (-1.700, y, 2.165), (-1, 0, 0),
+                      'Chrome', steps=16)
+        geo.box('rear_lamp_lens', -1.714, -1.706, y0 + s * 0.008, y1 - s * 0.008, 2.148, 2.182, 'Lens',
+                bevel=0.003, group='Glass')
