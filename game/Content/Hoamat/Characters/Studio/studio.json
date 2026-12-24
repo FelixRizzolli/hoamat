@@ -9,13 +9,13 @@
   },
   "views": {
     "full":  { "at": "body",  "height": 1.12, "fov": 26, "fstop": 0.55, "focusNear": 8, "pitch": 4, "pitchRange": [-8, 22], "zoom": [-2, 9], "still": 2 },
-    "torso": { "at": "chest", "offset": [0, 0, 11], "height": 94, "fov": 24, "fstop": 2.0, "focusNear": 12, "pitchRange": [-12, 28], "zoom": [-3, 6] },
+    "torso": { "at": "chest", "offset": [0, 0, 13], "height": 102, "fov": 24, "fstop": 2.0, "focusNear": 12, "pitchRange": [-12, 28], "zoom": [-3, 6] },
     "face":  { "at": "eyes",  "offset": [0, 0, -3.5], "height": 37, "fov": 18, "fstop": 2.8, "focusNear": 3, "pitchRange": [-15, 25], "zoom": [-4, 6] },
     "eyes":  { "at": "eyes",  "offset": [0, 0, -0.3], "height": 10, "width": 17, "fov": 11, "fstop": 4.5, "focusNear": 2, "pitchRange": [-15, 20], "zoom": [-4, 3], "still": 0.6 },
     "mouth": { "at": "mouth", "height": 11, "width": 17, "fov": 11, "fstop": 4.5, "focusNear": 1, "pitchRange": [-15, 20], "zoom": [-4, 3], "still": 0.6 },
     "hair":  { "at": "eyes",  "offset": [0, 0, -1], "height": 48, "fov": 18, "fstop": 2.8, "focusNear": 6, "yaw": 28, "pitch": 6, "pitchRange": [-10, 35], "zoom": [-4, 5] },
     "side":  { "at": "eyes",  "offset": [0, 0, -4], "height": 40, "fov": 18, "fstop": 2.8, "focusNear": 6, "yaw": 90, "pitchRange": [-15, 25], "zoom": [-4, 5] },
-    "back":  { "at": "chest", "offset": [0, 0, 14], "height": 104, "fov": 24, "fstop": 2.0, "focusNear": 10, "yaw": 180, "pitch": 4, "pitchRange": [-12, 28], "zoom": [-4, 6] },
+    "back":  { "at": "chest", "offset": [0, 0, 16], "height": 112, "fov": 24, "fstop": 2.0, "focusNear": 10, "yaw": 180, "pitch": 4, "pitchRange": [-12, 28], "zoom": [-4, 6] },
     "hands": { "at": "hand",  "height": 36, "width": 44, "fov": 18, "fstop": 2.8, "focusNear": 4, "yaw": -20, "pitch": 12, "pitchRange": [-5, 40], "zoom": [-4, 5] },
     "feet":  { "at": "feet",  "offset": [0, 0, 5], "height": 42, "width": 62, "fov": 22, "fstop": 2.8, "focusNear": 8, "yaw": -20, "pitch": 24, "pitchRange": [8, 45], "zoom": [-4, 4] }
   },
