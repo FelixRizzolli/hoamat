@@ -75,15 +75,24 @@ def hat_materials(folder):
         below.set_editor_property('inputs', inputs)
         below.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT1)
         below.set_editor_property('code', 'return dot(Up, Up) < 0.5 || dot(World - Point, Up) < 0 ? Mask : 0;')
-        old = library.get_material_property_input_node(material, unreal.MaterialProperty.MP_OPACITY_MASK)
-        output = library.get_material_property_input_node_output_name(material, unreal.MaterialProperty.MP_OPACITY_MASK)
-        if not old:
-            raise RuntimeError('the cards material has no opacity mask')
+        # the material works with attributes: the mask goes into both nodes that set them, one per feature level
+        attributes = library.get_material_property_input_node(material, unreal.MaterialProperty.MP_MATERIAL_ATTRIBUTES)
+        setters = [s for s in library.get_inputs_for_material_expression(material, attributes) if s]
+        inputs_of = lambda s: library.get_inputs_for_material_expression(material, s)
+        # the only node that feeds both of them is the opacity mask; their pin names depend on the language
+        shared = [n for n in inputs_of(setters[0]) if n and all(n in inputs_of(s) for s in setters)]
+        if len(shared) != 1:
+            raise RuntimeError('cannot find the opacity mask of the cards material')
+        old = shared[0]
+        output = library.get_input_node_output_name_for_material_expression(setters[0], old)
         library.connect_material_expressions(world, '', below, 'World')
         library.connect_material_expressions(point, '', below, 'Point')
         library.connect_material_expressions(up, '', below, 'Up')
         library.connect_material_expressions(old, output, below, 'Mask')
-        library.connect_material_property(below, '', unreal.MaterialProperty.MP_OPACITY_MASK)
+        for setter in setters:
+            pin = library.get_material_expression_input_names(setter)[list(inputs_of(setter)).index(old)]
+            if not library.connect_material_expressions(below, '', setter, pin):
+                raise RuntimeError(f'cannot connect the hat cut to {pin}')
         library.recompile_material(material)
     instance = f'{folder}/MI_HairCardsHat'
     if not asset(instance):
