@@ -116,8 +116,14 @@
     }
   },
   "material": {
-    "HairRoughness": 0.52, "RoughnessOverall": 0.62, "Roughness": 0.68,
-    "Desat": 0.18, "TRTIntensity": 0.07, "RIntensity": 0.17
+    "HairRoughness": 0.52, "RoughnessOverall": 0.62, "Roughness": 0.68, "RoughnessTRT": 0.39,
+    "Desat": 0.18, "Intensity": 0.048, "TRTIntensity": 0.07, "RIntensity": 0.17,
+    "MelaninVariationFine": 0.7, "MelaninVariationRough": 0.4, "RedVariation": 0
+  },
+  "materialLight": {
+    "HairRoughness": 0.7, "RoughnessOverall": 0.82, "Roughness": 0.86, "RoughnessTRT": 0.55,
+    "Intensity": 0.025, "TRTIntensity": 0.05, "RIntensity": 0.09,
+    "MelaninVariationFine": 0.82, "MelaninVariationRough": 0.55, "RedVariation": 0.1
   },
   "underHat": {
     "s_buzz_cut": "s_buzz_cut", "s_balding_stubble": "s_balding_stubble", "s_coil_buzz_cut": "s_coil_buzz_cut",

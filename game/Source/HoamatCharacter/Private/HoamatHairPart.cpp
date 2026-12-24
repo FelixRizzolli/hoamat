@@ -235,6 +235,8 @@ void UHoamatHairPart::Colour(const AHoamatCharacter& Character, const FHoamatLoo
 	const bool bHead = Slot == Hair && bLinked;
 	const float Tips = bHead ? Character.GetSlider(TEXT("hair_tips")) : 0;
 	const float Highlights = bHead ? Character.GetSlider(TEXT("hair_highlights")) : 0;
+	// light and grey hair shines like a wig with the values that suit dark hair
+	const float Light = FMath::Max(FMath::Clamp((0.6f - Melanin) / 0.35f, 0.f, 1.f), Grey);
 
 	for (int32 Index = 0; Index < Groom->GetNumMaterials(); ++Index)
 	{
@@ -245,7 +247,8 @@ void UHoamatHairPart::Colour(const AHoamatCharacter& Character, const FHoamatLoo
 		}
 		for (const TPair<FName, float>& Fixed : Data->Look)
 		{
-			Material->SetScalarParameterValue(Fixed.Key, Fixed.Value);
+			const float* ForLight = Data->LightLook.Find(Fixed.Key);
+			Material->SetScalarParameterValue(Fixed.Key, ForLight ? FMath::Lerp(Fixed.Value, *ForLight, Light) : Fixed.Value);
 		}
 		const auto Set = [Material](const TCHAR* Name, float Scalar) { Material->SetScalarParameterValue(Name, Scalar); };
 		Set(TEXT("hairMelanin"), Melanin);

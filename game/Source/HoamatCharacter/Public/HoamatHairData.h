@@ -78,6 +78,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hair")
 	TMap<FName, float> Look;
 
+	/** Values for light hair, blended in as the melanin goes down. Each one needs a value in Look too. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hair")
+	TMap<FName, float> LightLook;
+
 	/** Material of cards to the same material that cuts off what is above a hat */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hair")
 	TMap<FName, TObjectPtr<UMaterialInterface>> HatMaterials;

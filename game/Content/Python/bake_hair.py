@@ -130,6 +130,7 @@ def bake(settings, person, data, face):
     hair.set_editor_property('defaults', mine['defaults'])
     hair.set_editor_property('first_styles', mine['firstStyles'])
     hair.set_editor_property('look', SETTINGS['material'])
+    hair.set_editor_property('light_look', SETTINGS['materialLight'])
     hair.set_editor_property('hat_materials', hat_materials(f"{settings['folder']}/Shared"))
     hats = []
     for option, rim in SETTINGS['hats'].items():

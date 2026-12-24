@@ -446,7 +446,8 @@ void AHoamatCharacterTestMode::TickScript(float DeltaSeconds)
 		if (Wanted.TryGetBoolField(TEXT("measure"), bMeasured) && bMeasured && Frames >= SettleFrames && Frames < SettleFrames + ShotMeasureFrames)
 		{
 			GpuTimes.Add(FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()));
-			if (++Frames == SettleFrames + ShotMeasureFrames)
+			// Frames has been counted up already, this is the last measured frame
+			if (GpuTimes.Num() == ShotMeasureFrames)
 			{
 				Report.Add(FString::Printf(TEXT("%s: gpu %.2f ms%s"), *Wanted.GetStringField(TEXT("name")), Average(GpuTimes), *HairLods(*Character)));
 				GpuTimes.Reset();
