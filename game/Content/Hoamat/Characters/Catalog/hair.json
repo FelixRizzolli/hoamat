@@ -16,10 +16,6 @@
           "label": {"en": "Buzz cut", "de": "Raspelschnitt", "it": "Rasato a macchinetta"}
         },
         {
-          "id": "s_brush_cut",
-          "label": {"en": "Brush cut", "de": "Bürstenschnitt", "it": "Taglio a spazzola"}
-        },
-        {
           "id": "s_balding_stubble",
           "label": {"en": "Balding, shaved", "de": "Halbglatze, rasiert", "it": "Stempiato rasato"}
         },
@@ -29,8 +25,6 @@
           "label": {"en": "Receding, tousled", "de": "Geheimratsecken", "it": "Stempiato spettinato"}
         },
         {"id": "s_clean", "label": {"en": "Neat short", "de": "Gepflegt kurz", "it": "Corto ordinato"}},
-        {"id": "s_casual", "label": {"en": "Casual short", "de": "Lässig kurz", "it": "Corto casual"}},
-        {"id": "s_messy", "label": {"en": "Tousled short", "de": "Zerzaust kurz", "it": "Corto spettinato"}},
         {
           "id": "s_side_swept_fringe",
           "label": {"en": "Side fringe, short", "de": "Seitenpony kurz", "it": "Ciuffo laterale corto"}
@@ -43,12 +37,7 @@
           "id": "s_pulled_back",
           "label": {"en": "Pulled back", "de": "Zurückgebunden", "it": "Raccolti indietro"}
         },
-        {"id": "s_swept_up", "label": {"en": "Swept up", "de": "Hochgekämmt", "it": "Ciuffo alto"}},
         {"id": "s_pixie", "label": {"en": "Pixie", "de": "Pixie", "it": "Pixie"}},
-        {
-          "id": "s_bob_layered",
-          "label": {"en": "Layered short bob", "de": "Gestufter kurzer Bob", "it": "Caschetto corto scalato"}
-        },
         {
           "id": "s_low_ponytail",
           "label": {"en": "Low ponytail", "de": "Tiefer Pferdeschwanz", "it": "Coda bassa"}
@@ -58,7 +47,6 @@
           "id": "s_updo_braids",
           "label": {"en": "Braided updo", "de": "Flechtfrisur", "it": "Raccolto a trecce"}
         },
-        {"id": "s_updo_buns", "label": {"en": "Two buns", "de": "Zwei Dutts", "it": "Due chignon"}},
         {"id": "s_coil", "label": {"en": "Coils", "de": "Kleine Locken", "it": "Ricci a spirale"}},
         {
           "id": "s_coil_buzz_cut",
@@ -66,16 +54,8 @@
         },
         {"id": "s_360_waves", "label": {"en": "360 waves", "de": "360er-Wellen", "it": "Onde 360"}},
         {"id": "s_afro_fade", "label": {"en": "Afro fade", "de": "Afro mit Übergang", "it": "Afro sfumato"}},
-        {
-          "id": "s_curly_fade",
-          "label": {"en": "Curly fade", "de": "Locken mit Übergang", "it": "Ricci sfumati"}
-        },
         {"id": "s_cornrows", "label": {"en": "Cornrows", "de": "Cornrows", "it": "Treccine aderenti"}},
         {"id": "m_layered", "label": {"en": "Layered, medium", "de": "Stufenschnitt", "it": "Scalato medio"}},
-        {
-          "id": "m_side_swept_fringe",
-          "label": {"en": "Side fringe, medium", "de": "Seitenpony mittel", "it": "Ciuffo laterale medio"}
-        },
         {
           "id": "m_bob_straight",
           "label": {"en": "Straight bob", "de": "Glatter Bob", "it": "Caschetto liscio"}
@@ -85,23 +65,7 @@
           "label": {"en": "Bob with bangs", "de": "Bob mit Pony", "it": "Caschetto con frangia"}
         },
         {"id": "m_bob_curly", "label": {"en": "Curly bob", "de": "Lockenbob", "it": "Caschetto riccio"}},
-        {
-          "id": "m_bob_messy",
-          "label": {"en": "Tousled bob", "de": "Zerzauster Bob", "it": "Caschetto spettinato"}
-        },
-        {
-          "id": "m_bob_slick",
-          "label": {"en": "Sleek bob", "de": "Glatt anliegender Bob", "it": "Caschetto tirato"}
-        },
         {"id": "m_mohawk", "label": {"en": "Mohawk with tail", "de": "Irokese mit Zopf", "it": "Cresta con codino"}},
-        {
-          "id": "m_faux_mohawk",
-          "label": {"en": "Faux hawk", "de": "Angedeuteter Irokese", "it": "Finta cresta"}
-        },
-        {
-          "id": "m_twisted_braids",
-          "label": {"en": "Twisted braids", "de": "Gedrehte Zöpfe", "it": "Trecce ritorte"}
-        },
         {"id": "l_straight", "label": {"en": "Long straight", "de": "Lang und glatt", "it": "Lunghi lisci"}},
         {
           "id": "l_straight_bangs",
