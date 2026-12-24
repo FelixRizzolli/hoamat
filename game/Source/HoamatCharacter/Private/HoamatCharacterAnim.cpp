@@ -1,0 +1,135 @@
+#include "HoamatCharacterAnim.h"
+
+#include "AnimNode_RigLogic.h"
+#include "Animation/AnimInstanceProxy.h"
+#include "Animation/AnimSequence.h"
+#include "Animation/AnimationPoseData.h"
+#include "Animation/Skeleton.h"
+#include "Components/SkeletalMeshComponent.h"
+
+namespace
+{
+	struct FSourceNode : public FAnimNode_Base
+	{
+		// game thread data, copied in PreUpdate
+		TMap<FName, FTransform> Leader;
+		TMap<FName, float> Controls;
+		const UAnimSequence* Sequence = nullptr;
+		float Time = 0;
+
+		virtual void Evaluate_AnyThread(FPoseContext& Output) override
+		{
+			Output.ResetToRefPose();
+			const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
+			const FReferenceSkeleton& Reference = Bones.GetReferenceSkeleton();
+			const USkeleton* Source = Sequence ? Sequence->GetSkeleton() : nullptr;
+
+			for (const FCompactPoseBoneIndex Index : Output.Pose.ForEachBoneIndex())
+			{
+				const FName Name = Reference.GetBoneName(Bones.MakeMeshPoseIndex(Index).GetInt());
+				if (const FTransform* Copied = Leader.Find(Name))
+				{
+					Output.Pose[Index] = *Copied;
+					continue;
+				}
+				// the root stays, so that walking is in place
+				const int32 SourceIndex = Source && !Index.IsRootBone() ? Source->GetReferenceSkeleton().FindBoneIndex(Name) : INDEX_NONE;
+				if (SourceIndex == INDEX_NONE)
+				{
+					continue;
+				}
+				FTransform Animated;
+				Sequence->GetBoneTransform(Animated, FSkeletonPoseBoneIndex(SourceIndex), FAnimExtractContext(double(Time)), false);
+				const FTransform& SourceRest = Source->GetReferenceSkeleton().GetRefBonePose()[SourceIndex];
+				Output.Pose[Index].SetRotation(Animated.GetRotation());
+				if (Name == TEXT("pelvis"))
+				{
+					// keep the own leg length, take over the up and down movement
+					const FVector Rest = Output.Pose[Index].GetTranslation();
+					const double Scale = SourceRest.GetTranslation().Size() > 1 ? Rest.Size() / SourceRest.GetTranslation().Size() : 1;
+					Output.Pose[Index].SetTranslation(Rest + (Animated.GetTranslation() - SourceRest.GetTranslation()) * Scale);
+				}
+			}
+			for (const TPair<FName, float>& Control : Controls)
+			{
+				Output.Curve.Add(Control.Key, Control.Value);
+			}
+		}
+	};
+
+	struct FHoamatAnimProxy : public FAnimInstanceProxy
+	{
+		using FAnimInstanceProxy::FAnimInstanceProxy;
+
+		FSourceNode Source;
+		FAnimNode_RigLogic RigLogic;
+		TMap<FName, FTransform> Offsets;
+		bool bFollower = false;
+		uint16 CachedSerial = 0;
+
+		virtual void Initialize(UAnimInstance* Instance) override
+		{
+			FAnimInstanceProxy::Initialize(Instance);
+			RigLogic.AnimSequence.SetLinkNode(&Source);
+			RigLogic.Initialize_AnyThread(FAnimationInitializeContext(this));
+			CachedSerial = 0;
+		}
+
+		virtual void PreUpdate(UAnimInstance* Instance, float DeltaSeconds) override
+		{
+			FAnimInstanceProxy::PreUpdate(Instance, DeltaSeconds);
+			UHoamatCharacterAnim* Anim = CastChecked<UHoamatCharacterAnim>(Instance);
+			Offsets = Anim->Offsets;
+			Source.Controls = Anim->Controls;
+			Source.Sequence = Anim->Sequence;
+			Source.Time = Anim->Time;
+			Source.Leader.Reset();
+			bFollower = Anim->Leader != nullptr;
+			const USkeletalMesh* Mesh = bFollower ? Anim->Leader->GetSkeletalMeshAsset() : nullptr;
+			if (Mesh)
+			{
+				const TArray<FTransform> Pose = Anim->Leader->GetBoneSpaceTransforms();
+				const FReferenceSkeleton& Reference = Mesh->GetRefSkeleton();
+				for (int32 Bone = 0; Bone < Pose.Num(); ++Bone)
+				{
+					Source.Leader.Add(Reference.GetBoneName(Bone), Pose[Bone]);
+				}
+			}
+		}
+
+		virtual bool Evaluate(FPoseContext& Output) override
+		{
+			const FBoneContainer& Bones = Output.Pose.GetBoneContainer();
+			if (CachedSerial != Bones.GetSerialNumber())
+			{
+				CachedSerial = Bones.GetSerialNumber();
+				RigLogic.CacheBones_AnyThread(FAnimationCacheBonesContext(this));
+			}
+			RigLogic.Evaluate_AnyThread(Output);
+
+			const FReferenceSkeleton& Reference = Bones.GetReferenceSkeleton();
+			for (const FCompactPoseBoneIndex Index : Output.Pose.ForEachBoneIndex())
+			{
+				const FName Name = Reference.GetBoneName(Bones.MakeMeshPoseIndex(Index).GetInt());
+				// The rig writes shared bones as its own neutral values, which would undo the sliders:
+				// whatever the body has, comes from the body, offsets included.
+				FTransform& Bone = Output.Pose[Index];
+				if (const FTransform* Copied = Source.Leader.Find(Name))
+				{
+					Bone = *Copied;
+				}
+				else if (const FTransform* Offset = Offsets.Find(Name))
+				{
+					Bone.SetTranslation(Bone.GetTranslation() + Offset->GetTranslation());
+					Bone.SetRotation((Bone.GetRotation() * Offset->GetRotation()).GetNormalized());
+				}
+			}
+			return true;
+		}
+	};
+}
+
+FAnimInstanceProxy* UHoamatCharacterAnim::CreateAnimInstanceProxy()
+{
+	return new FHoamatAnimProxy(this);
+}

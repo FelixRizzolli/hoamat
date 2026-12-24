@@ -20,12 +20,29 @@
 			"LoadingPhase": "Default"
 		},
 		{
+			"Name": "HoamatCharacter",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "HoamatEditor",
 			"Type": "Editor",
 			"LoadingPhase": "Default"
 		}
 	],
 	"Plugins": [
+		{
+			"Name": "MetaHumanCharacter",
+			"Enabled": true
+		},
+		{
+			"Name": "RigLogic",
+			"Enabled": true
+		},
+		{
+			"Name": "HairStrands",
+			"Enabled": true
+		},
 		{
 			"Name": "ChaosVehiclesPlugin",
 			"Enabled": true

@@ -1,0 +1,39 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Animation/AnimInstance.h"
+#include "HoamatCharacterData.h"
+#include "HoamatCharacterAnim.generated.h"
+
+/**
+ * Pose of the body or the face, without any animation blueprint:
+ *   body: rotations of an idle or walk sequence, matched by bone name
+ *   face: bones shared with the body are copied from it
+ * then RigLogic (facial expressions, joint correctives), then the joint offsets of the sliders.
+ * The offsets come last because RigLogic writes absolute joint positions from the DNA.
+ */
+UCLASS(Transient, NotBlueprintable)
+class HOAMATCHARACTER_API UHoamatCharacterAnim : public UAnimInstance
+{
+	GENERATED_BODY()
+
+public:
+	/** Set for the face only */
+	UPROPERTY(Transient)
+	TObjectPtr<USkeletalMeshComponent> Leader;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequence> Sequence;
+
+	/** Position in the sequence, in seconds */
+	float Time = 0;
+
+	/** Sum of the weighted slider offsets per bone, as translation and rotation */
+	TMap<FName, FTransform> Offsets;
+
+	/** Rig controls such as CTRL_expressions_jawOpen */
+	TMap<FName, float> Controls;
+
+protected:
+	virtual FAnimInstanceProxy* CreateAnimInstanceProxy() override;
+};
