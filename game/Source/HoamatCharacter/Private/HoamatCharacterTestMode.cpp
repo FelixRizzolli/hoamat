@@ -409,7 +409,17 @@ void AHoamatCharacterTestMode::TickScript(float DeltaSeconds)
 	if (Hair && Hair->IsLoading() && Frames > 2)
 	{
 		--Frames;
+		++LoadingFrames;
+		LongestLoadingFrame = FMath::Max(LongestLoadingFrame, DeltaSeconds);
 		return;
+	}
+	if (LoadingFrames > 0)
+	{
+		// the frame in which the grooms arrived shows the hitch, if there is one
+		Report.Add(FString::Printf(TEXT("hair loaded for shot %d: %d frames, longest %.1f ms"), Shot, LoadingFrames,
+			FMath::Max(LongestLoadingFrame, DeltaSeconds) * 1000));
+		LoadingFrames = 0;
+		LongestLoadingFrame = 0;
 	}
 	if (Shot < 0)
 	{
