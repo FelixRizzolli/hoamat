@@ -8,9 +8,12 @@ from prop_mesh import Model, circle, rounded_rect
 STEEL, DARK, GREY = 'MI_PropGalvanised', 'MI_PropPaintDark', 'MI_PropPaintGrey'
 WHITE, BLACK, BACK = 'MI_PropPlasticWhite', 'MI_PropPlasticBlack', 'MI_PropSignBack'
 RED, CLEAR = 'MI_PropReflectorRed', 'MI_PropReflectorWhite'
-STONES, EARTH = ('MI_PropPorphyryA', 'MI_PropPorphyryB', 'MI_PropPorphyryC'), 'MI_PropEarth'
+# dark reddish grey, grey-violet, grey, lichen grey; the numbers are how often each one is used
+STONES = ('MI_PropPorphyryRed', 'MI_PropPorphyryViolet', 'MI_PropPorphyryGrey', 'MI_PropPorphyryLichen')
+STONE_SHARE, EARTH = (.48, .28, .17, .07), 'MI_PropEarth'
+RAIL_STEEL = 'MI_PropRailSteel'     # galvanised with rust in places
 WOOD, CERAMIC = 'MI_PropWood', 'MI_PropCeramic'
-LENS = 'MI_PropLampLens'
+LENS, GLASS = 'MI_PropLampLens', 'MI_PropLampGlass'
 
 # where the light sits: (forward, height)
 LIGHT_AT = {'main': (1.42, 7.33), 'street': (0.0, 3.93)}
@@ -75,12 +78,32 @@ def lamp_street():
     for y, half in ((3.72, .108), (4.16, .178)):
         for a, b in (((1, 1), (1, -1)), ((1, -1), (-1, -1)), ((-1, -1), (-1, 1)), ((-1, 1), (1, 1))):
             m.tube(DARK, [corner(y, half, *a), corner(y, half, *b)], .013, 8)
-    m.lathe(LENS, [(.035, 3.74), (.05, 3.8), (.055, 3.98), (.035, 4.05), (.012, 4.07)], 16)   # bulb cover
-    m.lathe(STEEL, [(.04, 3.72), (.035, 3.76)], 12)
+    # LED bulb hanging under the roof
+    m.tube(DARK, [(0, 4.18, 0), (0, 4.07, 0)], .008, 8)
+    m.lathe(DARK, [(.022, 4.03), (.026, 4.035), (.026, 4.07), (.014, 4.078)], 16)
+    m.lathe(LENS, [(.01, 3.925), (.026, 3.937), (.036, 3.965), (.033, 3.995), (.023, 4.03)], 16)
     a = np.pi / 4
     for y0, y1, r0, r1 in ((4.16, 4.19, .29, .29), (4.19, 4.36, .28, .07), (4.36, 4.4, .09, .09)):
         m.tube(DARK, [(0, y0, 0), (0, y1, 0)], [r0, r1], 4, phase=a)
     m.lathe(DARK, [(.05, 4.4), (.03, 4.44), (.045, 4.48), (.02, 4.52), (.006, 4.6)], 16)
+    return m
+
+
+def lamp_glass():
+    """The four frosted panes of the village lantern. A separate mesh, because glass cannot use Nanite."""
+    m = Model()
+    y0, y1, a, b = 3.73, 4.155, .105, .17       # inside the corner bars
+    for k in range(4):
+        turn = k * np.pi / 2
+        c, s = np.cos(turn), np.sin(turn)
+        R = np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]])
+        pos = np.array([(a, y0, -a), (a, y0, a), (b, y1, b), (b, y1, -b)]) @ R.T
+        normal = np.cross(pos[1] - pos[0], pos[3] - pos[0])
+        normal /= np.linalg.norm(normal)
+        outward = pos.mean(0) * [1, 0, 1]
+        if normal @ outward < 0:
+            normal = -normal
+        m.faces(GLASS, pos, [normal] * 4, [(0, 1, 2), (0, 2, 3)], pos.mean(0) - normal)
     return m
 
 
@@ -92,22 +115,21 @@ RAIL_Y = .60    # centre of the beam
 
 def rail_beam():
     m = Model()
-    m.sheet(STEEL, np.array(W_PROFILE) + [0, RAIL_Y], -BEAM / 2 - .02, BEAM / 2 + .02)
+    m.sheet(RAIL_STEEL, np.array(W_PROFILE) + [0, RAIL_Y], -BEAM / 2 - .02, BEAM / 2 + .02)
     for z in (-BEAM / 2 + .06, BEAM / 2 - .06, 0):
-        m.tube(STEEL, [(.006, RAIL_Y, z), (.022, RAIL_Y, z)], [.018, .012], 10)
+        m.tube(RAIL_STEEL, [(.006, RAIL_Y, z), (.022, RAIL_Y, z)], [.018, .012], 10)
     return m
 
 
 def rail_post():
     m = Model()
     x = -.14        # behind the beam
-    m.box(STEEL, (x, .2, 0), (.006, 1.12, .1), .002)                     # web of the C profile
-    for z in (-.047, .047):
-        m.box(STEEL, (x + .027, .2, z), (.05, 1.12, .006), .002)
-        m.box(STEEL, (x + .05, .2, z * .72), (.006, 1.12, .022), .002)
-    m.box(STEEL, (-.05, RAIL_Y, 0), (.075, .25, .065), .008)             # spacer
+    m.box(RAIL_STEEL, (x, .2, 0), (.09, 1.12, .006), .002)                # web of the I profile
+    for flange in (-.047, .047):
+        m.box(RAIL_STEEL, (x + flange, .2, 0), (.008, 1.12, .056), .002)
+    m.box(RAIL_STEEL, (-.05, RAIL_Y, 0), (.075, .25, .065), .008)        # spacer
     m.box(RED, (-.103, RAIL_Y + .1, .034), (.02, .07, .008), .002)       # small reflector
-    m.tube(STEEL, [(-.015, RAIL_Y, 0), (.02, RAIL_Y, 0)], .013, 8)
+    m.tube(RAIL_STEEL, [(-.015, RAIL_Y, 0), (.02, RAIL_Y, 0)], .013, 8)
     return m
 
 
@@ -120,10 +142,10 @@ def rail_end(sign):
         t = abs(z) / length
         t = t * t * (3 - 2 * t)
         return (-.2 * t, -(RAIL_Y + .12) * t)
-    m.sheet(STEEL, np.array(W_PROFILE) + [0, RAIL_Y], min(0, sign * length), max(0, sign * length), shift=shift)
+    m.sheet(RAIL_STEEL, np.array(W_PROFILE) + [0, RAIL_Y], min(0, sign * length), max(0, sign * length), shift=shift)
     x, y = shift(sign * length * .5)
-    m.box(STEEL, (x - .08, (RAIL_Y + y) / 2 - .1, sign * length * .5), (.06, RAIL_Y + y + .3, .1), .006)
-    m.tube(STEEL, [(.02, RAIL_Y, sign * .03), (.05, RAIL_Y, sign * .03)], .03, 12)
+    m.box(RAIL_STEEL, (x - .08, (RAIL_Y + y) / 2 - .1, sign * length * .5), (.06, RAIL_Y + y + .3, .1), .006)
+    m.tube(RAIL_STEEL, [(.02, RAIL_Y, sign * .03), (.05, RAIL_Y, sign * .03)], .03, 12)
     return m
 
 
@@ -145,39 +167,59 @@ def delineator():
     return m
 
 
-def wall(height, seed, length=2.0):
-    """Porphyry dry-stone wall. The face looks to +x, the foot reaches below the ground."""
-    m, rng = Model(), np.random.default_rng(seed)
-    y = -.4
-    while y < height - .09:
-        h = min(rng.uniform(.18, .32), height - .09 - y)
-        if height - .09 - (y + h) < .1:
-            h = height - .09 - y
-        z = -length / 2
-        while z < length / 2 - 1e-3:
-            w = rng.uniform(.22, .6)
-            if length / 2 - (z + w) < .2:
-                w = length / 2 - z
-            face = .02 * (height - y) - .05 + rng.uniform(-.065, .065)    # the wall leans back a little
-            corners = []
-            for i in range(8):
-                p = np.array([face if i & 1 else -.45, y + h - .01 if i & 2 else y + .008,
-                              z + w - .008 if i & 4 else z + .008])
-                p += rng.uniform(-1, 1, 3) * (.04 if i & 1 else 0, .038, .045)
-                corners.append(p)
-            m.block(STONES[rng.integers(3)], corners, rng.uniform(.018, .034))
+def courses(depth):
+    """Course heights from the top down, and how far each course sticks out at the ends.
+
+    All wall modules share them, so that neighbours interlock."""
+    rng = np.random.default_rng(1)
+    y = -.075        # below the cap stones
+    while y > -depth:
+        h = rng.uniform(.24, .48)
+        yield y - h, h, rng.uniform(-.16, .16)
+        y -= h
+
+
+def wall(depth, seed, length=2.0):
+    """Porphyry dry-stone wall. The pivot is on the crest; the wall reaches 'depth' below it.
+
+    The face looks to +x. The part below the ground is hidden by the terrain."""
+    m, rng = Model(), np.random.default_rng(100 + seed)
+
+    def stone(y0, y1, z0, z1, face, back=-.44):
+        gap = .0035
+        corners = []
+        for i in range(8):
+            p = np.array([face if i & 1 else back, y1 - gap if i & 2 else y0 + gap, z1 - gap if i & 4 else z0 + gap])
+            p += rng.uniform(-1, 1, 3) * (.012 if i & 1 else 0, .007, .012)
+            corners.append(p)
+        m.block(STONES[rng.choice(4, p=STONE_SHARE)], corners, rng.uniform(.009, .018))
+
+    def widths(start, end, low, high):
+        z = start
+        while z < end - 1e-3:
+            w = rng.uniform(low, high)
+            if end - (z + w) < low:
+                w = end - z
+            yield z, z + w
             z += w
-        y += h
-    z = -length / 2
-    while z < length / 2 - 1e-3:        # coping slabs
-        w = rng.uniform(.4, .8)
-        if length / 2 - (z + w) < .3:
-            w = length / 2 - z
-        m.box(STONES[rng.integers(3)], (-.24, height - .045 + rng.uniform(-.008, .008), z + w / 2),
-              (rng.uniform(.56, .64), .09, w - .012), .022)
-        z += w
-    m.box(EARTH, (-.36, (height - .5) / 2, 0), (.1, height + .3, length), .01)          # core behind the joints
-    m.box(EARTH, (-1.1, height - .16, 0), (1.45, .12, length), .03)                     # backfill
+
+    for y, h, tooth in courses(depth):
+        face_line = -.012 * y - .035       # the wall leans back a little
+        for z0, z1 in widths(-length / 2 + tooth, length / 2 + tooth, .28, .55 + 1.1 * h):
+            face = face_line + rng.uniform(-.018, .018)
+            if h > .34 and z1 - z0 < .46 and rng.random() < .45:      # two small stones on top of each other
+                split = y + h * rng.uniform(.4, .6)
+                stone(y, split, z0, z1, face)
+                stone(split, y + h, z0, z1, face_line + rng.uniform(-.014, .014))
+            else:
+                stone(y, y + h, z0, z1, face)
+    for z0, z1 in widths(-length / 2, length / 2, .45, .95):      # flat cap stones
+        stone(-.075, rng.uniform(-.006, .012), z0, z1, rng.uniform(-.03, -.012), -.5)
+    m.box(EARTH, (-.31, -(depth + .09) / 2, 0), (.24, depth - .09, length + .2), .005)       # core behind the joints
+    # earth bank behind the crest, so that there is no hollow where the terrain is lower
+    low = min(depth, 1.1)
+    m.block(EARTH, [np.array([-.42 if not i & 1 else -2.3, -depth if not i & 2 else (-low if i & 1 else -.09),
+                              (.5 if i & 4 else -.5) * (length + .06)]) for i in range(8)], .02)
     return m
 
 

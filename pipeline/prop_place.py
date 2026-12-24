@@ -21,6 +21,8 @@ class Placer:
         self.checks = []        # (mesh, footprint, margin, ground height used)
         self.lights = []
         self.signs = {}         # mesh name -> description of a sign mesh
+        self.rail_length = collections.Counter()    # metres per road class
+        self.wall_run = []      # the modules of each unbroken wall, for the control
         self.used = collections.defaultdict(list)
         self.railed = collections.defaultdict(list)     # (line, side) -> ranges of distances
 
@@ -90,6 +92,18 @@ class Placer:
     def bridge_ends(self):
         return [p for l in self.w.roads if l.bridge for p in (l.p[0], l.p[-1])]
 
+    def outer_bend(self, l, s, side):
+        """Where the given side is the outer side of a tight bend."""
+        c = self.cfg['guardRail']
+        half = c['bendWindow'] / 2
+        turn = []
+        for v in s:
+            a, b = l.at(v - half)[1], l.at(v + half)[1]
+            turn.append(np.arctan2(a[0] * b[1] - a[1] * b[0], a @ b))     # positive: turns right
+        span = np.minimum(s + half, l.length) - np.maximum(s - half, 0)
+        turn = np.array(turn)
+        return (np.abs(turn) * c['bendRadius'] > span) & (-np.sign(turn) == side)
+
     def guard_rails(self):
         c, w = self.cfg['guardRail'], self.w
         ends = np.array(self.bridge_ends())
@@ -103,9 +117,15 @@ class Placer:
                 if path is None:
                     continue
                 q, s = path
-                probes = np.array([w.ground(np.array([l.beside(v, side, d) for d in c['probe']])) for v in s])
-                drop = np.array([l.at(v)[2] for v in s]) - probes.min(1)
-                steep = drop > (c['drop'] if l.cls in self.cfg['classes']['signed'] + ['motorway'] else c['dropMinor'])
+                if l.cls == 'motorway':
+                    steep = np.ones(len(s), bool)
+                else:
+                    probes = np.array([w.ground(np.array([l.beside(v, side, d) for d in c['probe']])) for v in s])
+                    drop = np.array([l.at(v)[2] for v in s]) - probes.min(1)
+                    if l.cls in self.cfg['classes']['signed']:
+                        steep = (drop > c['drop']) | (self.outer_bend(l, s, side) & (drop > c['bendDrop']))
+                    else:
+                        steep = drop > c['dropMinor']
                 if approach[0]:
                     steep |= s < c['bridgeApproach']
                 if approach[1]:
@@ -140,6 +160,7 @@ class Placer:
             along = unit(np.array([d[0], y[i + 1] - y[i], d[1]])) * np.sign(right(f) @ d)
             stretch = np.hypot(np.linalg.norm(d), y[i + 1] - y[i]) / prop_models.BEAM
             self.add('rail_beam', mid, (y[i] + y[i + 1]) / 2, f, along, stretch)
+            self.rail_length[w.lines[n].cls] += stretch * prop_models.BEAM
             self.checks.append(('rail_beam', np.array([a, mid, b]), .35, mid, (y[i] + y[i + 1]) / 2))
         for i, p in enumerate(q):
             d = unit(q[min(i + 1, len(q) - 1)] - q[max(i - 1, 0)])
@@ -157,8 +178,7 @@ class Placer:
 
     def walls(self):
         c, w = self.cfg['wall'], self.w
-        heights = c['heights']
-        for n, l in enumerate(w.lines):
+        for l in w.lines:
             if l.cls not in self.cfg['classes']['wall'] or l.bridge:
                 continue
             for side in (1, -1):
@@ -172,27 +192,85 @@ class Placer:
                 rise = behind[:, 0] - np.atleast_1d(w.ground(q))
                 flag = (rise > c['rise']) & (behind[:, 1] - road > c['uphill'])
                 flag = self.tidy(flag, 2, int(c['minRun'] / prop_models.BEAM))
-                back = np.array([l.beside(v, side, c['offset'] + c['back']) for v in s])
-                ok = flag & np.array([self.allowed(np.array([a, b]), 1.5) and self.free(a, .8, 'wall')
+                back = np.array([l.beside(v, side, c['offset'] + c['bank']) for v in s])
+                ok = flag & np.array([self.allowed(np.array([a, b]), c['offset'] - .3) and self.free(a, .8, 'wall')
+                                      and self.free(a, .8, 'sign')
                                       for a, b in zip(q, back)])
-                level = nd.median_filter(np.digitize(rise + .3, heights[:-1]), 5, mode='nearest')
+                height = np.clip(rise + .3, *c['height'])
                 for run in self.runs(ok):
-                    if len(run) < 2:
-                        continue
-                    for first, last in self.pieces(q[run], 4, .7, .35):
-                        self.wall_piece(side, q[run[first:last]], level[run[first:last]])
+                    if len(run) >= 5:
+                        self.wall_stretch(side, q[run], height[run])
 
-    def wall_piece(self, side, q, level):
-        for i, (a, b) in enumerate(zip(q[:-1], q[1:])):
-            d = b - a
-            f = right(unit(d)) * -side
-            ya, yb = self.w.ground(a), self.w.ground(b)
-            along = unit(np.array([d[0], yb - ya, d[1]])) * np.sign(right(f) @ d)
-            mesh = f'wall_{level[i]}_{"ab"[self.rng.integers(2)]}'
+    def wall_crest(self, q, height):
+        """Crest height at every point: smooth, and stepping down into the ground towards both ends."""
+        start, rise = self.cfg['wall']['taper']
+        ground = np.atleast_1d(self.w.ground(q))
+        k = np.arange(len(q))
+        limit = start + rise * np.minimum(k, k[::-1])
+        smoothed = nd.gaussian_filter1d(ground + np.minimum(height, limit), 1.0, mode='nearest')
+        return np.minimum(np.maximum(smoothed, ground + .25), ground + limit)
+
+    def wall_module(self, side, a, b, ya, yb):
+        """Frame of one module and the variant that reaches far enough down, or None.
+
+        The crest runs from (a, ya) to (b, yb). A sloped module leans along the road, so its foot is tested
+        where it really ends up."""
+        d = b - a
+        length = np.linalg.norm(d)
+        if not .8 < length < 3 or abs(yb - ya) > self.cfg['wall']['maxSlope'] * length:
+            return None
+        f = right(unit(d)) * -side
+        along = unit(np.array([d[0], yb - ya, d[1]])) * np.sign(right(f) @ d)
+        stretch = np.hypot(length, yb - ya) / prop_models.BEAM
+        f3 = np.array([f[0], 0, f[1]])
+        up = np.cross(along, f3)
+        up *= np.sign(up[1]) / np.linalg.norm(up)
+        crest = np.array([(a[0] + b[0]) / 2, (ya + yb) / 2, (a[1] + b[1]) / 2])
+        face = np.array([crest + along * z * stretch + f3 * x
+                         for z in np.linspace(-1.1, 1.1, 23) for x in (.05, -.25, -.55)])
+        # terrain that sticks out in front of the face would cut the lower edge into teeth
+        t = np.linspace(0, 1, 9)
+        front = a + np.outer(t, d) + f * .1
+        ground = self.w.ground(np.array([a, b]))
+        if (self.w.ground(front) - (ground[0] + t * (ground[1] - ground[0]))).max() > self.cfg['wall']['bump']:
+            return None
+        for index, depth in enumerate(self.cfg['wall']['depths']):
+            foot = face - up * depth
+            if (self.w.ground(foot[:, [0, 2]]) - foot[:, 1]).min() >= self.cfg['wall']['footing']:
+                return f, along, stretch, index
+        return None
+
+    def wall_stretch(self, side, q, height):
+        """Cut a run where the ground is too rough for one module, then build the unbroken parts."""
+        crest = self.wall_crest(q, height)
+        ok = np.array([self.wall_module(side, q[i], q[i + 1], crest[i], crest[i + 1]) is not None
+                       for i in range(len(q) - 1)])
+        for part in self.runs(ok):
+            first, last = part[0], part[-1] + 1
+            while last - first >= 4:
+                points = q[first:last + 1]
+                crest = self.wall_crest(points, height[first:last + 1])    # the ends fade into the ground
+                frames = [self.wall_module(side, points[i], points[i + 1], crest[i], crest[i + 1])
+                          for i in range(len(points) - 1)]
+                bad = next((i for i, m in enumerate(frames) if m is None), None)
+                if bad is None:
+                    self.wall_piece(points, crest, frames)
+                    break
+                if bad >= 4:      # keep the part before the problem, then go on behind it
+                    self.wall_stretch(side, q[first:first + bad + 1], height[first:first + bad + 1])
+                first += bad + 1
+
+    def wall_piece(self, points, crest, frames):
+        built = []
+        for i, (f, along, stretch, depth) in enumerate(frames):
+            a, b = points[i], points[i + 1]
+            mesh = f'wall_{depth}_{"ab"[self.rng.integers(2)]}'
             mid = (a + b) / 2
-            self.add(mesh, mid, (ya + yb) / 2, f, along, np.hypot(np.linalg.norm(d), yb - ya) / prop_models.BEAM)
-            self.checks.append((mesh, np.array([a, mid, b]), 1.5, mid, (ya + yb) / 2))
+            self.add(mesh, mid, (crest[i] + crest[i + 1]) / 2, f, along, stretch)
+            self.checks.append((mesh, np.array([a, mid, b]), self.cfg['wall']['offset'] - .3, mid, None))
+            built.append((mesh, self.items[mesh][-1]))
             self.take(a, .8, 'wall')
+        self.wall_run.append(built)
 
     # ---- signs
 
@@ -382,11 +460,13 @@ class Placer:
                 for side in (preferred, -preferred):
                     p = l.beside(s, side, k['offset'])
                     f = -right(l.at(s)[1]) * side
-                    if w.village(p) and self.free(p, c['minGap'] / 2, 'lamp') and self.free(p, c['signGap'], 'sign') and \
+                    if w.village(p) and self.free(p, c['minGap'] / 2, 'lamp') and self.free(p, c['signGap'], 'sign') and self.free(p, .6, 'wall') and \
                             self.upright(f'lamp_{kind}', p, f, p[None], .9, .5):
                         self.take(p, c['minGap'] / 2, 'lamp')
                         forward, up = prop_models.LIGHT_AT[kind]
                         at = p + unit(f) * forward
+                        if kind == 'street':
+                            self.add('lamp_glass', p, w.ground(p), f)
                         self.lights.append([kind, round(float(at[0]), 3), round(self.w.ground(p) + up, 3),
                                             round(float(at[1]), 3)])
                         break
@@ -400,7 +480,7 @@ class Placer:
             for s in np.arange(10, l.length - 5, c['spacing']):
                 p = l.beside(s, 1, c['offset'])
                 f = -right(l.at(s)[1])
-                if w.village(p) or not self.free(p, 4, 'sign') or not self.upright('pole', p, f, p[None], 1.2, .6):
+                if w.village(p) or not self.free(p, 4, 'sign') or not self.free(p, 1.5, 'wall') or not self.upright('pole', p, f, p[None], 1.2, .6):
                     last = None
                     continue
                 y = w.ground(p)

@@ -43,12 +43,13 @@ def sign_meshes(signs, cfg, textures):
     return out
 
 
-def models(heights):
+def models(depths):
     out = dict(lamp_main=prop_models.lamp_main(), lamp_street=prop_models.lamp_street(),
+               lamp_glass=prop_models.lamp_glass(),
                rail_beam=prop_models.rail_beam(), rail_post=prop_models.rail_post(),
                rail_end_plus=prop_models.rail_end(1), rail_end_minus=prop_models.rail_end(-1),
                delineator=prop_models.delineator(), pole=prop_models.pole(), wires=prop_models.wires())
-    for i, h in enumerate(heights):
+    for i, h in enumerate(depths):
         for k, variant in enumerate('ab'):
             out[f'wall_{i}_{variant}'] = prop_models.wall(h, 10 * i + k)
     return out
@@ -73,7 +74,7 @@ def check(world, placer):
     inside = np.zeros(len(pts), bool)
     for x, z, r in jx:
         inside |= np.hypot(pts[:, 0] - x, pts[:, 1] - z) < r - .01
-    ground = np.array([c[4] - world.ground(c[3]) for c in placer.checks])
+    ground = np.array([0 if c[4] is None else c[4] - world.ground(c[3]) for c in placer.checks])   # walls: own check
     kind = np.array([placer.checks[i][0].split('_')[0] for i in owner])
     report = dict(points=len(pts), onCarriageway=int((clear < 0).sum()), inJunction=int(inside.sum()),
                   maxHeightError=round(float(np.abs(ground).max()), 3),
@@ -81,6 +82,40 @@ def check(world, placer):
     print('checks:', json.dumps(report))
     if report['onCarriageway'] or report['inJunction']:
         raise SystemExit('placement rules broken')
+    return report
+
+
+def check_walls(world, placer, depths):
+    """Is every wall module buried along its whole foot, and do neighbours meet at the crest?"""
+    cover, step, ends, modules = 99., 0., 0.,0
+    for run in placer.wall_run:
+        previous = None
+        for mesh, it in run:
+            o = np.array(it[0:3])
+            f = np.array([it[3], 0, it[4]])
+            along, stretch = np.array(it[5:8]), it[8]
+            up = np.cross(along, f)
+            up *= np.sign(up[1]) / np.linalg.norm(up)
+            depth = depths[int(mesh.split('_')[1])]
+            foot = np.array([o + along * z * stretch + f * x - up * depth
+                             for z in np.linspace(-1, 1, 21) for x in (0, -.25, -.5)])
+            cover = min(cover, float((world.ground(foot[:, [0, 2]]) - foot[:, 1]).min()))
+            a, b = sorted((o - along * stretch, o + along * stretch), key=lambda p: p @ along)
+            modules += 1
+            here = [a, b]
+            if previous:
+                pairs = [(np.hypot(*(p - q)[[0, 2]]), abs(p[1] - q[1]), p) for p in here for q in previous]
+                gap, height, _ = min(pairs, key=lambda x: x[0])
+                if gap < .2:
+                    step = max(step, float(height))
+            previous = here
+        for mesh, it in (run[0], run[-1]) if run else ():
+            ends = max(ends, float(it[1] - world.ground(np.array([it[0], it[2]]))))
+    report = dict(modules=modules, leastFootDepth=round(cover, 3), largestCrestStep=round(step, 3),
+                  highestEndModule=round(ends, 2))
+    print('walls:', json.dumps(report))
+    if cover < .4:
+        raise SystemExit('a wall does not reach the ground')
     return report
 
 
@@ -93,7 +128,7 @@ def build(area, cfg):
     world = World(source, cfg)
     placer = Placer(world)
     entrances = placer.run()
-    built = models(cfg['wall']['heights'])
+    built = models(cfg['wall']['depths'])
     built.update(sign_meshes(placer.signs, cfg, out + '/textures'))
     names, triangles = {}, {}
     for key, model in built.items():
@@ -114,11 +149,14 @@ def build(area, cfg):
         lights[t].append(light)
     counts = {names[k]: len(v) for k, v in sorted(placer.items.items())}
     report = check(world, placer)
+    report['walls'] = check_walls(world, placer, cfg['wall']['depths'])
+    report['railKm'] = {k: round(v / 1000, 1) for k, v in sorted(placer.rail_length.items())}
+    print('guard rail km per class:', report['railKm'], 'total', round(sum(placer.rail_length.values()) / 1000, 1))
     report.update(counts=counts, triangles=triangles, lights=len(placer.lights), junctions=len(world.junctions),
                   entrances=entrances, hairpins=[[round(float(v)) for v in p] for p in placer.found_hairpins])
     with open(out + '/placement.json', 'w', encoding='utf-8') as f:
         json.dump(dict(meshes=sorted(names.values()), tiles=instances, lights=lights,
-                       lamp=cfg['lamp'], report=report), f, separators=(',', ':'))
+                       lamp=cfg['lamp'], wallDepths=cfg['wall']['depths'], report=report), f, separators=(',', ':'))
     print('counts:', counts)
     print('instances', sum(counts.values()), 'tiles', len(instances), 'lights', len(placer.lights),
           'junctions', len(world.junctions), 'hairpins', len(placer.found_hairpins), 'town signs', dict(entrances))
