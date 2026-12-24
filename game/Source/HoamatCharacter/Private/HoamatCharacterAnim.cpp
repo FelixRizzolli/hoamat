@@ -65,6 +65,7 @@ namespace
 		FSourceNode Source;
 		FAnimNode_RigLogic RigLogic;
 		TMap<FName, FTransform> Offsets;
+		TMap<FName, FQuat> Turns;
 		bool bFollower = false;
 		uint16 CachedSerial = 0;
 
@@ -82,6 +83,21 @@ namespace
 			UHoamatCharacterAnim* Anim = CastChecked<UHoamatCharacterAnim>(Instance);
 			Offsets = Anim->Offsets;
 			Source.Controls = Anim->Controls;
+			Turns = Anim->IdleTurns;
+			// a gaze that is set from outside is not disturbed
+			bool bGaze = false;
+			for (const TPair<FName, float>& Control : Anim->Controls)
+			{
+				bGaze |= Control.Value > 0 && Control.Key.ToString().Contains(TEXT("eyeLook"));
+			}
+			for (const TPair<FName, float>& Idle : Anim->IdleControls)
+			{
+				if (!bGaze || !Idle.Key.ToString().Contains(TEXT("eyeLook")))
+				{
+					float& Value = Source.Controls.FindOrAdd(Idle.Key);
+					Value = FMath::Max(Value, Idle.Value);
+				}
+			}
 			Source.Sequence = Anim->Sequence;
 			Source.Time = Anim->Time;
 			Source.Leader.Reset();
@@ -123,6 +139,23 @@ namespace
 				{
 					Bone.SetTranslation(Bone.GetTranslation() + Offset->GetTranslation());
 					Bone.SetRotation((Bone.GetRotation() * Offset->GetRotation()).GetNormalized());
+				}
+			}
+			if (Turns.Num())
+			{
+				// parents come before their children
+				TArray<FQuat, TInlineAllocator<512>> Turned;
+				Turned.Init(FQuat::Identity, Output.Pose.GetNumBones());
+				for (const FCompactPoseBoneIndex Index : Output.Pose.ForEachBoneIndex())
+				{
+					const FCompactPoseBoneIndex Parent = Bones.GetParentBoneIndex(Index);
+					const FQuat Above = Parent.IsValid() ? Turned[Parent.GetInt()] : FQuat::Identity;
+					FTransform& Bone = Output.Pose[Index];
+					if (const FQuat* Turn = Turns.Find(Reference.GetBoneName(Bones.MakeMeshPoseIndex(Index).GetInt())))
+					{
+						Bone.SetRotation((Above.Inverse() * *Turn * Above * Bone.GetRotation()).GetNormalized());
+					}
+					Turned[Index.GetInt()] = Above * Bone.GetRotation();
 				}
 			}
 			return true;
