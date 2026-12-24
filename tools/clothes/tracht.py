@@ -80,7 +80,8 @@ def skirt(body, spec):
             hit = surface_point(tree, np.array([0, centre_y, z]) + direction * 70, -direction)
             if hit:
                 radius[j, i] = max(0, (hit[0] - (0, centre_y, z)) @ direction)
-    radius += spec.get('gap', 1.6)
+    # the band sits on the skin, further down the cloth stands off
+    radius += np.interp(waist - heights, [0, 4, 10], [0.35, 0.5, spec.get('gap', 1.6)])[:, None]
     radius = np.maximum(radius, 9)
 
     def smoothed(r, times):

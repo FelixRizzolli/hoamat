@@ -126,6 +126,21 @@ def shaped(cloth, folds, gap, share=0.8):
 
 # ---------------------------------------------------------------- trousers
 
+def fit(cloth, share, gap):
+    """Draws cloth back onto the skin where it has to hold, like a waistband; share is 0..1 per point"""
+    tree = cloth.body.tree
+    for i in np.where(share > 0)[0]:
+        near, normal, _triangle, _distance = tree.find_nearest(Vector(cloth.points[i]))
+        near, normal = np.array(near), np.array(normal)
+        away = cloth.points[i] - near
+        distance = np.linalg.norm(away)
+        if away @ normal > 0:
+            wanted = near + away / max(distance, 1e-6) * min(distance, gap)
+        else:
+            wanted = near + normal * gap
+        cloth.points[i] += (wanted - cloth.points[i]) * share[i]
+
+
 def trousers(body, spec):
     """Jeans, chinos, shorts: two legs and a seat, with waistband and pockets"""
     g = Garment(body)
@@ -194,6 +209,7 @@ def trousers(body, spec):
 
     g.folds = folds
     shaped(cloth, folds, gap)
+    fit(cloth, step(waist - 8, waist - 2.5, cloth.points[:, 2]), spec.get('waist_gap', 0.25))
     g.add(piece(cloth, 'main', 'trousers'), rim=1.6, thickness=0.3)
 
     def line(points, kind, front=True, on=None):
