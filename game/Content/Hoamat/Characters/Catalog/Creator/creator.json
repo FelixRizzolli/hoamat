@@ -589,7 +589,7 @@
       "center": -34,
       "atEyes": true,
       "yaw": 0,
-      "still": true
+      "still": false
     },
     "face": {
       "height": 46,
