@@ -136,12 +136,12 @@ LINER = '''float low = 1, high = 0;
 for (int i = 0; i < 9; ++i)
 {
     float turn = i * 0.785398;
-    float2 step_ = i < 8 ? float2(cos(turn), sin(turn)) * 0.0022 : float2(0, 0);
+    float2 step_ = i < 8 ? float2(cos(turn), sin(turn)) * 0.0013 : float2(0, 0);
     float lips = Texture2DSample(Lips, LipsSampler, UV + step_).r;
     low = min(low, lips);
     high = max(high, lips);
 }
-float cover = saturate((high - low) * 1.4) * Strength;
+float cover = saturate((high - low) * 1.1) * Strength * 0.55;
 return float4(Ink.rgb * cover, cover);'''
 
 

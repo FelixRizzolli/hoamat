@@ -870,7 +870,7 @@ def stubble(seed=5):
     rng = np.random.default_rng(seed)
     big = Image.new('L', (BIG, BIG), 0)
     draw = ImageDraw.Draw(big)
-    cells = 46
+    cells = 28
     step = BIG / cells
     for i in range(cells):
         for k in range(cells):
@@ -881,7 +881,7 @@ def stubble(seed=5):
             value = int(rng.uniform(120, 255))
             for ox in (-BIG, 0, BIG):
                 for oy in (-BIG, 0, BIG):
-                    draw.line([x + ox, y + oy, x + ox + dx, y + oy + dy], fill=value, width=int(step * 0.17))
+                    draw.line([x + ox, y + oy, x + ox + dx, y + oy + dy], fill=value, width=int(step * 0.3))
     return big.resize((SIZE, SIZE), Image.LANCZOS)
 
 
@@ -948,7 +948,7 @@ def wrinkles(seed=21):
     depth = np.asarray(groove.resize((SIZE * 2, SIZE * 2), Image.LANCZOS), dtype=np.float32) / 255
     # the skin beside a fold bulges a little
     ridge = np.asarray(Image.fromarray((depth * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(9)), dtype=np.float32) / 255
-    height = 128 + np.clip(ridge * 1.4 - depth, -1, 1) * 80
+    height = 128 + np.clip(ridge * 1.4 - depth, -1, 1) * 120
     return Image.fromarray(np.clip(height, 0, 255).astype(np.uint8)), Image.fromarray((depth * 255).astype(np.uint8))
 
 
