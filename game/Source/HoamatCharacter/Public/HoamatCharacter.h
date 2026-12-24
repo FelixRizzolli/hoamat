@@ -34,6 +34,12 @@ public:
 	FName GetChoice(FName Id) const;
 	FLinearColor GetColour(FName Id) const;
 
+	/**
+	 * Gives a mesh the morph weights of all sliders. A part calls this in Apply for every mesh of its own,
+	 * which must have been made to follow the sliders by the bake (UHoamatCharacterBaker::Follow).
+	 */
+	void ApplyShape(USkeletalMeshComponent* Mesh) const;
+
 	USkeletalMeshComponent* GetBody() const { return Body; }
 	USkeletalMeshComponent* GetFace() const { return Face; }
 
@@ -105,7 +111,11 @@ private:
 	int32 ResetFrames = 0;
 	int32 Skin = INDEX_NONE;
 
+	/** Morph name to weight, of the current look */
+	TMap<FName, float> Shape;
+
 	void Build();
+	float EndWeight(const struct FHoamatSlider& Slider, bool bHigh) const;
 	void SetGroom(UGroomComponent* Component, const FHoamatGroom& Groom);
 	void SetSkin(int32 Index);
 	UHoamatCharacterAnim* AnimOf(USkeletalMeshComponent* Component) const;

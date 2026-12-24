@@ -197,26 +197,36 @@ void AHoamatCharacter::SetLook(const FHoamatLook& NewLook)
 		return;
 	}
 
-	TMap<FName, FTransform> FaceOffsets;
-	TMap<FName, FTransform> BodyOffsets;
-	const auto Accumulate = [](TMap<FName, FTransform>& Into, const TArray<FHoamatBoneOffset>& Offsets, float Weight)
+	const int32 FaceBones = Face->GetSkeletalMeshAsset() ? Face->GetSkeletalMeshAsset()->GetRefSkeleton().GetNum() : 0;
+	const int32 BodyBones = Body->GetSkeletalMeshAsset()->GetRefSkeleton().GetNum();
+	FHoamatPose FacePose;
+	FHoamatPose BodyPose;
+	const auto Accumulate = [](FHoamatPose& Into, int32 Num, const FHoamatJoints& Joints, float Weight)
 	{
-		for (const FHoamatBoneOffset& Offset : Offsets)
+		if (!Into.Moves.Num())
 		{
-			FTransform& Sum = Into.FindOrAdd(Offset.Bone, FTransform::Identity);
-			Sum.SetTranslation(Sum.GetTranslation() + Offset.Translation * Weight);
-			Sum.SetRotation((Sum.GetRotation() * FQuat::Slerp(FQuat::Identity, Offset.Rotation, Weight)).GetNormalized());
+			Into.Moves.SetNumZeroed(Num);
+			Into.Turns.SetNumZeroed(Num);
+		}
+		for (int32 Index = 0; Index < Joints.Bones.Num(); ++Index)
+		{
+			const int32 Bone = Joints.Bones[Index];
+			if (Bone < Num)
+			{
+				Into.Moves[Bone] += Joints.Moves[Index] * Weight;
+				Into.Turns[Bone] += Joints.Turns[Index] * Weight;
+			}
 		}
 	};
 
+	Shape.Reset();
 	for (const FHoamatSlider& Slider : Data->Sliders)
 	{
-		const float Value = FMath::Clamp(GetSlider(Slider.Id), Slider.Min, Slider.Max);
 		if (Slider.Id == Data->SkinSlider)
 		{
 			if (Data->Skins.Num())
 			{
-				const float At = (Value - Slider.Min) / (Slider.Max - Slider.Min);
+				const float At = (FMath::Clamp(GetSlider(Slider.Id), Slider.Min, Slider.Max) - Slider.Min) / (Slider.Max - Slider.Min);
 				const int32 Index = FMath::RoundToInt32(At * (Data->Skins.Num() - 1));
 				if (Index != Skin)
 				{
@@ -225,29 +235,34 @@ void AHoamatCharacter::SetLook(const FHoamatLook& NewLook)
 			}
 			continue;
 		}
-		const float Low = Value < 0 && Slider.Min < 0 ? Value / Slider.Min : 0;
-		const float High = Value > 0 && Slider.Max > 0 ? Value / Slider.Max : 0;
-		for (const TPair<const FHoamatSliderEnd*, float>& End : { TPair<const FHoamatSliderEnd*, float>(&Slider.Low, Low), TPair<const FHoamatSliderEnd*, float>(&Slider.High, High) })
+		for (const bool bHigh : { false, true })
 		{
-			for (USkeletalMeshComponent* Mesh : { Body.Get(), Face.Get(), Top.Get(), Bottom.Get() })
+			const FHoamatSliderEnd& End = bHigh ? Slider.High : Slider.Low;
+			if (End.Morph.IsNone())
 			{
-				Mesh->SetMorphTarget(End.Key->Morph, End.Value, false);
+				continue;
 			}
-			if (End.Value > 0)
+			const float Weight = EndWeight(Slider, bHigh);
+			Shape.Add(End.Morph, Weight);
+			if (Weight > 0)
 			{
-				Accumulate(FaceOffsets, End.Key->FaceOffsets, End.Value);
-				Accumulate(BodyOffsets, End.Key->BodyOffsets, End.Value);
+				Accumulate(FacePose, FaceBones, End.Face, Weight);
+				Accumulate(BodyPose, BodyBones, End.Body, Weight);
 			}
 		}
+	}
+	for (USkeletalMeshComponent* Mesh : { Body.Get(), Face.Get(), Top.Get(), Bottom.Get() })
+	{
+		ApplyShape(Mesh);
 	}
 
 	if (UHoamatCharacterAnim* Anim = AnimOf(Body))
 	{
-		Anim->Offsets = MoveTemp(BodyOffsets);
+		Anim->Offsets = MoveTemp(BodyPose);
 	}
 	if (UHoamatCharacterAnim* Anim = AnimOf(Face))
 	{
-		Anim->Offsets = MoveTemp(FaceOffsets);
+		Anim->Offsets = MoveTemp(FacePose);
 	}
 
 	const int32 Style = Data->HairStyles.IsValidIndex(Look.HairStyle) ? Look.HairStyle : INDEX_NONE;
@@ -296,6 +311,29 @@ void AHoamatCharacter::SetLook(const FHoamatLook& NewLook)
 	for (UHoamatCharacterPart* Part : Parts)
 	{
 		Part->Apply(*this, Look);
+	}
+}
+
+float AHoamatCharacter::EndWeight(const FHoamatSlider& Slider, bool bHigh) const
+{
+	float Value = FMath::Clamp(GetSlider(Slider.Id), Slider.Min, Slider.Max);
+	// a face preset is no slider of its own: the two chosen ones share it by the mix
+	const FString Id = Slider.Id.ToString();
+	if (Id.StartsWith(TEXT("face_preset_")))
+	{
+		const FName Preset(*Id.RightChop(12));
+		const float Mix = FMath::Clamp(GetSlider(TEXT("face_mix")), 0.0f, 1.0f);
+		Value = (GetChoice(TEXT("face_shape")) == Preset ? 1 - Mix : 0) + (GetChoice(TEXT("face_shape_b")) == Preset ? Mix : 0);
+	}
+	const float Limit = bHigh ? Slider.Max : Slider.Min;
+	return (bHigh ? Value > 0 : Value < 0) && (bHigh ? Limit > 0 : Limit < 0) ? Value / Limit : 0;
+}
+
+void AHoamatCharacter::ApplyShape(USkeletalMeshComponent* Mesh) const
+{
+	for (const TPair<FName, float>& Weight : Shape)
+	{
+		Mesh->SetMorphTarget(Weight.Key, Weight.Value, true);
 	}
 }
 

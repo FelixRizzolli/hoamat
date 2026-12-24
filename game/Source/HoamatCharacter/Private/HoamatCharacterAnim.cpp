@@ -64,7 +64,7 @@ namespace
 
 		FSourceNode Source;
 		FAnimNode_RigLogic RigLogic;
-		TMap<FName, FTransform> Offsets;
+		FHoamatPose Offsets;
 		bool bFollower = false;
 		uint16 CachedSerial = 0;
 
@@ -111,7 +111,8 @@ namespace
 			const FReferenceSkeleton& Reference = Bones.GetReferenceSkeleton();
 			for (const FCompactPoseBoneIndex Index : Output.Pose.ForEachBoneIndex())
 			{
-				const FName Name = Reference.GetBoneName(Bones.MakeMeshPoseIndex(Index).GetInt());
+				const int32 MeshBone = Bones.MakeMeshPoseIndex(Index).GetInt();
+				const FName Name = Reference.GetBoneName(MeshBone);
 				// The rig writes shared bones as its own neutral values, which would undo the sliders:
 				// whatever the body has, comes from the body, offsets included.
 				FTransform& Bone = Output.Pose[Index];
@@ -119,10 +120,14 @@ namespace
 				{
 					Bone = *Copied;
 				}
-				else if (const FTransform* Offset = Offsets.Find(Name))
+				else if (Offsets.Moves.IsValidIndex(MeshBone))
 				{
-					Bone.SetTranslation(Bone.GetTranslation() + Offset->GetTranslation());
-					Bone.SetRotation((Bone.GetRotation() * Offset->GetRotation()).GetNormalized());
+					Bone.SetTranslation(Bone.GetTranslation() + FVector(Offsets.Moves[MeshBone]));
+					const FVector3f& Turn = Offsets.Turns[MeshBone];
+					if (!Turn.IsNearlyZero())
+					{
+						Bone.SetRotation((Bone.GetRotation() * FQuat::MakeFromRotationVector(FVector(Turn))).GetNormalized());
+					}
 				}
 			}
 			return true;
