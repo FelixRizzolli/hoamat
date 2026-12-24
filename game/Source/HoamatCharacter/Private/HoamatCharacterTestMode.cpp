@@ -296,6 +296,21 @@ void AHoamatCharacterTestMode::ApplyShot(const FJsonObject& Wanted)
 			Look.Sliders.Add(FName(*Value.Key), Value.Value->AsNumber());
 		}
 	}
+	if (Wanted.TryGetObjectField(TEXT("choices"), Object))
+	{
+		for (const auto& Value : (*Object)->Values)
+		{
+			Look.Choices.Add(FName(*Value.Key), FName(*Value.Value->AsString()));
+		}
+	}
+	if (Wanted.TryGetObjectField(TEXT("colours"), Object))
+	{
+		for (const auto& Value : (*Object)->Values)
+		{
+			const TArray<TSharedPtr<FJsonValue>>& Parts = Value.Value->AsArray();
+			Look.Colours.Add(FName(*Value.Key), FLinearColor(Parts[0]->AsNumber(), Parts[1]->AsNumber(), Parts[2]->AsNumber()));
+		}
+	}
 	Wanted.TryGetNumberField(TEXT("person"), Look.Person);
 	Wanted.TryGetNumberField(TEXT("hair"), Look.HairStyle);
 	Wanted.TryGetBoolField(TEXT("beard"), Look.bBeard);
