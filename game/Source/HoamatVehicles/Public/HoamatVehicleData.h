@@ -23,16 +23,31 @@ public:
 	FText DisplayName;
 
 	// Looks. Swap these meshes to use a better model; the physics does not depend on them.
-	// The body pivot is on the ground at the centre, wheel pivots are at the wheel centre with
-	// the outer face towards +Y.
+	// Body, glass, interior and badges have their origin on the ground at the centre. Every wheel turns
+	// around the centre of its mesh bounds, so it may sit anywhere in its own file.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Look")
 	TObjectPtr<UStaticMesh> BodyMesh;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Look")
-	TObjectPtr<UStaticMesh> FrontWheelMesh;
+	TObjectPtr<UStaticMesh> GlassMesh;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Look")
-	TObjectPtr<UStaticMesh> RearWheelMesh;
+	TObjectPtr<UStaticMesh> InteriorMesh;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Look")
+	TObjectPtr<UStaticMesh> BadgesMesh;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Look")
+	TObjectPtr<UStaticMesh> WheelFrontLeftMesh;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Look")
+	TObjectPtr<UStaticMesh> WheelFrontRightMesh;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Look")
+	TObjectPtr<UStaticMesh> WheelRearLeftMesh;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Look")
+	TObjectPtr<UStaticMesh> WheelRearRightMesh;
 
 	// Chassis: the collision box and the mass properties.
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Chassis")

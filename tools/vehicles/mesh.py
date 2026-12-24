@@ -94,6 +94,21 @@ class Model:
             tris.append(tri)
         self.add(slot, tris)
 
+    def take(self, *slots):
+        """Move these slots into a new model."""
+        other = Model()
+        for slot in slots:
+            if slot in self.tris:
+                other.tris[slot] = self.tris.pop(slot)
+        return other
+
+    def flipped(self):
+        """A copy mirrored to the other side."""
+        other = Model()
+        for slot, t in self.tris.items():
+            other.tris[slot] = list((np.array(t) * [1, -1, 1])[:, ::-1])
+        return other
+
     def mirrored(self, build):
         """Run build(model) for the right side and copy the result to the left."""
         side = Model()

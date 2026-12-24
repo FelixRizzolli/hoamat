@@ -19,13 +19,17 @@ CONFIG = ROOT + '/game/Content/Python/vehicles.json'
 def build(out):
     os.makedirs(out, exist_ok=True)
     for name, v in json.load(open(CONFIG, encoding='utf-8')).items():
-        body = (tractor if v['kind'] == 'tractor' else car).build(v['body'])
-        print(name, 'body', body.save(f'{out}/SM_{name}Body.glb'), 'triangles')
-        for end in ('front', 'rear'):
+        if v.get('model'):
+            continue        # an external file is used instead
+        body, interior = (tractor if v['kind'] == 'tractor' else car).build(v['body'])
+        parts = dict(Body=body, Glass=body.take('Glass', 'Lens'), Interior=interior)
+        for end, short in (('front', 'F'), ('rear', 'R')):
             w, look = v['wheels'][end], v['wheels'][end]['look']
             make = wheel.tractor if v['kind'] == 'tractor' else wheel.car
-            mesh = make(w['radius'], w['width'], look['rim'], look['spokes'])
-            print(name, end, 'wheel', mesh.save(f'{out}/SM_{name}Wheel{end.capitalize()}.glb'), 'triangles')
+            right = make(w['radius'], w['width'], look['rim'], look['spokes'])
+            parts[f'Wheel{short}L'], parts[f'Wheel{short}R'] = right.flipped(), right
+        for part, mesh in parts.items():
+            print(name, part, mesh.save(f'{out}/SM_{name}{part}.glb'), 'triangles')
 
 
 if __name__ == '__main__':

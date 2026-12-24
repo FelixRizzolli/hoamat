@@ -5,6 +5,7 @@
 #include "ChaosWheeledVehicleMovementComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "HoamatVehicleData.h"
 
@@ -26,16 +27,21 @@ AHoamatVehicle::AHoamatVehicle()
 	Chassis->BodyInstance.bUseCCD = true;
 	SetRootComponent(Chassis);
 
-	Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
-	Body->SetupAttachment(Chassis);
-	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	const auto Look = [this](const TCHAR* Name)
+	{
+		UStaticMeshComponent* Mesh = CreateDefaultSubobject<UStaticMeshComponent>(Name);
+		Mesh->SetupAttachment(Chassis);
+		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		return Mesh;
+	};
+	Body = Look(TEXT("Body"));
+	Glass = Look(TEXT("Glass"));
+	Interior = Look(TEXT("Interior"));
+	Badges = Look(TEXT("Badges"));
 
 	for (const TCHAR* Name : { TEXT("WheelFL"), TEXT("WheelFR"), TEXT("WheelRL"), TEXT("WheelRR") })
 	{
-		UStaticMeshComponent* Wheel = CreateDefaultSubobject<UStaticMeshComponent>(Name);
-		Wheel->SetupAttachment(Chassis);
-		Wheel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Wheels.Add(Wheel);
+		Wheels.Add(Look(Name));
 	}
 
 	Movement = CreateDefaultSubobject<UChaosWheeledVehicleMovementComponent>(TEXT("Movement"));
@@ -68,11 +74,19 @@ void AHoamatVehicle::PreInitializeComponents()
 
 	Chassis->SetBoxExtent(Data->BoxSize / 2);
 	Body->SetStaticMesh(Data->BodyMesh);
-	Body->SetRelativeLocation(-Data->BoxCentre);
+	Glass->SetStaticMesh(Data->GlassMesh);
+	Interior->SetStaticMesh(Data->InteriorMesh);
+	Badges->SetStaticMesh(Data->BadgesMesh);
+	for (UStaticMeshComponent* Mesh : { Body, Glass, Interior, Badges })
+	{
+		Mesh->SetRelativeLocation(-Data->BoxCentre);
+	}
+	UStaticMesh* const WheelMeshes[] = { Data->WheelFrontLeftMesh, Data->WheelFrontRightMesh,
+		Data->WheelRearLeftMesh, Data->WheelRearRightMesh };
 	for (int32 i = 0; i < Wheels.Num(); ++i)
 	{
-		Wheels[i]->SetStaticMesh(i < 2 ? Data->FrontWheelMesh : Data->RearWheelMesh);
-		Wheels[i]->SetRelativeLocation(WheelPosition(i));
+		Wheels[i]->SetStaticMesh(WheelMeshes[i]);
+		PlaceWheelMesh(i, WheelPosition(i), FQuat::Identity);
 	}
 
 	ChaseArm->TargetArmLength = Data->ChaseDistance;
@@ -201,10 +215,16 @@ void AHoamatVehicle::UpdateWheelMeshes()
 		const FVector Suspension(0, 0, Wheel->GetSuspensionOffset());
 		const FQuat Steer = FRotator(0, Wheel->GetSteerAngle(), 0).Quaternion();
 		const FQuat Spin = FRotator(Wheel->GetRotationAngle(), 0, 0).Quaternion();
-		// wheel meshes show their outer face to the right, so the left ones are turned around
-		const FQuat Side = FRotator(0, i % 2 == 0 ? 180 : 0, 0).Quaternion();
-		Wheels[i]->SetRelativeLocationAndRotation(WheelPosition(i) + Suspension, Steer * Spin * Side);
+		PlaceWheelMesh(i, WheelPosition(i) + Suspension, Steer * Spin);
 	}
+}
+
+void AHoamatVehicle::PlaceWheelMesh(int32 Index, const FVector& Hub, const FQuat& Turn)
+{
+	// turn around the centre of the mesh, wherever its pivot is
+	const UStaticMesh* Mesh = Wheels[Index]->GetStaticMesh();
+	const FVector Centre = Mesh ? Mesh->GetBounds().Origin : FVector::ZeroVector;
+	Wheels[Index]->SetRelativeLocationAndRotation(Hub - Turn.RotateVector(Centre), Turn);
 }
 
 void AHoamatVehicle::SetThrottle(float Value)

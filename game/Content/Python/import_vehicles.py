@@ -1,6 +1,7 @@
 """Build the vehicle assets from vehicles.json and the meshes of tools/vehicles/models.py.
 
-Run with tools/import-vehicles.ps1. Everything is updated in place: materials, meshes, wheel
+A vehicle with a "model" entry (a .glb or .fbx, path from the repository root) takes its meshes from
+that file instead; see docs/asset-guidelines.md. Run with tools/import-vehicles.ps1. Everything is updated in place: materials, meshes, wheel
 classes, one data asset per vehicle and the catalog the game reads.
 """
 import json
@@ -16,9 +17,12 @@ CONFIG = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vehicles.json
 assets = unreal.EditorAssetLibrary
 edit = unreal.MaterialEditingLibrary
 
+REPOSITORY = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..'))
+# mesh names a model may hold, and whether each is needed
+PARTS = dict(Body=True, Glass=False, Interior=False, Badges=False, WheelFL=True, WheelFR=True, WheelRL=True, WheelRR=True)
+
 # slot name: colour, roughness, metallic, glow
 SURFACES = dict(
-    Glass=((.008, .011, .014), .03, 0, 0),
     Rubber=((.014, .014, .014), .88, 0, 0),
     Plastic=((.011, .011, .012), .65, 0, 0),
     Trim=((.005, .005, .006), .2, 0, 0),
@@ -30,6 +34,12 @@ SURFACES = dict(
     LampAmber=((.65, .2, .004), .1, .3, 0),
     Plate=((.72, .72, .70), .4, 0, 0),
     Interior=((.035, .033, .032), .8, 0, 0),
+    Cloth=((.028, .03, .034), .95, 0, 0),
+)
+# see-through materials, slot name: colour, roughness, opacity
+CLEAR = dict(
+    Glass=((.012, .02, .024), .02, .42),
+    Lens=((.55, .6, .65), .02, .16),
 )
 
 
@@ -78,6 +88,37 @@ def parent_material(name, clear_coat):
     return m
 
 
+def glass_material():
+    path = MATERIALS + '/M_VehicleGlass'
+    if assets.does_asset_exist(path):
+        return assets.load_asset(path)
+    m = asset(path, unreal.MaterialFactoryNew(), unreal.Material)
+    m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property('two_sided', True)
+    m.set_editor_property('translucency_lighting_mode',
+                          unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    colour = parameter(m, unreal.MaterialExpressionVectorParameter, 'Color', unreal.LinearColor(.1, .1, .1, 1), 0)
+    edit.connect_material_property(colour, '', unreal.MaterialProperty.MP_BASE_COLOR)
+    for i, (key, to) in enumerate((('Roughness', unreal.MaterialProperty.MP_ROUGHNESS),
+                                   ('Opacity', unreal.MaterialProperty.MP_OPACITY))):
+        node = parameter(m, unreal.MaterialExpressionScalarParameter, key, .3, 250 + i * 120)
+        edit.connect_material_property(node, '', to)
+    edit.recompile_material(m)
+    assets.save_loaded_asset(m)
+    return m
+
+
+def clear_instance(name, parent, colour, roughness, opacity):
+    mi = asset(f'{MATERIALS}/{name}', unreal.MaterialInstanceConstantFactoryNew(), unreal.MaterialInstanceConstant)
+    edit.set_material_instance_parent(mi, parent)
+    edit.set_material_instance_vector_parameter_value(mi, 'Color', unreal.LinearColor(*colour, 1))
+    edit.set_material_instance_scalar_parameter_value(mi, 'Roughness', roughness)
+    edit.set_material_instance_scalar_parameter_value(mi, 'Opacity', opacity)
+    edit.update_material_instance(mi)
+    assets.save_loaded_asset(mi, False)
+    return mi
+
+
 def instance(name, parent, colour, roughness, metallic, glow=0.):
     mi = asset(f'{MATERIALS}/{name}', unreal.MaterialInstanceConstantFactoryNew(), unreal.MaterialInstanceConstant)
     edit.set_material_instance_parent(mi, parent)
@@ -89,18 +130,18 @@ def instance(name, parent, colour, roughness, metallic, glow=0.):
     return mi
 
 
-def import_meshes(source, folder, names, materials):
+def import_files(files, folder, nanite, materials_too=False):
     pipeline = unreal.InterchangeGenericAssetsPipeline()
-    pipeline.material_pipeline.set_editor_property('import_materials', False)
-    pipeline.material_pipeline.texture_pipeline.set_editor_property('import_textures', False)
-    pipeline.mesh_pipeline.set_editor_property('build_nanite', True)
+    pipeline.material_pipeline.set_editor_property('import_materials', materials_too)
+    pipeline.material_pipeline.texture_pipeline.set_editor_property('import_textures', materials_too)
+    pipeline.mesh_pipeline.set_editor_property('build_nanite', nanite)
     pipeline.mesh_pipeline.set_editor_property('collision', False)
     stack = unreal.InterchangePipelineStackOverride()
     stack.add_pipeline(pipeline)
     tasks = []
-    for name in names:
+    for name in files:
         task = unreal.AssetImportTask()
-        task.filename = f'{source}/{name}.glb'
+        task.filename = name
         task.destination_path = folder
         task.automated = task.replace_existing = True
         task.save = False
@@ -112,14 +153,59 @@ def import_meshes(source, folder, names, materials):
         loaded = assets.load_asset(path)
         if isinstance(loaded, unreal.StaticMesh):
             found[loaded.get_name()] = loaded
-    for name in names:
-        if name not in found:
-            raise RuntimeError('mesh was not imported: ' + name)
-        mesh = found[name]
-        for i, slot in enumerate(mesh.static_materials):
-            mesh.set_material(i, materials[str(slot.material_slot_name)])
-        assets.save_loaded_asset(mesh, False)
     return found
+
+
+def dress(mesh, materials, keep_others):
+    """Give every slot the game material of its name."""
+    for i, slot in enumerate(mesh.static_materials):
+        name = str(slot.material_slot_name)
+        if name in materials:
+            mesh.set_material(i, materials[name])
+        elif not keep_others:
+            raise RuntimeError(f'{mesh.get_name()}: unknown material slot {name}')
+    assets.save_loaded_asset(mesh, False)
+
+
+def generated_meshes(key, source, folder, materials):
+    found = {}
+    for nanite, parts in ((False, ['Glass']), (True, [p for p in PARTS if p not in ('Glass', 'Badges')])):
+        found.update(import_files([f'{source}/SM_{key}{part}.glb' for part in parts],
+                                  folder + '/Generated', nanite))
+    meshes = {}
+    for part, needed in PARTS.items():
+        meshes[part] = found.get(f'SM_{key}{part}')
+        if meshes[part]:
+            dress(meshes[part], materials, False)
+        elif needed:
+            raise RuntimeError(f'mesh was not imported: SM_{key}{part}')
+    return meshes
+
+
+def external_meshes(file, folder, materials):
+    """Meshes of a model made elsewhere. Their names end in the part names."""
+    folder += '/Model'
+    if assets.does_directory_exist(folder):
+        assets.delete_directory(folder)
+    found = import_files([os.path.join(REPOSITORY, file).replace('\\', '/')], folder, False, True)
+    meshes = {}
+    for part, needed in PARTS.items():
+        match = [m for name, m in found.items() if name.lower().endswith(part.lower())]
+        if len(match) > 1 or (needed and not match):
+            raise RuntimeError(f'{file}: need one mesh named {part}, found {sorted(found)}')
+        meshes[part] = match[0] if match else None
+        if match:
+            dress(match[0], materials, True)
+    for part, mesh in meshes.items():
+        if mesh and part != 'Glass':
+            settings = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+            nanite = settings.get_nanite_settings(mesh)
+            nanite.enabled = True
+            settings.set_nanite_settings(mesh, nanite, True)
+            assets.save_loaded_asset(mesh, False)
+    for path in assets.list_assets(folder):
+        assets.save_asset(path, True)
+    return meshes
 
 
 def wheel_class(path, parent, spec, sprung_mass):
@@ -147,8 +233,15 @@ def wheel_class(path, parent, spec, sprung_mass):
 def vehicle(key, v, source, materials):
     folder = f'{ROOT}/{key}'
     paint = instance(f'MI_{key}Paint', parent_material('M_VehiclePaint', True), v['paint'], .3, v['paintMetallic'])
-    names = [f'SM_{key}Body', f'SM_{key}WheelFront', f'SM_{key}WheelRear']
-    meshes = import_meshes(source, folder + '/Generated', names, dict(materials, Paint=paint))
+    materials = dict(materials, Paint=paint)
+    # meshes of the other kind from an earlier import are not used any more
+    stale = folder + ('/Generated' if v.get('model') else '/Model')
+    if assets.does_directory_exist(stale):
+        assets.delete_directory(stale)
+    if v.get('model'):
+        meshes = external_meshes(v['model'], folder, materials)
+    else:
+        meshes = generated_meshes(key, source, folder, materials)
 
     chassis, wheels, drive, camera = v['chassis'], v['wheels'], v['drive'], v['camera']
     front, rear = wheels['front']['position'], wheels['rear']['position']
@@ -166,8 +259,10 @@ def vehicle(key, v, source, materials):
                   all=unreal.VehicleDifferential.ALL_WHEEL_DRIVE)[drive['layout']]
     points = lambda list_: [unreal.Vector2D(a, b) for a, b in list_]
     for name, value in dict(
-            display_name=unreal.Text(v['name']), body_mesh=meshes[names[0]],
-            front_wheel_mesh=meshes[names[1]], rear_wheel_mesh=meshes[names[2]],
+            display_name=unreal.Text(v['name']), body_mesh=meshes['Body'], glass_mesh=meshes['Glass'],
+            interior_mesh=meshes['Interior'], badges_mesh=meshes['Badges'], wheel_front_left_mesh=meshes['WheelFL'],
+            wheel_front_right_mesh=meshes['WheelFR'], wheel_rear_left_mesh=meshes['WheelRL'],
+            wheel_rear_right_mesh=meshes['WheelRR'],
             box_size=unreal.Vector(*chassis['box']), box_centre=unreal.Vector(*chassis['centre']),
             mass=chassis['mass'], centre_of_mass=unreal.Vector(*chassis['centreOfMass']),
             inertia_scale=unreal.Vector(*chassis['inertia']), drag_coefficient=chassis['drag'],
@@ -190,6 +285,8 @@ def run(source):
     config = json.load(open(CONFIG, encoding='utf-8'))
     parent = parent_material('M_Vehicle', False)
     materials = {name: instance('MI_Vehicle' + name, parent, *values) for name, values in SURFACES.items()}
+    glass = glass_material()
+    materials.update({name: clear_instance('MI_Vehicle' + name, glass, *values) for name, values in CLEAR.items()})
     datas = [vehicle(key, v, source, materials) for key, v in config.items()]
     factory = unreal.DataAssetFactory()
     factory.set_editor_property('data_asset_class', unreal.HoamatVehicleCatalog)

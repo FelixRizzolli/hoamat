@@ -72,6 +72,15 @@ private:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UStaticMeshComponent> Body;
 
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Glass;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Interior;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStaticMeshComponent> Badges;
+
 	/** Front left, front right, rear left, rear right */
 	UPROPERTY(VisibleAnywhere)
 	TArray<TObjectPtr<UStaticMeshComponent>> Wheels;
@@ -91,6 +100,7 @@ private:
 	void SetUpMovement();
 	FVector WheelPosition(int32 Index) const;
 	void UpdateWheelMeshes();
+	void PlaceWheelMesh(int32 Index, const FVector& Hub, const FQuat& Turn);
 
 	float Throttle = 0;
 	float Brake = 0;

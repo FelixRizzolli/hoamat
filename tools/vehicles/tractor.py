@@ -3,6 +3,7 @@ import numpy as np
 from scipy.interpolate import PchipInterpolator
 
 from mesh import Model, spline
+from parts import plate, steering_wheel
 
 
 def loft(m, slot, xs, half_width, low, high, soft=.35, n=40):
@@ -37,7 +38,7 @@ def mudguard(m, slot, centre, radius, y0, y1, a0, a1, thick=3):
 
 
 def build(spec):
-    m = Model()
+    m, interior = Model(), Model()
     front_x, rear_x = spec['wheelX']
     front_r, rear_r = spec['wheelRadius']
 
@@ -103,21 +104,24 @@ def build(spec):
     m.box('LampAmber', (-60, 34, 234), (9, 9, 9), .9)
 
     # seat, steering wheel and dashboard, seen through the open sides
-    m.box('Interior', (-66, 0, 104), (40, 44, 12), .35)
-    m.box('Interior', (-86, 0, 134), (13, 44, 56), .35, rotate=(0, 14, 0))
-    m.box('Liner', (-66, 0, 90), (24, 24, 18), .3)
-    m.box('Interior', (16, 0, 112), (22, 58, 26), .35)
-    wheel_at, tilt = np.array([-12, 0, 132.]), np.radians(35)
-    ring = [wheel_at + 17 * np.array([np.sin(t) * np.sin(tilt), np.cos(t), np.sin(t) * np.cos(tilt)])
-            for t in np.linspace(0, 2 * np.pi, 33)]
-    m.tube('Interior', ring, 1.7, 8, caps=False)
-    for p in (ring[0], ring[8], ring[16]):
-        m.tube('Interior', [wheel_at, p], 1, 6)
-    m.tube('Interior', [wheel_at, (8, 0, 116)], 2.4, 8)
+    interior.box('Interior', (-66, 0, 104), (40, 44, 12), .35)
+    interior.box('Interior', (-86, 0, 134), (13, 44, 56), .35, rotate=(0, 14, 0))
+    interior.box('Liner', (-66, 0, 90), (24, 24, 18), .3)
+    interior.box('Interior', (16, 0, 112), (22, 58, 26), .35)
+    steering_wheel(interior, 'Interior', (-12, 0, 132), 17, 35, (8, 0, 116))
+
+    # glass between the pillars; the sides stay open below the door handles
+    def pane(side_, corners):
+        p = np.array(corners, float)
+        side_.add('Glass', [p[[0, 1, 2]], p[[0, 2, 3]]])
+    pane(m, [(26, -39, 126), (26, 39, 126), (15, 40, 203), (15, -40, 203)])
+    pane(m, [(-107, -40, 124), (-107, 40, 124), (-93, 41, 203), (-93, -41, 203)])
+    m.mirrored(lambda side: pane(side, [(-47, 46.5, 100), (-48, 44, 204), (14, 42, 203), (25, 41, 104)]))
+    m.mirrored(lambda side: pane(side, [(-103, 43, 138), (-92, 43, 203), (-50, 44, 204), (-48, 46, 138)]))
 
     # mudguards
-    mudguard(m, 'Paint', (rear_x, rear_r), rear_r + 7, 30, 66, 15, 160)
-    mudguard(m, 'Paint', (front_x, front_r), front_r + 6, 34, 65, 35, 140, 2)
+    mudguard(m, 'Paint', (rear_x, rear_r), rear_r + 7, 28, 63, 15, 160)
+    mudguard(m, 'Paint', (front_x, front_r), front_r + 6, 31, 58, 35, 140, 2)
     for y in (-40, 40):
         m.tube('Liner', [(front_x, y, front_r + 10), (front_x, y * 1.25, front_r * 2 + 4)], 2, 8)
     for y in (-52, 52):
@@ -137,5 +141,5 @@ def build(spec):
         m.tube('Liner', [(rear_x - 8, y * .7, 92), (rear_x - 45, y, 48)], 2.2, 8)
     m.tube('Chrome', [(rear_x - 6, 0, 96), (rear_x - 56, 0, 80)], 2.6, 8)
     m.box('Liner', (rear_x - 38, 0, 52), (26, 10, 7), .3, n=6)
-    m.box('Plate', (rear_x - 40, 0, 114), (2, 32, 14), .15, n=6)
-    return m
+    plate(m, spec['plate'], (rear_x - 40, 0, 114), -1)
+    return m, interior
