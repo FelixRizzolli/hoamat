@@ -150,7 +150,10 @@ namespace
 	/** Draw what HoamatSkinPart puts into its textures over the finished skin */
 	const TCHAR* ColourCode = TEXT(R"(
 float4 ink = Texture2DSample(Map, MapSampler, UV);
-return lerp(In, In * ink.a + ink.rgb, On);
+// ink is under the underwear the skin material paints: red is the body, blue the chest of the head mesh
+float3 worn = Texture2DSample(Cover, CoverSampler, UV).rgb;
+float covered = IsBody > 0.5 ? worn.r * (frac(UV.y) > 0.42 ? 1 : Top) : worn.b * Top;
+return lerp(In, In * ink.a + ink.rgb, On * (1 - saturate(covered)));
 )");
 
 	const TCHAR* RoughnessCode = TEXT(R"(
@@ -162,7 +165,7 @@ return saturate(In - abs(height) * 0.3);
 float2 texel = float2(1.0 / 1024.0, 0);
 float across = Texture2DSample(Map, MapSampler, UV + texel.xy).r - Texture2DSample(Map, MapSampler, UV - texel.xy).r;
 float down = Texture2DSample(Map, MapSampler, UV + texel.yx).r - Texture2DSample(Map, MapSampler, UV - texel.yx).r;
-return normalize(In + float3(-across, -down, 0) * 2.5 * On);
+return normalize(In + float3(-across, -down, 0) * 5.0 * On);
 )");
 
 	/**
@@ -227,8 +230,26 @@ return normalize(In + float3(-across, -down, 0) * 2.5 * On);
 			Input(TEXT("On"), On, 0);
 			Set->AttributeSetTypes.Add(FMaterialAttributeDefinitionMap::GetID(Property));
 			Set->Inputs.AddDefaulted_GetRef().Connect(0, Custom);
+			return Custom;
 		};
-		Change(MP_BaseColor, ColourCode, CMOT_Float3, Ink, InkOn);
+		UMaterialExpressionCustom* Colour = Change(MP_BaseColor, ColourCode, CMOT_Float3, Ink, InkOn);
+		{
+			auto* Cover = CastChecked<UMaterialExpressionTextureObjectParameter>(Make(UMaterialExpressionTextureObjectParameter::StaticClass()));
+			Cover->ParameterName = TEXT("HoamatCover");
+			Cover->Texture = LoadObject<UTexture>(nullptr, TEXT("/MetaHumanCharacter/Textures/Shared/1K/T_Underwear_M.T_Underwear_M"));
+			Cover->SamplerType = UMaterialExpressionTextureBase::GetSamplerTypeForTexture(Cover->Texture);
+			FCustomInput& Added = Colour->Inputs.AddDefaulted_GetRef();
+			Added.InputName = TEXT("Cover");
+			Added.Input.Connect(0, Cover);
+			for (const TCHAR* Name : { TEXT("IsBody"), TEXT("Top") })
+			{
+				auto* Value = CastChecked<UMaterialExpressionScalarParameter>(Make(UMaterialExpressionScalarParameter::StaticClass()));
+				Value->ParameterName = *(FString(TEXT("Hoamat")) + Name);
+				FCustomInput& Input = Colour->Inputs.AddDefaulted_GetRef();
+				Input.InputName = Name;
+				Input.Input.Connect(0, Value);
+			}
+		}
 		Change(MP_Roughness, RoughnessCode, CMOT_Float1, Relief, ReliefOn);
 		Change(MP_Normal, NormalCode, CMOT_Float3, Relief, ReliefOn);
 		Editor->MaterialAttributes.Connect(0, Set);

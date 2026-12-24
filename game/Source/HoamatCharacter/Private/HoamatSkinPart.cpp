@@ -195,6 +195,15 @@ void UHoamatSkinPart::Build(AHoamatCharacter& Character)
 	{
 		Character.GetBody()->SetMaterial(Slot, Body);
 	}
+	// what the overlay needs to leave the underwear alone
+	float Top = 0;
+	Body->GetScalarParameterValue(TEXT("Show Top Underwear"), Top);
+	for (UMaterialInstanceDynamic* Material : Head)
+	{
+		Material->SetScalarParameterValue(TEXT("HoamatTop"), Top);
+	}
+	Body->SetScalarParameterValue(TEXT("HoamatTop"), Top);
+	Body->SetScalarParameterValue(TEXT("HoamatIsBody"), 1);
 	Anchors.Read(Character.GetBody()->GetSkeletalMeshAsset(), Face->GetSkeletalMeshAsset());
 }
 
@@ -383,10 +392,8 @@ void UHoamatSkinPart::Surface(AHoamatCharacter& Character)
 	const float Circles = Value(TEXT("skin_circles"));
 	const float Oil = Value(TEXT("skin_roughness"));
 	const float Freckles = Value(TEXT("skin_freckles"));
-	const float Stubble = Value(TEXT("skin_stubble"));
 	const FName Pattern = Character.GetChoice(TEXT("skin_freckle_type"));
-	const FLinearColor Hair = Character.GetColour(TEXT("skin_stubble_colour"));
-	if (!Changed(TEXT("surface"), HashCombine(Hash({ Age, Red, Burn, Circles, Oil, Freckles, Stubble }), HashCombine(GetTypeHash(Pattern), Hash(Hair)))))
+	if (!Changed(TEXT("surface"), HashCombine(Hash({ Age, Red, Burn, Circles, Oil, Freckles }), GetTypeHash(Pattern))))
 	{
 		return;
 	}
@@ -402,11 +409,11 @@ void UHoamatSkinPart::Surface(AHoamatCharacter& Character)
 		Scalar(*FString::Printf(TEXT("SA_%sSaturation"), Region), Saturation);
 		Scalar(*FString::Printf(TEXT("SA_%sLightness"), Region), Lightness);
 	};
-	Accent(TEXT("Cheeks"), 0.5f + Red * 0.5f + Burn * 0.2f, 0.5f + Red * 0.12f, 0.5f);
-	Accent(TEXT("Nose"), 0.5f + Red * 0.45f + Burn * 0.35f, 0.5f + Red * 0.12f, 0.5f - Burn * 0.04f);
+	Accent(TEXT("Cheeks"), 0.5f + Red * 0.5f + Burn * 0.08f, 0.5f + Red * 0.12f, 0.5f);
+	Accent(TEXT("Nose"), 0.5f + Red * 0.45f + Burn * 0.15f, 0.5f + Red * 0.12f, 0.5f - Burn * 0.04f);
 	Accent(TEXT("Chin"), 0.5f + Red * 0.25f, 0.5f, 0.5f);
-	Accent(TEXT("Ears"), 0.5f + Red * 0.25f + Burn * 0.3f, 0.5f, 0.5f);
-	Accent(TEXT("Forehead"), 0.5f + Red * 0.1f + Burn * 0.25f, 0.5f, 0.5f - Burn * 0.04f);
+	Accent(TEXT("Ears"), 0.5f + Red * 0.25f + Burn * 0.15f, 0.5f, 0.5f);
+	Accent(TEXT("Forehead"), 0.5f + Red * 0.1f + Burn * 0.1f, 0.5f, 0.5f - Burn * 0.04f);
 	Accent(TEXT("UnderEye"), 0.5f + Circles * 0.2f, 0.5f - Circles * 0.15f, 0.5f - Circles * 0.45f);
 
 	// colour per region of the body and face, white leaves it alone
@@ -418,15 +425,11 @@ void UHoamatSkinPart::Surface(AHoamatCharacter& Character)
 		}
 	};
 	const auto Towards = [](const FLinearColor& Colour, float Amount) { return FMath::Lerp(FLinearColor::White, Colour, Amount); };
-	const FLinearColor Burnt(1.0f, 0.62f, 0.55f);
+	const FLinearColor Burnt(1.0f, 0.74f, 0.69f);
 	Region({ TEXT("Face Nasal Bridge"), TEXT("Face Nasal Tip"), TEXT("Body Neck Back"), TEXT("Body Arms Top") }, Towards(Burnt, Burn));
 	Region({ TEXT("Face Frontal Main"), TEXT("Face Temporal Cheeks"), TEXT("Body Arms Main"), TEXT("Body Hands Main") }, Towards(Burnt, Burn * 0.6f));
 	Region({ TEXT("Body Neck Main"), TEXT("Body Chest") }, Towards(Burnt, Burn * 0.45f));
 	Region({ TEXT("Face Orbital Eyebags") }, Towards(FLinearColor(0.72f, 0.66f, 0.74f), Circles));
-
-	// cut hairs darken and cool the skin around the mouth
-	const FLinearColor Shade(0.62f + Hair.R, 0.65f + Hair.G, 0.68f + Hair.B);
-	Region({ TEXT("Face Temporal Beard"), TEXT("Face Oral Mustache"), TEXT("Face Temporal Chin") }, Towards(Shade, Stubble));
 
 	const TCHAR* Masks = Pattern == TEXT("b") ? TEXT("freckles_2") : Pattern == TEXT("c") ? TEXT("freckles_3") : TEXT("freckles_1");
 	Scalar(TEXT("Freckles"), Freckles > 0 ? 1 : 0);
@@ -483,7 +486,7 @@ void UHoamatSkinPart::Eyes(AHoamatCharacter& Character)
 	if (Teeth && Changed(TEXT("teeth"), Hash({ Yellow })))
 	{
 		Teeth->SetVectorParameterValue(TEXT("Teeth Basecolor Multiply"),
-			FMath::Lerp(FLinearColor(1.08f, 1.08f, 1.1f), FLinearColor(0.78f, 0.6f, 0.34f), Yellow));
+			FMath::Lerp(FLinearColor(1.08f, 1.08f, 1.1f), FLinearColor(0.84f, 0.7f, 0.47f), Yellow));
 	}
 }
 
@@ -541,8 +544,8 @@ void UHoamatSkinPart::Makeup(AHoamatCharacter& Character, bool bCheap)
 	Vector(TEXT("Makeup Eye Secondary Color"), Colour(TEXT("makeup_eyeliner_colour")));
 	Scalar(TEXT("Makeup Eye Primary Opacity"), ShadowStrength);
 	Scalar(TEXT("Makeup Eye Secondary Opacity"), LinerStrength);
-	Scalar(TEXT("Makeup Eye Primary Roughness"), 0.55f);
-	Scalar(TEXT("Makeup Eye Secondary Roughness"), 0.4f);
+	Scalar(TEXT("Makeup Eye Primary Roughness"), 0.7f);
+	Scalar(TEXT("Makeup Eye Secondary Roughness"), 0.62f);
 	Scalar(TEXT("Makeup Eye Primary Metallic"), 0);
 	Scalar(TEXT("Makeup Eye Secondary Metallic"), 0);
 	if ((ShadowStrength > 0 || LinerStrength > 0) && !bCheap
@@ -628,7 +631,7 @@ void UHoamatSkinPart::Layers(AHoamatCharacter& Character, bool bCheap)
 		Marks.Add(Mark);
 		Mark.Picture = TEXT("wrinkle_shade");
 		Mark.Ink = Skin * FLinearColor(0.5f, 0.36f, 0.32f);
-		Mark.Strength = Years * 0.3f;
+		Mark.Strength = Years * 0.9f;
 		Mark.bRelief = false;
 		Marks.Add(Mark);
 	}
@@ -651,11 +654,19 @@ void UHoamatSkinPart::Layers(AHoamatCharacter& Character, bool bCheap)
 	const float Stubble = Value(TEXT("skin_stubble"));
 	if (Stubble > 0)
 	{
+		// the shade of the roots under the skin, then the cut hairs
+		FMark Shade;
+		Shade.Picture = TEXT("stubble_region");
+		Shade.Ink = FMath::Lerp(Skin * FLinearColor(0.3f, 0.34f, 0.4f), Character.GetColour(TEXT("skin_stubble_colour")), 0.3f);
+		Shade.Strength = Stubble * 0.62f;
+		Shade.Where = RoundHead(Anchors, 1.5, 5.0, 2.6);
+		Marks.Add(Shade);
+
 		FMark Mark;
 		Mark.Picture = TEXT("stubble");
 		Mark.Mask = TEXT("stubble_region");
 		Mark.Ink = Character.GetColour(TEXT("skin_stubble_colour"));
-		Mark.Strength = Stubble * 0.8f;
+		Mark.Strength = Stubble * 0.85f;
 		Mark.Tiles = FVector2D(9, 4.5);
 		Mark.Where = RoundHead(Anchors, 1.5, 5.0, 2.6);
 		Marks.Add(Mark);
@@ -823,7 +834,9 @@ void UHoamatSkinPart::Layers(AHoamatCharacter& Character, bool bCheap)
 			Stamp->SetScalarParameterValue(TEXT("Cut"), Mark.Cut);
 			Stamp->SetScalarParameterValue(TEXT("Shaped"), Mark.Mask == TEXT("stubble_region") ? 1 : 0);
 			// faint spots of the mole picture are as dark as the others once they show
-			Stamp->SetScalarParameterValue(TEXT("Boost"), Mark.Picture == TEXT("moles") ? 3 : 1);
+			// and fine lines of a tattoo would pale away in the smaller mips
+			Stamp->SetScalarParameterValue(TEXT("Boost"), Mark.Picture == TEXT("moles") ? 3
+				: Mark.Picture.ToString().StartsWith(TEXT("tattoo_")) ? 1.6f : 1);
 			Stamp->SetVectorParameterValue(TEXT("Tiles"), FLinearColor(Mark.Tiles.X, Mark.Tiles.Y, 0, 0));
 			Stamp->SetScalarParameterValue(TEXT("Band"), Mark.Where.Repeat ? 1 : 0);
 			Ready(Picture);
@@ -851,6 +864,12 @@ void UHoamatSkinPart::Layers(AHoamatCharacter& Character, bool bCheap)
 			Tool->SetScalarParameterValue(TEXT("Strength"), Liner);
 			UKismetRenderingLibrary::DrawMaterialToRenderTarget(&Character, Canvas(true, false), Tool);
 		}
+	}
+
+	// drawing on a canvas leaves the smaller mips as they were
+	for (const auto& Pair : Used)
+	{
+		Pair.Value->UpdateResourceImmediate(false);
 	}
 
 	for (UMaterialInstanceDynamic* Material : Head)
