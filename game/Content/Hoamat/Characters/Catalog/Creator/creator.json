@@ -1,0 +1,697 @@
+{
+  "texts": {
+    "title": {
+      "en": "Character",
+      "de": "Figur",
+      "it": "Personaggio"
+    },
+    "unnamed": {
+      "en": "Unnamed",
+      "de": "Ohne Namen",
+      "it": "Senza nome"
+    },
+    "reset": {
+      "en": "Reset",
+      "de": "Zurück",
+      "it": "Ripristina"
+    },
+    "undo": {
+      "en": "Undo",
+      "de": "Rückgängig",
+      "it": "Annulla"
+    },
+    "redo": {
+      "en": "Redo",
+      "de": "Wiederholen",
+      "it": "Ripeti"
+    },
+    "compare": {
+      "en": "Compare",
+      "de": "Vergleichen",
+      "it": "Confronta"
+    },
+    "before": {
+      "en": "Before",
+      "de": "Vorher",
+      "it": "Prima"
+    },
+    "random": {
+      "en": "Random",
+      "de": "Zufall",
+      "it": "Casuale"
+    },
+    "presets": {
+      "en": "Presets",
+      "de": "Vorlagen",
+      "it": "Modelli"
+    },
+    "reset_page": {
+      "en": "Reset page",
+      "de": "Seite zurücksetzen",
+      "it": "Ripristina pagina"
+    },
+    "reset_all": {
+      "en": "Reset all",
+      "de": "Alles zurücksetzen",
+      "it": "Ripristina tutto"
+    },
+    "characters": {
+      "en": "Save / Load",
+      "de": "Speichern / Laden",
+      "it": "Salva / Carica"
+    },
+    "settings": {
+      "en": "Settings",
+      "de": "Einstellungen",
+      "it": "Impostazioni"
+    },
+    "close": {
+      "en": "Close",
+      "de": "Schließen",
+      "it": "Chiudi"
+    },
+    "cancel": {
+      "en": "Cancel",
+      "de": "Abbrechen",
+      "it": "Annulla"
+    },
+    "ok": {
+      "en": "OK",
+      "de": "OK",
+      "it": "OK"
+    },
+    "yes_overwrite": {
+      "en": "Overwrite",
+      "de": "Überschreiben",
+      "it": "Sovrascrivi"
+    },
+    "yes_delete": {
+      "en": "Delete",
+      "de": "Löschen",
+      "it": "Elimina"
+    },
+    "save_new": {
+      "en": "Save as new",
+      "de": "Neu speichern",
+      "it": "Salva come nuovo"
+    },
+    "load": {
+      "en": "Load",
+      "de": "Laden",
+      "it": "Carica"
+    },
+    "overwrite": {
+      "en": "Overwrite",
+      "de": "Überschreiben",
+      "it": "Sovrascrivi"
+    },
+    "delete": {
+      "en": "Delete",
+      "de": "Löschen",
+      "it": "Elimina"
+    },
+    "no_saves": {
+      "en": "No saved characters yet.",
+      "de": "Noch keine gespeicherten Figuren.",
+      "it": "Nessun personaggio salvato."
+    },
+    "confirm_overwrite": {
+      "en": "Overwrite \"{0}\" with the current character?",
+      "de": "\"{0}\" mit der aktuellen Figur überschreiben?",
+      "it": "Sovrascrivere \"{0}\" con il personaggio attuale?"
+    },
+    "confirm_delete": {
+      "en": "Delete \"{0}\"? This cannot be undone.",
+      "de": "\"{0}\" löschen? Das kann nicht rückgängig gemacht werden.",
+      "it": "Eliminare \"{0}\"? L'operazione non può essere annullata."
+    },
+    "saved": {
+      "en": "Saved: {0}",
+      "de": "Gespeichert: {0}",
+      "it": "Salvato: {0}"
+    },
+    "loaded": {
+      "en": "Loaded: {0}",
+      "de": "Geladen: {0}",
+      "it": "Caricato: {0}"
+    },
+    "deleted": {
+      "en": "Deleted: {0}",
+      "de": "Gelöscht: {0}",
+      "it": "Eliminato: {0}"
+    },
+    "save_failed": {
+      "en": "Could not write the save file.",
+      "de": "Der Spielstand konnte nicht geschrieben werden.",
+      "it": "Impossibile scrivere il salvataggio."
+    },
+    "name": {
+      "en": "Name",
+      "de": "Name",
+      "it": "Nome"
+    },
+    "space": {
+      "en": "Space",
+      "de": "Leerzeichen",
+      "it": "Spazio"
+    },
+    "backspace": {
+      "en": "Delete letter",
+      "de": "Zeichen löschen",
+      "it": "Cancella lettera"
+    },
+    "shift": {
+      "en": "Shift",
+      "de": "Großschreibung",
+      "it": "Maiuscole"
+    },
+    "language": {
+      "en": "Language",
+      "de": "Sprache",
+      "it": "Lingua"
+    },
+    "ui_scale": {
+      "en": "Interface size",
+      "de": "Größe der Oberfläche",
+      "it": "Dimensione interfaccia"
+    },
+    "custom_colour": {
+      "en": "Custom colour",
+      "de": "Eigene Farbe",
+      "it": "Colore personalizzato"
+    },
+    "hue": {
+      "en": "Hue",
+      "de": "Farbton",
+      "it": "Tonalità"
+    },
+    "saturation": {
+      "en": "Saturation",
+      "de": "Sättigung",
+      "it": "Saturazione"
+    },
+    "brightness": {
+      "en": "Brightness",
+      "de": "Helligkeit",
+      "it": "Luminosità"
+    },
+    "empty_page": {
+      "en": "Nothing to change here yet.",
+      "de": "Hier gibt es noch nichts zu ändern.",
+      "it": "Qui non c'è ancora nulla da modificare."
+    },
+    "hint_mouse": {
+      "en": "Drag to turn  |  Wheel to zoom  |  Q / E page  |  R reset value  |  C compare  |  Ctrl+Z / Ctrl+Y undo, redo",
+      "de": "Ziehen zum Drehen  |  Mausrad zum Zoomen  |  Q / E Seite  |  R Wert zurück  |  C Vergleichen  |  Strg+Z / Strg+Y",
+      "it": "Trascina per ruotare  |  Rotella per lo zoom  |  Q / E pagina  |  R ripristina  |  C confronta  |  Ctrl+Z / Ctrl+Y"
+    },
+    "hint_pad": {
+      "en": "A select  |  B back  |  X reset value  |  Y random  |  LB / RB page  |  Right stick turn  |  LT / RT zoom  |  View compare  |  Menu save / load  |  L3 / R3 undo, redo",
+      "de": "A wählen  |  B zurück  |  X Wert zurück  |  Y Zufall  |  LB / RB Seite  |  Rechter Stick drehen  |  LT / RT Zoom  |  Ansicht Vergleich  |  Menü Speichern  |  L3 / R3 Rückgängig, Wiederholen",
+      "it": "A scegli  |  B indietro  |  X ripristina  |  Y casuale  |  LB / RB pagina  |  Levetta destra ruota  |  LT / RT zoom  |  Visualizza confronta  |  Menu salva  |  L3 / R3 annulla, ripeti"
+    }
+  },
+  "pageOrder": [
+    "body",
+    "face",
+    "skin",
+    "makeup",
+    "tattoos",
+    "hair",
+    "clothes"
+  ],
+  "pages": {
+    "body": {
+      "en": "Body",
+      "de": "Körper",
+      "it": "Corpo"
+    },
+    "face": {
+      "en": "Face",
+      "de": "Gesicht",
+      "it": "Viso"
+    },
+    "skin": {
+      "en": "Skin",
+      "de": "Haut",
+      "it": "Pelle"
+    },
+    "makeup": {
+      "en": "Make-up",
+      "de": "Make-up",
+      "it": "Trucco"
+    },
+    "tattoos": {
+      "en": "Tattoos",
+      "de": "Tattoos",
+      "it": "Tatuaggi"
+    },
+    "hair": {
+      "en": "Hair",
+      "de": "Haare",
+      "it": "Capelli"
+    },
+    "clothes": {
+      "en": "Clothes",
+      "de": "Kleidung",
+      "it": "Vestiti"
+    }
+  },
+  "groups": {
+    "build": {
+      "en": "Build",
+      "de": "Statur",
+      "it": "Corporatura"
+    },
+    "proportions": {
+      "en": "Proportions",
+      "de": "Proportionen",
+      "it": "Proporzioni"
+    },
+    "muscles": {
+      "en": "Muscles",
+      "de": "Muskeln",
+      "it": "Muscoli"
+    },
+    "torso": {
+      "en": "Torso",
+      "de": "Oberkörper",
+      "it": "Busto"
+    },
+    "arms": {
+      "en": "Arms",
+      "de": "Arme",
+      "it": "Braccia"
+    },
+    "legs": {
+      "en": "Legs",
+      "de": "Beine",
+      "it": "Gambe"
+    },
+    "hands": {
+      "en": "Hands",
+      "de": "Hände",
+      "it": "Mani"
+    },
+    "feet": {
+      "en": "Feet",
+      "de": "Füße",
+      "it": "Piedi"
+    },
+    "head": {
+      "en": "Head",
+      "de": "Kopf",
+      "it": "Testa"
+    },
+    "face": {
+      "en": "Face",
+      "de": "Gesicht",
+      "it": "Viso"
+    },
+    "forehead": {
+      "en": "Forehead",
+      "de": "Stirn",
+      "it": "Fronte"
+    },
+    "brows": {
+      "en": "Eyebrows",
+      "de": "Augenbrauen",
+      "it": "Sopracciglia"
+    },
+    "eyes": {
+      "en": "Eyes",
+      "de": "Augen",
+      "it": "Occhi"
+    },
+    "nose": {
+      "en": "Nose",
+      "de": "Nase",
+      "it": "Naso"
+    },
+    "cheeks": {
+      "en": "Cheeks",
+      "de": "Wangen",
+      "it": "Guance"
+    },
+    "mouth": {
+      "en": "Mouth",
+      "de": "Mund",
+      "it": "Bocca"
+    },
+    "lips": {
+      "en": "Lips",
+      "de": "Lippen",
+      "it": "Labbra"
+    },
+    "jaw": {
+      "en": "Jaw",
+      "de": "Kiefer",
+      "it": "Mascella"
+    },
+    "chin": {
+      "en": "Chin",
+      "de": "Kinn",
+      "it": "Mento"
+    },
+    "ears": {
+      "en": "Ears",
+      "de": "Ohren",
+      "it": "Orecchie"
+    },
+    "neck": {
+      "en": "Neck",
+      "de": "Hals",
+      "it": "Collo"
+    },
+    "age": {
+      "en": "Age",
+      "de": "Alter",
+      "it": "Età"
+    },
+    "tone": {
+      "en": "Skin tone",
+      "de": "Hautton",
+      "it": "Carnagione"
+    },
+    "details": {
+      "en": "Details",
+      "de": "Details",
+      "it": "Dettagli"
+    },
+    "colour": {
+      "en": "Colour",
+      "de": "Farbe",
+      "it": "Colore"
+    },
+    "marks": {
+      "en": "Marks",
+      "de": "Hautmerkmale",
+      "it": "Segni"
+    },
+    "style": {
+      "en": "Style",
+      "de": "Frisur",
+      "it": "Taglio"
+    },
+    "hair": {
+      "en": "Hair",
+      "de": "Haare",
+      "it": "Capelli"
+    },
+    "beard": {
+      "en": "Beard",
+      "de": "Bart",
+      "it": "Barba"
+    },
+    "lashes": {
+      "en": "Lashes",
+      "de": "Wimpern",
+      "it": "Ciglia"
+    },
+    "foundation": {
+      "en": "Foundation",
+      "de": "Grundierung",
+      "it": "Fondotinta"
+    },
+    "blush": {
+      "en": "Blush",
+      "de": "Rouge",
+      "it": "Fard"
+    },
+    "back": {
+      "en": "Back",
+      "de": "Rücken",
+      "it": "Schiena"
+    },
+    "chest": {
+      "en": "Chest",
+      "de": "Brust",
+      "it": "Petto"
+    },
+    "tops": {
+      "en": "Tops",
+      "de": "Oberteile",
+      "it": "Parte superiore"
+    },
+    "bottoms": {
+      "en": "Trousers and skirts",
+      "de": "Hosen und Röcke",
+      "it": "Pantaloni e gonne"
+    },
+    "shoes": {
+      "en": "Shoes",
+      "de": "Schuhe",
+      "it": "Scarpe"
+    },
+    "outerwear": {
+      "en": "Jackets",
+      "de": "Jacken",
+      "it": "Giacche"
+    },
+    "headwear": {
+      "en": "Headwear",
+      "de": "Kopfbedeckung",
+      "it": "Copricapo"
+    },
+    "accessories": {
+      "en": "Accessories",
+      "de": "Zubehör",
+      "it": "Accessori"
+    },
+    "underwear": {
+      "en": "Underwear",
+      "de": "Unterwäsche",
+      "it": "Biancheria"
+    }
+  },
+  "people": {
+    "Man": {
+      "en": "Man",
+      "de": "Mann",
+      "it": "Uomo"
+    },
+    "Woman": {
+      "en": "Woman",
+      "de": "Frau",
+      "it": "Donna"
+    }
+  },
+  "presets": [
+    {
+      "id": "average",
+      "label": {
+        "en": "Average",
+        "de": "Durchschnitt",
+        "it": "Nella media"
+      },
+      "sliders": {},
+      "choices": {},
+      "colours": {}
+    },
+    {
+      "id": "mountain",
+      "label": {
+        "en": "Mountain guide",
+        "de": "Bergführer",
+        "it": "Guida alpina"
+      },
+      "sliders": {
+        "weight": -0.25,
+        "height": 0.35,
+        "jaw": 0.35
+      },
+      "choices": {},
+      "colours": {}
+    },
+    {
+      "id": "farmer",
+      "label": {
+        "en": "Farmer",
+        "de": "Bauer",
+        "it": "Contadino"
+      },
+      "sliders": {
+        "weight": 0.45,
+        "height": 0.1,
+        "jaw": 0.5,
+        "nose": 0.3
+      },
+      "choices": {},
+      "colours": {}
+    },
+    {
+      "id": "student",
+      "label": {
+        "en": "Student",
+        "de": "Studium",
+        "it": "Studente"
+      },
+      "sliders": {
+        "weight": -0.35,
+        "height": -0.05,
+        "jaw": -0.35,
+        "nose": -0.2
+      },
+      "choices": {},
+      "colours": {}
+    },
+    {
+      "id": "tall",
+      "label": {
+        "en": "Tall",
+        "de": "Groß",
+        "it": "Alto"
+      },
+      "sliders": {
+        "height": 0.75,
+        "weight": -0.1
+      },
+      "choices": {},
+      "colours": {}
+    },
+    {
+      "id": "small",
+      "label": {
+        "en": "Small and sturdy",
+        "de": "Klein und kräftig",
+        "it": "Basso e robusto"
+      },
+      "sliders": {
+        "height": -0.6,
+        "weight": 0.4
+      },
+      "choices": {},
+      "colours": {}
+    }
+  ],
+  "random": {
+    "spread": 0.55,
+    "spreadById": {
+      "height": 0.7,
+      "weight": 0.6
+    },
+    "chanceByPage": {
+      "body": 1,
+      "face": 1,
+      "skin": 1,
+      "hair": 1,
+      "clothes": 1,
+      "makeup": 0.35,
+      "tattoos": 0.15
+    },
+    "keep": []
+  },
+  "views": {
+    "full": {
+      "height": 215,
+      "center": 93,
+      "atEyes": false,
+      "yaw": 0,
+      "still": false
+    },
+    "torso": {
+      "height": 92,
+      "center": -34,
+      "atEyes": true,
+      "yaw": 0,
+      "still": true
+    },
+    "face": {
+      "height": 46,
+      "center": -4,
+      "atEyes": true,
+      "yaw": 0,
+      "still": true
+    },
+    "eyes": {
+      "height": 24,
+      "center": 0,
+      "atEyes": true,
+      "yaw": 0,
+      "still": true
+    },
+    "mouth": {
+      "height": 26,
+      "center": -7,
+      "atEyes": true,
+      "yaw": 0,
+      "still": true
+    },
+    "hair": {
+      "height": 62,
+      "center": 1,
+      "atEyes": true,
+      "yaw": 28,
+      "still": true
+    },
+    "side": {
+      "height": 48,
+      "center": -3,
+      "atEyes": true,
+      "yaw": 90,
+      "still": true
+    },
+    "back": {
+      "height": 110,
+      "center": -25,
+      "atEyes": true,
+      "yaw": 180,
+      "still": true
+    },
+    "hands": {
+      "height": 75,
+      "center": 90,
+      "atEyes": false,
+      "yaw": 0,
+      "still": true
+    },
+    "feet": {
+      "height": 60,
+      "center": 20,
+      "atEyes": false,
+      "yaw": 0,
+      "still": true
+    }
+  },
+  "palette": [
+    "#1c1a19",
+    "#3d3a37",
+    "#8c877f",
+    "#e8e4dc",
+    "#5a3a26",
+    "#8a5a36",
+    "#b98a52",
+    "#d9bd85",
+    "#7a2f27",
+    "#a9583a",
+    "#3f5a3a",
+    "#2f4f6b",
+    "#5d7f96",
+    "#6b3f55",
+    "#b9777a",
+    "#c7a23c"
+  ],
+  "ui": {
+    "panelWidth": 660,
+    "tileColumns": 3,
+    "swatchColumns": 8,
+    "minScale": 0.8,
+    "scales": [
+      0.85,
+      1,
+      1.15,
+      1.3
+    ]
+  },
+  "languages": {
+    "en": {
+      "en": "English"
+    },
+    "de": {
+      "en": "Deutsch"
+    },
+    "it": {
+      "en": "Italiano"
+    }
+  }
+}
