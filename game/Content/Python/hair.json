@@ -124,7 +124,7 @@
     "s_360_waves": "s_360_waves", "s_cornrows": "s_cornrows",
     "s_brush_cut": "s_buzz_cut", "s_hair_loss": "s_buzz_cut", "s_pulled_back": "s_buzz_cut",
     "m_mohawk": "s_buzz_cut", "m_faux_mohawk": "s_buzz_cut",
-    "s_afro_fade": "s_coil_buzz_cut", "s_curly_fade": "s_coil_buzz_cut"
+    "s_afro_fade": "s_coil_buzz_cut", "s_curly_fade": "s_coil_buzz_cut", "l_afro_curly": "s_coil_buzz_cut"
   },
   "hats": {"cap": {"front": 6.5, "back": 1.0}, "brim": {"front": 5.5, "back": 0.0}}
 }
