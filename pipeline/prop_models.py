@@ -190,12 +190,7 @@ def turned(model, angle, into):
     """Add all parts of a model to another one, turned around the up axis."""
     c, s = np.cos(angle), np.sin(angle)
     R = np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]])
-    for material, (pos, uv, nor, idx) in model.parts.items():
-        start = 0
-        for p, t, n, i in zip(pos, uv, nor, idx):
-            into.add(material, p @ R.T, n @ R.T, t, i - start)
-            start += len(p)
-    return into
+    return model.add_to(into, R)
 
 
 def chevron_sign(left, right):

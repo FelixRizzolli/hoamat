@@ -139,7 +139,7 @@ def build(area, cfg):
             continue
         names[key] = mesh_name(key)
         model.save(f'{out}/meshes/{names[key]}.glb')
-        triangles[names[key]] = int(sum(sum(len(i) for i in part[3]) for part in model.parts.values()) / 3)
+        triangles[names[key]] = model.triangles()
     instances = collections.defaultdict(lambda: collections.defaultdict(list))
     tile = cfg['tile']
     for key, items in placer.items.items():

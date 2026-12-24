@@ -1,9 +1,9 @@
-"""Small modelling kit for roadside objects, on top of the glb writer of build_area.
+"""Small modelling kit for roadside objects, on top of the glb writer.
 
 Model space is glTF: x forward (towards the road), y up, z right. Metres.
 """
 import numpy as np
-from build_area import Mesh
+from glb import Mesh
 
 UP = np.array([0., 1, 0])
 
@@ -14,13 +14,22 @@ def unit(v):
 
 
 class Model(Mesh):
+    DIGITS, MIN_AREA = 5, 1e-10   # keep bolts and thin edges
+
     def add(self, material, pos, nor, uv, idx):
-        p, t, n, i = self.parts[material]
-        p.append(np.asarray(pos, float))
-        n.append(np.asarray(nor, float))
-        t.append(np.asarray(uv, float))
-        i.append(np.asarray(idx).ravel() + self.count[material])
-        self.count[material] += len(pos)
+        super().add(material, pos, nor, [uv], idx)
+
+    def add_to(self, target, matrix=np.eye(3), offset=(0, 0, 0)):
+        """Add all parts to another model, turned by the matrix and then moved."""
+        for material, p in self.parts.items():
+            start = 0
+            for pos, nor, uv, idx in zip(p['pos'], p['nor'], p['uv'], p['idx']):
+                target.add(material, pos @ matrix.T + offset, nor @ matrix.T, uv[0], idx - start)
+                start += len(pos)
+        return target
+
+    def triangles(self):
+        return sum(len(i) for p in self.parts.values() for i in p['idx'])
 
     def faces(self, material, pos, nor, tris, inside):
         """Add triangles and turn each one so that it looks away from the point 'inside'."""

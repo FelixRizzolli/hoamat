@@ -122,7 +122,7 @@ def led(m):
 
 def scaled(m):
     for part in m.parts.values():
-        part[0][:] = [p * SIZE for p in part[0]]
+        part['pos'] = [p * SIZE for p in part['pos']]
     return m
 
 

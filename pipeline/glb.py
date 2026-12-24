@@ -4,6 +4,9 @@ import numpy as np
 
 
 class Mesh:
+    DIGITS = 3        # corners closer than this many decimals of a metre are shared
+    MIN_AREA = 1e-6   # smaller triangles are dropped (twice the area, m2)
+
     def __init__(self):
         self.parts = collections.defaultdict(lambda: dict(pos=[], nor=[], uv=[], idx=[], count=0))
 
@@ -16,7 +19,7 @@ class Mesh:
         face = np.cross(pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]])
         back = np.einsum('ij,ij->i', face, nor[tri].sum(1)) < 0
         tri = np.where(back[:, None], tri[:, ::-1], tri)
-        keep = np.linalg.norm(face, axis=1) > 1e-6
+        keep = np.linalg.norm(face, axis=1) > self.MIN_AREA
         uv = [np.asarray(u, float) for u in uv] + [np.zeros((len(pos), 2))] * (4 - len(uv))
         p['pos'].append(pos)
         p['nor'].append(nor)
@@ -40,7 +43,7 @@ class Mesh:
         for name, p in sorted(self.parts.items()):
             # neighbouring quads share their corners
             data = np.column_stack([f(p['pos']), f(p['nor']), *(f([u[k] for u in p['uv']]) for k in range(4))])
-            _, first, same = np.unique(np.round(data, 3), axis=0, return_index=True, return_inverse=True)
+            _, first, same = np.unique(np.round(data, self.DIGITS), axis=0, return_index=True, return_inverse=True)
             data = data[first]
             attr = dict(POSITION=put(data[:, :3].copy(), 34962, 'VEC3', 5126),
                         NORMAL=put(data[:, 3:6].copy(), 34962, 'VEC3', 5126))

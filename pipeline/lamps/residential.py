@@ -34,9 +34,7 @@ def add_tilted(target, head):
     """Turn a part built in the head frame around the tilt joint and add it."""
     c, s = np.cos(TILT), np.sin(TILT)
     R = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
-    for material, (pos, uv, nor, idx) in head.parts.items():
-        p, n, t = np.concatenate(pos), np.concatenate(nor), np.concatenate(uv)
-        target.add(material, p @ R.T + PIVOT, n @ R.T, t, np.concatenate(idx))
+    head.add_to(target, R, PIVOT)
 
 
 def ring(half, low, high, radius=.014, steps=5):
