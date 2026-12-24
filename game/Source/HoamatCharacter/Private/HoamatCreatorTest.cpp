@@ -1,5 +1,6 @@
 #include "HoamatCreatorTest.h"
 
+#include "Widgets/SWindow.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HoamatCharacter.h"
 #include "HoamatCreatorItems.h"
@@ -156,9 +157,27 @@ void FHoamatCreatorDriver::MouseMove(const FVector2D& To)
 	Cursor = To;
 }
 
+/**
+ * Offscreen, the windows of the editor's own notifications take clicks anywhere in the lower right corner,
+ * although nothing of them is to be seen
+ */
+static void HideToasts()
+{
+	TArray<TSharedRef<SWindow>> Windows;
+	FSlateApplication::Get().GetAllVisibleWindowsOrdered(Windows);
+	for (const TSharedRef<SWindow>& Window : Windows)
+	{
+		if (Window->GetType() == EWindowType::Notification)
+		{
+			Window->HideWindow();
+		}
+	}
+}
+
 void FHoamatCreatorDriver::MouseDown(const FVector2D& At)
 {
 	MouseMove(At);
+	HideToasts();
 	FSlateApplication::Get().ProcessMouseButtonDownEvent(nullptr, FPointerEvent(FSlateApplication::CursorPointerIndex, At, At,
 		{ EKeys::LeftMouseButton }, EKeys::LeftMouseButton, 0, FModifierKeysState()));
 }
@@ -441,11 +460,11 @@ void FHoamatCreatorDriver::BuildTest()
 	Click(TEXT("confirm.no"));
 	Add([this, Second]
 	{
-		Check(Widget->GetDialog() == EHoamatDialog::Characters && Same(Model->Saved()[1].Look, *Second), TEXT("cancel keeps the saved character"));
+		Check(Widget->GetDialog() == EHoamatDialog::Characters && Model->Saved().Num() > 1 && Same(Model->Saved()[1].Look, *Second), TEXT("cancel keeps the saved character"));
 	});
 	Click(TEXT("save.over.1"));
 	Click(TEXT("confirm.yes"));
-	Add([this, First] { Check(Same(Model->Saved()[1].Look, *First), TEXT("overwrite after confirming")); });
+	Add([this, First] { Check(Model->Saved().Num() > 1 && Same(Model->Saved()[1].Look, *First), TEXT("overwrite after confirming")); });
 	Click(TEXT("save.del.1"));
 	Add([this] { Check(Widget->GetDialog() == EHoamatDialog::Confirm && Model->Saved().Num() == 2, TEXT("delete asks first")); });
 	Click(TEXT("confirm.yes"));

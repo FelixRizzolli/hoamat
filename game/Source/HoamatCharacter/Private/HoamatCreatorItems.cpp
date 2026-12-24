@@ -28,9 +28,15 @@ const FSlateBrush* HoamatTheme::Box()
 	return &Brush;
 }
 
-const FSlateBrush* HoamatTheme::Ring()
+const FSlateBrush* HoamatTheme::FocusRing()
 {
-	static const FSlateRoundedBoxBrush Brush(FLinearColor::Transparent, Corner + 2, FLinearColor::White, 2.5f);
+	static const FSlateRoundedBoxBrush Brush(FLinearColor::Transparent, Corner + 2, Text(), 2.5f);
+	return &Brush;
+}
+
+const FSlateBrush* HoamatTheme::ChosenRing()
+{
+	static const FSlateRoundedBoxBrush Brush(FLinearColor::Transparent, Corner + 2, Accent(), 2.5f);
 	return &Brush;
 }
 
@@ -162,11 +168,11 @@ int32 SHoamatItem::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, co
 		Fill(Out, Layer, Geometry, FVector2D(Inset), Size - FVector2D(2 * Inset), HoamatTheme::Box(), Swatch.Get(FLinearColor::White));
 		if (bSelected)
 		{
-			Fill(Out, Layer + 1, Geometry, FVector2D(1), Size - FVector2D(2), HoamatTheme::Ring(), HoamatTheme::Accent());
+			Fill(Out, Layer + 1, Geometry, FVector2D(1), Size - FVector2D(2), HoamatTheme::ChosenRing(), FLinearColor::Transparent);
 		}
 		if (bFocus)
 		{
-			Fill(Out, Layer + 2, Geometry, FVector2D(-2), Size + FVector2D(4), HoamatTheme::Ring(), HoamatTheme::Text());
+			Fill(Out, Layer + 2, Geometry, FVector2D(-2), Size + FVector2D(4), HoamatTheme::FocusRing(), FLinearColor::Transparent);
 		}
 		return SHoamatFocusable::OnPaint(Args, Geometry, Culling, Out, Layer + 3, Style, bParentEnabled);
 	}
@@ -184,7 +190,7 @@ int32 SHoamatItem::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, co
 		}
 		else
 		{
-			Fill(Out, Layer + 1, Geometry, FVector2D::ZeroVector, Size, HoamatTheme::Ring(), HoamatTheme::Accent());
+			Fill(Out, Layer + 1, Geometry, FVector2D::ZeroVector, Size, HoamatTheme::ChosenRing(), FLinearColor::Transparent);
 		}
 	}
 	if (Swatch && Kind == EHoamatItem::Tile)
@@ -193,7 +199,7 @@ int32 SHoamatItem::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, co
 	}
 	if (bFocus)
 	{
-		Fill(Out, Layer + 2, Geometry, FVector2D(-2), Size + FVector2D(4), HoamatTheme::Ring(), HoamatTheme::Text());
+		Fill(Out, Layer + 2, Geometry, FVector2D(-2), Size + FVector2D(4), HoamatTheme::FocusRing(), FLinearColor::Transparent);
 	}
 	return SHoamatFocusable::OnPaint(Args, Geometry, Culling, Out, Layer + 3, Style, bParentEnabled);
 }
@@ -333,7 +339,7 @@ int32 SHoamatSlider::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, 
 	Fill(Out, Layer + 3, Geometry, FVector2D(TrackSide + Width * At - 5, Y - 9), FVector2D(10, 18), HoamatTheme::Box(), HoamatTheme::Text());
 	if (bFocus)
 	{
-		Fill(Out, Layer + 4, Geometry, FVector2D::ZeroVector, Size, HoamatTheme::Ring(), HoamatTheme::Text());
+		Fill(Out, Layer + 4, Geometry, FVector2D::ZeroVector, Size, HoamatTheme::FocusRing(), FLinearColor::Transparent);
 	}
 	return SHoamatFocusable::OnPaint(Args, Geometry, Culling, Out, Layer + 5, Style, bParentEnabled);
 }

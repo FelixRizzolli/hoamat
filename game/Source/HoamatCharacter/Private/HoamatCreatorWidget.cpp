@@ -170,7 +170,7 @@ void SHoamatCreatorWidget::Construct(const FArguments& Args, TSharedRef<FHoamatC
 		+ SOverlay::Slot().VAlign(VAlign_Bottom).Padding(PanelWidth + 16, 0, 16, 12)
 		[
 			SNew(SVerticalBox).Visibility(EVisibility::SelfHitTestInvisible)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)
+			+ SVerticalBox::Slot().AutoHeight()
 			[
 				SAssignNew(ToolBox, SWrapBox).UseAllottedSize(true).HAlign(HAlign_Right).InnerSlotPadding(FVector2D(6, 6))
 			]
@@ -1219,8 +1219,10 @@ FReply SHoamatCreatorWidget::OnKeyDown(const FGeometry& Geometry, const FKeyEven
 		if (bBack)
 		{
 			CloseDialog();
+			return FReply::Handled();
 		}
-		return FReply::Handled();
+		// arrows and D-pad go on to become navigation, the shortcuts of the screen behind do not work
+		return FSlateApplication::Get().GetNavigationDirectionFromKey(Event) == EUINavigation::Invalid ? FReply::Handled() : FReply::Unhandled();
 	}
 	if (bBack)
 	{

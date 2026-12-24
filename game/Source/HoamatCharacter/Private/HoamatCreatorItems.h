@@ -25,9 +25,11 @@ namespace HoamatTheme
 
 	inline FSlateFontInfo Font(int32 Size, const char* Weight = "Regular") { return FCoreStyle::GetDefaultFontStyle(Weight, Size); }
 
-	/** A filled box with rounded corners, or only its outline */
+	/** A filled box with rounded corners */
 	const FSlateBrush* Box();
-	const FSlateBrush* Ring();
+	/** Only the outline of one: off-white for the focus, the accent for what is chosen */
+	const FSlateBrush* FocusRing();
+	const FSlateBrush* ChosenRing();
 }
 
 /** What an item needs from the screen around it */
