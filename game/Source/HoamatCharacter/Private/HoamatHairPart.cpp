@@ -1,0 +1,380 @@
+#include "HoamatHairPart.h"
+
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/AssetManager.h"
+#include "Engine/StreamableManager.h"
+#include "Engine/Texture.h"
+#include "GroomAsset.h"
+#include "GroomBindingAsset.h"
+#include "GroomComponent.h"
+#include "HoamatCharacter.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "UObject/UObjectHash.h"
+
+namespace
+{
+	enum ESlot { Hair, Beard, Moustache, Stubble, StubbleLip, Brows, Lashes, Fuzz, SlotCount };
+	const TCHAR* SlotNames[SlotCount] = { TEXT("hair"), TEXT("beard"), TEXT("moustache"), TEXT("stubble"), TEXT("stubble_lip"), TEXT("brows"), TEXT("lashes"), TEXT("fuzz") };
+
+	/** Catalog entry that chooses the groom of a slot. Both stubble slots hang on one entry. */
+	const TCHAR* ChoiceNames[SlotCount] = { TEXT("hair_style"), TEXT("hair_beard"), TEXT("hair_moustache"), TEXT("hair_stubble"), TEXT("hair_stubble"), TEXT("hair_brows"), TEXT("hair_lashes"), TEXT("hair_fuzz") };
+
+	const FName None(TEXT("none"));
+	const FName Auto(TEXT("auto"));
+
+	/** A catalog value, or the older field of the look if only that one was changed */
+	float Value(const AHoamatCharacter& Character, const FHoamatLook& Look, const TCHAR* Id, float Field, float FieldDefault)
+	{
+		return !Look.Sliders.Contains(Id) && Field != FieldDefault ? Field : Character.GetSlider(Id);
+	}
+
+	/** Point of the rest pose between the eyes, in the space of the head bone */
+	FVector EyesOfHead(const USkeletalMeshComponent& Face, int32& Head)
+	{
+		Head = Face.GetBoneIndex(TEXT("head"));
+		const FVector Eyes = (Face.GetSocketLocation(TEXT("FACIAL_L_Eye")) + Face.GetSocketLocation(TEXT("FACIAL_R_Eye"))) / 2;
+		return Eyes;
+	}
+}
+
+UHoamatHairPart* UHoamatHairPart::Of(const AHoamatCharacter& Character)
+{
+	TArray<UObject*> Objects;
+	GetObjectsWithOuter(&Character, Objects, EGetObjectsFlags::None);
+	for (UObject* Object : Objects)
+	{
+		if (UHoamatHairPart* Part = Cast<UHoamatHairPart>(Object))
+		{
+			return Part;
+		}
+	}
+	return nullptr;
+}
+
+void UHoamatHairPart::Build(AHoamatCharacter& Character)
+{
+	if (Grooms.IsEmpty())
+	{
+		Slots.SetNum(SlotCount);
+		for (int32 Slot = 0; Slot < SlotCount; ++Slot)
+		{
+			UGroomComponent* Groom = NewObject<UGroomComponent>(&Character, FName(*FString::Printf(TEXT("Groom_%s"), SlotNames[Slot])));
+			Groom->SetupAttachment(Character.GetFace());
+			Groom->RegisterComponent();
+			Grooms.Add(Groom);
+		}
+	}
+	// another face: every groom needs its other binding
+	for (int32 Slot = 0; Slot < SlotCount; ++Slot)
+	{
+		Slots[Slot] = FSlot();
+		Grooms[Slot]->EmptyOverrideMaterials();
+		Grooms[Slot]->SetGroomAsset(nullptr);
+	}
+	Data = Cast<UHoamatHairData>(Character.GetData()->Hair);
+	bHatOn = false;
+}
+
+void UHoamatHairPart::Apply(AHoamatCharacter& Character, const FHoamatLook& Look)
+{
+	if (!Data)
+	{
+		return;
+	}
+	for (int32 Slot = 0; Slot < SlotCount; ++Slot)
+	{
+		FName Id = Character.GetChoice(ChoiceNames[Slot]);
+		if (!Look.Choices.Contains(ChoiceNames[Slot]))
+		{
+			if (Slot == Hair && Look.HairStyle != 0)
+			{
+				Id = Data->FirstStyles.IsValidIndex(Look.HairStyle) ? Data->FirstStyles[Look.HairStyle] : None;
+			}
+			if (Slot == Beard && Look.bBeard)
+			{
+				Id = Data->Defaults.FindRef(TEXT("old_beard"));
+			}
+		}
+		Choose(Slot, Id == Auto ? Data->Defaults.FindRef(SlotNames[Slot]) : Id);
+	}
+
+	// the head jumps when its shape changes, simulated hair would be flung about by that
+	if (!Look.Sliders.OrderIndependentCompareEqual(Shape))
+	{
+		Shape = Look.Sliders;
+		ResetFrames = 3;
+	}
+
+	Hat = !HatOverride.IsNone() ? HatOverride : Look.Choices.FindRef(TEXT("hair_hat"));
+	for (int32 Slot = 0; Slot < SlotCount; ++Slot)
+	{
+		if (Slots[Slot].Shown == Slots[Slot].Wanted)
+		{
+			Colour(Character, Look, Slot);
+		}
+	}
+	WearHat(Character);
+}
+
+/** Starts loading what is wanted. The old groom stays until the new one is there. */
+void UHoamatHairPart::Choose(int32 Slot, FName Id)
+{
+	FSlot& State = Slots[Slot];
+	// a stubble id that only has one of the two grooms is fine, the other stays empty
+	const FHoamatHairAsset* Asset = Data->Find(SlotNames[Slot], Id);
+	const FName Wanted = Asset ? Id : NAME_None;
+	if (Wanted == State.Wanted)
+	{
+		return;
+	}
+	State.Wanted = Wanted;
+	if (State.Loading)
+	{
+		State.Loading->CancelHandle();
+		State.Loading.Reset();
+	}
+	if (Asset)
+	{
+		TArray<FSoftObjectPath> Paths = { Asset->Groom.ToSoftObjectPath(), Asset->Binding.ToSoftObjectPath() };
+		if (!Asset->HighlightMask.IsNull())
+		{
+			Paths.Add(Asset->HighlightMask.ToSoftObjectPath());
+		}
+		State.Loading = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths), FStreamableDelegate(),
+			FStreamableManager::AsyncLoadHighPriority);
+	}
+}
+
+bool UHoamatHairPart::IsLoading() const
+{
+	return Slots.ContainsByPredicate([](const FSlot& Slot) { return Slot.Wanted != Slot.Shown; });
+}
+
+void UHoamatHairPart::Show(AHoamatCharacter& Character, int32 Slot)
+{
+	FSlot& State = Slots[Slot];
+	UGroomComponent* Groom = Grooms[Slot];
+	const FHoamatHairAsset* Asset = Data->Find(SlotNames[Slot], State.Wanted);
+	// without this the dynamic materials of the last groom would stay on the new one
+	Groom->EmptyOverrideMaterials();
+	Groom->SetGroomAsset(Asset ? Asset->Groom.Get() : nullptr, Asset ? Asset->Binding.Get() : nullptr);
+	for (int32 Index = 0; Index < Groom->GetNumMaterials(); ++Index)
+	{
+		Groom->CreateDynamicMaterialInstance(Index);
+	}
+	// releasing the last handle lets the old groom leave memory
+	State.Loaded = State.Loading;
+	State.Loading.Reset();
+	State.Shown = State.Wanted;
+	Colour(Character, Character.GetLook(), Slot);
+	ResetFrames = 3;
+}
+
+void UHoamatHairPart::Colour(const AHoamatCharacter& Character, const FHoamatLook& Look, int32 Slot)
+{
+	UGroomComponent* Groom = Grooms[Slot];
+	const FHoamatHairAsset* Asset = Data->Find(SlotNames[Slot], Slots[Slot].Shown);
+	if (!Asset)
+	{
+		return;
+	}
+	const FHoamatLook Default;
+	float Melanin = Value(Character, Look, TEXT("hair_melanin"), Look.HairMelanin, Default.HairMelanin);
+	float Redness = Value(Character, Look, TEXT("hair_redness"), Look.HairRedness, Default.HairRedness);
+	float Grey = Character.GetSlider(TEXT("hair_grey"));
+	FLinearColor Dye = !Look.Colours.Contains(TEXT("hair_dye")) && Look.HairDye != Default.HairDye ? Look.HairDye : Character.GetColour(TEXT("hair_dye"));
+
+	// beard and brows follow the hair unless they are unlinked
+	const bool bBeard = Slot == Beard || Slot == Moustache || Slot == Stubble || Slot == StubbleLip;
+	const bool bBrows = Slot == Brows || Slot == Lashes;
+	const TCHAR* Own = bBeard ? TEXT("hair_beard") : bBrows ? TEXT("hair_brows") : nullptr;
+	bool bLinked = true;
+	if (Own && Character.GetChoice(*FString::Printf(TEXT("%s_link"), Own)) == TEXT("own"))
+	{
+		bLinked = false;
+		Melanin = Character.GetSlider(*FString::Printf(TEXT("%s_melanin"), Own));
+		Redness = Character.GetSlider(*FString::Printf(TEXT("%s_redness"), Own));
+		Grey = Character.GetSlider(*FString::Printf(TEXT("%s_grey"), Own));
+		Dye = Character.GetColour(*FString::Printf(TEXT("%s_dye"), Own));
+	}
+	if (Slot == Lashes)
+	{
+		Melanin = FMath::Lerp(Melanin, 1.f, 0.6f);
+		Grey = 0;
+	}
+	if (Slot == Fuzz)
+	{
+		Grey = 0;
+		Dye = FLinearColor::White;
+	}
+
+	// tips and highlights are for the head alone
+	const bool bHead = Slot == Hair && bLinked;
+	const float Tips = bHead ? Character.GetSlider(TEXT("hair_tips")) : 0;
+	const float Highlights = bHead ? Character.GetSlider(TEXT("hair_highlights")) : 0;
+
+	for (int32 Index = 0; Index < Groom->GetNumMaterials(); ++Index)
+	{
+		UMaterialInstanceDynamic* Material = Cast<UMaterialInstanceDynamic>(Groom->GetMaterial(Index));
+		if (!Material)
+		{
+			continue;
+		}
+		for (const TPair<FName, float>& Fixed : Data->Look)
+		{
+			Material->SetScalarParameterValue(Fixed.Key, Fixed.Value);
+		}
+		const auto Set = [Material](const TCHAR* Name, float Scalar) { Material->SetScalarParameterValue(Name, Scalar); };
+		Set(TEXT("hairMelanin"), Melanin);
+		Set(TEXT("hairRedness"), Redness);
+		Set(TEXT("WhiteAmount"), Grey);
+		Material->SetVectorParameterValue(TEXT("hairDye"), Dye);
+
+		Set(TEXT("Ombre"), Tips > 0 ? 1 : 0);
+		Set(TEXT("OmbreIntensity"), Tips);
+		Set(TEXT("OmbreMelanin"), Character.GetSlider(TEXT("hair_tips_melanin")));
+		Set(TEXT("OmbreRedness"), Redness);
+		Set(TEXT("OmbreShift"), Character.GetSlider(TEXT("hair_tips_length")));
+		Material->SetVectorParameterValue(TEXT("OmbreHairDye"), Character.GetColour(TEXT("hair_tips_dye")));
+
+		Set(TEXT("Highlights"), Highlights > 0 ? 1 : 0);
+		Set(TEXT("HighlightsIntensity"), Highlights);
+		Set(TEXT("HighlightsMelanin"), Character.GetSlider(TEXT("hair_highlights_melanin")));
+		Set(TEXT("HighlightsRedness"), Redness);
+		Material->SetVectorParameterValue(TEXT("HighlightsHairDye"), Character.GetColour(TEXT("hair_highlights_dye")));
+		if (UTexture* Mask = Asset->HighlightMask.Get())
+		{
+			Set(TEXT("HighlightsRootDistance"), Asset->HighlightRootDistance);
+			Material->SetTextureParameterValue(TEXT("HighlightsMask"), Mask);
+		}
+	}
+}
+
+void UHoamatHairPart::SetHat(AHoamatCharacter& Character, FName NewHat)
+{
+	HatOverride = NewHat;
+	Apply(Character, Character.GetLook());
+}
+
+/**
+ * Strands cannot be cut by a material. So under a hat the head hair is drawn as cards, whose material leaves
+ * out everything above the rim. Very short styles have no cards and fit under any hat as they are.
+ */
+void UHoamatHairPart::WearHat(AHoamatCharacter& Character)
+{
+	UGroomComponent* Groom = Grooms[Hair];
+	const UGroomAsset* Asset = Groom->GroomAsset;
+	const bool bWanted = !Hat.IsNone() && Hat != None && Asset;
+	int32 Cards = INDEX_NONE;
+	if (bWanted)
+	{
+		for (const FHairGroupsCardsSourceDescription& Source : Asset->GetHairGroupsCards())
+		{
+			Cards = Cards == INDEX_NONE ? Source.LODIndex : FMath::Min(Cards, Source.LODIndex);
+		}
+	}
+	if (Cards != INDEX_NONE)
+	{
+		Groom->SetUseCards(true);
+		Groom->SetForcedLOD(FMath::Max(Cards, Groom->GetForcedLOD()));
+		for (int32 Index = 0; Index < Groom->GetNumMaterials(); ++Index)
+		{
+			UMaterialInterface* Current = Groom->GetMaterial(Index, EHairGeometryType::Cards, true);
+			const UMaterialInstanceDynamic* Dynamic = Cast<UMaterialInstanceDynamic>(Current);
+			const UMaterialInterface* Parent = Dynamic ? Dynamic->Parent.Get() : Current;
+			if (const TObjectPtr<UMaterialInterface>* Cut = Parent ? Data->HatMaterials.Find(Parent->GetFName()) : nullptr)
+			{
+				Groom->SetMaterial(Index, *Cut);
+				Groom->CreateDynamicMaterialInstance(Index);
+				Colour(Character, Character.GetLook(), Hair);
+			}
+		}
+		bHatOn = true;
+		PlaceHat(Character);
+	}
+	else if (bHatOn)
+	{
+		bHatOn = false;
+		Groom->SetUseCards(false);
+		Groom->SetForcedLOD(INDEX_NONE);
+		Groom->EmptyOverrideMaterials();
+		for (int32 Index = 0; Index < Groom->GetNumMaterials(); ++Index)
+		{
+			Groom->CreateDynamicMaterialInstance(Index);
+		}
+		Colour(Character, Character.GetLook(), Hair);
+	}
+}
+
+/** The rim of the hat as a plane in the world, following the head */
+void UHoamatHairPart::PlaceHat(AHoamatCharacter& Character)
+{
+	const FHoamatHatShape* Rim = Data->Hats.FindByPredicate([this](const FHoamatHatShape& Shape) { return Shape.Id == Hat; });
+	const USkeletalMeshComponent* Face = Character.GetFace();
+	int32 Head;
+	const FVector Eyes = EyesOfHead(*Face, Head);
+	if (!Rim || Head == INDEX_NONE)
+	{
+		return;
+	}
+	const FQuat Turn = Face->GetBoneTransform(Head).GetRotation();
+	// how far the head has turned from the rest pose, in which the character faces its own Y axis
+	FQuat HeadRest = FQuat::Identity;
+	const FReferenceSkeleton& Skeleton = Face->GetSkeletalMeshAsset()->GetRefSkeleton();
+	for (int32 Bone = Head; Bone != INDEX_NONE; Bone = Skeleton.GetParentIndex(Bone))
+	{
+		HeadRest = Skeleton.GetRefBonePose()[Bone].GetRotation() * HeadRest;
+	}
+	const FQuat Motion = Turn * (Face->GetComponentQuat() * HeadRest).Inverse();
+	const FVector Forward = Motion.RotateVector(Face->GetComponentQuat().RotateVector(FVector::YAxisVector));
+	const FVector Up = Motion.RotateVector(FVector::UpVector);
+
+	// the eyes are about 9 cm in front of the middle of the head, which is some 18 cm long
+	const FVector Front = Eyes + Up * Rim->Front;
+	const FVector Back = Eyes - Forward * 18 + Up * Rim->Back;
+	const FVector Along = (Front - Back).GetSafeNormal();
+	const FVector Normal = (Up - Along * (Up | Along)).GetSafeNormal();
+	for (int32 Index = 0; Index < Grooms[Hair]->GetNumMaterials(); ++Index)
+	{
+		if (UMaterialInstanceDynamic* Material = Cast<UMaterialInstanceDynamic>(Grooms[Hair]->GetMaterial(Index)))
+		{
+			Material->SetVectorParameterValue(TEXT("HatPoint"), FLinearColor(Front));
+			Material->SetVectorParameterValue(TEXT("HatUp"), FLinearColor(Normal));
+		}
+	}
+}
+
+void UHoamatHairPart::Tick(AHoamatCharacter& Character, float DeltaSeconds)
+{
+	if (!Data)
+	{
+		return;
+	}
+	bool bShown = false;
+	for (int32 Slot = 0; Slot < Slots.Num(); ++Slot)
+	{
+		FSlot& State = Slots[Slot];
+		if (State.Wanted != State.Shown && (!State.Loading || State.Loading->HasLoadCompleted()))
+		{
+			Show(Character, Slot);
+			bShown = true;
+		}
+	}
+	if (bShown)
+	{
+		bHatOn = false;
+		WearHat(Character);
+	}
+	else if (bHatOn)
+	{
+		PlaceHat(Character);
+	}
+	if (ResetFrames > 0)
+	{
+		--ResetFrames;
+		for (UGroomComponent* Groom : Grooms)
+		{
+			Groom->ResetSimulation();
+		}
+	}
+}

@@ -11,6 +11,8 @@ from pathlib import Path
 
 import unreal
 
+import bake_hair
+
 GAME = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
 SETTINGS_FILE = GAME / 'Content/Python/character.json'
 LEVEL = '/Game/Hoamat/Characters/Test/L_CharacterTest'
@@ -101,23 +103,6 @@ def bake_skins(subsystem, character, person, tones, folder):
     return skins
 
 
-def bind(folder, name, face):
-    """A groom of the plugin on our face. The plugin's binding tells which head it was made on."""
-    kind = {'Hair': 'Hair', 'Beard': 'Beards', 'Eyebrows': 'Eyebrows', 'Eyelashes': 'Eyelashes'}[name.split('_')[0]]
-    groom = unreal.load_asset(f'{CONTENT}/Grooms/GroomAssets/{kind}/{name}/{name}')
-    theirs = unreal.load_asset(f'{CONTENT}/Grooms/Bindings/{kind}/{name}_Binding')
-    if not groom or not theirs:
-        raise RuntimeError(f'no groom {name}')
-    binding = unreal.GroomLibrary.create_new_groom_binding_asset_with_path(
-        f'{folder}/GB_{name}', groom, face, 100, theirs.get_editor_property('source_skeletal_mesh'), 0)
-    if not binding:
-        raise RuntimeError(f'no binding for {name}')
-    result = unreal.HoamatGroom()
-    result.set_editor_property('groom', groom)
-    result.set_editor_property('binding', binding)
-    return result
-
-
 def garments(settings, shape):
     base = f'{CONTENT}/Clothing/DefaultGarment/ClothAssets/bodyShape{shape}/Meshes'
     model = f'{base}/DG_bodyShape{shape}_LOD0.DG_bodyShape{shape}_LOD0'
@@ -195,10 +180,7 @@ def sculpt(settings, person):
     cloth_materials(settings, data, folder)
     face = data.get_editor_property('face')
     data.set_editor_property('skins', skins)
-    data.set_editor_property('hair_styles', [bind(folder, groom, face) for groom in person['hair']])
-    for key in ('beard', 'brows', 'lashes'):
-        if key in person:
-            data.set_editor_property(key, bind(folder, person[key], face))
+    bake_hair.bake(settings, person, data, face)
     data.set_editor_property('id', person['name'])
     data.set_editor_property('idle', unreal.load_asset(settings['animations']['idle']))
     data.set_editor_property('walk', unreal.load_asset(settings['animations']['walk']))

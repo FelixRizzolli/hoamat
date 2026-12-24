@@ -9,11 +9,7 @@
       "faceTexture": 37,
       "bodyTexture": 1,
       "topUnderwear": false,
-      "garmentShape": "D",
-      "hair": [ "Hair_S_SideSweptFringe", "Hair_M_Layered", "Hair_L_Straight" ],
-      "beard": "Beard_S_Full",
-      "brows": "Eyebrows_M_Dense",
-      "lashes": "Eyelashes_S_Fine"
+      "garmentShape": "D"
     },
     {
       "name": "Woman",
@@ -33,10 +29,7 @@
             "body": { "Height": 184 }
           }
         }
-      },
-      "hair": [ "Hair_S_Pixie", "Hair_M_BobStraight", "Hair_L_Straight" ],
-      "brows": "Eyebrows_M_Fine",
-      "lashes": "Eyelashes_L_SlightCurl"
+      }
     }
   ],
   "sliders": [

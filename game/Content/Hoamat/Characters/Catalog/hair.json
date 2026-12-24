@@ -1,0 +1,533 @@
+{
+  "entries": [
+    {
+      "id": "hair_style",
+      "kind": "choice",
+      "page": "hair",
+      "group": "head",
+      "view": "hair",
+      "label": {"en": "Hairstyle", "de": "Frisur", "it": "Acconciatura"},
+      "default": "auto",
+      "options": [
+        {"id": "auto", "label": {"en": "Default", "de": "Standard", "it": "Predefinito"}},
+        {"id": "none", "label": {"en": "Bald", "de": "Glatze", "it": "Calvo"}},
+        {
+          "id": "s_buzz_cut",
+          "label": {"en": "Buzz cut", "de": "Raspelschnitt", "it": "Rasato a macchinetta"}
+        },
+        {
+          "id": "s_brush_cut",
+          "label": {"en": "Brush cut", "de": "Bürstenschnitt", "it": "Taglio a spazzola"}
+        },
+        {
+          "id": "s_balding_stubble",
+          "label": {"en": "Balding, shaved", "de": "Halbglatze, rasiert", "it": "Stempiato rasato"}
+        },
+        {"id": "s_hair_loss", "label": {"en": "Thinning", "de": "Lichtes Haar", "it": "Capelli radi"}},
+        {
+          "id": "s_recede_messy",
+          "label": {"en": "Receding, tousled", "de": "Geheimratsecken", "it": "Stempiato spettinato"}
+        },
+        {"id": "s_clean", "label": {"en": "Neat short", "de": "Gepflegt kurz", "it": "Corto ordinato"}},
+        {"id": "s_casual", "label": {"en": "Casual short", "de": "Lässig kurz", "it": "Corto casual"}},
+        {"id": "s_messy", "label": {"en": "Tousled short", "de": "Zerzaust kurz", "it": "Corto spettinato"}},
+        {
+          "id": "s_side_swept_fringe",
+          "label": {"en": "Side fringe, short", "de": "Seitenpony kurz", "it": "Ciuffo laterale corto"}
+        },
+        {
+          "id": "s_slick_back",
+          "label": {"en": "Slicked back", "de": "Zurückgegelt", "it": "Tirati indietro"}
+        },
+        {
+          "id": "s_pulled_back",
+          "label": {"en": "Pulled back", "de": "Zurückgebunden", "it": "Raccolti indietro"}
+        },
+        {"id": "s_swept_up", "label": {"en": "Swept up", "de": "Hochgekämmt", "it": "Ciuffo alto"}},
+        {"id": "s_pixie", "label": {"en": "Pixie", "de": "Pixie", "it": "Pixie"}},
+        {
+          "id": "s_bob_layered",
+          "label": {"en": "Layered short bob", "de": "Gestufter kurzer Bob", "it": "Caschetto corto scalato"}
+        },
+        {
+          "id": "s_low_ponytail",
+          "label": {"en": "Low ponytail", "de": "Tiefer Pferdeschwanz", "it": "Coda bassa"}
+        },
+        {"id": "s_updo", "label": {"en": "Bun", "de": "Dutt", "it": "Chignon"}},
+        {
+          "id": "s_updo_braids",
+          "label": {"en": "Braided updo", "de": "Flechtfrisur", "it": "Raccolto a trecce"}
+        },
+        {"id": "s_updo_buns", "label": {"en": "Two buns", "de": "Zwei Dutts", "it": "Due chignon"}},
+        {"id": "s_coil", "label": {"en": "Coils", "de": "Kleine Locken", "it": "Ricci a spirale"}},
+        {
+          "id": "s_coil_buzz_cut",
+          "label": {"en": "Coiled buzz cut", "de": "Kurzes Kraushaar", "it": "Afro rasato"}
+        },
+        {"id": "s_360_waves", "label": {"en": "360 waves", "de": "360er-Wellen", "it": "Onde 360"}},
+        {"id": "s_afro_fade", "label": {"en": "Afro fade", "de": "Afro mit Übergang", "it": "Afro sfumato"}},
+        {
+          "id": "s_curly_fade",
+          "label": {"en": "Curly fade", "de": "Locken mit Übergang", "it": "Ricci sfumati"}
+        },
+        {"id": "s_cornrows", "label": {"en": "Cornrows", "de": "Cornrows", "it": "Treccine aderenti"}},
+        {"id": "m_layered", "label": {"en": "Layered, medium", "de": "Stufenschnitt", "it": "Scalato medio"}},
+        {
+          "id": "m_side_swept_fringe",
+          "label": {"en": "Side fringe, medium", "de": "Seitenpony mittel", "it": "Ciuffo laterale medio"}
+        },
+        {
+          "id": "m_bob_straight",
+          "label": {"en": "Straight bob", "de": "Glatter Bob", "it": "Caschetto liscio"}
+        },
+        {
+          "id": "m_bob_bangs",
+          "label": {"en": "Bob with bangs", "de": "Bob mit Pony", "it": "Caschetto con frangia"}
+        },
+        {"id": "m_bob_curly", "label": {"en": "Curly bob", "de": "Lockenbob", "it": "Caschetto riccio"}},
+        {
+          "id": "m_bob_messy",
+          "label": {"en": "Tousled bob", "de": "Zerzauster Bob", "it": "Caschetto spettinato"}
+        },
+        {
+          "id": "m_bob_slick",
+          "label": {"en": "Sleek bob", "de": "Glatt anliegender Bob", "it": "Caschetto tirato"}
+        },
+        {"id": "m_mohawk", "label": {"en": "Mohawk", "de": "Irokese", "it": "Cresta"}},
+        {
+          "id": "m_faux_mohawk",
+          "label": {"en": "Faux hawk", "de": "Angedeuteter Irokese", "it": "Finta cresta"}
+        },
+        {
+          "id": "m_twisted_braids",
+          "label": {"en": "Twisted braids", "de": "Gedrehte Zöpfe", "it": "Trecce ritorte"}
+        },
+        {"id": "l_straight", "label": {"en": "Long straight", "de": "Lang und glatt", "it": "Lunghi lisci"}},
+        {
+          "id": "l_straight_bangs",
+          "label": {"en": "Long with bangs", "de": "Lang mit Pony", "it": "Lunghi con frangia"}
+        },
+        {
+          "id": "l_messy_clumps",
+          "label": {"en": "Long tousled", "de": "Lang und zerzaust", "it": "Lunghi spettinati"}
+        },
+        {"id": "l_afro_curly", "label": {"en": "Long curls", "de": "Lange Locken", "it": "Lunghi ricci"}}
+      ]
+    },
+    {
+      "id": "hair_melanin",
+      "kind": "slider",
+      "page": "hair",
+      "group": "colour",
+      "view": "hair",
+      "min": 0,
+      "max": 1,
+      "default": 0.55,
+      "label": {"en": "Darkness", "de": "Dunkelheit", "it": "Scurezza"}
+    },
+    {
+      "id": "hair_redness",
+      "kind": "slider",
+      "page": "hair",
+      "group": "colour",
+      "view": "hair",
+      "min": 0,
+      "max": 1,
+      "default": 0.15,
+      "label": {"en": "Redness", "de": "Rotanteil", "it": "Rosso"}
+    },
+    {
+      "id": "hair_grey",
+      "kind": "slider",
+      "page": "hair",
+      "group": "colour",
+      "view": "hair",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "label": {"en": "Grey hairs", "de": "Graue Haare", "it": "Capelli bianchi"}
+    },
+    {
+      "id": "hair_dye",
+      "kind": "colour",
+      "page": "hair",
+      "group": "colour",
+      "view": "hair",
+      "default": [1, 1, 1],
+      "label": {"en": "Dye", "de": "Färbung", "it": "Tinta"}
+    },
+    {
+      "id": "hair_tips",
+      "kind": "slider",
+      "page": "hair",
+      "group": "tips",
+      "view": "hair",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "label": {"en": "Coloured tips", "de": "Gefärbte Spitzen", "it": "Punte colorate"}
+    },
+    {
+      "id": "hair_tips_melanin",
+      "kind": "slider",
+      "page": "hair",
+      "group": "tips",
+      "view": "hair",
+      "min": 0,
+      "max": 1,
+      "default": 0.2,
+      "label": {"en": "Tips darkness", "de": "Spitzen Dunkelheit", "it": "Scurezza punte"}
+    },
+    {
+      "id": "hair_tips_dye",
+      "kind": "colour",
+      "page": "hair",
+      "group": "tips",
+      "view": "hair",
+      "default": [1, 1, 1],
+      "label": {"en": "Tips dye", "de": "Spitzen Färbung", "it": "Tinta punte"}
+    },
+    {
+      "id": "hair_tips_length",
+      "kind": "slider",
+      "page": "hair",
+      "group": "tips",
+      "view": "hair",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "label": {"en": "Tips length", "de": "Länge der Spitzen", "it": "Lunghezza punte"}
+    },
+    {
+      "id": "hair_highlights",
+      "kind": "slider",
+      "page": "hair",
+      "group": "highlights",
+      "view": "hair",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "label": {"en": "Highlights", "de": "Strähnchen", "it": "Colpi di sole"}
+    },
+    {
+      "id": "hair_highlights_melanin",
+      "kind": "slider",
+      "page": "hair",
+      "group": "highlights",
+      "view": "hair",
+      "min": 0,
+      "max": 1,
+      "default": 0.15,
+      "label": {"en": "Highlight darkness", "de": "Strähnchen Dunkelheit", "it": "Scurezza colpi di sole"}
+    },
+    {
+      "id": "hair_highlights_dye",
+      "kind": "colour",
+      "page": "hair",
+      "group": "highlights",
+      "view": "hair",
+      "default": [1, 1, 1],
+      "label": {"en": "Highlight dye", "de": "Strähnchen Färbung", "it": "Tinta colpi di sole"}
+    },
+    {
+      "id": "hair_beard",
+      "kind": "choice",
+      "page": "hair",
+      "group": "beard",
+      "view": "face",
+      "label": {"en": "Beard", "de": "Bart", "it": "Barba"},
+      "default": "none",
+      "options": [
+        {"id": "none", "label": {"en": "None", "de": "Keine", "it": "Nessuno"}},
+        {
+          "id": "s_full",
+          "label": {"en": "Short full beard", "de": "Kurzer Vollbart", "it": "Barba piena corta"}
+        },
+        {
+          "id": "s_uneven",
+          "label": {"en": "Patchy short beard", "de": "Lückiger Kurzbart", "it": "Barba corta irregolare"}
+        },
+        {
+          "id": "s_curly",
+          "label": {"en": "Short curly beard", "de": "Kurzer Lockenbart", "it": "Barba corta riccia"}
+        },
+        {
+          "id": "s_pencil_thin",
+          "label": {"en": "Thin line beard", "de": "Schmaler Linienbart", "it": "Barba a filo"}
+        },
+        {"id": "m_curly", "label": {"en": "Curly beard", "de": "Lockiger Vollbart", "it": "Barba riccia"}},
+        {"id": "m_mutton_chops", "label": {"en": "Mutton chops", "de": "Koteletten", "it": "Basettoni"}},
+        {
+          "id": "l_full",
+          "label": {"en": "Long full beard", "de": "Langer Vollbart", "it": "Barba lunga piena"}
+        },
+        {
+          "id": "l_messy",
+          "label": {"en": "Long wild beard", "de": "Langer wilder Bart", "it": "Barba lunga incolta"}
+        },
+        {"id": "goatee_s_chin_strap", "label": {"en": "Chin strap", "de": "Kinnriemen", "it": "Sottogola"}},
+        {
+          "id": "goatee_s_soulpatch_strip",
+          "label": {"en": "Soul patch strip", "de": "Unterlippenstreifen", "it": "Mosca a striscia"}
+        },
+        {"id": "goatee_m_soulpatch", "label": {"en": "Soul patch", "de": "Unterlippenbart", "it": "Mosca"}},
+        {
+          "id": "goatee_m_pointed",
+          "label": {"en": "Pointed goatee", "de": "Spitzbart", "it": "Pizzetto a punta"}
+        },
+        {
+          "id": "goatee_l_wavy",
+          "label": {"en": "Long wavy goatee", "de": "Langer welliger Kinnbart", "it": "Pizzo lungo ondulato"}
+        },
+        {
+          "id": "goatee_l_scraggly",
+          "label": {"en": "Scraggly goatee", "de": "Struppiger Kinnbart", "it": "Pizzo ispido"}
+        }
+      ],
+      "people": ["Man"]
+    },
+    {
+      "id": "hair_moustache",
+      "kind": "choice",
+      "page": "hair",
+      "group": "beard",
+      "view": "face",
+      "label": {"en": "Moustache", "de": "Schnurrbart", "it": "Baffi"},
+      "default": "none",
+      "options": [
+        {"id": "none", "label": {"en": "None", "de": "Keine", "it": "Nessuno"}},
+        {"id": "s_full", "label": {"en": "Short", "de": "Kurz", "it": "Corti"}},
+        {
+          "id": "s_pencil_thin",
+          "label": {"en": "Pencil line", "de": "Menjoubärtchen", "it": "Baffetti sottili"}
+        },
+        {"id": "s_uneven", "label": {"en": "Patchy", "de": "Lückig", "it": "Irregolari"}},
+        {"id": "s_curly", "label": {"en": "Short curly", "de": "Kurz lockig", "it": "Corti ricci"}},
+        {
+          "id": "s_chin_strap",
+          "label": {"en": "Trimmed narrow", "de": "Schmal gestutzt", "it": "Sottili curati"}
+        },
+        {"id": "s_horseshoe", "label": {"en": "Horseshoe", "de": "Hufeisen", "it": "A ferro di cavallo"}},
+        {"id": "m_curly", "label": {"en": "Curly", "de": "Lockig", "it": "Ricci"}},
+        {"id": "m_gunslinger", "label": {"en": "Gunslinger", "de": "Cowboyschnauzer", "it": "Da pistolero"}},
+        {"id": "l_full", "label": {"en": "Full", "de": "Buschig", "it": "Folti"}},
+        {"id": "l_handlebar", "label": {"en": "Handlebar", "de": "Zwirbelbart", "it": "A manubrio"}},
+        {"id": "l_messy", "label": {"en": "Wild", "de": "Wild", "it": "Incolti"}},
+        {"id": "l_scraggly", "label": {"en": "Scraggly", "de": "Struppig", "it": "Ispidi"}},
+        {"id": "l_wavy", "label": {"en": "Wavy", "de": "Wellig", "it": "Ondulati"}}
+      ],
+      "people": ["Man"]
+    },
+    {
+      "id": "hair_stubble",
+      "kind": "choice",
+      "page": "hair",
+      "group": "beard",
+      "view": "face",
+      "label": {"en": "Stubble", "de": "Bartstoppeln", "it": "Barba di pochi giorni"},
+      "default": "none",
+      "options": [
+        {"id": "none", "label": {"en": "None", "de": "Keine", "it": "Nessuno"}},
+        {"id": "short", "label": {"en": "Short", "de": "Kurz", "it": "Corta"}},
+        {"id": "heavy", "label": {"en": "Heavy", "de": "Stark", "it": "Marcata"}}
+      ],
+      "people": ["Man"]
+    },
+    {
+      "id": "hair_beard_link",
+      "kind": "choice",
+      "page": "hair",
+      "group": "beard colour",
+      "view": "face",
+      "label": {"en": "Beard colour", "de": "Bartfarbe", "it": "Colore barba"},
+      "default": "linked",
+      "options": [
+        {"id": "linked", "label": {"en": "Like the hair", "de": "Wie das Haar", "it": "Come i capelli"}},
+        {"id": "own", "label": {"en": "Own colour", "de": "Eigene Farbe", "it": "Colore proprio"}}
+      ],
+      "people": ["Man"]
+    },
+    {
+      "id": "hair_beard_melanin",
+      "kind": "slider",
+      "page": "hair",
+      "group": "beard colour",
+      "view": "face",
+      "min": 0,
+      "max": 1,
+      "default": 0.55,
+      "label": {"en": "Darkness of beard", "de": "Dunkelheit Bart", "it": "Scurezza barba"},
+      "people": ["Man"]
+    },
+    {
+      "id": "hair_beard_redness",
+      "kind": "slider",
+      "page": "hair",
+      "group": "beard colour",
+      "view": "face",
+      "min": 0,
+      "max": 1,
+      "default": 0.15,
+      "label": {"en": "Redness of beard", "de": "Rotanteil Bart", "it": "Rosso barba"},
+      "people": ["Man"]
+    },
+    {
+      "id": "hair_beard_grey",
+      "kind": "slider",
+      "page": "hair",
+      "group": "beard colour",
+      "view": "face",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "label": {"en": "Grey hairs of beard", "de": "Graue Haare Bart", "it": "Capelli bianchi barba"},
+      "people": ["Man"]
+    },
+    {
+      "id": "hair_beard_dye",
+      "kind": "colour",
+      "page": "hair",
+      "group": "beard colour",
+      "view": "face",
+      "default": [1, 1, 1],
+      "label": {"en": "Dye of beard", "de": "Färbung Bart", "it": "Tinta barba"},
+      "people": ["Man"]
+    },
+    {
+      "id": "hair_brows",
+      "kind": "choice",
+      "page": "hair",
+      "group": "brows",
+      "view": "eyes",
+      "label": {"en": "Eyebrows", "de": "Augenbrauen", "it": "Sopracciglia"},
+      "default": "auto",
+      "options": [
+        {"id": "auto", "label": {"en": "Default", "de": "Standard", "it": "Predefinito"}},
+        {"id": "none", "label": {"en": "None", "de": "Keine", "it": "Nessuno"}},
+        {"id": "m_natural", "label": {"en": "Natural", "de": "Natürlich", "it": "Naturali"}},
+        {"id": "m_dense", "label": {"en": "Dense", "de": "Dicht", "it": "Fitte"}},
+        {"id": "m_fine", "label": {"en": "Fine", "de": "Fein", "it": "Sottili"}},
+        {"id": "m_full", "label": {"en": "Full", "de": "Voll", "it": "Piene"}},
+        {"id": "m_thick", "label": {"en": "Thick", "de": "Kräftig", "it": "Spesse"}},
+        {"id": "m_thin", "label": {"en": "Thin", "de": "Dünn", "it": "Rade"}},
+        {
+          "id": "m_flat_thick",
+          "label": {"en": "Straight, thick", "de": "Gerade, kräftig", "it": "Dritte spesse"}
+        },
+        {
+          "id": "s_flat_thin",
+          "label": {"en": "Straight, thin", "de": "Gerade, dünn", "it": "Dritte sottili"}
+        },
+        {
+          "id": "m_slight_arch",
+          "label": {"en": "Slight arch", "de": "Leicht geschwungen", "it": "Leggermente arcuate"}
+        },
+        {"id": "m_swept", "label": {"en": "Brushed up", "de": "Hochgebürstet", "it": "Pettinate in su"}},
+        {"id": "m_wide", "label": {"en": "Wide", "de": "Breit", "it": "Larghe"}},
+        {"id": "m_messy", "label": {"en": "Untamed", "de": "Ungezähmt", "it": "Disordinate"}},
+        {"id": "m_unruly", "label": {"en": "Unruly", "de": "Widerspenstig", "it": "Ribelli"}},
+        {"id": "m_scraggly", "label": {"en": "Scraggly", "de": "Struppig", "it": "Ispide"}},
+        {"id": "m_slit", "label": {"en": "With slit", "de": "Mit Lücke", "it": "Con taglio"}},
+        {"id": "m_shaded", "label": {"en": "Shaded", "de": "Schattiert", "it": "Sfumate"}},
+        {
+          "id": "s_shaded",
+          "label": {"en": "Softly shaded", "de": "Zart schattiert", "it": "Sfumate leggere"}
+        },
+        {
+          "id": "l_shaded",
+          "label": {"en": "Strongly shaded", "de": "Stark schattiert", "it": "Sfumate marcate"}
+        }
+      ]
+    },
+    {
+      "id": "hair_brows_link",
+      "kind": "choice",
+      "page": "hair",
+      "group": "brows colour",
+      "view": "eyes",
+      "label": {"en": "Brow colour", "de": "Brauenfarbe", "it": "Colore sopracciglia"},
+      "default": "linked",
+      "options": [
+        {"id": "linked", "label": {"en": "Like the hair", "de": "Wie das Haar", "it": "Come i capelli"}},
+        {"id": "own", "label": {"en": "Own colour", "de": "Eigene Farbe", "it": "Colore proprio"}}
+      ]
+    },
+    {
+      "id": "hair_brows_melanin",
+      "kind": "slider",
+      "page": "hair",
+      "group": "brows colour",
+      "view": "eyes",
+      "min": 0,
+      "max": 1,
+      "default": 0.55,
+      "label": {"en": "Darkness of brows", "de": "Dunkelheit Brauen", "it": "Scurezza sopracciglia"}
+    },
+    {
+      "id": "hair_brows_redness",
+      "kind": "slider",
+      "page": "hair",
+      "group": "brows colour",
+      "view": "eyes",
+      "min": 0,
+      "max": 1,
+      "default": 0.15,
+      "label": {"en": "Redness of brows", "de": "Rotanteil Brauen", "it": "Rosso sopracciglia"}
+    },
+    {
+      "id": "hair_brows_grey",
+      "kind": "slider",
+      "page": "hair",
+      "group": "brows colour",
+      "view": "eyes",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "label": {"en": "Grey hairs of brows", "de": "Graue Haare Brauen", "it": "Capelli bianchi sopracciglia"}
+    },
+    {
+      "id": "hair_brows_dye",
+      "kind": "colour",
+      "page": "hair",
+      "group": "brows colour",
+      "view": "eyes",
+      "default": [1, 1, 1],
+      "label": {"en": "Dye of brows", "de": "Färbung Brauen", "it": "Tinta sopracciglia"}
+    },
+    {
+      "id": "hair_lashes",
+      "kind": "choice",
+      "page": "hair",
+      "group": "lashes",
+      "view": "eyes",
+      "label": {"en": "Eyelashes", "de": "Wimpern", "it": "Ciglia"},
+      "default": "auto",
+      "options": [
+        {"id": "auto", "label": {"en": "Default", "de": "Standard", "it": "Predefinito"}},
+        {"id": "none", "label": {"en": "None", "de": "Keine", "it": "Nessuno"}},
+        {"id": "s_fine", "label": {"en": "Fine", "de": "Fein", "it": "Fini"}},
+        {"id": "s_thin", "label": {"en": "Short", "de": "Kurz", "it": "Corte"}},
+        {"id": "s_sparse", "label": {"en": "Sparse", "de": "Spärlich", "it": "Rade"}},
+        {"id": "l_slight_curl", "label": {"en": "Long", "de": "Lang", "it": "Lunghe"}},
+        {"id": "l_curl", "label": {"en": "Curled", "de": "Geschwungen", "it": "Incurvate"}},
+        {
+          "id": "l_thick_curl",
+          "label": {"en": "Full and curled", "de": "Dicht und geschwungen", "it": "Folte incurvate"}
+        }
+      ]
+    },
+    {
+      "id": "hair_fuzz",
+      "kind": "choice",
+      "page": "hair",
+      "group": "body",
+      "view": "face",
+      "label": {"en": "Peach fuzz", "de": "Flaum", "it": "Peluria"},
+      "default": "none",
+      "options": [
+        {"id": "none", "label": {"en": "None", "de": "Keine", "it": "Nessuno"}},
+        {"id": "thin", "label": {"en": "Fine", "de": "Fein", "it": "Fine"}}
+      ]
+    }
+  ]
+}

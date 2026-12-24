@@ -1,0 +1,133 @@
+"""Hair, beards, brows, lashes and fuzz of the characters, called from bake_character.py.
+
+Every groom of hair.json gets a binding to the face of the person. The data asset DA_Hair refers to them
+softly, so that all of them are cooked but only the chosen ones are loaded.
+"""
+
+import json
+from pathlib import Path
+
+import unreal
+
+GAME = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
+SETTINGS = json.loads((GAME / 'Content/Python/hair.json').read_text())
+GROOMS = '/MetaHumanCharacter/Optional/Grooms'
+MATERIALS = '/MetaHumanCharacter/Materials'
+FOLDERS = {'Hair': 'Hair', 'Beard': 'Beards', 'Goatee': 'Beards', 'Mustache': 'Mustaches', 'Eyebrows': 'Eyebrows',
+           'Eyelashes': 'Eyelashes', 'Peachfuzz': 'Peachfuzz'}
+
+
+def asset(path):
+    found = unreal.load_asset(path) if unreal.EditorAssetLibrary.does_asset_exist(path) else None
+    return found
+
+
+def bind(folder, name, face):
+    """A groom of the plugin on our face. The plugin's binding tells which head it was made on."""
+    kind = FOLDERS[name.split('_')[0]]
+    # "folder/asset" where the plugin names the two differently
+    folder_name, name = name.split('/') if '/' in name else (name, name)
+    groom = unreal.load_asset(f'{GROOMS}/GroomAssets/{kind}/{folder_name}/{name}')
+    bindings = f'{GROOMS}/Bindings/{kind}'
+    theirs = asset(f'{bindings}/{name}_Binding') or asset(f'{bindings}/{name}')
+    if not groom or not theirs:
+        raise RuntimeError(f'no groom {name}')
+    binding = unreal.GroomLibrary.create_new_groom_binding_asset_with_path(
+        f'{folder}/Grooms/GB_{name}', groom, face, 100, theirs.get_editor_property('source_skeletal_mesh'), 0)
+    if not binding:
+        raise RuntimeError(f'no binding for {name}')
+    return groom, binding
+
+
+def highlights(name):
+    """The mask that says which strands of a groom become highlights, as the plugin has it"""
+    name = name.split('/')[-1]
+    kind = FOLDERS[name.split('_')[0]]
+    item = asset(f'{GROOMS}/Bindings/{kind}/WI_{name}')
+    if not item:
+        return None, 0.0
+    pipeline = item.get_editor_property('pipeline')
+    return pipeline.get_editor_property('highlights_mask'), pipeline.get_editor_property('highlights_root_distance')
+
+
+def hat_materials(folder):
+    """A copy of the material of the hair cards that leaves out everything above the rim of a hat"""
+    library = unreal.MaterialEditingLibrary
+    assets = unreal.EditorAssetLibrary
+    cards = unreal.load_asset(f'{MATERIALS}/MI_Hair_Cards')
+    master = f'{folder}/M_HairCardsHat'
+    if not asset(master):
+        material = assets.duplicate_asset(cards.get_base_material().get_path_name(), master)
+        node = lambda kind, x, y: library.create_material_expression(material, kind, x, y)
+        world = node(unreal.MaterialExpressionWorldPosition, -900, 900)
+        point = node(unreal.MaterialExpressionVectorParameter, -900, 1050)
+        point.set_editor_property('parameter_name', 'HatPoint')
+        up = node(unreal.MaterialExpressionVectorParameter, -900, 1200)
+        up.set_editor_property('parameter_name', 'HatUp')
+        # without a hat HatUp is zero and everything stays
+        up.set_editor_property('default_value', unreal.LinearColor(0, 0, 0, 0))
+        below = node(unreal.MaterialExpressionCustom, -500, 1000)
+        inputs = []
+        for name in ('World', 'Point', 'Up', 'Mask'):
+            entry = unreal.CustomInput()
+            entry.set_editor_property('input_name', name)
+            inputs.append(entry)
+        below.set_editor_property('inputs', inputs)
+        below.set_editor_property('output_type', unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+        below.set_editor_property('code', 'return dot(Up, Up) < 0.5 || dot(World - Point, Up) < 0 ? Mask : 0;')
+        old = library.get_material_property_input_node(material, unreal.MaterialProperty.MP_OPACITY_MASK)
+        output = library.get_material_property_input_node_output_name(material, unreal.MaterialProperty.MP_OPACITY_MASK)
+        if not old:
+            raise RuntimeError('the cards material has no opacity mask')
+        library.connect_material_expressions(world, '', below, 'World')
+        library.connect_material_expressions(point, '', below, 'Point')
+        library.connect_material_expressions(up, '', below, 'Up')
+        library.connect_material_expressions(old, output, below, 'Mask')
+        library.connect_material_property(below, '', unreal.MaterialProperty.MP_OPACITY_MASK)
+        library.recompile_material(material)
+    instance = f'{folder}/MI_HairCardsHat'
+    if not asset(instance):
+        copy = assets.duplicate_asset(cards.get_path_name(), instance)
+        library.set_material_instance_parent(copy, unreal.load_asset(master))
+        library.update_material_instance(copy)
+    assets.save_directory(folder, only_if_is_dirty=False)
+    return {str(cards.get_name()): unreal.load_asset(instance)}
+
+
+def entry(slot, option, name, folder, face):
+    groom, binding = bind(folder, name, face)
+    mask, distance = highlights(name)
+    result = unreal.HoamatHairAsset()
+    for key, value in (('slot', slot), ('id', option), ('groom', groom), ('binding', binding),
+                       ('highlight_mask', mask), ('highlight_root_distance', distance)):
+        result.set_editor_property(key, value)
+    return result
+
+
+def bake(settings, person, data, face):
+    name = person['name']
+    folder = f"{settings['folder']}/{name}"
+    mine = SETTINGS['people'][name]
+    entries = []
+    for slot, options in SETTINGS['grooms'].items():
+        if slot not in mine['slots']:
+            continue
+        for option, groom in options.items():
+            entries.append(entry(slot, option, groom, folder, face))
+    factory = unreal.DataAssetFactory()
+    factory.set_editor_property('data_asset_class', unreal.HoamatHairData)
+    hair = unreal.AssetToolsHelpers.get_asset_tools().create_asset('DA_Hair', folder, unreal.HoamatHairData, factory)
+    hair.set_editor_property('assets', entries)
+    hair.set_editor_property('defaults', mine['defaults'])
+    hair.set_editor_property('first_styles', mine['firstStyles'])
+    hair.set_editor_property('look', SETTINGS['material'])
+    hair.set_editor_property('hat_materials', hat_materials(f"{settings['folder']}/Shared"))
+    hats = []
+    for option, rim in SETTINGS['hats'].items():
+        shape = unreal.HoamatHatShape()
+        shape.set_editor_property('id', option)
+        shape.set_editor_property('front', rim['front'])
+        shape.set_editor_property('back', rim['back'])
+        hats.append(shape)
+    hair.set_editor_property('hats', hats)
+    data.set_editor_property('hair', hair)

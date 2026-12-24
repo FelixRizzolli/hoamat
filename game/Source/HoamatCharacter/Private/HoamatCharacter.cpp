@@ -3,13 +3,10 @@
 #include "Animation/AnimSequence.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
-#include "GroomAsset.h"
-#include "GroomBindingAsset.h"
 #include "GroomComponent.h"
 #include "HoamatCatalog.h"
 #include "HoamatCharacterAnim.h"
 #include "HoamatCharacterPart.h"
-#include "Materials/MaterialInstanceDynamic.h"
 #include "Rendering/SkeletalMeshRenderData.h"
 #include "UObject/UObjectIterator.h"
 
@@ -32,14 +29,6 @@ AHoamatCharacter::AHoamatCharacter()
 		Mesh->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 		// the shape changes at runtime, so the bounds must not be tight
 		Mesh->BoundsScale = 1.3f;
-	}
-	Hair = CreateDefaultSubobject<UGroomComponent>(TEXT("Hair"));
-	Beard = CreateDefaultSubobject<UGroomComponent>(TEXT("Beard"));
-	Brows = CreateDefaultSubobject<UGroomComponent>(TEXT("Brows"));
-	Lashes = CreateDefaultSubobject<UGroomComponent>(TEXT("Lashes"));
-	for (UGroomComponent* Groom : { Hair.Get(), Beard.Get(), Brows.Get(), Lashes.Get() })
-	{
-		Groom->SetupAttachment(Face);
 	}
 }
 
@@ -69,12 +58,7 @@ void AHoamatCharacter::Build()
 		UE_LOG(LogTemp, Error, TEXT("HoamatCharacter without data"));
 		return;
 	}
-	HairStyle = INDEX_NONE;
 	Skin = INDEX_NONE;
-	for (UGroomComponent* Groom : { Hair.Get(), Beard.Get(), Brows.Get(), Lashes.Get() })
-	{
-		Groom->SetGroomAsset(nullptr);
-	}
 	Body->SetSkeletalMeshAsset(Data->Body);
 	Face->SetSkeletalMeshAsset(Data->Face);
 	Top->SetSkeletalMeshAsset(Data->Top);
@@ -92,23 +76,9 @@ void AHoamatCharacter::Build()
 	{
 		Anim->Leader = Body;
 	}
-	SetGroom(Beard, Data->Beard);
-	SetGroom(Brows, Data->Brows);
-	SetGroom(Lashes, Data->Lashes);
 	for (UHoamatCharacterPart* Part : Parts)
 	{
 		Part->Build(*this);
-	}
-}
-
-void AHoamatCharacter::SetGroom(UGroomComponent* Component, const FHoamatGroom& Groom)
-{
-	// without this the dynamic materials of the last groom would stay on the new one
-	Component->EmptyOverrideMaterials();
-	Component->SetGroomAsset(Groom.Groom, Groom.Binding);
-	for (int32 Slot = 0; Slot < Component->GetNumMaterials(); ++Slot)
-	{
-		Component->CreateDynamicMaterialInstance(Slot);
 	}
 }
 
@@ -137,7 +107,8 @@ float AHoamatCharacter::GetEyeHeight() const
 
 void AHoamatCharacter::SetHairLod(int32 Lod)
 {
-	for (UGroomComponent* Groom : { Hair.Get(), Beard.Get() })
+	TInlineComponentArray<UGroomComponent*> Grooms(this);
+	for (UGroomComponent* Groom : Grooms)
 	{
 		Groom->SetForcedLOD(Lod);
 	}
@@ -250,26 +221,6 @@ void AHoamatCharacter::SetLook(const FHoamatLook& NewLook)
 		Anim->Offsets = MoveTemp(FaceOffsets);
 	}
 
-	const int32 Style = Data->HairStyles.IsValidIndex(Look.HairStyle) ? Look.HairStyle : INDEX_NONE;
-	if (Style != HairStyle)
-	{
-		HairStyle = Style;
-		SetGroom(Hair, Style == INDEX_NONE ? FHoamatGroom() : Data->HairStyles[Style]);
-	}
-	for (UGroomComponent* Groom : { Hair.Get(), Beard.Get(), Brows.Get(), Lashes.Get() })
-	{
-		for (int32 Slot = 0; Slot < Groom->GetNumMaterials(); ++Slot)
-		{
-			if (UMaterialInstanceDynamic* Material = Cast<UMaterialInstanceDynamic>(Groom->GetMaterial(Slot)))
-			{
-				Material->SetScalarParameterValue(TEXT("hairMelanin"), Look.HairMelanin);
-				Material->SetScalarParameterValue(TEXT("hairRedness"), Look.HairRedness);
-				Material->SetVectorParameterValue(TEXT("hairDye"), Look.HairDye);
-			}
-		}
-	}
-	Beard->SetVisibility(Look.bBeard);
-	ResetFrames = 3;
 	Top->SetVisibility(Look.bTop);
 	Bottom->SetVisibility(Look.bBottom);
 
@@ -326,13 +277,6 @@ void AHoamatCharacter::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	Time += DeltaSeconds;
-	// the head jumps when the look changes; simulated hair would be flung about by that
-	if (ResetFrames > 0)
-	{
-		--ResetFrames;
-		Hair->ResetSimulation();
-		Beard->ResetSimulation();
-	}
 	for (UHoamatCharacterPart* Part : Parts)
 	{
 		Part->Tick(*this, DeltaSeconds);
@@ -350,5 +294,8 @@ void AHoamatCharacter::Tick(float DeltaSeconds)
 
 TArray<UActorComponent*> AHoamatCharacter::GetCharacterComponents() const
 {
-	return { Body, Face, Top, Bottom, Hair, Beard, Brows, Lashes };
+	TArray<UActorComponent*> Components = { Body, Face, Top, Bottom };
+	TInlineComponentArray<UGroomComponent*> Grooms(this);
+	Components.Append(Grooms);
+	return Components;
 }

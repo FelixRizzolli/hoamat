@@ -13,6 +13,7 @@
 #include "GroomBindingAsset.h"
 #include "GroomComponent.h"
 #include "HoamatCharacter.h"
+#include "HoamatHairPart.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
 #include "RHI.h"
@@ -308,6 +309,21 @@ void AHoamatCharacterTestMode::ApplyShot(const FJsonObject& Wanted)
 	{
 		Look.HairDye = FLinearColor((*List)[0]->AsNumber(), (*List)[1]->AsNumber(), (*List)[2]->AsNumber());
 	}
+	if (Wanted.TryGetObjectField(TEXT("choices"), Object))
+	{
+		for (const auto& Value : (*Object)->Values)
+		{
+			Look.Choices.Add(FName(*Value.Key), FName(*Value.Value->AsString()));
+		}
+	}
+	if (Wanted.TryGetObjectField(TEXT("colours"), Object))
+	{
+		for (const auto& Value : (*Object)->Values)
+		{
+			const TArray<TSharedPtr<FJsonValue>>& Parts = Value.Value->AsArray();
+			Look.Colours.Add(FName(*Value.Key), FLinearColor(Parts[0]->AsNumber(), Parts[1]->AsNumber(), Parts[2]->AsNumber()));
+		}
+	}
 	int32 HairLod = -1;
 	Wanted.TryGetNumberField(TEXT("hairlod"), HairLod);
 	Character->SetHairLod(HairLod);
@@ -368,6 +384,13 @@ void AHoamatCharacterTestMode::TickScript(float DeltaSeconds)
 {
 	const TArray<TSharedPtr<FJsonValue>>& Shots = Script->GetArrayField(TEXT("shots"));
 	++Frames;
+	// a picture waits until the hair it asks for has been loaded
+	const UHoamatHairPart* Hair = UHoamatHairPart::Of(*Character);
+	if (Hair && Hair->IsLoading() && Frames > 2)
+	{
+		--Frames;
+		return;
+	}
 	if (Shot < 0)
 	{
 		int32 Warmup = 600;
