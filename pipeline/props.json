@@ -1,0 +1,41 @@
+{
+ "tile": 400,
+ "seed": 7,
+ "village": {"window": 190, "minResidential": 200, "cell": 10},
+ "towns": [
+  {"de": "Auer", "it": "Ora", "at": [-4060, 16956]},
+  {"de": "Montan", "it": "Montagna", "at": [-3458, 18739]}
+ ],
+ "classes": {
+  "main": ["motorway", "trunk", "primary", "secondary", "tertiary"],
+  "street": ["residential", "unclassified"],
+  "lampMain": ["trunk", "primary", "secondary", "tertiary"],
+  "guardRail": ["motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential"],
+  "wall": ["trunk", "primary", "secondary", "tertiary", "unclassified", "residential"],
+  "signed": ["trunk", "primary", "secondary", "tertiary"],
+  "hairpin": ["primary", "secondary", "tertiary", "unclassified"],
+  "poles": ["unclassified"]
+ },
+ "junctionRadius": 5.0,
+ "lamp": {
+  "main": {"spacing": 32, "offset": 1.6, "lumens": 6000, "radius": 22, "cone": 72, "kelvin": 3000},
+  "street": {"spacing": 28, "offset": 1.5, "lumens": 2800, "radius": 14, "cone": 80, "kelvin": 2700},
+  "minGap": 17, "signGap": 6, "drawDistance": 250, "nightAtImport": false
+ },
+ "guardRail": {"offset": 0.6, "drop": 2.5, "dropMinor": 4.0, "probe": [5.5, 8.0, 11.0], "minRun": 10, "closeGap": 8, "bridgeApproach": 20},
+ "wall": {"offset": 4.3, "rise": 1.2, "back": 1.8, "uphill": 3.5, "minRun": 10, "heights": [1.2, 2.0, 2.8]},
+ "delineator": {"spacing": 25, "curveSpacing": 12, "curveRadius": 70, "offset": 0.7},
+ "hairpin": {"window": 50, "angle": 120, "chevronSpacing": 7, "offset": 1.3, "limit": "40", "limitAhead": 45},
+ "poles": {"spacing": 38, "offset": 2.6, "minLine": 300},
+ "chevron": {"background": [20, 20, 22], "arrow": [245, 245, 240]},
+ "destinations": [
+  {"name": "Auer / Ora", "at": [-4060, 16956]},
+  {"name": "Montan / Montagna", "at": [-3458, 18739]},
+  {"name": "Bozen / Bolzano", "at": [-3300, 11300]},
+  {"name": "Trient / Trento", "at": [-6300, 20500]},
+  {"name": "Kaltern / Caldaro", "at": [-6300, 15600]},
+  {"name": "Cavalese", "at": [3800, 22500]},
+  {"name": "Aldein / Aldino", "at": [3800, 11500]}
+ ],
+ "speed30": {"radius": 450, "gap": 200}
+}
