@@ -45,7 +45,7 @@
       "lamps": [
         { "type": "rect", "at": [-130, 170, 210], "aim": [0, 0, 140], "size": [60, 60], "intensity": 19, "kelvin": 3600, "shadows": true },
         { "type": "rect", "at": [210, 200, 130], "aim": [0, 0, 120], "size": [160, 160], "intensity": 3.5, "kelvin": 3800, "specular": 0.3 },
-        { "type": "rect", "at": [160, -110, 190], "aim": [0, 0, 140], "size": [40, 90], "intensity": 6, "kelvin": 6000, "bounce": 0.2 },
+        { "type": "rect", "at": [160, -110, 190], "aim": [0, 0, 140], "size": [40, 90], "intensity": 5, "kelvin": 4300, "bounce": 0.2 },
         { "type": "rect", "at": [-150, -100, 190], "aim": [0, 0, 135], "size": [40, 90], "intensity": 7, "kelvin": 2700, "bounce": 0.3 },
         { "type": "point", "at": [-188, -168, 160], "aim": [-188, -168, 0], "radius": 5, "intensity": 7, "kelvin": 2500, "shadows": true, "reach": 600 },
         { "type": "point", "at": [150, -225, 210], "aim": [150, -225, 0], "radius": 4, "intensity": 2.5, "kelvin": 2300, "reach": 350 }
