@@ -8,6 +8,8 @@ import os
 
 import unreal
 
+import road_materials
+
 ROOT = '/Game/Hoamat'
 MATERIALS = ROOT + '/Materials'
 TAG = 'HoamatGenerated'
@@ -36,21 +38,8 @@ def new_material(name):
     return tools.create_asset(name, MATERIALS, unreal.Material, unreal.MaterialFactoryNew())
 
 
-def materials():
-    """Plain placeholder materials. Existing ones are kept, so they can be replaced by better ones."""
-    plain = dict(M_Asphalt=((.045, .045, .05), .85), M_Ballast=((.16, .145, .13), .95),
-                 M_Concrete=((.38, .37, .35), .8), M_Water=((.02, .055, .05), .08))
-    out = {}
-    for name, (rgb, rough) in plain.items():
-        path = f'{MATERIALS}/{name}'
-        if not assets.does_asset_exist(path):
-            m = new_material(name)
-            edit.connect_material_property(colour(m, rgb), '', unreal.MaterialProperty.MP_BASE_COLOR)
-            scalar(m, rough, unreal.MaterialProperty.MP_ROUGHNESS, 200)
-            edit.set_material_usage(m, unreal.MaterialUsage.MATUSAGE_NANITE)
-            edit.recompile_material(m)
-            assets.save_loaded_asset(m)
-        out[name] = assets.load_asset(path)
+def materials(source):
+    out = road_materials.materials(source, MATERIALS)
     path = MATERIALS + '/M_Terrain'
     if not assets.does_asset_exist(path):
         # grass on gentle ground, rock on steep ground
@@ -76,11 +65,25 @@ def materials():
     return out
 
 
+def keep_exact(mesh):
+    """Keep UV channels and triangles as built: collision comes from the Nanite fallback mesh."""
+    tools = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    build = tools.get_lod_build_settings(mesh, 0)
+    build.set_editor_property('generate_lightmap_u_vs', False)    # would overwrite UV1
+    build.set_editor_property('use_full_precision_u_vs', True)
+    build.set_editor_property('recompute_normals', False)
+    tools.set_lod_build_settings(mesh, 0, build)
+    # no Nanite: its reduced clusters tear holes into these flat strips, and they have few triangles
+    nanite = mesh.get_editor_property('nanite_settings')
+    nanite.set_editor_property('enabled', False)
+    tools.set_nanite_settings(mesh, nanite, True)
+
+
 def import_meshes(source, area, mats):
     pipeline = unreal.InterchangeGenericAssetsPipeline()
     pipeline.material_pipeline.set_editor_property('import_materials', False)
     pipeline.material_pipeline.texture_pipeline.set_editor_property('import_textures', False)
-    pipeline.mesh_pipeline.set_editor_property('build_nanite', True)
+    pipeline.mesh_pipeline.set_editor_property('build_nanite', False)
     pipeline.mesh_pipeline.set_editor_property('collision', False)
     stack = unreal.InterchangePipelineStackOverride()
     stack.add_pipeline(pipeline)
@@ -112,9 +115,13 @@ def import_meshes(source, area, mats):
             if name not in mats:
                 raise RuntimeError(f"{mesh['name']}: unknown material slot {name}")
             asset.set_material(i, mats[name])
+        keep_exact(asset)
         body = asset.get_editor_property('body_setup')
         body.set_editor_property('collision_trace_flag', unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
         assets.save_loaded_asset(asset, False)
+    for name, asset in found.items():
+        if name not in folders:
+            assets.delete_loaded_asset(asset)
     return found
 
 
@@ -145,7 +152,7 @@ def run(source):
     levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     lands = unreal.get_editor_subsystem(unreal.LandscapeEditorSubsystem)
-    mats = materials()
+    mats = materials(source)
     meshes = import_meshes(source, area, mats)
     log(f'imported {len(meshes)} meshes')
 
