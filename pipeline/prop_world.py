@@ -21,6 +21,7 @@ class Line:
         keep = np.r_[True, np.hypot(*np.diff(p[:, [0, 2]], axis=0).T) > .05]
         p = p[keep]
         self.cls, self.name, self.bridge, self.width = o['cls'], o['name'], o['bridge'], o['width']
+        self.tunnel, self.oneway = o['tunnel'], o['oneway']
         self.p, self.y = p[:, [0, 2]], p[:, 1]
         self.s = np.r_[0, np.cumsum(np.hypot(*np.diff(self.p, axis=0).T))]
         self.hw, self.length = self.width / 2, float(self.s[-1])
@@ -46,8 +47,14 @@ class World:
         v = np.asarray(Image.open(source + '/heightmap.png')).astype(float)
         self.height = area['zCentre'] + (v - 32768) * area['zScale'] / 128 / 100
         self.x0, self.z0, self.cell = area['x0'], area['z0'], area['cell']
-        self.lines = [Line(o) for o in json.load(open(source + '/roads.json', encoding='utf-8'))]
+        every = [Line(o) for o in json.load(open(source + '/roads.json', encoding='utf-8'))]
+        self.network = [l for l in every if l.cls not in ('river', 'rail')]     # with tunnels, to find the way
+        self.lines = [l for l in every if not l.tunnel]
         self.roads = [l for l in self.lines if l.cls not in ('river', 'rail')]
+        tubes = [l for l in every if l.tunnel]
+        mouths = [p for l in tubes for p in (l.p[0], l.p[-1])]
+        self.mouths = cKDTree(np.array(mouths)) if mouths else None
+        self.blocked = [shapely.Polygon(p) for p in area.get('blocked', [])]
         self._samples()
         self._junctions()
         self._village()
@@ -148,7 +155,7 @@ class World:
         """Road network for finding the way to a destination and walking along a road."""
         index, nodes, edges = {}, [], {}
         ids = []
-        for l in self.roads:
+        for l in self.network:
             row = []
             for p, y in zip(l.p, l.y):
                 key = (round(p[0]), round(p[1]), round(y / 3))
@@ -162,7 +169,7 @@ class World:
                     edges[a, b] = edges[b, a] = (float(d), l.cls)
         self.nodes = np.array(nodes)
         tree = cKDTree(self.nodes)
-        for l, row in zip(self.roads, ids):       # side roads join the line they meet
+        for l, row in zip(self.network, ids):       # side roads join the line they meet
             for a, y in ((row[0], l.y[0]), (row[-1], l.y[-1])):
                 for b in tree.query_ball_point(self.nodes[a], 3.5):
                     if b != a and (a, b) not in edges:

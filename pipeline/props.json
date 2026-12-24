@@ -4,7 +4,11 @@
  "village": {"window": 190, "minResidential": 200, "cell": 10},
  "towns": [
   {"de": "Auer", "it": "Ora", "at": [-4060, 16956]},
-  {"de": "Montan", "it": "Montagna", "at": [-3458, 18739]}
+  {"de": "Montan", "it": "Montagna", "at": [-3458, 18739]},
+  {"de": "Bozen", "it": "Bolzano", "at": [300, 200]},
+  {"de": "Leifers", "it": "Laives", "at": [-1034, 8844]},
+  {"de": "Branzoll", "it": "Bronzolo", "at": [-2240, 10650]},
+  {"de": "Neumarkt", "it": "Egna", "at": [-6100, 20700]}
  ],
  "classes": {
   "main": ["motorway", "trunk", "primary", "secondary", "tertiary"],
@@ -17,6 +21,7 @@
   "poles": ["unclassified"]
  },
  "junctionRadius": 5.0,
+ "tunnelMouth": 22.0,
  "lamp": {
   "models": {
    "reflector": {"spacing": 22, "offset": 1.6},
@@ -46,11 +51,12 @@
  "destinations": [
   {"name": "Auer / Ora", "at": [-4060, 16956]},
   {"name": "Montan / Montagna", "at": [-3458, 18739]},
-  {"name": "Bozen / Bolzano", "at": [-3300, 11300]},
+  {"name": "Bozen / Bolzano", "at": [300, 200]},
   {"name": "Trient / Trento", "at": [-6300, 20500]},
   {"name": "Kaltern / Caldaro", "at": [-6300, 15600]},
-  {"name": "Cavalese", "at": [3800, 22500]},
-  {"name": "Aldein / Aldino", "at": [3800, 11500]}
+  {"name": "Cavalese", "at": [4500, 22400]},
+  {"name": "San Lugano", "at": [4485, 20800]},
+  {"name": "Aldein / Aldino", "at": [436, 14865]}
  ],
  "speed30": {"radius": 450, "gap": 200}
 }
