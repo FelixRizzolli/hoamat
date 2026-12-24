@@ -12,6 +12,8 @@ import unreal
 
 FPS = 60
 SHOT = '1600x900'
+# a standing tyre may be this far above or below the road as it is drawn, in cm
+TYRE_TOLERANCE = 2.0
 # steep part of the Dolomites road: a point near its lower end and one higher up
 STEEP = ((-3476.7, 17965.3), (-3391.4, 17841.9))
 
@@ -185,8 +187,55 @@ class Test:
         p = car.get_actor_location()
         return car, p.x / 100, p.y / 100, p.z / 100, car.get_speed_kmh(), car.get_wheels_on_ground()
 
+    def make_probe(self):
+        """A camera that reads the depth of what is drawn. Placed in the editor, never saved."""
+        actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+        probe = actors.spawn_actor_from_class(unreal.SceneCapture2D, unreal.Vector(0, 0, 100000))
+        probe.set_actor_label('TyreProbe')
+        probe.set_editor_property('is_spatially_loaded', False)
+        probe.tags = ['TyreProbe']
+
+    def drawn_height(self, x, y, z):
+        """Height of the visible surface under a point, the car itself left out."""
+        probe = unreal.GameplayStatics.get_all_actors_with_tag(self.world, 'TyreProbe')[0]
+        eye = probe.capture_component2d
+        target = unreal.RenderingLibrary.create_render_target2d(
+            self.world, 4, 4, unreal.TextureRenderTargetFormat.RTF_RGBA32F)
+        probe.set_actor_location_and_rotation(unreal.Vector(x, y, z), unreal.Rotator(0, -90, 0), False, True)
+        for name, value in dict(projection_type=unreal.CameraProjectionMode.ORTHOGRAPHIC, ortho_width=4.0,
+                                capture_source=unreal.SceneCaptureSource.SCS_SCENE_DEPTH,
+                                texture_target=target, capture_every_frame=False,
+                                capture_on_movement=False).items():
+            eye.set_editor_property(name, value)
+        eye.clear_hidden_components()
+        eye.hide_actor_components(self.car())
+        eye.capture_scene()
+        return z - unreal.RenderingLibrary.read_render_target_raw_pixel(self.world, target, 2, 2, False).r
+
+    def tyres(self, key):
+        """Compare the bottom of every drawn tyre with the collision and with the drawn road."""
+        car = self.car()
+        worst = 0
+        meshes = {c.get_name(): c for c in car.get_components_by_class(unreal.StaticMeshComponent)}
+        for name in ('WheelFL', 'WheelFR', 'WheelRL', 'WheelRR'):
+            wheel = meshes[name]
+            box = wheel.static_mesh.get_bounding_box()
+            at = wheel.get_world_location()
+            bottom = at.z - (box.max.z - box.min.z) / 2
+            hit = unreal.SystemLibrary.line_trace_single(
+                self.world, at, unreal.Vector(at.x, at.y, at.z - 500), unreal.TraceTypeQuery.TRACE_TYPE_QUERY1,
+                True, [car], unreal.DrawDebugTrace.NONE, True)
+            collision = hit.to_tuple()[5].z
+            drawn = self.drawn_height(at.x, at.y, at.z + 50)
+            log(f'{key} {name}: tyre above collision {bottom - collision:+.1f} cm, above drawn road '
+                f'{bottom - drawn:+.1f} cm, drawn road above collision {drawn - collision:+.1f} cm')
+            worst = max(worst, abs(bottom - drawn))
+        if worst > TYRE_TOLERANCE:
+            unreal.log_error(f'HOAMAT FAIL {key}: a standing tyre is {worst:.1f} cm off the visible road')
+
     def run(self):
         yield from frames(2)
+        self.make_probe()
         levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
         levels.editor_request_begin_play()
         editor = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
@@ -244,6 +293,11 @@ class Test:
         traced = hit.to_tuple()[5].z / 100
         log(f'{key} rest: chassis {z - centre - traced:+.2f} m above the surface under it, wheels {wheels}/4, height above road {z - centre - road:+.2f} m, {off:.1f} m from the '
             f'centre line, moved {moved:.2f} m, speed {speed:.1f} km/h')
+        self.tyres(key)
+        for name, dx in (('low', 0),):
+            self.view(90, 420, 35, 45)
+            yield from frames(1.5)
+            yield from self.shot(f'{key}_{name}')
         for name, angle, distance, height in (('front', 35, 700, 190), ('side', 90, 700, 120), ('rear', 215, 700, 210)):
             self.view(angle, distance, height, 40)
             yield from frames(1.5)

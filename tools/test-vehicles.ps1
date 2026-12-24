@@ -22,3 +22,4 @@ Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -Wait -ArgumentLi
     '-unattended', '-nosplash', '-UseFixedTimeStep', '-FPS=60', "-abslog=`"$log`"")
 Select-String -Path $log -Pattern 'HOAMAT |LogPython: Error' | ForEach-Object Line
 if (-not (Select-String -Path $log -Pattern 'HOAMAT done' -Quiet)) { throw "Test failed, see $log" }
+if (Select-String -Path $log -Pattern 'HOAMAT FAIL' -Quiet) { Write-Host "Checks failed, see $log"; exit 1 }
