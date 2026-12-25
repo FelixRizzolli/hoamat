@@ -506,12 +506,14 @@ class Test:
             car.place_on_ground(ground(route.p[0]), unreal.Rotator(0, 0, route.facing()))
             yield from frames(2)
             problems, slow, next_shot, frame, last_up, shakes, air = [], 0, 50 if part else 300, 0, 0, 0, 0
+            aside = []
             while True:
                 car, x, y, z, speed, wheels = self.state()
                 v = speed / 3.6
                 s, off, road = route.locate(x, y)
                 if s > route.s[-1] - 15:
                     break
+                aside.append(off)
                 target = route.at(s + max(4, AIM * v))
                 yaw = math.radians(car.get_actor_rotation().yaw)
                 alpha = turn(yaw, math.atan2(target[1] - y, target[0] - x))
@@ -560,6 +562,7 @@ class Test:
                     seen.append((kind, at))
                     log(f'{name} problem: {kind} at {at:.0f} m, {x:.1f} {y:.1f} {z:.1f}')
             log(f'{name} result: {s / 1000:.1f} of {route.s[-1] / 1000:.1f} km, {len(seen)} problem places, bumps {shakes}, frames in the air {air}, '
+                f'beside the lane middle {sorted(aside)[len(aside) * 99 // 100]:.1f} m in 99 %, at most {max(aside):.1f} m, '
                 f'{driven / FPS / max(time.time() - clock, 1):.1f} times real time')
             if any(k != 'bump' for k, _ in seen):
                 unreal.log_error(f'HOAMAT FAIL {name}: the car could not drive the whole route')
