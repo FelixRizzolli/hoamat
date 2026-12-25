@@ -1005,6 +1005,11 @@ int32 UHoamatDestructionSubsystem::GetStage(int32 Thing) const
 	return Core.IsLive(Thing) ? Core.Get(Thing).Stage : INDEX_NONE;
 }
 
+int32 UHoamatDestructionSubsystem::NumHanging() const
+{
+	return View ? View->NumHanging() : 0;
+}
+
 FHoamatDestructionCounts UHoamatDestructionSubsystem::GetCounts() const
 {
 	FHoamatDestructionCounts Out;

@@ -19,8 +19,8 @@ namespace
 	constexpr double Square = 64;
 	constexpr int32 NumData = 4;
 	const FVector Nothing = FVector::ZeroVector;
-	/** To which side of the row the broken vines of the plants lie in Unreal: 1 is +y. Not seen yet; the importer may mirror. */
-	constexpr double FallenSide = 1;
+	/** To which side of the row the broken plants lie in their meshes: -1 is -y. Measured on the field gate; the rows have the same axes. */
+	constexpr double FallenSide = -1;
 	/** What is left of a colour after a fire */
 	constexpr double Char = 0.09;
 
@@ -394,8 +394,7 @@ void AHoamatDestructionView::DrawRemains(const FBreakThing& One, const FBreakKin
 			Size[Axis] = Size[Axis] > 0.3 ? FMath::Min(Size[Axis] * (0.3 + 0.4 * Dice(Axis)), 1.3) : Size[Axis];
 		}
 		// flat, a little askew
-		const FRotator Flat = Size.Y <= Size.X && Size.Y <= Size.Z ? FRotator(0, 0, 90) : Size.X <= Size.Z ? FRotator(90, 0, 0) : FRotator::ZeroRotator;
-		const FQuat Turn = FRotator(14 * Dice(3) - 7, 360 * Dice(4), 14 * Dice(5) - 7).Quaternion() * Flat.Quaternion();
+		const FQuat Turn = FRotator(14 * Dice(3) - 7, 360 * Dice(4), 14 * Dice(5) - 7).Quaternion() * FlatTurn(Size, 0);
 		const FVector Aside((Dice(6) - 0.5) * 0.8 * Kind.Size.X * One.Stretch, (Dice(7) - 0.5) * 0.8 * Kind.Size.Y, Size.GetMin() / 2 + 0.015 * i);
 		FPlace Place = DrawBody(FTransform(Turn, (One.At + FRotator(0, One.Yaw, 0).RotateVector(Aside)) * Cm, Size), Part.Shape, Part.Look, FString(), Part.Colour * Char * (0.7 + 0.8 * Dice(8)), false);
 		Place.bStays = true;
@@ -588,10 +587,46 @@ int32 AHoamatDestructionView::FreeSlot()
 			return Slot;
 		}
 	}
-	const int32 Slot = NextSlot;
-	NextSlot = (NextSlot + 1) % Active.Num();
-	Rest(Slot);
-	return Slot;
+	// all in use: one that sleeps, else the slowest. Of the same speed the one that began first.
+	int32 Best = NextSlot;
+	double Least = UE_BIG_NUMBER;
+	for (int32 i = 0; i < Active.Num() && Least > 0; ++i)
+	{
+		const int32 Slot = (NextSlot + i) % Active.Num();
+		// what has just come off is slow as well, but its fall is what one looks at
+		const double Speed = (Bodies[Slot]->IsAnyRigidBodyAwake() ? 1 + Bodies[Slot]->GetPhysicsLinearVelocity().SizeSquared() : 0) + (Active[Slot].Age < 1 ? 1000000 : 0);
+		if (Speed < Least)
+		{
+			Least = Speed;
+			Best = Slot;
+		}
+	}
+	NextSlot = (Best + 1) % Active.Num();
+	Rest(Best);
+	return Best;
+}
+
+double AHoamatDestructionView::HalfHeight(const FQuat& Turn, const FVector& Size)
+{
+	return (FMath::Abs(Turn.GetAxisX().Z) * Size.X + FMath::Abs(Turn.GetAxisY().Z) * Size.Y + FMath::Abs(Turn.GetAxisZ().Z) * Size.Z) / 2;
+}
+
+FQuat AHoamatDestructionView::FlatTurn(const FVector& Size, double Yaw)
+{
+	// the thinnest side up
+	const FRotator Flat = Size.Y <= Size.X && Size.Y <= Size.Z ? FRotator(0, 0, 90) : Size.X <= Size.Z ? FRotator(90, 0, 0) : FRotator::ZeroRotator;
+	return FRotator(0, Yaw, 0).Quaternion() * Flat.Quaternion();
+}
+
+int32 AHoamatDestructionView::NumHanging() const
+{
+	int32 Sum = 0;
+	for (const FResting& One : Resting)
+	{
+		const FVector At = One.Last.GetLocation() / Cm;
+		Sum += At.Z - HalfHeight(One.Last.GetRotation(), One.Size) - GroundBelow(At, float(At.Z)) > 0.8 ? 1 : 0;
+	}
+	return Sum;
 }
 
 void AHoamatDestructionView::Rest(int32 Slot)
@@ -602,7 +637,19 @@ void AHoamatDestructionView::Rest(int32 Slot)
 		return;
 	}
 	One.bUsed = false;
-	const FTransform Last(Bodies[Slot]->GetComponentQuat(), Bodies[Slot]->GetComponentLocation(), ScaleOf(One.Piece.Size, One.Piece.Mesh));
+	FTransform Last(Bodies[Slot]->GetComponentQuat(), Bodies[Slot]->GetComponentLocation(), ScaleOf(One.Piece.Size, One.Piece.Mesh));
+	if (Bodies[Slot]->IsAnyRigidBodyAwake())
+	{
+		// its body is needed while it is still in the air: it must not stay there
+		const FVector At = Last.GetLocation() / Cm;
+		const double Floor = GroundBelow(At, float(At.Z));
+		if (At.Z - HalfHeight(Last.GetRotation(), One.Piece.Size) > Floor + 0.15)
+		{
+			const FQuat Flat = FlatTurn(One.Piece.Size, Last.Rotator().Yaw);
+			Last.SetRotation(Flat);
+			Last.SetLocation(FVector(At.X, At.Y, Floor + HalfHeight(Flat, One.Piece.Size)) * Cm);
+		}
+	}
 	Erase(One.Place);
 	Bodies[Slot]->SetSimulatePhysics(false);
 	Bodies[Slot]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -615,6 +662,8 @@ void AHoamatDestructionView::Rest(int32 Slot)
 	FResting Lying;
 	Lying.Place = DrawBody(Last, One.Piece.Shape, One.Piece.Look, One.Piece.Mesh, One.Piece.Colour, false);
 	Lying.Until = Break->GetCore().Now + Limits.RestSeconds;
+	Lying.Last = Last;
+	Lying.Size = One.Piece.Size;
 	Resting.Add(Lying);
 }
 

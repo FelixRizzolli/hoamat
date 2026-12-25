@@ -53,6 +53,8 @@ public:
 	int32 NumSolid() const { return SolidOf.Num(); }
 	int32 NumSmall() const { return Small.Num(); }
 	int32 NumInstances() const;
+	/** Lying pieces with nothing below them. Slow, for tests. */
+	int32 NumHanging() const;
 
 private:
 	struct FPlace
@@ -95,6 +97,9 @@ private:
 	{
 		FPlace Place;
 		double Until = 0;
+		FTransform Last;
+		/** Metres */
+		FVector Size = FVector(1, 1, 1);
 	};
 
 	int32 BucketFor(const FVector& At, int32 Look, UStaticMesh* Mesh, UMaterialInterface* Material);
@@ -104,6 +109,9 @@ private:
 	void Move(const FPlace& Place, const FTransform& Transform);
 	void Erase(FPlace& Place);
 	void Flush();
+	/** Metres from the middle to the lowest point */
+	static double HalfHeight(const FQuat& Turn, const FVector& Size);
+	static FQuat FlatTurn(const FVector& Size, double Yaw);
 	/** What lies there after a fire */
 	void DrawRemains(const FBreakThing& One, const FBreakKind& Kind, FSeen& Look);
 	FTransform PartTransform(int32 Thing, const FBreakPart& Part, float Progress) const;

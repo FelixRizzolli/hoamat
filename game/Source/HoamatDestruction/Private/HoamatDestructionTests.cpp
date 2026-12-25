@@ -142,6 +142,9 @@ bool FHoamatBreakTractorTest::RunTest(const FString& Parameters)
 	UE_LOG(LogTemp, Display, TEXT("HOAMAT tractor: destruction %.3f ms idle, %.3f median, %.3f in 99 of 100 frames, %.3f worst; whole frame %.2f idle, %.2f median, %.2f worst"), Idle, FBreakWorld::Of(Test.Own, 0.5f), FBreakWorld::Of(Test.Own, 0.99f), FBreakWorld::Of(Test.Own, 1),
 		IdleFrame, FBreakWorld::Of(Test.Frame, 0.5f), FBreakWorld::Of(Test.Frame, 1));
 	UE_LOG(LogTemp, Display, TEXT("HOAMAT tractor: at most %d pieces move, %d lie, %d small, %d solid; vehicle hits %d, danger %d"), Test.MostActive, Test.MostResting, Test.MostSmall, Test.MostSolid, Test.Ear.Hits, Test.Ear.Dangers);
+	const int32 Hanging = Test.Break->NumHanging(), Lying = Test.Break->GetCounts().Resting;
+	UE_LOG(LogTemp, Display, TEXT("HOAMAT tractor: %d of %d lying pieces hang in the air"), Hanging, Lying);
+	TestTrue(TEXT("Pieces lie on the ground"), Hanging * 50 <= Lying);
 	const FBreakLimits& Limits = Test.Break->GetData().Limits;
 	TestTrue(TEXT("It is through"), Tractor->GetActorLocation().Y > 4000);
 	TestTrue(TEXT("Every row is broken"), Test.Count(2) >= 20 && Test.Count(2) <= 60);

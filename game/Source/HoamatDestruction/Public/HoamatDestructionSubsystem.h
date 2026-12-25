@@ -134,6 +134,8 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Destruction")
 	FHoamatDestructionCounts GetCounts() const;
+	/** Pieces that lie in the air, for tests. Slow. */
+	int32 NumHanging() const;
 
 	const FBreakData& GetData() const { return Data; }
 	FBreakCore& GetCore() { return Core; }

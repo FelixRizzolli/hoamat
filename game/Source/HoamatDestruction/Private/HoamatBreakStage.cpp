@@ -391,8 +391,8 @@ void AHoamatBreakStage::Tick(float DeltaSeconds)
 	Costs.Sort();
 	Frames.Sort();
 	const auto At = [](const TArray<float>& From, float Part) { return From[FMath::Min(From.Num() - 1, int32(From.Num() * Part))]; };
-	UE_LOG(LogTemp, Display, TEXT("HOAMAT %s: destruction median %.2f, worst %.2f ms; frame median %.1f, worst %.1f ms; pieces %d (at most), lying %d, small %d, solid %d, broken %d"),
-		*Now.Name, At(Costs, 0.5f), Costs.Last(), At(Frames, 0.5f), Frames.Last(), MostActive, Counts.Resting, Counts.Small, Counts.Solid, Counts.Broken);
+	UE_LOG(LogTemp, Display, TEXT("HOAMAT %s: destruction median %.2f, worst %.2f ms; frame median %.1f, worst %.1f ms; pieces %d (at most), lying %d (%d in the air), small %d, solid %d, broken %d"),
+		*Now.Name, At(Costs, 0.5f), Costs.Last(), At(Frames, 0.5f), Frames.Last(), MostActive, Counts.Resting, UHoamatDestructionSubsystem::Get(this)->NumHanging(), Counts.Small, Counts.Solid, Counts.Broken);
 	Costs.Reset();
 	Frames.Reset();
 	MostActive = 0;
