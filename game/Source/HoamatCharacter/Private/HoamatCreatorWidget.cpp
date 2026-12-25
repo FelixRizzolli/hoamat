@@ -1,4 +1,5 @@
 #include "HoamatCreatorWidget.h"
+#include "HoamatSculpt.h"
 
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Dom/JsonObject.h"
@@ -26,65 +27,6 @@ namespace
 	constexpr int32 SliderSteps = 40;
 	constexpr float DeadZone = 0.25f;
 
-	DECLARE_DELEGATE_OneParam(FHoamatDrag, float);
-
-	/** The free part of the screen: drag to turn the character, wheel to zoom */
-	class SHoamatDragArea : public SLeafWidget
-	{
-	public:
-		SLATE_BEGIN_ARGS(SHoamatDragArea) {}
-			SLATE_EVENT(FHoamatDrag, OnTurn)
-			SLATE_EVENT(FHoamatDrag, OnTilt)
-			SLATE_EVENT(FHoamatDrag, OnZoom)
-		SLATE_END_ARGS()
-
-		void Construct(const FArguments& Args)
-		{
-			OnTurn = Args._OnTurn;
-			OnTilt = Args._OnTilt;
-			OnZoom = Args._OnZoom;
-		}
-
-		virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D::ZeroVector; }
-		virtual int32 OnPaint(const FPaintArgs&, const FGeometry&, const FSlateRect&, FSlateWindowElementList&, int32 Layer,
-			const FWidgetStyle&, bool) const override { return Layer; }
-
-		virtual FReply OnMouseButtonDown(const FGeometry&, const FPointerEvent& Event) override
-		{
-			Last = Event.GetScreenSpacePosition();
-			return FReply::Handled().CaptureMouse(AsShared());
-		}
-		virtual FReply OnMouseMove(const FGeometry&, const FPointerEvent& Event) override
-		{
-			if (!HasMouseCapture())
-			{
-				return FReply::Unhandled();
-			}
-			OnTurn.ExecuteIfBound(Event.GetScreenSpacePosition().X - Last.X);
-			OnTilt.ExecuteIfBound(Event.GetScreenSpacePosition().Y - Last.Y);
-			Last = Event.GetScreenSpacePosition();
-			return FReply::Handled();
-		}
-		virtual FReply OnMouseButtonUp(const FGeometry&, const FPointerEvent&) override
-		{
-			return FReply::Handled().ReleaseMouseCapture();
-		}
-		virtual FReply OnMouseWheel(const FGeometry&, const FPointerEvent& Event) override
-		{
-			OnZoom.ExecuteIfBound(Event.GetWheelDelta());
-			return FReply::Handled();
-		}
-		virtual FCursorReply OnCursorQuery(const FGeometry&, const FPointerEvent&) const override
-		{
-			return FCursorReply::Cursor(HasMouseCapture() ? EMouseCursor::GrabHandClosed : EMouseCursor::GrabHand);
-		}
-
-	private:
-		FHoamatDrag OnTurn;
-		FHoamatDrag OnTilt;
-		FHoamatDrag OnZoom;
-		FVector2D Last = FVector2D::ZeroVector;
-	};
 
 	/** The darkening that lifts the menu off the scene: beside the panel and along the bottom */
 	class SHoamatShade : public SLeafWidget
@@ -275,7 +217,8 @@ void SHoamatCreatorWidget::Construct(const FArguments& Args, TSharedRef<FHoamatC
 		SNew(SOverlay)
 		+ SOverlay::Slot()
 		[
-			SNew(SHoamatDragArea)
+			SAssignNew(SculptArea, SHoamatSculptArea, Model.ToSharedRef())
+			.OnChanged_Lambda([this](const FHoamatEntry* Entry) { Reveal(*Entry); })
 			.OnTurn_Lambda([this](float Pixel) { PendingTurn += Pixel * DragTurn; })
 			.OnTilt_Lambda([this](float Pixel) { PendingTilt += Pixel * DragTilt; })
 			.OnZoom_Lambda([this](float Steps) { PendingZoom += Steps; })
@@ -875,6 +818,11 @@ void SHoamatCreatorWidget::BuildTools()
 	Add(TEXT("compare"), [this] { Model->SetCompare(!Model->IsComparing()); }, true,
 		TAttribute<bool>::CreateLambda([this] { return Model->IsComparing(); }));
 	Start();
+	Add(TEXT("sculpt"), [this] { SculptArea->SetOn(!SculptArea->IsOn()); }, true,
+		TAttribute<bool>::CreateLambda([this] { return SculptArea->IsOn(); }));
+	Add(TEXT("symmetry"), [this] { Model->SetSymmetric(!Model->IsSymmetric()); }, true,
+		TAttribute<bool>::CreateLambda([this] { return Model->IsSymmetric(); }));
+	Start();
 	Add(TEXT("random"), [this] { Model->Randomise(FMath::Rand()); });
 	Add(TEXT("presets"), [this] { Open(EHoamatDialog::Presets); });
 	Start();
@@ -1256,6 +1204,20 @@ TSharedRef<SWidget> SHoamatCreatorWidget::BuildSettings()
 	return SNew(SBox).WidthOverride(460)[Box];
 }
 
+void SHoamatCreatorWidget::Reveal(const FHoamatEntry& Entry)
+{
+	if (Page != Entry.Page)
+	{
+		// without a new view: the camera holds still while sculpting
+		Page = Entry.Page;
+		FocusId = TEXT("tab.") + Page.ToString();
+		LastContentFocus.Reset();
+		ContentBox->SetScrollOffset(0);
+		MarkDirty();
+	}
+	PendingReveal = TEXT("slider.") + Entry.Id.ToString();
+}
+
 void SHoamatCreatorWidget::SetPage(FName NewPage)
 {
 	if (Page != NewPage)
@@ -1357,6 +1319,11 @@ void SHoamatCreatorWidget::Tick(const FGeometry& Geometry, const double Time, co
 	else if (bGamepad != bBuiltGamepad)
 	{
 		BuildHints();
+	}
+	else if (!PendingReveal.IsEmpty())
+	{
+		ScrollTo(PendingReveal);
+		PendingReveal.Reset();
 	}
 	PageShown = FMath::Min(PageShown + DeltaTime * 6, 1.f);
 	ContentBox->SetRenderOpacity(PageShown);

@@ -8,6 +8,8 @@
 #include "HoamatCreatorModel.h"
 #include "HoamatCreatorSave.h"
 #include "HoamatCreatorWidget.h"
+#include "HoamatSculpt.h"
+#include "Misc/App.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
@@ -74,6 +76,11 @@ TSharedPtr<FHoamatCreatorDriver> FHoamatCreatorDriver::FromCommandLine()
 	TSharedPtr<FHoamatCreatorDriver> Out = MakeShared<FHoamatCreatorDriver>();
 	FParse::Value(FCommandLine::Get(), TEXT("HoamatCreatorTest="), Out->ReportFile);
 	FParse::Value(FCommandLine::Get(), TEXT("HoamatCreatorShots="), Out->ShotFolder);
+	FParse::Value(FCommandLine::Get(), TEXT("HoamatCreatorSculpt="), Out->SculptFolder);
+	if (!Out->SculptFolder.IsEmpty() && Out->ReportFile.IsEmpty())
+	{
+		Out->ReportFile = Out->SculptFolder / TEXT("sculpt.txt");
+	}
 	return Out->ReportFile.IsEmpty() && Out->ShotFolder.IsEmpty() ? nullptr : Out;
 }
 
@@ -95,7 +102,11 @@ void FHoamatCreatorDriver::Start(AHoamatCreatorMode& InMode, TSharedRef<FHoamatC
 	}
 	else
 	{
-		BuildTest();
+		if (SculptFolder.IsEmpty())
+		{
+			BuildTest();
+		}
+		BuildSculpt();
 	}
 }
 
@@ -174,19 +185,19 @@ static void HideToasts()
 	}
 }
 
-void FHoamatCreatorDriver::MouseDown(const FVector2D& At)
+void FHoamatCreatorDriver::MouseDown(const FVector2D& At, const FKey& Button)
 {
 	MouseMove(At);
 	HideToasts();
 	FSlateApplication::Get().ProcessMouseButtonDownEvent(nullptr, FPointerEvent(FSlateApplication::CursorPointerIndex, At, At,
-		{ EKeys::LeftMouseButton }, EKeys::LeftMouseButton, 0, FModifierKeysState()));
+		{ Button }, Button, 0, FModifierKeysState()));
 }
 
-void FHoamatCreatorDriver::MouseUp(const FVector2D& At)
+void FHoamatCreatorDriver::MouseUp(const FVector2D& At, const FKey& Button)
 {
 	MouseMove(At);
 	FSlateApplication::Get().ProcessMouseButtonUpEvent(FPointerEvent(FSlateApplication::CursorPointerIndex, At, At,
-		TSet<FKey>(), EKeys::LeftMouseButton, 0, FModifierKeysState()));
+		TSet<FKey>(), Button, 0, FModifierKeysState()));
 }
 
 void FHoamatCreatorDriver::Wheel(const FVector2D& At, float Delta)
@@ -655,7 +666,7 @@ void FHoamatCreatorDriver::BuildTest()
 	const auto Free = [this]
 	{
 		const FGeometry& Geometry = Widget->GetTickSpaceGeometry();
-		return Geometry.LocalToAbsolute(Geometry.GetLocalSize() * FVector2D(0.7, 0.45));
+		return Geometry.LocalToAbsolute(Geometry.GetLocalSize() * FVector2D(0.93, 0.45));
 	};
 	Add([this, Turned, Free]
 	{
@@ -708,6 +719,164 @@ void FHoamatCreatorDriver::BuildTest()
 	{
 		Check(Widget->GetDialog() == EHoamatDialog::None, TEXT("settings closed"));
 		AHoamatCreatorMode::OnView().Clear();
+	});
+}
+
+void FHoamatCreatorDriver::BuildSculpt()
+{
+	const auto Area = [this]() -> SHoamatSculptArea& { return Widget->GetSculptArea(); };
+	const auto Entry = [](const TCHAR* Id) { return FHoamatCatalog::Get().Find(Id); };
+	const auto Value = [this, Entry](const TCHAR* Id, bool bRight = false) { return Model->GetSide(*Entry(Id), bRight); };
+	const auto Take = [this](const FString& Name)
+	{
+		if (!SculptFolder.IsEmpty())
+		{
+			Add([this, Name] { FScreenshotRequest::RequestScreenshot(SculptFolder / Name + TEXT(".png"), true, false); }, 40);
+			Add([] {}, 6);
+		}
+	};
+	/** The screen place of a bone, Over pixels of the viewport further up on the screen */
+	const auto At = [this, Area](const TCHAR* Bone, FVector2D Over = FVector2D::ZeroVector)
+	{
+		FVector2D Pixel = FVector2D::ZeroVector;
+		Check(Area().GetSculptor().ScreenOfBone(Bone, Pixel), FString::Printf(TEXT("%s is on the screen"), Bone));
+		return Area().ToScreen(Pixel + Over);
+	};
+	const auto Hover = [this, Area, At](const TCHAR* Bone, const TCHAR* Region)
+	{
+		Add([this, At, Bone] { MouseMove(At(Bone)); }, 3);
+		Add([this, Area, Region]
+		{
+			const FName Found = Area().GetSculptor().RegionOf(Area().GetHover());
+			Check(Found == Region, FString::Printf(TEXT("hover finds %s (got %s, %.2f ms)"), Region, *Found.ToString(), Area().GetSculptor().LastPickMs));
+		}, 3);
+	};
+
+	// one drag as a player does it, with the time each frame of it takes
+	TSharedRef<TArray<float>> Times = MakeShared<TArray<float>>();
+	TSharedRef<FVector2D> From = MakeShared<FVector2D>();
+	const auto Drag = [this, From, Times, Take](TFunction<FVector2D()> Start, TFunction<FVector2D()> By, const FString& Name)
+	{
+		Add([this, From, Start] { *From = Start(); MouseMove(*From); }, 6);
+		Take(Name + TEXT("_1_before"));
+		Add([this, From] { MouseDown(*From); }, 2);
+		constexpr int32 Count = 30;
+		for (int32 Step = 1; Step <= Count; ++Step)
+		{
+			Add([this, From, By, Times, Step]
+			{
+				MouseMove(*From + By() * (float(Step) / Count));
+				Times->Add(FApp::GetDeltaTime() * 1000);
+			}, 1);
+			if (Step == Count / 2)
+			{
+				Take(Name + TEXT("_2_during"));
+			}
+		}
+		Add([this] { MouseUp(Cursor); }, 3);
+		Take(Name + TEXT("_3_after"));
+	};
+
+	Add([this]
+	{
+		Model->ResetAll();
+		Model->SetSymmetric(true);
+		Widget->SetPage(TEXT("skin"));
+		Widget->SetPage(TEXT("face"));
+	}, 10);
+	Add([] {}, 150);
+
+	// --- from the front: the tip of the nose up
+	Hover(TEXT("FACIAL_C_12IPV_NoseTip2"), TEXT("nose_tip"));
+	Take(TEXT("hover_nose"));
+	Drag([At] { return At(TEXT("FACIAL_C_12IPV_NoseTip2")); }, [] { return FVector2D(0, -30); }, TEXT("front_nose"));
+	Add([this, Value]
+	{
+		Check(Value(TEXT("face_nose_tip_up")) > 0.2f, FString::Printf(TEXT("dragging the nose tip up from the front: tip up %.2f, forward %.2f"),
+			Value(TEXT("face_nose_tip_up")), Value(TEXT("face_nose_tip"))));
+		Check(Widget->GetPage() == TEXT("face"), TEXT("the panel shows the page of the dragged slider"));
+		Model->Undo();
+	});
+	Add([this, Value]
+	{
+		Check(FMath::IsNearlyZero(Value(TEXT("face_nose_tip_up"))) && FMath::IsNearlyZero(Value(TEXT("face_nose_tip"))),
+			TEXT("one undo takes the whole drag back"));
+	});
+
+	// --- the belly and the empty space
+	Add([this] { Widget->SetPage(TEXT("body")); }, 10);
+	Add([] {}, 150);
+	Hover(TEXT("spine_02"), TEXT("belly"));
+	Take(TEXT("hover_belly"));
+	Drag([At] { return At(TEXT("spine_02")); }, [] { return FVector2D(0, -110); }, TEXT("front_belly"));
+	Add([this, Value]
+	{
+		Check(Value(TEXT("body_belly")) > 0.2f, FString::Printf(TEXT("dragging the belly up makes it grow: %.2f"), Value(TEXT("body_belly"))));
+		Model->Undo();
+	});
+	Drag([At] { return At(TEXT("upperarm_l"), FVector2D(8, 40)); }, [] { return FVector2D(60, 0); }, TEXT("front_arm"));
+	Add([this, Value]
+	{
+		Check(Value(TEXT("body_arms")) > 0.1f, FString::Printf(TEXT("dragging an arm outward makes it thicker: %.2f"), Value(TEXT("body_arms"))));
+		Model->Undo();
+	});
+
+	// --- one side only
+	Add([this] { Widget->SetPage(TEXT("face")); }, 10);
+	Add([this] { Model->SetSymmetric(false); }, 320);
+	Hover(TEXT("FACIAL_L_LipCorner1"), TEXT("mouth_corner"));
+	Drag([At] { return At(TEXT("FACIAL_L_LipCorner1")); }, [] { return FVector2D(0, -30); }, TEXT("front_corner"));
+	Add([this, Value]
+	{
+		const float Left = Value(TEXT("face_mouth_corners"));
+		const float Right = Value(TEXT("face_mouth_corners"), true);
+		Check(Left > 0.2f && FMath::IsNearlyZero(Right), FString::Printf(TEXT("symmetry off: left corner %.2f, right %.2f"), Left, Right));
+		Model->Undo();
+		Model->SetSymmetric(true);
+	}, 6);
+
+	// --- from the side: the person is turned with the right button, then the nose tip forward
+	TSharedRef<float> Turned = MakeShared<float>(0.f);
+	Add([this, Turned]
+	{
+		const FGeometry& Geometry = Widget->GetTickSpaceGeometry();
+		*Turned = Mode->GetTurn();
+		MouseDown(Geometry.LocalToAbsolute(Geometry.GetLocalSize() * FVector2D(0.93, 0.45)), EKeys::RightMouseButton);
+	}, 10);
+	Add([this] { MouseMove(Cursor - FVector2D(200, 0)); });
+	Add([this] { MouseUp(Cursor, EKeys::RightMouseButton); });
+	Add([this, Turned] { Check(FMath::Abs(Mode->GetTurn() - *Turned) > 60, FString::Printf(TEXT("the right button turns, by %.0f degrees"), Mode->GetTurn() - *Turned)); });
+	Add([] {}, 150);
+	Hover(TEXT("FACIAL_C_12IPV_NoseTip2"), TEXT("nose_tip"));
+	Drag([At] { return At(TEXT("FACIAL_C_12IPV_NoseTip2")); }, [At]
+	{
+		// forward is where the nose is seen from the head
+		const float Way = FMath::Sign(At(TEXT("FACIAL_C_12IPV_NoseTip2")).X - At(TEXT("head")).X);
+		return FVector2D(Way * 25, 0);
+	}, TEXT("side_nose"));
+	Add([this, Value]
+	{
+		Check(Value(TEXT("face_nose_tip")) + Value(TEXT("face_nose_size")) > 0.2f, FString::Printf(
+			TEXT("dragging the nose tip forward from the side: forward %.2f, size %.2f, up %.2f"), Value(TEXT("face_nose_tip")),
+			Value(TEXT("face_nose_size")), Value(TEXT("face_nose_tip_up"))));
+		Model->Undo();
+	});
+	Add([this, Value] { Check(FMath::IsNearlyZero(Value(TEXT("face_nose_tip"))), TEXT("one undo takes it back")); });
+
+	Add([this, Times]
+	{
+		float Sum = 0;
+		float Longest = 0;
+		int32 Slow = 0;
+		for (const float Frame : *Times)
+		{
+			Sum += Frame;
+			Longest = FMath::Max(Longest, Frame);
+			Slow += Frame > 16.7f;
+		}
+		Note(FString::Printf(TEXT("frames while dragging: %d, mean %.1f ms, longest %.1f ms, %d over 16.7 ms"), Times->Num(),
+			Sum / FMath::Max(Times->Num(), 1), Longest, Slow));
+		Model->ResetAll();
 	});
 }
 

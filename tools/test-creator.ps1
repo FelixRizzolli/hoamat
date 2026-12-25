@@ -1,9 +1,10 @@
 # Runs the character creator by itself: the automatic test, or pictures of all its screens.
 #   tools\test-creator.ps1                          the test, result in build\creator\test.txt
 #   tools\test-creator.ps1 -Shots -Width 1280 -Height 720
+#   tools\test-creator.ps1 -Sculpt                  only sculpting, with pictures of every drag
 # Needs tools\build-character.ps1 and tools\build-character-studio.ps1 first. -Game <Hoamat.exe> runs a cooked build instead.
 [CmdletBinding(PositionalBinding = $false)]
-param([switch]$Shots, [int]$Width = 1920, [int]$Height = 1080, [string]$Engine = '', [string]$Game = '')
+param([switch]$Shots, [switch]$Sculpt, [int]$Width = 1920, [int]$Height = 1080, [string]$Engine = '', [string]$Game = '')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
@@ -18,6 +19,13 @@ if ($Shots) {
     New-Item -ItemType Directory -Force $pictures | Out-Null
     $task = "-HoamatCreatorShots=`"$($pictures -replace '\\', '/')`""
     $log = "$out\shots.log"
+} elseif ($Sculpt) {
+    $pictures = "$out\sculpt"
+    New-Item -ItemType Directory -Force $pictures | Out-Null
+    $report = "$pictures\sculpt.txt"
+    Remove-Item $report -ErrorAction SilentlyContinue
+    $task = "-HoamatCreatorSculpt=`"$($pictures -replace '\\', '/')`""
+    $log = "$out\sculpt.log"
 } else {
     $report = "$out\test.txt"
     Remove-Item $report -ErrorAction SilentlyContinue

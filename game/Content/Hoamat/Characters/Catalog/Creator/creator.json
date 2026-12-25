@@ -55,6 +55,16 @@
       "de": "Vorher",
       "it": "Prima"
     },
+    "sculpt": {
+      "en": "Sculpt",
+      "de": "Formen",
+      "it": "Modella"
+    },
+    "symmetry": {
+      "en": "Symmetry",
+      "de": "Symmetrie",
+      "it": "Simmetria"
+    },
     "random": {
       "en": "Random",
       "de": "Zufall",
@@ -915,9 +925,21 @@
   "hintsMouse": [
     {
       "key": {
-        "en": "Drag",
-        "de": "Ziehen",
-        "it": "Trascina"
+        "en": "Drag person",
+        "de": "Figur ziehen",
+        "it": "Trascina figura"
+      },
+      "text": {
+        "en": "Shape",
+        "de": "Formen",
+        "it": "Modella"
+      }
+    },
+    {
+      "key": {
+        "en": "Right drag",
+        "de": "Rechts ziehen",
+        "it": "Trascina destro"
       },
       "text": {
         "en": "Turn",

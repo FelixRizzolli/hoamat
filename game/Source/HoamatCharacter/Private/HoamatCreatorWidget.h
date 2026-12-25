@@ -51,6 +51,9 @@ public:
 	/** Part of the height of the screen that the toolbar covers at the bottom */
 	float ToolFraction() const;
 
+	/** Shows the slider of an entry without moving the camera */
+	void Reveal(const FHoamatEntry& Entry);
+	class SHoamatSculptArea& GetSculptArea() const { return *SculptArea; }
 	void SetPage(FName NewPage);
 	FName GetPage() const { return Page; }
 	void Open(EHoamatDialog NewDialog);
@@ -93,6 +96,8 @@ private:
 	TSharedPtr<SScrollBox> DialogScroll;
 	TSharedPtr<SEditableTextBox> NameBox;
 
+	TSharedPtr<class SHoamatSculptArea> SculptArea;
+	FString PendingReveal;
 	FName Page;
 	EHoamatDialog Dialog = EHoamatDialog::None;
 	EHoamatDialog ReturnDialog = EHoamatDialog::None;

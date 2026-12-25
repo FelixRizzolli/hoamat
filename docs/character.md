@@ -29,3 +29,23 @@ the base), with the same vertex ids in all of them, and `GetEnds()` lists the en
 The player has one slider, `skin_age`. The skin part paints wrinkles with it, and the `face_age` shape
 (slacker cheeks, jowls, folds) follows the same value. The folds are lines in `shape.json`, in cm as seen
 from the front, at the same places as the painted ones in `tools/make_skin_art.py`. Move both together.
+
+The body has the same: the hidden slider `body_age` (stoop, slacker arms and belly) follows `skin_age`.
+
+A `swells` entry of a slider end in `shape.json` pushes the front of the body out as a soft bump around a
+bone, after the body measurements. The belly needs it, the measurements only make the middle wider.
+
+## The two sides
+
+Sliders with `"sides": true` (in `shape.json` and in the catalog) are baked as two morph targets per end,
+`<end>_l` and `<end>_r`, with a soft middle of 3 cm, and the joint offsets are shared out the same way. Both
+at the same weight give the whole, so memory is almost the same. The look keeps a right side that differs
+under `<slider>.r` in `Sliders`. Whoever reads `Look.Sliders` must expect these ids.
+
+## Sculpting with the mouse
+
+`Catalog/Creator/sculpt.json` says which part of the person changes which slider: a part is a soft ball
+around bones, `across` and `up` are the sliders for sideways and vertical dragging, `depth` joins in where
+its movement can be seen. Editing this file needs no bake. For picking, the data asset keeps a coarse copy
+of head and body with all morph targets (`PickFace`, `PickBody`), because the game cannot read the drawn
+mesh back. `tools\test-creator.ps1 -Sculpt` drags over the person and takes pictures.

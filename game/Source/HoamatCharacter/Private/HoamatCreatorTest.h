@@ -13,6 +13,7 @@ struct FHoamatEntry;
  * mouse, keyboard or gamepad, so hit testing, focus and navigation are part of the test.
  *   -HoamatCreatorTest=<report.txt>    checks, exit code 1 if one fails
  *   -HoamatCreatorShots=<folder>       pictures of every page and dialog
+ *   -HoamatCreatorSculpt=<folder>      only the sculpting checks, with pictures before, during and after each drag
  */
 class FHoamatCreatorDriver
 {
@@ -34,6 +35,7 @@ private:
 
 	FString ReportFile;
 	FString ShotFolder;
+	FString SculptFolder;
 	AHoamatCreatorMode* Mode = nullptr;
 	TSharedPtr<FHoamatCreatorModel> Model;
 	TSharedPtr<SHoamatCreatorWidget> Widget;
@@ -52,8 +54,8 @@ private:
 	// input
 	FVector2D CentreOf(const FString& Id);
 	void MouseMove(const FVector2D& To);
-	void MouseDown(const FVector2D& At);
-	void MouseUp(const FVector2D& At);
+	void MouseDown(const FVector2D& At, const FKey& Button = EKeys::LeftMouseButton);
+	void MouseUp(const FVector2D& At, const FKey& Button = EKeys::LeftMouseButton);
 	void Click(const FString& Id);
 	void Press(const FKey& Key, bool bControl = false);
 	void Analog(const FKey& Key, float Value);
@@ -61,5 +63,7 @@ private:
 
 	void BuildTest();
 	void BuildShots();
+	/** Sculpting with the mouse on the person, front and side */
+	void BuildSculpt();
 	void Finish();
 };
