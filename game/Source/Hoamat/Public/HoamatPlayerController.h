@@ -60,6 +60,9 @@ private:
 	UPROPERTY()
 	TObjectPtr<UInputAction> QuickLoad;
 
+	UPROPERTY()
+	TObjectPtr<UInputAction> FourWheelDrive;
+
 	void CreateControls();
 	AHoamatVehicle* Vehicle() const;
 
@@ -75,4 +78,5 @@ private:
 	bool HandbrakeToggles() const;
 	void OnQuickSave();
 	void OnQuickLoad();
+	void OnFourWheelDrive();
 };

@@ -9,6 +9,7 @@
     {"what": "handbrake", "group": "driving", "action": "IA_Handbrake", "key1": "SpaceBar", "key2": "", "pad": "Gamepad_FaceButton_Bottom"},
     {"what": "horn", "group": "driving", "action": "", "key1": "H", "key2": "", "pad": "Gamepad_LeftThumbstick"},
     {"what": "reset_vehicle", "group": "driving", "action": "IA_Reset", "key1": "R", "key2": "", "pad": "Gamepad_FaceButton_Top"},
+    {"what": "four_wheel_drive", "group": "driving", "action": "IA_FourWheelDrive", "key1": "X", "key2": "", "pad": "Gamepad_FaceButton_Left"},
     {"what": "next_vehicle", "group": "driving", "action": "IA_SwitchVehicle", "key1": "V", "key2": "", "pad": "Gamepad_DPad_Up"},
     {"what": "look", "group": "camera", "action": "IA_Look", "key1": "MouseX", "pad": "Gamepad_RightX"},
     {"what": "camera", "group": "camera", "action": "IA_Camera", "key1": "C", "key2": "", "pad": "Gamepad_RightShoulder"},

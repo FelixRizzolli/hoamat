@@ -293,7 +293,7 @@ void FHoamatUiTest::MakeVehicles()
 	if (!Vehicles)
 	{
 		Vehicles.Reset(NewObject<UHoamatVehicleCatalog>(GetTransientPackage()));
-		const auto Make = [this](const TCHAR* Id, const TCHAR* Name, float Mass, float MaxRpm, float ShiftUp, float Limit, EVehicleDifferential Drive, TArray<float> Gears, TArray<FVector2D> Torque)
+		const auto Make = [this](const TCHAR* Id, const TCHAR* Name, float Mass, float MaxRpm, float ShiftUp, float Limit, float FrontShare, TArray<float> Gears, TArray<FVector2D> Torque)
 		{
 			UHoamatVehicleData* Data = NewObject<UHoamatVehicleData>(GetTransientPackage(), Id);
 			Data->DisplayName = FText::AsCultureInvariant(Name);
@@ -301,14 +301,16 @@ void FHoamatUiTest::MakeVehicles()
 			Data->MaxRPM = MaxRpm;
 			Data->ShiftUpRPM = ShiftUp;
 			Data->SpeedLimitKmh = Limit;
-			Data->Drive = Drive;
+			Data->Axles.SetNum(2);
+			Data->Axles[0].DriveShare = FrontShare;
+			Data->Axles[1].DriveShare = 1 - FrontShare;
 			Data->GearRatios = MoveTemp(Gears);
 			Data->TorqueCurve = MoveTemp(Torque);
 			Vehicles->Vehicles.Add(Data);
 		};
-		Make(TEXT("DA_Golf"), TEXT("Volkswagen Golf"), 1255, 6500, 5600, 0, EVehicleDifferential::FrontWheelDrive, { 3.62f, 1.95f, 1.28f, 0.97f, 0.78f },
+		Make(TEXT("DA_Golf"), TEXT("Volkswagen Golf"), 1255, 6500, 5600, 0, 1, { 3.62f, 1.95f, 1.28f, 0.97f, 0.78f },
 			{ { 0, 80 }, { 1000, 145 }, { 2500, 200 }, { 4000, 205 }, { 5500, 165 }, { 6500, 120 } });
-		Make(TEXT("DA_Fendt"), TEXT("Fendt 211 Vario"), 3600, 2300, 2100, 40, EVehicleDifferential::AllWheelDrive, { 8, 5, 3.2f, 2, 1.25f },
+		Make(TEXT("DA_Fendt"), TEXT("Fendt 211 Vario"), 3600, 2300, 2100, 40, 0.5f, { 8, 5, 3.2f, 2, 1.25f },
 			{ { 0, 250 }, { 900, 430 }, { 1500, 470 }, { 2100, 380 }, { 2300, 200 } });
 	}
 	Vehicle = 0;

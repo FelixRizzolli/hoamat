@@ -42,6 +42,7 @@ void AHoamatPlayerController::CreateControls()
 	CameraSwitch = Action(TEXT("IA_Camera"), EInputActionValueType::Boolean);
 	Reset = Action(TEXT("IA_Reset"), EInputActionValueType::Boolean);
 	SwitchVehicle = Action(TEXT("IA_SwitchVehicle"), EInputActionValueType::Boolean);
+	FourWheelDrive = Action(TEXT("IA_FourWheelDrive"), EInputActionValueType::Boolean);
 
 	QuickSave = Action(TEXT("IA_QuickSave"), EInputActionValueType::Boolean);
 	QuickLoad = Action(TEXT("IA_QuickLoad"), EInputActionValueType::Boolean);
@@ -83,6 +84,8 @@ void AHoamatPlayerController::CreateControls()
 	Controls->MapKey(SwitchVehicle, EKeys::Gamepad_DPad_Up);
 	Controls->MapKey(QuickSave, EKeys::F5);
 	Controls->MapKey(QuickLoad, EKeys::F9);
+	Controls->MapKey(FourWheelDrive, EKeys::X);
+	Controls->MapKey(FourWheelDrive, EKeys::Gamepad_FaceButton_Left);
 }
 
 void AHoamatPlayerController::SetupInputComponent()
@@ -120,6 +123,7 @@ void AHoamatPlayerController::SetupInputComponent()
 	Input->BindAction(CameraSwitch, ETriggerEvent::Started, this, &AHoamatPlayerController::OnCamera);
 	Input->BindAction(Reset, ETriggerEvent::Started, this, &AHoamatPlayerController::OnReset);
 	Input->BindAction(SwitchVehicle, ETriggerEvent::Started, this, &AHoamatPlayerController::OnSwitchVehicle);
+	Input->BindAction(FourWheelDrive, ETriggerEvent::Started, this, &AHoamatPlayerController::OnFourWheelDrive);
 }
 
 AHoamatVehicle* AHoamatPlayerController::Vehicle() const
@@ -220,6 +224,14 @@ void AHoamatPlayerController::OnSwitchVehicle()
 	if (AHoamatGameMode* Mode = GetWorld()->GetAuthGameMode<AHoamatGameMode>())
 	{
 		Mode->NextVehicle(this);
+	}
+}
+
+void AHoamatPlayerController::OnFourWheelDrive()
+{
+	if (AHoamatVehicle* Car = Vehicle())
+	{
+		Car->SetFourWheelDrive(!Car->IsFourWheelDrive());
 	}
 }
 

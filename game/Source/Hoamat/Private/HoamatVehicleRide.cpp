@@ -1,9 +1,9 @@
 #include "HoamatVehicleRide.h"
 
-#include "ChaosWheeledVehicleMovementComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "HoamatVehicle.h"
+#include "HoamatPerson.h"
 #include "HoamatVehicleData.h"
 
 FTransform UHoamatVehicleRide::GetBase() const
@@ -22,8 +22,9 @@ FText UHoamatVehicleRide::GetDisplayName() const
 
 float UHoamatVehicleRide::GetSteering() const
 {
-	UChaosWheeledVehicleMovementComponent* Movement = GetOwner()->FindComponentByClass<UChaosWheeledVehicleMovementComponent>();
-	return Movement ? Movement->GetSteeringInput() : 0;
+	const AHoamatVehicle* Vehicle = CastChecked<AHoamatVehicle>(GetOwner());
+	const float Lock = Vehicle->Data && Vehicle->Data->Axles.Num() > 0 ? Vehicle->Data->Axles[0].Steer : 0;
+	return Lock > 0 ? FMath::Clamp(Vehicle->GetTelemetry().SteerAngle / Lock, -1.f, 1.f) : 0;
 }
 
 void UHoamatVehicleRide::DriverChanged(AHoamatPerson* Driver)
@@ -40,11 +41,6 @@ void UHoamatVehicleRide::DriverChanged(AHoamatPerson* Driver)
 		Vehicle->SetBrake(0);
 		Vehicle->SetSteering(0);
 		Vehicle->SetHandbrake(FMath::Abs(Vehicle->GetSpeedKmh()) < 12);
-	}
-	if (UChaosWheeledVehicleMovementComponent* Movement = Vehicle->FindComponentByClass<UChaosWheeledVehicleMovementComponent>())
-	{
-		// otherwise the last pedal position would stay without a controller
-		Movement->SetRequiresControllerForInputs(false);
 	}
 }
 

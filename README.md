@@ -48,10 +48,12 @@ Build the project, open `L_AuerMontan` and press Play. You start in a car on the
 | Back on the wheels | R | Y |
 | Next vehicle | V | D-pad up |
 | Quick save, quick load | F5, F9 | |
+| Front axle on or off, where the car has a switch for it | X | X / square |
 
 The vehicles are described in `game/Content/Python/vehicles.json`. After changing it or the models in
 `tools/vehicles/`, close the editor and run `tools\import-vehicles.ps1`. Models made elsewhere are described in `docs/asset-guidelines.md`. `tools\test-vehicles.ps1` drives
-every vehicle without a window and logs speeds and wheel contact.
+every vehicle without a window and logs speeds and wheel contact. `tools\test-physics.ps1` measures acceleration, braking,
+bends, hills, crashes and trailers in a small test world.
 
 All sounds are generated while the game runs. Engines, grounds, breaking things, animals and bells are
 described in `game/Content/Hoamat/Sound/*.json`. `tools\test-sound.ps1` checks them without a window and

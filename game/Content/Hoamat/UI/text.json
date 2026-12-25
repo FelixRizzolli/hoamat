@@ -548,6 +548,7 @@
  "control.steer": {"en": "Steer", "de": "Lenken", "it": "Sterza"},
  "control.handbrake": {"en": "Handbrake", "de": "Handbremse", "it": "Freno a mano"},
  "control.reset_vehicle": {"en": "Back on the wheels", "de": "Wieder auf die Räder", "it": "Rimetti sulle ruote"},
+ "control.four_wheel_drive": {"en": "Front axle on or off", "de": "Vorderachse ein oder aus", "it": "Trazione anteriore sì o no"},
  "control.next_vehicle": {"en": "Next vehicle", "de": "Nächstes Fahrzeug", "it": "Veicolo successivo"},
  "control.look": {"en": "Look around", "de": "Umsehen", "it": "Guarda intorno"},
  "control.camera": {"en": "Change camera", "de": "Kamera wechseln", "it": "Cambia telecamera"},

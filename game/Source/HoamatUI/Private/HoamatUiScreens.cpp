@@ -53,9 +53,16 @@ namespace
 		return FString::Join(Out, LINE_TERMINATOR);
 	}
 
-	FString DriveText(EVehicleDifferential Drive)
+	FString DriveText(const UHoamatVehicleData& Data)
 	{
-		return Drive == EVehicleDifferential::AllWheelDrive ? TEXT("garage.all") : Drive == EVehicleDifferential::RearWheelDrive ? TEXT("garage.rear") : TEXT("garage.front");
+		// the first axle is the front one
+		const bool bFront = Data.Axles.Num() > 0 && Data.Axles[0].DriveShare > 0;
+		bool bRear = false;
+		for (int32 i = 1; i < Data.Axles.Num(); ++i)
+		{
+			bRear |= Data.Axles[i].DriveShare > 0;
+		}
+		return bFront && bRear ? TEXT("garage.all") : bRear ? TEXT("garage.rear") : TEXT("garage.front");
 	}
 }
 
@@ -907,7 +914,7 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildGarage()
 				Fact(TEXT("garage.torque"), T(TEXT("unit.nm"), Number(HoamatPictures::TorqueNm(*Shown)))),
 				Fact(TEXT("garage.weight"), T(TEXT("unit.kg"), Number(Shown->Mass))),
 				Fact(TEXT("garage.gears"), FText::AsNumber(Shown->GearRatios.Num())),
-				Fact(TEXT("garage.layout"), T(DriveText(Shown->Drive))),
+				Fact(TEXT("garage.layout"), T(DriveText(*Shown))),
 				Fact(TEXT("garage.limit"), Shown->SpeedLimitKmh > 0 ? Speed(Shown->SpeedLimitKmh) : T(TEXT("garage.free"))) })]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 22, 0, 8)[Words(T(TEXT("garage.curve")), Size::Small, C().Muted)]
 			+ SVerticalBox::Slot().AutoHeight()
