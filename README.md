@@ -47,6 +47,7 @@ Build the project, open `L_AuerMontan` and press Play. You start in a car on the
 | Camera | C | right shoulder |
 | Back on the wheels | R | Y |
 | Next vehicle | V | D-pad up |
+| Quick save, quick load | F5, F9 | |
 
 The vehicles are described in `game/Content/Python/vehicles.json`. After changing it or the models in
 `tools/vehicles/`, close the editor and run `tools\import-vehicles.ps1`. Models made elsewhere are described in `docs/asset-guidelines.md`. `tools\test-vehicles.ps1` drives
@@ -56,6 +57,8 @@ All sounds are generated while the game runs. Engines, grounds, breaking things,
 described in `game/Content/Hoamat/Sound/*.json`. `tools\test-sound.ps1` checks them without a window and
 writes every sound to `build\sound-test` for listening. The vehicle radio plays the scores in `music.json` and
 shows the spoken items of `radio.json` as subtitles.
+The settings and keys are described in `game/Content/Hoamat/Save/settings.json` and `controls.json`, the
+numbers for saving in `save.json`. `tools\test-save.ps1` checks saving, loading and the settings.
 
 ## Walk
 
