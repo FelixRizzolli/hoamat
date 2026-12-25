@@ -100,5 +100,27 @@
 			"de": "Werfen (halten für mehr)",
 			"it": "Lancia (tieni premuto per più forza)"
 		}
+	},
+	"HoamatTogether": {
+		"offer.ask": {
+			"en": "You need a hand? ({0})",
+			"de": "Du brauchst Hilfe? ({0})",
+			"it": "Ti serve una mano? ({0})"
+		},
+		"offer.hint0": {
+			"en": "I could use somebody with two hands.",
+			"de": "Einen mit zwei Händen könnte ich brauchen.",
+			"it": "Mi servirebbe qualcuno con due mani."
+		},
+		"offer.hint1": {
+			"en": "You look as if you had time. I have work.",
+			"de": "Du schaust aus, als hättest du Zeit. Ich hätte Arbeit.",
+			"it": "Mi sembri uno che ha tempo. Io ho lavoro."
+		},
+		"offer.hint2": {
+			"en": "Good that you are here. There is something to do.",
+			"de": "Gut, dass du da bist. Es gäbe etwas zu tun.",
+			"it": "Meno male che sei qui. Ci sarebbe da fare."
+		}
 	}
 }

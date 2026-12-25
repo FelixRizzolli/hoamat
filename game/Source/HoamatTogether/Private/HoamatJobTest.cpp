@@ -405,7 +405,7 @@ void UHoamatJobTest::Talk()
 		}
 		const FHoamatTalkView Now = People()->GetTalk();
 		Note(FString::Printf(TEXT("     %s: %s [%s]"), *Now.Name.ToString(), *Now.Text.ToString(), *FString::JoinBy(Now.Answers, TEXT(" | "), [](const FText& One) { return One.ToString(); })));
-		const int32 Found = Title.IsEmpty() ? INDEX_NONE : Now.Answers.IndexOfByPredicate([&Title](const FText& One) { return One.ToString() == Title; });
+		const int32 Found = Title.IsEmpty() ? INDEX_NONE : Now.Answers.IndexOfByPredicate([&Title](const FText& One) { return One.ToString().Contains(Title); });
 		// small talk first; the job may come at the end
 		PickAnswer(FMath::Max(Found, 0));
 		return Found != INDEX_NONE;
