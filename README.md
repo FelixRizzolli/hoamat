@@ -19,6 +19,7 @@ The map is split so that players only download the towns they want:
 | `pipeline/build_animals.py` | Places herds, pets, birds and other animals of an area from the nature and house data | Works |
 | `tools/test-animals.ps1` | Tests the animals without a window; `-Look` takes pictures of real herds | Works |
 | `tools/import-area.ps1` | Imports a detailed area into Unreal | Works |
+| `tools/run-job.ps1`, `tools/jobs.ps1` | One queue for all heavy jobs on the PC, see [docs/job-queue.md](docs/job-queue.md) | Works |
 | `web/data/` | The generated packs. Their pictures are not in Git: `pipeline/fetch.py` and `pipeline/build.py` make them | Generated, not yet checked in a game |
 | `web/js/` | Browser preview: pack downloads, map streaming, materials | Unfinished; syntax-checked only, never run |
 | `web/vendor/` | three.js 0.170.0 | |
@@ -35,7 +36,7 @@ Missing from the preview: the car, the controls, the town menu and the game page
 
 ## Drive
 
-Build the project, open `L_AuerMontan` and press Play. You start in a car on the road in Auer.
+Build the project (`tools\build-game.ps1`), open `L_AuerMontan` and press Play. You start in a car on the road in Auer.
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
