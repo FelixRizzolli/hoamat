@@ -18,6 +18,7 @@ SUNNY = float(os.environ.get('HOAMAT_EV') or 13.9)     # EV100
 # exposure of HoamatSky: it follows the picture, between limits that depend on the light on the ground
 SKY = dict(auto_exposure_low_percent=40., auto_exposure_high_percent=92., auto_exposure_speed_up=100., auto_exposure_speed_down=100.,
            local_exposure_highlight_contrast_scale=.7, local_exposure_shadow_contrast_scale=.8)
+KERBS = {8: 60, 12: 100, 15: 140, 20: 180, 30: 220}      # height in cm: where it is, m
 PICTURES = {'look', 'glass', 'night', 'edges', 'shade'}       # parts that measure nothing
 
 
@@ -74,7 +75,7 @@ class Test:
         self.out = os.environ['HOAMAT_OUT']
         self.config = json.load(open(import_vehicles.CONFIG, encoding='utf-8'))
         self.only = [k for k in (os.environ.get('HOAMAT_ONLY') or '').split(',') if k]
-        self.parts = [k for k in (os.environ.get('HOAMAT_PARTS') or 'look,speed,brake,turn,hill,rough,crash,hitch,save,cost').split(',') if k]
+        self.parts = [k for k in (os.environ.get('HOAMAT_PARTS') or 'look,speed,brake,turn,hill,rough,kerbs,crash,hitch,save,cost').split(',') if k]
         self.results = {}
         views = os.environ.get('HOAMAT_VIEWS')
         self.views = json.load(open(views, encoding='utf-8')) if views else {}
@@ -143,6 +144,8 @@ class Test:
         self.block(300, -width - 250, (600, 420, 10), self.materials['Asphalt'], label='Yard')
         self.block(340, -width - 250, (2, 400, 6), self.materials['Setts'], z=4, label='Wall')
         self.yard = -width - 250
+        for cm, x in KERBS.items():
+            self.block(x, self.yard, (6, 400, 1), self.materials['Setts'], z=cm / 100, label=f'Kerb{cm}')
         self.light()
 
     def light(self):
@@ -686,6 +689,41 @@ class Test:
                 fail(f'{c.key} did not get over the kerb')
             c.drive(brake=1)
         yield from frames(1)
+
+    def kerbs(self):
+        """Up and down kerbs of 8 to 30 cm, from a standstill with the wheels against it and at 15 km/h; once more with every wheel driven"""
+        for all_wheels in (False, True):
+            cars = [c for c in self.cars if not all_wheels or c.a.has_switchable_front_axle()]
+            if not cars:
+                continue
+            for c in cars:
+                c.a.set_four_wheel_drive(all_wheels)
+            for cm, x in KERBS.items():
+                for kmh in (0, 15):
+                    for c in cars:
+                        front = max(w['position'][0] + w['radius'] for w in c.spec['wheels'].values()) / 100
+                        # the front tyres are 5 cm before the kerb, or some metres
+                        c.place(x - 3 - front - (.05 if not kmh else 5), self.yard - 150 + self.cars.index(c) * 40)
+                    yield from frames(1)
+                    over = {}
+                    for c in cars:
+                        if kmh:
+                            c.roll(kmh)
+                    for i in range(14 * FPS):
+                        for c in cars:
+                            c.drive(throttle=0 if c.key in over else .6 if c.kmh < 12 else .15, brake=1 if c.key in over else 0)
+                            if c.key not in over and c.at[0] > x + 6:
+                                over[c.key] = i / FPS
+                        if len(over) == len(cars):
+                            break
+                        yield
+                    for c in cars:
+                        good = c.key in over and not c.a.is_down()
+                        self.note(c, **{f'kerb{cm}{"all" if all_wheels else ""}from{kmh}': f'{over[c.key]:.1f} s' if good else f'stopped at {c.at[0] - x + 3:+.1f} m'})
+                        if not good and (cm <= 15 or (cm == 20 and (all_wheels or c.key == 'Haflinger') and c.key in ('Fendt', 'Haflinger'))):
+                            fail(f'{c.key} does not get over a kerb of {cm} cm from {kmh} km/h{" with all wheels" if all_wheels else ""}')
+        for c in self.cars:
+            c.a.set_four_wheel_drive(False)
 
     def crash(self):
         """Into a wall at 20 and 55 km/h, with pictures"""
