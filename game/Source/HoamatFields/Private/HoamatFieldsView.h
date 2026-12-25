@@ -67,6 +67,14 @@ private:
 		TArray<bool> bThere;
 		TArray<FTransform> Local;
 	};
+	/** A season that is being made ready */
+	struct FDressing
+	{
+		TShared<FFieldsCards> Cards;
+		TShared<FLocals> Locals;
+		TMap<int32, FMesh> Meshes;
+		int32 Next = 0, Missing = 0;
+	};
 	struct FRef
 	{
 		int32 Batch = INDEX_NONE, Item = INDEX_NONE;
@@ -153,12 +161,16 @@ private:
 
 	void MindThings();
 	void AddThings(int32 Number);
+	/** Something of the group has a mesh. What nobody sees must not break. */
+	bool IsDrawn(const FFieldsTile& Data, const FFieldsGroup& Group) const;
 	void Animate(float DeltaSeconds);
 	/** False: that part is not drawn with real meshes */
 	bool Place(FTile& Tile, int32 Part, int32 Group, const FFieldsWound& Wound, uint8 Old, float Progress);
 
 	void LookUp();
 	void Dress(int32 NewDress);
+	void DressOn(double Until);
+	void DressType(int32 i);
 	void Dressed();
 	void Tint(float Season);
 	void PaintGround();
@@ -168,6 +180,8 @@ private:
 	TObjectPtr<USceneComponent> Root;
 	UPROPERTY()
 	TArray<TObjectPtr<UStaticMesh>> Kept;
+	UPROPERTY()
+	TObjectPtr<UStaticMesh> Cube;
 	UPROPERTY()
 	TArray<TObjectPtr<UMaterialInterface>> Materials;
 	UPROPERTY()
@@ -203,9 +217,14 @@ private:
 	/** By key: type * 8 + broken mesh + 1 */
 	TMap<int32, FMesh> Meshes;
 	TMap<FName, FString> Found;
-	/** Materials of far cards for winter and spring that exist */
-	TSet<FString> FarMaterials;
-	TSharedPtr<FStreamableHandle> Loading;
+	/** Files for winter, spring and in leaf */
+	TArray<FSoftObjectPath> Wanted[3];
+	/** Of each type */
+	TArray<FName> Families;
+	TArray<TSharedPtr<FStreamableHandle>> Loading;
+	TUniquePtr<FDressing> Dressing;
+	int32 LoadNext = 0;
+	bool bLoads = false;
 	FStreamableManager Streamer;
 	/** 0 winter, 1 spring, 2 in leaf */
 	int32 DressIs = INDEX_NONE;

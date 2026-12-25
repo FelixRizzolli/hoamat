@@ -37,6 +37,11 @@ namespace
 	TAutoConsoleVariable<int32> CVarStandIns(TEXT("Hoamat.Fields.StandIns"), 0, TEXT("What shows plants without a mesh: 0 nothing, 1 boxes for rows and posts, 2 also for trees. Before the map starts."));
 	const TCHAR* const PlantFolder = TEXT("/Game/Hoamat/World/Plants/Meshes/");
 
+	/** For a new season while the game runs */
+	constexpr double DressMilliseconds = 0.7;
+	constexpr int32 FilesPerFrame = 12;
+	constexpr double SlowSeconds = 0.004;
+
 	FString DataFolder() { return FPaths::ProjectContentDir() / TEXT("Hoamat/Fields/"); }
 
 	int32 KeyOf(int32 Type, int32 Swap) { return Type * 8 + Swap + 1; }
@@ -267,11 +272,13 @@ void AHoamatFieldsView::Finish()
 		Job.Task.Wait();
 	}
 	Jobs.Reset();
-	if (Loading.IsValid())
+	Dressing.Reset();
+	bLoads = false;
+	for (const TSharedPtr<FStreamableHandle>& Handle : Loading)
 	{
-		Loading->CancelHandle();
-		Loading.Reset();
+		Handle->CancelHandle();
 	}
+	Loading.Reset();
 	if (GroundValues && GetWorld())
 	{
 		GetWorld()->GetParameterCollectionInstance(GroundValues)->SetVectorParameterValue(TEXT("FieldsWindow"), FLinearColor(0, 0, 0, 0));
@@ -310,8 +317,19 @@ void AHoamatFieldsView::LookUp()
 		}
 		return !Path.IsEmpty();
 	};
+	Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+	TSet<FString> Lists[3];
+	const auto Want = [&](int32 Season, const FString& Text)
+	{
+		const FString* Path = Found.Find(FName(*Text));
+		if (Path && !Path->IsEmpty())
+		{
+			Lists[Season].Add(*Path);
+		}
+	};
 	for (const FFieldsType& Type : Catalog->Types)
 	{
+		Families.Add(FName(*FamilyOf(Type.Name.ToString())));
 		TArray<FName> Names = { Type.Name };
 		Names.Append(Type.Broken);
 		for (const FName More : { Type.Winter, Type.StandIn })
@@ -325,22 +343,37 @@ void AHoamatFieldsView::LookUp()
 		{
 			const FString Text = Name.ToString();
 			Look(Text);
+			const bool bFar = Look(Text + TEXT("_Far"));
+			for (int32 i = 0; i < 3; ++i)
+			{
+				Want(i, Text);
+				Want(i, Text + TEXT("_Far"));
+			}
 			if (Type.bSeasons)
 			{
 				Look(Text + TEXT("_Winter"));
 				Look(Text + TEXT("_Spring"));
+				Want(0, Text + TEXT("_Winter"));
+				Want(1, Text + TEXT("_Spring"));
 			}
-			if (Look(Text + TEXT("_Far")))
+			if (bFar)
 			{
 				for (int32 i = 0; i < 8; ++i)
 				{
 					const FString Path = FarMaterial(Text, i / 4, i / 2 % 2, i % 2 == 1);
 					if (FPackageName::DoesPackageExist(Path))
 					{
-						FarMaterials.Add(Path);
+						Lists[i / 4].Add(Path + TEXT(".") + FPackageName::GetShortName(Path));
 					}
 				}
 			}
+		}
+	}
+	for (int32 i = 0; i < 3; ++i)
+	{
+		for (const FString& Path : Lists[i])
+		{
+			Wanted[i].Add(FSoftObjectPath(Path));
 		}
 	}
 }
@@ -348,68 +381,64 @@ void AHoamatFieldsView::LookUp()
 void AHoamatFieldsView::Dress(int32 NewDress)
 {
 	DressIs = NewDress;
-	TArray<FSoftObjectPath> Wanted;
-	const auto Find = [&](FName Name)
+	UE_LOG(LogHoamatFields, Log, TEXT("Loads %d plant meshes and materials for season %d"), Wanted[DressIs].Num(), DressIs);
+	for (const TSharedPtr<FStreamableHandle>& Handle : Loading)
 	{
-		const FString* Path = Found.Find(Name);
-		if (!Path || Path->IsEmpty())
-		{
-			return false;
-		}
-		Wanted.AddUnique(FSoftObjectPath(*Path));
-		return true;
-	};
-	const TCHAR* const Endings[] = { TEXT("_Winter"), TEXT("_Spring"), TEXT("") };
-	for (const FFieldsType& Type : Catalog->Types)
-	{
-		TArray<FName> Names = { Type.Name };
-		Names.Append(Type.Broken);
-		if (!Type.Winter.IsNone())
-		{
-			Names.Add(Type.Winter);
-		}
-		if (!Find(Type.Name) && !Type.StandIn.IsNone())
-		{
-			Names.Add(Type.StandIn);
-		}
-		for (const FName Name : Names)
-		{
-			Find(Name);
-			if (Find(FName(*(Name.ToString() + TEXT("_Far")))) && DressIs < 2)
-			{
-				for (int32 i = 0; i < 4; ++i)
-				{
-					const FString Path = FarMaterial(Name.ToString(), DressIs, i / 2, i % 2 == 1);
-					if (FarMaterials.Contains(Path))
-					{
-						Wanted.AddUnique(FSoftObjectPath(Path + TEXT(".") + FPackageName::GetShortName(Path)));
-					}
-				}
-			}
-			if (Type.bSeasons && DressIs < 2)
-			{
-				Find(FName(*(Name.ToString() + Endings[DressIs])));
-			}
-		}
+		Handle->CancelHandle();
 	}
-	UE_LOG(LogHoamatFields, Log, TEXT("Loads %d plant meshes for season %d"), Wanted.Num(), DressIs);
-	if (Loading.IsValid())
-	{
-		Loading->CancelHandle();
-	}
-	if (Wanted.Num() == 0)
-	{
-		Loading.Reset();
-		Dressed();
-		return;
-	}
-	Loading = Streamer.RequestAsyncLoad(Wanted, FStreamableDelegate::CreateUObject(this, &AHoamatFieldsView::Dressed));
+	Loading.Reset();
+	LoadNext = 0;
+	bLoads = true;
+	Dressing.Reset();
 }
 
-void AHoamatFieldsView::Dressed()
+/** A new season with some work in every frame: asks for the files, waits, then reads one type after the other. What is drawn stays until all is there. */
+void AHoamatFieldsView::DressOn(double Until)
+{
+	if (bLoads)
+	{
+		const TArray<FSoftObjectPath>& List = Wanted[DressIs];
+		if (LoadNext < List.Num())
+		{
+			const int32 Number = FMath::Min(FilesPerFrame, List.Num() - LoadNext);
+			if (const TSharedPtr<FStreamableHandle> Handle = Streamer.RequestAsyncLoad(TArray<FSoftObjectPath>(List.GetData() + LoadNext, Number)))
+			{
+				Loading.Add(Handle);
+			}
+			LoadNext += Number;
+			return;
+		}
+		if (Loading.ContainsByPredicate([](const TSharedPtr<FStreamableHandle>& Handle) { return Handle->IsLoadingInProgress(); }))
+		{
+			return;
+		}
+		bLoads = false;
+		Dressing = MakeUnique<FDressing>();
+		// the numbers of the materials are in jobs that may still run, so the old ones keep their places
+		Dressing->Cards = MakeShared<FFieldsCards, ESPMode::ThreadSafe>();
+		Dressing->Locals = MakeShared<FLocals, ESPMode::ThreadSafe>();
+		Dressing->Locals->bThere.SetNumZeroed(Catalog->Types.Num() * 8);
+		Dressing->Locals->Local.SetNum(Catalog->Types.Num() * 8);
+		return;
+	}
+	if (!Dressing)
+	{
+		return;
+	}
+	while (Dressing->Next < Catalog->Types.Num())
+	{
+		DressType(Dressing->Next++);
+		if (FPlatformTime::Seconds() > Until)
+		{
+			return;
+		}
+	}
+	Dressed();
+}
+
+void AHoamatFieldsView::DressType(int32 i)
 {
 	const TCHAR* const Endings[] = { TEXT("_Winter"), TEXT("_Spring"), TEXT("") };
-	UStaticMesh* const Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
 	const auto Get = [&](const FString& Name) -> UStaticMesh*
 	{
 		const FString* Path = Found.Find(FName(*Name));
@@ -420,96 +449,98 @@ void AHoamatFieldsView::Dressed()
 		UStaticMesh* Own = bSeasons && DressIs < 2 ? Get(Name.ToString() + Endings[DressIs]) : nullptr;
 		return Own ? Own : Get(Name.ToString());
 	};
-	Meshes.Reset();
-	Kept.Reset();
-	// the numbers of the materials are in jobs that may still run, so the old ones keep their places
-	TShared<FFieldsCards> NewCards = MakeShared<FFieldsCards, ESPMode::ThreadSafe>();
-	TShared<FLocals> NewLocals = MakeShared<FLocals, ESPMode::ThreadSafe>();
-	NewLocals->bThere.SetNumZeroed(Catalog->Types.Num() * 8);
-	NewLocals->Local.SetNum(Catalog->Types.Num() * 8);
-	int32 Missing = 0;
-	for (int32 i = 0; i < Catalog->Types.Num(); ++i)
+	const FFieldsType& Type = Catalog->Types[i];
+	TArray<FFieldsCard>& Cards = Dressing->Cards->Of.AddDefaulted_GetRef();
+	for (int32 Swap = INDEX_NONE; Swap < Type.Broken.Num(); ++Swap)
 	{
-		const FFieldsType& Type = Catalog->Types[i];
-		TArray<FFieldsCard>& Cards = NewCards->Of.AddDefaulted_GetRef();
-		for (int32 Swap = INDEX_NONE; Swap < Type.Broken.Num(); ++Swap)
+		FMesh One;
+		FName Name = Swap == INDEX_NONE ? Type.Name : Type.Broken[Swap];
+		if (Swap == INDEX_NONE && DressIs == 0 && !Type.Winter.IsNone() && Get(Type.Winter.ToString()))
 		{
-			FMesh One;
-			FName Name = Swap == INDEX_NONE ? Type.Name : Type.Broken[Swap];
-			if (Swap == INDEX_NONE && DressIs == 0 && !Type.Winter.IsNone() && Get(Type.Winter.ToString()))
+			Name = Type.Winter;
+		}
+		One.Mesh = InSeason(Name, Type.bSeasons);
+		if (!One.Mesh && Swap == INDEX_NONE)
+		{
+			One.bStandIn = true;
+			if (!Type.StandIn.IsNone())
 			{
-				Name = Type.Winter;
+				Name = Type.StandIn;
+				One.Mesh = InSeason(Name, Type.bSeasons);
 			}
-			One.Mesh = InSeason(Name, Type.bSeasons);
-			if (!One.Mesh && Swap == INDEX_NONE)
+			// a relative of the same family is better than a hole
+			for (int32 k = 0; k < Catalog->Types.Num() && !One.Mesh && (Type.Role == EFieldsRole::Plants || Type.Role == EFieldsRole::Tree || Type.Role == EFieldsRole::Shrub); ++k)
 			{
-				One.bStandIn = true;
-				if (!Type.StandIn.IsNone())
+				const FFieldsType& Other = Catalog->Types[k];
+				if (Other.Role == Type.Role && Families[k] == Families[i] && (One.Mesh = InSeason(Other.Name, Other.bSeasons)) != nullptr)
 				{
-					Name = Type.StandIn;
-					One.Mesh = InSeason(Name, Type.bSeasons);
-				}
-				// a relative of the same family is better than a hole
-				for (int32 k = 0; k < Catalog->Types.Num() && !One.Mesh && (Type.Role == EFieldsRole::Plants || Type.Role == EFieldsRole::Tree || Type.Role == EFieldsRole::Shrub); ++k)
-				{
-					const FFieldsType& Other = Catalog->Types[k];
-					if (Other.Role == Type.Role && FamilyOf(Other.Name.ToString()) == FamilyOf(Type.Name.ToString()) && (One.Mesh = InSeason(Other.Name, Other.bSeasons)) != nullptr)
+					Name = Other.Name;
+					if (Type.Role != EFieldsRole::Plants && Type.Height > 0 && Other.Height > 0)
 					{
-						Name = Other.Name;
-						if (Type.Role != EFieldsRole::Plants && Type.Height > 0 && Other.Height > 0)
-						{
-							One.Local = FTransform(FQuat::Identity, FVector::ZeroVector, FVector(Type.Height / Other.Height));
-						}
-					}
-				}
-				const bool bTree = Type.Role == EFieldsRole::Tree || Type.Role == EFieldsRole::Shrub;
-				if (!One.Mesh && CVarStandIns.GetValueOnGameThread() >= (bTree ? 2 : 1) && Type.Role != EFieldsRole::Wires && Type.Role != EFieldsRole::Net && Type.Role != EFieldsRole::SideNet)
-				{
-					One.Mesh = Cube;
-					One.Local = StandInFor(Type);
-				}
-				Missing += 1;
-			}
-			FFieldsCard& Card = Cards.AddDefaulted_GetRef();
-			if (const UStaticMesh* Far = Get(Name.ToString() + TEXT("_Far")))
-			{
-				ReadCard(*Far, Materials, Card, DressIs);
-			}
-			else if (One.Mesh && One.Mesh == Cube && Swap == INDEX_NONE && (Type.Role == EFieldsRole::Plants || Type.Role == EFieldsRole::Tree))
-			{
-				ReadCard(*Cube, Materials, Card, DressIs);
-			}
-			if (One.bStandIn)
-			{
-				for (FFieldsCard::FPart& Part : Card.Parts)
-				{
-					for (FFieldsPoint& Point : Part.Points)
-					{
-						const FVector Place = One.Local.TransformPosition(FVector(Point.X, Point.Y, Point.Z));
-						Point.X = float(Place.X);
-						Point.Y = float(Place.Y);
-						Point.Z = float(Place.Z);
+						One.Local = FTransform(FQuat::Identity, FVector::ZeroVector, FVector(Type.Height / Other.Height));
 					}
 				}
 			}
-			if (One.Mesh)
+			const bool bTree = Type.Role == EFieldsRole::Tree || Type.Role == EFieldsRole::Shrub;
+			if (!One.Mesh && CVarStandIns.GetValueOnGameThread() >= (bTree ? 2 : 1) && Type.Role != EFieldsRole::Wires && Type.Role != EFieldsRole::Net && Type.Role != EFieldsRole::SideNet)
 			{
-				const int32 Key = KeyOf(i, Swap);
-				Meshes.Add(Key, One);
-				Kept.AddUnique(One.Mesh);
-				NewLocals->bThere[Key] = true;
-				NewLocals->Local[Key] = One.Local;
+				One.Mesh = Cube;
+				One.Local = StandInFor(Type);
+			}
+			Dressing->Missing += 1;
+		}
+		FFieldsCard& Card = Cards.AddDefaulted_GetRef();
+		if (const UStaticMesh* Far = Get(Name.ToString() + TEXT("_Far")))
+		{
+			ReadCard(*Far, Materials, Card, DressIs);
+		}
+		else if (One.Mesh && One.Mesh == Cube && Swap == INDEX_NONE && (Type.Role == EFieldsRole::Plants || Type.Role == EFieldsRole::Tree))
+		{
+			ReadCard(*Cube, Materials, Card, DressIs);
+		}
+		if (One.bStandIn)
+		{
+			for (FFieldsCard::FPart& Part : Card.Parts)
+			{
+				for (FFieldsPoint& Point : Part.Points)
+				{
+					const FVector Place = One.Local.TransformPosition(FVector(Point.X, Point.Y, Point.Z));
+					Point.X = float(Place.X);
+					Point.Y = float(Place.Y);
+					Point.Z = float(Place.Z);
+				}
 			}
 		}
+		if (One.Mesh)
+		{
+			const int32 Key = KeyOf(i, Swap);
+			Dressing->Meshes.Add(Key, One);
+			Dressing->Locals->bThere[Key] = true;
+			Dressing->Locals->Local[Key] = One.Local;
+		}
 	}
+}
+
+void AHoamatFieldsView::Dressed()
+{
+	Meshes = MoveTemp(Dressing->Meshes);
+	Kept.Reset();
+	for (const TPair<int32, FMesh>& One : Meshes)
+	{
+		Kept.AddUnique(One.Value.Mesh);
+	}
+	const int32 Missing = Dressing->Missing;
 	if (StripMaterial == INDEX_NONE)
 	{
 		UMaterialInterface* Own = LoadIfThere<UMaterialInterface>(TEXT("/Game/Hoamat/Fields/M_FieldStrips"));
 		StripMaterial = Materials.Add(Own ? Own : UMaterial::GetDefaultMaterial(MD_Surface));
 		bStrips = Own || CVarStandIns.GetValueOnGameThread() > 0;
 	}
-	CardsOf = NewCards;
-	Locals = NewLocals;
+	CardsOf = Dressing->Cards;
+	Locals = Dressing->Locals;
+	Dressing.Reset();
+	// meshes and materials are held by their lists now
+	Loading.Reset();
 	if (Missing > 0)
 	{
 		UE_LOG(LogHoamatFields, Log, TEXT("%d types of plants have no mesh yet (Hoamat.Fields.StandIns shows boxes)"), Missing);
@@ -520,10 +551,10 @@ void AHoamatFieldsView::Dressed()
 
 void AHoamatFieldsView::Tint(float Season)
 {
-	const int32 Wanted = Season < 0.5f || Season >= 3.5f ? 0 : Season < 1.5f ? 1 : 2;
-	if (Wanted != DressIs)
+	const int32 NewDress = Season < 0.5f || Season >= 3.5f ? 0 : Season < 1.5f ? 1 : 2;
+	if (NewDress != DressIs)
 	{
-		Dress(Wanted);
+		Dress(NewDress);
 	}
 	if (GroundValues)
 	{
@@ -555,6 +586,10 @@ void AHoamatFieldsView::Step(float DeltaSeconds, float Season)
 		SinceTint = 0;
 		Tint(Season);
 	}
+	const double Tinted = FPlatformTime::Seconds();
+	// before anything is there, a loading screen hides it
+	DressOn(Tinted + (bDressed ? DressMilliseconds : 5) / 1000);
+	const double DressedAt = FPlatformTime::Seconds();
 	if (!bDressed)
 	{
 		LastEye = Now;
@@ -570,6 +605,7 @@ void AHoamatFieldsView::Step(float DeltaSeconds, float Season)
 	while (FPlatformTime::Seconds() < Until && ApplyOne())
 	{
 	}
+	const double Applied = FPlatformTime::Seconds();
 	SincePlan += DeltaSeconds;
 	if (SincePlan > 0.04f)
 	{
@@ -578,7 +614,9 @@ void AHoamatFieldsView::Step(float DeltaSeconds, float Season)
 		Plan.Update(Now / Cm, (Now + Speed * 1.5) / Cm, Orders);
 		Follow(Orders);
 	}
+	const double Planned = FPlatformTime::Seconds();
 	ReadGround(FPlatformTime::Seconds() + Catalog->Budget.GroundMilliseconds / 1000);
+	const double Grounded = FPlatformTime::Seconds();
 	SinceThings += DeltaSeconds;
 	if (SinceThings > 0.1f)
 	{
@@ -586,8 +624,15 @@ void AHoamatFieldsView::Step(float DeltaSeconds, float Season)
 		MindThings();
 	}
 	AddThings(Catalog->Budget.ThingsPerFrame);
+	const double Minded = FPlatformTime::Seconds();
 	Animate(DeltaSeconds);
 	PaintGround();
+	const double End = FPlatformTime::Seconds();
+	if (End - Begin > SlowSeconds)
+	{
+		UE_LOG(LogHoamatFields, Log, TEXT("HOAMAT slow frame of the fields, ms: season %.2f, meshes of the season %.2f, new parts %.2f, plan %.2f, ground %.2f, things %.2f, rest %.2f"), (Tinted - Begin) * 1000, (DressedAt - Tinted) * 1000,
+			(Applied - DressedAt) * 1000, (Planned - Applied) * 1000, (Grounded - Planned) * 1000, (Minded - Grounded) * 1000, (End - Minded) * 1000);
+	}
 }
 
 void AHoamatFieldsView::Follow(TArray<FFieldsOrder>& Orders)
@@ -1012,6 +1057,18 @@ void AHoamatFieldsView::MindThings()
 	}
 }
 
+bool AHoamatFieldsView::IsDrawn(const FFieldsTile& Data, const FFieldsGroup& Group) const
+{
+	for (uint32 i = Group.First; i < Group.First + Group.Count; ++i)
+	{
+		if (Meshes.Contains(KeyOf(Data.All[i].Type, INDEX_NONE)))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 void AHoamatFieldsView::AddThings(int32 Number)
 {
 	IHoamatFieldsGame& Game = Owner->Neighbour();
@@ -1035,7 +1092,7 @@ void AHoamatFieldsView::AddThings(int32 Number)
 		TMap<int32, int32>* Known = Tile.Things.Find(Group.Cell);
 		FVector Foot;
 		const FName Kind = Catalog->ThingOf(Group.Kind, Group.Trunk);
-		if (!Known || Known->Contains(One.Group) || Kind.IsNone() || !FFieldsPose(*Catalog, *Tile.Data, Tile.Ground.Get()).FootOf(One.Group, Foot))
+		if (!Known || Known->Contains(One.Group) || Kind.IsNone() || !IsDrawn(*Tile.Data, Group) || !FFieldsPose(*Catalog, *Tile.Data, Tile.Ground.Get()).FootOf(One.Group, Foot))
 		{
 			continue;
 		}
@@ -1388,7 +1445,7 @@ void AHoamatFieldsView::PaintGround()
 
 bool AHoamatFieldsView::IsSettled() const
 {
-	return bDressed && Plan.IsSettled() && Applies.Num() == 0 && Jobs.Num() == 0 && ToAdd.Num() == 0;
+	return bDressed && !bLoads && !Dressing && Plan.IsSettled() && Applies.Num() == 0 && Jobs.Num() == 0 && ToAdd.Num() == 0;
 }
 
 void AHoamatFieldsView::Count(FHoamatFieldsCounts& Out) const
