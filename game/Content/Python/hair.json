@@ -112,19 +112,21 @@
   },
   "material": {
     "HairRoughness": 0.52, "RoughnessOverall": 0.62, "Roughness": 0.68, "RoughnessTRT": 0.39,
-    "Desat": 0.18, "Intensity": 0.048, "TRTIntensity": 0.07, "RIntensity": 0.17,
+    "Desat": 0.1, "Intensity": 0.048, "TRTIntensity": 0.07, "RIntensity": 0.17,
     "MelaninVariationFine": 0.7, "MelaninVariationRough": 0.4, "RedVariation": 0
   },
   "materialLight": {
     "HairRoughness": 0.7, "RoughnessOverall": 0.82, "Roughness": 0.86, "RoughnessTRT": 0.55,
     "Intensity": 0.025, "TRTIntensity": 0.05, "RIntensity": 0.09,
-    "MelaninVariationFine": 0.82, "MelaninVariationRough": 0.55, "RedVariation": 0.1
+    "MelaninVariationFine": 0.68, "MelaninVariationRough": 0.35, "RedVariation": 0.1
   },
-  "tune": {"browDarker": 0.45, "browMin": 0.45, "browDarkSkin": 0.92, "browGrey": 0.6, "lowlights": 0.45,
-           "lowlightsDarker": 0.28},
+  "tune": {"browDarker": 0.45, "browMin": 0.45, "browDarkSkin": 0.92, "browGrey": 0.6, "lowlights": 0.3,
+           "lowlightsDarker": 0.2},
   "groomTune": {
     "stubble/short": {"width": 0.85, "shadow": 0.4}, "stubble/heavy": {"shadow": 0.5},
     "beard/s_pencil_thin": {"width": 0.75, "shadow": 0.4}, "moustache/s_pencil_thin": {"width": 0.8, "shadow": 0.5},
+    "hair/l_straight": {"width": 1.5, "shadow": 0.6}, "hair/l_straight_bangs": {"width": 1.5, "shadow": 0.6},
+    "hair/l_messy_clumps": {"width": 1.3}, "hair/m_bob_straight": {"width": 1.2}, "hair/m_layered": {"width": 1.2},
     "brows/m_shaded": {"width": 1.5}, "brows/s_shaded": {"width": 1.6}, "brows/l_shaded": {"width": 1.35}
   },
   "ownImport": {"rotation": [90, 0, 0], "scale": [1, 1, 1]},
