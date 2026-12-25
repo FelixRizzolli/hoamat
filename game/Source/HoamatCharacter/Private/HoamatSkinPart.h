@@ -80,6 +80,10 @@ private:
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UTexture2D>> Loaded;
 
+	/** Textures asked for and not here yet, and whether a group of work is waiting for one */
+	TMap<FName, TSharedPtr<struct FStreamableHandle>> Loading;
+	bool bTextureWaits = false;
+
 	/** What each group of work was last done with, to do it again only after a change */
 	TMap<FName, uint32> Done;
 
@@ -133,7 +137,10 @@ private:
 	bool Arrived(UTexture* Texture);
 
 	bool Changed(FName Group, uint32 Value);
+	/** An own or plugin texture by name. Nothing while it is still on its way, except on a new body. */
 	UTexture2D* Texture(FName Name);
+	/** True once the texture is here or known to be missing */
+	bool Have(FName Name);
 	UTexture2D* Load(const TSoftObjectPtr<UTexture2D>& Soft);
 	UTextureRenderTarget2D* Target(UObject* World, FName Name, int32 Size, bool bColour);
 	/** Blends two textures into a target of this character, or returns the one that is meant alone */

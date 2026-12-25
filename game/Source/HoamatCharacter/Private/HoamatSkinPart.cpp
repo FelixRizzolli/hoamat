@@ -165,6 +165,8 @@ void UHoamatSkinPart::Build(AHoamatCharacter& Character)
 	Done.Reset();
 	Loaded.Reset();
 	Targets.Reset();
+	Loading.Reset();
+	bTextureWaits = false;
 	Used.Reset();
 	Next.Reset();
 	Drawing.Reset();
@@ -286,6 +288,16 @@ void UHoamatSkinPart::Tick(AHoamatCharacter& Character, float DeltaSeconds)
 	{
 		Tone(Character, Character.GetChoice(TEXT("skin_detail")) == SkinNpc);
 	}
+	if (bTextureWaits)
+	{
+		// whoever finds its textures missing again says so
+		bTextureWaits = false;
+		const bool bCheap = Character.GetChoice(TEXT("skin_detail")) == SkinNpc;
+		Surface(Character);
+		Eyes(Character);
+		Makeup(Character, bCheap);
+		Layers(Character, Character.GetLook(), bCheap);
+	}
 	if (bNext || bDrawing)
 	{
 		Idle = 0;
@@ -321,13 +333,35 @@ UTexture2D* UHoamatSkinPart::Texture(FName Name)
 	{
 		return *Found;
 	}
-	UTexture2D* Out = Load(Data->Textures.FindRef(Name));
+	const TSoftObjectPtr<UTexture2D> Soft = Data->Textures.FindRef(Name);
+	// a new body shows up complete, later nothing may hold up a frame
+	if (Shown >= 0 && !Soft.IsNull() && !Soft.Get())
+	{
+		TSharedPtr<FStreamableHandle>& Handle = Loading.FindOrAdd(Name);
+		if (!Handle)
+		{
+			Handle = UAssetManager::GetStreamableManager().RequestAsyncLoad(Soft.ToSoftObjectPath());
+		}
+		if (Handle && Handle->IsLoadingInProgress())
+		{
+			bTextureWaits = true;
+			return nullptr;
+		}
+	}
+	UTexture2D* Out = Load(Soft);
+	Loading.Remove(Name);
 	if (!Out)
 	{
 		UE_LOG(LogTemp, Error, TEXT("Character skin: no texture %s"), *Name.ToString());
 	}
 	Loaded.Add(Name, Out);
 	return Out;
+}
+
+bool UHoamatSkinPart::Have(FName Name)
+{
+	Texture(Name);
+	return Loaded.Contains(Name);
 }
 
 UTextureRenderTarget2D* UHoamatSkinPart::Target(UObject* World, FName Name, int32 Size, bool bColour)
@@ -521,6 +555,11 @@ void UHoamatSkinPart::Surface(AHoamatCharacter& Character)
 	const float Freckles = Value(TEXT("skin_freckles"));
 	const FName Pattern = Character.GetChoice(TEXT("skin_freckle_type"));
 	const float Relief = Data->Faces[FaceVariant(Character)].Relief;
+	const TCHAR* Masks = Pattern == TEXT("b") ? TEXT("freckles_2") : Pattern == TEXT("c") ? TEXT("freckles_3") : TEXT("freckles_1");
+	if (Freckles > 0 && !Have(Masks))
+	{
+		return;
+	}
 	if (!Changed(TEXT("surface"), HashCombine(Hash({ Age, Red, Burn, Circles, Oil, Freckles, Tone, Relief }), GetTypeHash(Pattern))))
 	{
 		return;
@@ -573,7 +612,6 @@ void UHoamatSkinPart::Surface(AHoamatCharacter& Character)
 	Region({ TEXT("Face Auricular Main"), TEXT("Face Auricular Inner"), TEXT("Face Auricular Outer") },
 		Both(FLinearColor(1.02f, 0.88f, 0.87f), FLinearColor(0.82f, 0.78f, 0.8f)));
 
-	const TCHAR* Masks = Pattern == TEXT("b") ? TEXT("freckles_2") : Pattern == TEXT("c") ? TEXT("freckles_3") : TEXT("freckles_1");
 	Scalar(TEXT("Freckles"), Freckles > 0 ? 1 : 0);
 	if (Freckles > 0)
 	{
@@ -597,18 +635,24 @@ void UHoamatSkinPart::Eyes(AHoamatCharacter& Character)
 	for (int32 Side = 0; Side < 2; ++Side)
 	{
 		UMaterialInstanceDynamic* Eye = Materials[Side];
+		const TSharedPtr<FJsonObject> Preset = HoamatSkinStamp::Option(TEXT("skin.json"), TEXT("skin_eye_left"), Sides[Side]);
+		const int32 Pattern = Preset ? ReadNumber(*Preset, TEXT("pattern"), 0) : 0;
+		const FName Masks = *FString::Printf(TEXT("iris_m_%d"), Pattern);
+		const FName Bumps = *FString::Printf(TEXT("iris_n_%d"), Pattern);
+		if (Preset && !(int32(Have(Masks)) & int32(Have(Bumps))))
+		{
+			continue;
+		}
 		if (!Eye || !Changed(Side ? TEXT("eyeR") : TEXT("eyeL"), HashCombine(GetTypeHash(Sides[Side]), Hash({ IrisSize, White, Red, At }))))
 		{
 			continue;
 		}
-		const TSharedPtr<FJsonObject> Preset = HoamatSkinStamp::Option(TEXT("skin.json"), TEXT("skin_eye_left"), Sides[Side]);
 		if (Preset)
 		{
-			const int32 Pattern = ReadNumber(*Preset, TEXT("pattern"), 0);
 			const FVector Primary = ReadVector(*Preset, TEXT("primary"), FVector(0.2, 0.3, 0));
 			const FVector Secondary = ReadVector(*Preset, TEXT("secondary"), FVector(0.1, 0.3, 0));
-			Eye->SetTextureParameterValue(TEXT("Iris Pattern Masks"), Texture(*FString::Printf(TEXT("iris_m_%d"), Pattern)));
-			Eye->SetTextureParameterValue(TEXT("Iris Normal"), Texture(*FString::Printf(TEXT("iris_n_%d"), Pattern)));
+			Eye->SetTextureParameterValue(TEXT("Iris Pattern Masks"), Texture(Masks));
+			Eye->SetTextureParameterValue(TEXT("Iris Normal"), Texture(Bumps));
 			Eye->SetScalarParameterValue(TEXT("Iris Primary Color Hue"), Primary.X);
 			Eye->SetScalarParameterValue(TEXT("Iris Primary Color Value"), Primary.Y);
 			Eye->SetScalarParameterValue(TEXT("Iris Secondary Color Hue"), Secondary.X);
@@ -659,6 +703,32 @@ void UHoamatSkinPart::Makeup(AHoamatCharacter& Character, bool bCheap)
 		return Out;
 	};
 
+	const FString Blush = Mask(TEXT("makeup_blush"), Character.GetChoice(TEXT("makeup_blush")));
+	const FString Shadow = Mask(TEXT("makeup_eyeshadow"), Character.GetChoice(TEXT("makeup_eyeshadow")));
+	const FString Liner = Mask(TEXT("makeup_eyeliner"), Character.GetChoice(TEXT("makeup_eyeliner")));
+	const float ShadowStrength = Shadow.IsEmpty() ? 0 : Value(TEXT("makeup_eyeshadow_strength"));
+	const float LinerStrength = Liner.IsEmpty() ? 0 : Value(TEXT("makeup_eyeliner_strength"));
+	const bool bEyeMask = (ShadowStrength > 0 || LinerStrength > 0) && !bCheap;
+	const FName ShadowName = *(TEXT("eye_") + (Shadow.IsEmpty() ? FString(TEXT("SoftSmokey")) : Shadow));
+	const FName LinerName = *(TEXT("eye_") + (Liner.IsEmpty() ? FString(TEXT("ThinLiner")) : Liner));
+	bool bHere = true;
+	const auto Need = [this, &bHere](bool bNeeded, FName Name) { bHere &= !bNeeded || Have(Name); };
+	Need(Value(TEXT("makeup_foundation")) > 0, TEXT("foundation"));
+	Need(!Blush.IsEmpty(), *(TEXT("blush_") + Blush));
+	Need(Value(TEXT("makeup_lipstick")) > 0, TEXT("lips_Natural"));
+	Need(bEyeMask, ShadowName);
+	Need(bEyeMask, LinerName);
+	// the two eye masks are drawn from here, so all their pixels have to be in memory
+	if (bHere && bEyeMask && Shown >= 0 && !(int32(Arrived(Texture(ShadowName))) & int32(Arrived(Texture(LinerName)))))
+	{
+		bTextureWaits = true;
+		bHere = false;
+	}
+	if (!bHere)
+	{
+		return;
+	}
+
 	const float Foundation = Value(TEXT("makeup_foundation"));
 	Vector(TEXT("Makeup Foundation Color"), Colour(TEXT("makeup_foundation_colour")));
 	Vector(TEXT("Makeup Concealer Color"), Colour(TEXT("makeup_foundation_colour")) * 1.12f);
@@ -670,7 +740,6 @@ void UHoamatSkinPart::Makeup(AHoamatCharacter& Character, bool bCheap)
 		Map(TEXT("Makeup FoundationConcealer Mask"), Texture(TEXT("foundation")));
 	}
 
-	const FString Blush = Mask(TEXT("makeup_blush"), Character.GetChoice(TEXT("makeup_blush")));
 	Scalar(TEXT("Makeup Blusher Opacity"), Blush.IsEmpty() ? 0 : Value(TEXT("makeup_blush_strength")));
 	Vector(TEXT("Makeup Blusher Color"), Colour(TEXT("makeup_blush_colour")));
 	Scalar(TEXT("Makeup Blusher Roughness"), 0.6f);
@@ -690,10 +759,6 @@ void UHoamatSkinPart::Makeup(AHoamatCharacter& Character, bool bCheap)
 	}
 
 	// eye shadow and liner share one mask of the material, red and green, so it is put together here
-	const FString Shadow = Mask(TEXT("makeup_eyeshadow"), Character.GetChoice(TEXT("makeup_eyeshadow")));
-	const FString Liner = Mask(TEXT("makeup_eyeliner"), Character.GetChoice(TEXT("makeup_eyeliner")));
-	const float ShadowStrength = Shadow.IsEmpty() ? 0 : Value(TEXT("makeup_eyeshadow_strength"));
-	const float LinerStrength = Liner.IsEmpty() ? 0 : Value(TEXT("makeup_eyeliner_strength"));
 	Vector(TEXT("Makeup Eye Primary Color"), Colour(TEXT("makeup_eyeshadow_colour")));
 	Vector(TEXT("Makeup Eye Secondary Color"), Colour(TEXT("makeup_eyeliner_colour")));
 	Scalar(TEXT("Makeup Eye Primary Opacity"), ShadowStrength);
@@ -702,14 +767,16 @@ void UHoamatSkinPart::Makeup(AHoamatCharacter& Character, bool bCheap)
 	Scalar(TEXT("Makeup Eye Secondary Roughness"), 0.62f);
 	Scalar(TEXT("Makeup Eye Primary Metallic"), 0);
 	Scalar(TEXT("Makeup Eye Secondary Metallic"), 0);
-	if ((ShadowStrength > 0 || LinerStrength > 0) && !bCheap
-		&& Changed(TEXT("eyemask"), HashCombine(GetTypeHash(Shadow), GetTypeHash(Liner))))
+	if (bEyeMask && Changed(TEXT("eyemask"), HashCombine(GetTypeHash(Shadow), GetTypeHash(Liner))))
 	{
 		UMaterialInstanceDynamic* Tool = UMaterialInstanceDynamic::Create(Data->Tools.FindRef(TEXT("eyemask")), this);
-		UTexture2D* A = Texture(*(TEXT("eye_") + (Shadow.IsEmpty() ? FString(TEXT("SoftSmokey")) : Shadow)));
-		UTexture2D* B = Texture(*(TEXT("eye_") + (Liner.IsEmpty() ? FString(TEXT("ThinLiner")) : Liner)));
-		Ready(A);
-		Ready(B);
+		UTexture2D* A = Texture(ShadowName);
+		UTexture2D* B = Texture(LinerName);
+		if (Shown < 0)
+		{
+			Ready(A);
+			Ready(B);
+		}
 		Tool->SetTextureParameterValue(TEXT("Shadow"), A);
 		Tool->SetTextureParameterValue(TEXT("Liner"), B);
 		Tool->SetScalarParameterValue(TEXT("ShadowOn"), Shadow.IsEmpty() ? 0 : 1);
@@ -799,6 +866,11 @@ void UHoamatSkinPart::BodyHair(AHoamatCharacter& Character, const FHoamatLook& L
 	const float Arms = Character.GetSlider(TEXT("skin_hair_arms"));
 	const float Legs = Character.GetSlider(TEXT("skin_hair_legs"));
 	if (FMath::Max(FMath::Max(Chest, Belly), FMath::Max(Arms, Legs)) <= 0)
+	{
+		return;
+	}
+
+	if (!Have(TEXT("bodyhair_strands")))
 	{
 		return;
 	}
@@ -1298,6 +1370,10 @@ void UHoamatSkinPart::Draw(AHoamatCharacter& Character, double Budget)
 		}
 		const TArray<FCanvasUVTri>& All = Triangles[Step];
 		const FHoamatSkinMark& Mark = Drawing[Step / 2];
+		if (All.Num() && (!Have(Mark.Picture) || (!Mark.Mask.IsNone() && !Have(Mark.Mask))))
+		{
+			return;
+		}
 		UTexture2D* Picture = All.Num() ? Texture(Mark.Picture) : nullptr;
 		if (!Picture)
 		{
@@ -1351,6 +1427,10 @@ void UHoamatSkinPart::Draw(AHoamatCharacter& Character, double Budget)
 	if (DrawingLiner > 0)
 	{
 		// the outline of the lips, straight in the texture space of the face
+		if (!Have(TEXT("lips_Natural")))
+		{
+			return;
+		}
 		UTexture2D* Lips = Texture(TEXT("lips_Natural"));
 		if (bNow)
 		{
