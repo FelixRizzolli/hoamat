@@ -314,15 +314,37 @@ void UHoamatJobTest::Talk()
 {
 #if WITH_HOAMAT_PEOPLE
 	const auto People = [this] { return UHoamatPeopleSubsystem::Get(GetGameInstance()->GetWorld()); };
-	Until(TEXT("the giver is awake and not behind a closed door"), 30, [People] { return People()->CanMeet(Giver); });
-	// nobody appears in sight or closer than 25 m: first at some distance, looking away
-	Do([this] { bPlaced = false; });
-	Until(TEXT("is 70 m from the giver"), 90, [this, People] { return Put(FVector2D(People()->GetPersonLocation(Giver)) + FVector2D(7000, 0), 0); });
-	Do([this, People] { Look(Pawn()->GetActorLocation() * 2 - People()->GetPersonLocation(Giver)); });
-	// after the jump to the autumn the days of all persons are planned first
-	Until(TEXT("the giver has appeared behind the back of the player"), 120, [People]
+	// He may be asleep, behind a closed door or in a house: then later again. Nobody appears in sight or, outdoors, closer
+	// than 25 m, and indoors only from nearby: so by turns at some distance and near him, looking away.
+	Do([this] { NextAnswer = 0; Tries = 0; });
+	Until(TEXT("the giver of the job is there"), 240, [this, People]
 	{
-		return People()->FindTalkPartner(People()->GetPersonLocation(Giver) - FVector(100, 0, 0), FVector::ForwardVector) == Giver;
+		const FVector Him = People()->GetPersonLocation(Giver);
+		if (People()->FindTalkPartner(Him - FVector(100, 0, 0), FVector::ForwardVector) == Giver)
+		{
+			return true;
+		}
+		if (StepTime >= NextAnswer)
+		{
+			NextAnswer = StepTime + 8;
+			const bool bMeet = People()->CanMeet(Giver);
+			const int32 Has = Tasks()->GetOffers(Giver).Num();
+			UHoamatTogetherSubsystem* Hub = UHoamatTogetherSubsystem::Get(this);
+			Note(FString::Printf(TEXT("     %s: %s, %d jobs, %.0f m away"), *Hub->Now().ToString(), bMeet ? TEXT("can be met") : TEXT("cannot be met"), Has, FVector::Dist2D(Him, Pawn()->GetActorLocation()) / 100));
+			if (!bMeet || Has == 0)
+			{
+				Hub->SkipMinutes(35);
+				Tries = 0;
+				return false;
+			}
+			Goal = FVector2D(Him) + FVector2D(Tries++ % 2 ? 1000 : 7000, 0);
+			bPlaced = false;
+		}
+		if (Tries > 0 && !bPlaced && Put(Goal, 0))
+		{
+			Look(Pawn()->GetActorLocation() * 2 - Him);
+		}
+		return false;
 	});
 	Do([this] { bPlaced = false; });
 	Until(TEXT("is 5 m from the giver"), 90, [this, People] { return Put(FVector2D(People()->GetPersonLocation(Giver)), 500); });

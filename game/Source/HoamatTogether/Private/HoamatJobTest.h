@@ -50,6 +50,7 @@ private:
 	FVector2D Goal = FVector2D::ZeroVector;
 	bool bPlaced = false;
 	float NextAnswer = 0;
+	int32 Tries = 0;
 
 	void Check(bool bOk, const FString& What);
 	void Note(const FString& What);
