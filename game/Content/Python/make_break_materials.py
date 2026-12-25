@@ -140,8 +140,9 @@ if (S > 1.01) return C * S * 14 * smoothstep(1, 0.2, length(UV * 2 - 1));
 float n = N.Noise(float3(UV.x * 3.5, UV.y * 2.6 + T * 2.6, Seed * 50)) * 0.65 + N.Noise(float3(UV.x * 8, UV.y * 6 + T * 4.4, Seed * 90)) * 0.35;
 float wide = 0.72 * sqrt(saturate(p.y * 5)) * pow(saturate(1 - p.y), 0.75);
 float body = smoothstep(0.0, 0.34, wide * (0.45 + 1.1 * n) - abs(p.x + (n - 0.5) * 0.5 * p.y));
+body *= smoothstep(0.0, 0.25, p.y);
 float hot = saturate(body * (1.25 - p.y));
-return (C * body * 2.4 + float3(1.0, 0.72, 0.30) * hot * hot * 2.2) * S;""", THREE, -400, 0, C=colour, S=strength, UV=uv, Seed=seed, T=time), '', PIN.MP_EMISSIVE_COLOR)
+return (C * body * 0.7 + float3(1.0, 0.62, 0.20) * hot * hot * 0.35) * S;""", THREE, -400, 0, C=colour, S=strength, UV=uv, Seed=seed, T=time), '', PIN.MP_EMISSIVE_COLOR)
     finish(m)
 
 

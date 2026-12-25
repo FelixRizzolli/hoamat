@@ -205,8 +205,8 @@ void AHoamatFireView::Move(float DeltaSeconds)
 				Size = FVector(One.Size * Grow * 0.8f, One.Size * Grow * 1.5f, 1);
 				const float Fade = FMath::Min(1.f, T * 6) * (1 - T);
 				Values[0] = 1;
-				Values[1] = 0.46f - 0.28f * T;
-				Values[2] = 0.11f - 0.09f * T;
+				Values[1] = 0.36f - 0.22f * T;
+				Values[2] = 0.07f - 0.06f * T;
 				Values[3] = Fade;
 			}
 			else if (Layer == Smoke)
