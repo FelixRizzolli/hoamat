@@ -57,6 +57,9 @@ def garment(baker, entry, meshes, materials, folder, calmed):
         calmed.append(entry['key'])
     if entry.get('groups') and not tools.stiffen(mesh, entry['groups'], entry['weights']):
         raise RuntimeError('cannot stiffen ' + entry['key'])
+    # written out at once, so that no garment waits in memory for the others
+    unreal.EditorAssetLibrary.save_loaded_asset(mesh)
+    unreal.HoamatCharacterBaker.tidy(entry['key'])
     result = unreal.HoamatGarment()
     result.set_editor_property('id', entry['id'])
     result.set_editor_property('slot', entry['slot'])
@@ -82,6 +85,7 @@ def bake(baker, settings, person, data, folder):
     if not result:
         raise RuntimeError(f'no clothes for {name}')
     clothes, meshes = result
+    unreal.HoamatCharacterBaker.tidy('import of the garments')
     entries = json.loads(out.read_text())['garments']
     calmed = []
     done = [garment(baker, entry, meshes, materials, f'{folder}/Clothes', calmed) for entry in entries]

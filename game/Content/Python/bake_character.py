@@ -5,7 +5,7 @@ character.json and is replaced by the next run.
 """
 
 import json
-import sys
+import os
 import traceback
 from pathlib import Path
 
@@ -140,6 +140,7 @@ def capture_ends(baker, subsystem, character, sliders, base):
                 if not baker.crease(name, line, crease['depth'], crease['width']):
                     raise RuntimeError(f'cannot crease {name}')
     baker.reset()
+    unreal.HoamatCharacterBaker.tidy('capture')
 
 
 def sculpt(settings, person):
@@ -174,8 +175,10 @@ def sculpt(settings, person):
         log(line)
     if not data:
         raise RuntimeError('no data asset')
+    unreal.HoamatCharacterBaker.tidy('head and body')
     bake_clothes.bake(baker, settings, person, data, folder)
 
+    unreal.HoamatCharacterBaker.tidy('clothes')
     cloth_materials(settings, data, folder)
     face = data.get_editor_property('face')
     bake_skin.finish(data, skin, settings, folder)
@@ -261,16 +264,23 @@ def main():
     settings = json.loads(SETTINGS_FILE.read_text(encoding='utf-8'))
     # sys.argv holds only what follows the script's name, not the switches of the editor
     switches = unreal.SystemLibrary.get_command_line().split()
+    # tools/build-character.ps1 starts one editor for each person and one for the level: what a person
+    # leaves in memory is only gone with the process. Without the variable all is done in one go.
+    step = os.environ.get('HOAMAT_BAKE', '')
     if '-HairOnly' in switches:
         for person in settings['people']:
-            folder = f"{settings['folder']}/{person['name']}"
-            data = unreal.load_asset(f'{folder}/DA_Person')
-            bake_hair.bake(settings, person, data, data.get_editor_property('face'))
-            unreal.EditorAssetLibrary.save_directory(folder, only_if_is_dirty=True, recursive=True)
-    elif '-LevelOnly' not in switches:
+            if step in ('', person['name']):
+                folder = f"{settings['folder']}/{person['name']}"
+                data = unreal.load_asset(f'{folder}/DA_Person')
+                bake_hair.bake(settings, person, data, data.get_editor_property('face'))
+                unreal.EditorAssetLibrary.save_directory(folder, only_if_is_dirty=True, recursive=True)
+    elif step != 'level':
         for person in settings['people']:
-            sculpt(settings, person)
-    make_level()
+            if step in ('', person['name']):
+                sculpt(settings, person)
+                unreal.HoamatCharacterBaker.tidy(person['name'])
+    if step in ('', 'level'):
+        make_level()
     log('done')
 
 

@@ -7,6 +7,7 @@
 #include "DNAReader.h"
 #include "DynamicMesh/DynamicMesh3.h"
 #include "DynamicMesh/DynamicMeshAABBTree3.h"
+#include "AssetCompilingManager.h"
 #include "Editor.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
@@ -480,6 +481,8 @@ namespace
 	{
 		Mesh->CreateMeshDescription(Lod, FMeshDescription(Description));
 		Mesh->CommitMeshDescription(Lod);
+		// with all morph targets it is large; it is read back from the packed data when needed again
+		Mesh->ClearMeshDescription(Lod);
 	}
 
 	FDynamicMesh3 Surface(const FMeshDescription& Mesh)
@@ -1150,6 +1153,19 @@ bool UHoamatCharacterBaker::Crease(FName Name, const TArray<FVector>& Line, floa
 		Shape->Face[Lod].Points = Positions(After);
 	}
 	return true;
+}
+
+void UHoamatCharacterBaker::Tidy(const FString& Stage)
+{
+	FAssetCompilingManager::Get().FinishAllCompilation();
+	if (GEditor)
+	{
+		GEditor->ResetTransaction(FText::FromString(TEXT("bake")));
+	}
+	CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
+	const FPlatformMemoryStats Memory = FPlatformMemory::GetStats();
+	UE_LOG(LogTemp, Display, TEXT("CHARACTER memory after %s: %.1f GB private, peak %.1f GB"), *Stage,
+		Memory.UsedVirtual / 1073741824.0, Memory.PeakUsedVirtual / 1073741824.0);
 }
 
 TArray<FName> UHoamatCharacterBaker::GetEnds() const

@@ -49,6 +49,13 @@ public:
 	bool Crease(FName Name, const TArray<FVector>& Line, float Depth, float Width);
 
 	/**
+	 * Waits for the meshes being built, throws away what nothing uses any more and logs how much memory
+	 * the process takes. A bake does not return to the editor, so nothing of this happens by itself.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Hoamat")
+	static void Tidy(const FString& Stage);
+
+	/**
 	 * Adds morph targets, moves the garments onto the body and writes the data asset.
 	 * The settings are the text of character.json for one person.
 	 */
