@@ -364,12 +364,13 @@ if (crown > 0)
 	float seed = tooth + (top ? 0 : 17);
 	float3 chance = frac(sin(seed * float3(12.9898, 78.233, 39.425)) * 43758.5453) - 0.5;
 	// each tooth a little off its place and turned on its own axis
-	move += float3(chance.x * 0.07, chance.y * 0.2 + (frac(chance.z * 7.3) - 0.5) * 0.28 * clamp((UV.x - centre) / half_, -1, 1), chance.z * 0.11) * Crooked;
+	move += float3(chance.x * 0.12, chance.y * 0.42 + (frac(chance.z * 7.3) - 0.5) * 0.65 * clamp((UV.x - centre) / half_, -1, 1), chance.z * 0.22) * Crooked;
 	// a missing tooth goes up into the gum
 	if (Missing > 0.5 && top && tooth == 8)
 	{
-		float deep = saturate((UV.y - 0.063) / 0.03);
-		move += float3(0, -0.45, 1.05) * deep;
+		// the gum keeps its place, only the crown goes up into it
+		float deep = saturate((UV.y - 0.074) / 0.016);
+		move += float3(0, -0.3, 0.9) * deep;
 	}
 }
 return move * crown;
@@ -377,14 +378,14 @@ return move * crown;
 
 	// steel of the braces and the gold tooth: red says gold, green steel
 	const TCHAR* ToothMetalCode = TEXT(R"(
-float gold = Gold > 0.5 && top && tooth == 9 ? crown : 0;
+float gold = Gold > 0.5 && top && tooth == 9 ? smoothstep(0.069, 0.079, UV.y) : 0;
 float steel = 0;
 if (Braces > 0.5 && crown > 0 && tooth >= 2 && tooth <= 11)
 {
 	float middle = top ? 0.086 : 0.282;
 	float2 from = float2(UV.x - centre, UV.y - middle);
-	float bracket = step(abs(from.x), 0.0075) * step(abs(from.y), 0.0085) * (1 - step(abs(from.x), 0.0018) * step(0.003, abs(from.y)));
-	float wire = step(abs(from.y), 0.0017);
+	float bracket = step(abs(from.x), 0.0048) * step(abs(from.y), 0.0055) * (1 - 0.6 * step(abs(from.y), 0.0012));
+	float wire = step(abs(from.y), 0.0009);
 	steel = saturate(bracket + wire);
 }
 return float2(gold, steel);
@@ -447,10 +448,10 @@ return float2(gold, steel);
 		UMaterialExpressionCustom* Metal = Custom(FString(ToothCode) + ToothMetalCode, CMOT_Float2, { TEXT("Gold"), TEXT("Braces") });
 		const TPair<EMaterialProperty, const TCHAR*> Changes[] = {
 			{ MP_BaseColor, TEXT("float light = saturate(dot(In, float3(0.3, 0.59, 0.11)) * 2);\n"
-				"float3 colour = lerp(In, float3(0.95, 0.66, 0.24) * (0.55 + 0.45 * light), Metal.x);\n"
-				"return lerp(colour, float3(0.56, 0.58, 0.62), Metal.y);") },
+				"float3 colour = lerp(In, float3(0.86, 0.68, 0.34) * (0.6 + 0.4 * light), Metal.x);\n"
+				"return lerp(colour, float3(0.3, 0.31, 0.33), Metal.y);") },
 			{ MP_Metallic, TEXT("return max(In, max(Metal.x, Metal.y));") },
-			{ MP_Roughness, TEXT("return lerp(lerp(In, 0.24, Metal.x), 0.3, Metal.y);") } };
+			{ MP_Roughness, TEXT("return lerp(lerp(In, 0.27, Metal.x), 0.34, Metal.y);") } };
 		for (const TPair<EMaterialProperty, const TCHAR*>& Change : Changes)
 		{
 			UMaterialExpressionCustom* Node = Custom(Change.Value, Change.Key == MP_BaseColor ? CMOT_Float3 : CMOT_Float1, {});

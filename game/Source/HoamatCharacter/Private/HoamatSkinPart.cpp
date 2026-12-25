@@ -677,8 +677,8 @@ void UHoamatSkinPart::Eyes(AHoamatCharacter& Character)
 	const bool bBraces = Character.GetChoice(TEXT("skin_braces")) == TEXT("steel");
 	if (Teeth && Changed(TEXT("teeth"), HashCombine(Hash({ Yellow, Gap, Crooked, bBraces ? 1.f : 0.f }), GetTypeHash(Work))))
 	{
-		// the widest gap is 3 mm
-		Teeth->SetScalarParameterValue(TEXT("HoamatGap"), Gap * 0.3f);
+		// the widest gap is a good 2 mm
+		Teeth->SetScalarParameterValue(TEXT("HoamatGap"), Gap * 0.23f);
 		Teeth->SetScalarParameterValue(TEXT("HoamatCrooked"), Crooked);
 		Teeth->SetScalarParameterValue(TEXT("HoamatMissing"), Work == TEXT("missing") ? 1 : 0);
 		Teeth->SetScalarParameterValue(TEXT("HoamatGold"), Work == TEXT("gold") ? 1 : 0);
@@ -825,7 +825,7 @@ void UHoamatSkinPart::Joints(AHoamatCharacter& Character, TArray<FHoamatSkinMark
 	const FLinearColor Skin = SkinColour(Character);
 	const FLinearColor Ink = Skin * FMath::Lerp(FMath::Lerp(FLinearColor(0.9f, 0.82f, 0.8f), FLinearColor(1.05f, 0.62f, 0.6f), Light),
 		FLinearColor(0.42f, 0.36f, 0.36f), Dark);
-	const float Strength = 0.2f + 0.2f * Light + 0.35f * Dark;
+	const float Strength = 0.32f + 0.3f * Light + 0.48f * Dark;
 	const auto Shade = [&](const TCHAR* Picture, const FHoamatProjection& Where, float Amount)
 	{
 		FHoamatSkinMark Mark;
