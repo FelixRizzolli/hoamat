@@ -28,21 +28,22 @@ $game = "`"$root\game\Hoamat.uproject`""
 if ($Look) {
     $log = "$out\look.log"
     $run = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -ArgumentList @(
-        $game, '/Engine/Maps/Entry?game=/Script/Engine.GameModeBase', '-game', '-RenderOffscreen', '-ResX=1600', '-ResY=900', '-ForceRes', '-unattended', '-nosplash', '-nosound',
+        $game, '/Engine/Maps/Entry?game=/Script/Engine.GameModeBase', '-game', '-RenderOffscreen', '-ResX=1600', '-ResY=900', '-ForceRes', '-unattended', '-nosplash', '-nosound', '-HoamatAlone',
         '-ini:Game:[/Script/HoamatPeople.HoamatPeopleSettings]:StartTime=2026.06.12-17.45.00,[/Script/HoamatPeople.HoamatPeopleSettings]:StandInClockSpeed=10',
         "-PeopleData=$folder", "-PeopleLook=`"$($out -replace '\\', '/')`"", "-abslog=`"$log`"")
 }
 else {
     $log = "$out\test.log"
     $run = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" -PassThru -ArgumentList @(
-        $game, "`"-ExecCmds=Automation RunTests Hoamat.People.$Only; Quit`"", '-unattended', '-nopause', '-nosplash', '-nullrhi', '-nosound',
+        $game, "`"-ExecCmds=Automation RunTests Hoamat.People.$Only; Quit`"", '-unattended', '-nopause', '-nosplash', '-nullrhi', '-nosound', '-HoamatAlone',
         '-TestExit="Automation Test Queue Empty"', "-PeopleData=$folder", $(if ($Share) { "-PeopleShare=$Share" } else { '-PeopleDefault' }), "-abslog=`"$log`"")
 }
 $run.PriorityClass = 'BelowNormal'
 if (-not $run.WaitForExit(570000)) { $run.Kill(); throw "Stopped after 9 minutes, see $log" }
-Select-String -Path $log -Pattern 'HOAMAT |Test Completed|LogAutomationController: Error|LogHoamatPeople: (Warning|Error)|Fatal error' |
+Select-String -Path $log -Pattern 'HOAMAT |Test Completed|LogAutomationController: Error|LogHoamatPeople: (Warning|Error)|Fatal error|Critical error|Assertion failed' |
     ForEach-Object { $_.Line -replace '^\[[^\]]*\]\[[^\]]*\]', '' }
 if ($Look) {
     if (-not (Select-String -Path $log -Pattern 'HOAMAT look done' -Quiet)) { throw "The look did not finish, see $log" }
 }
 elseif ((Select-String -Path $log -Pattern 'Result=\{Fail' -Quiet) -or -not (Select-String -Path $log -Pattern 'Result=\{Success' -Quiet)) { throw "Tests failed, see $log" }
+if (Select-String -Path $log -Pattern 'Fatal error|Critical error|Assertion failed' -Quiet) { throw "It crashed, see $log" }
