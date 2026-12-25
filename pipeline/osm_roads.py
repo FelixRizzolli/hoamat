@@ -60,7 +60,9 @@ def in_circles(p, circles):
 
 
 def load(area, raw):
-    """Lines with cls, name, width, p (metres, x east and z south), bridge, tunnel, layer, link and oneway."""
+    """Lines with cls, name, width, p (metres, x east and z south), bridge, tunnel, layer, link and oneway.
+
+    "railway": false in the area leaves the railway out."""
     data = json.load(open(f"{raw}/osm_{area.get('data', area['id'])}.json", encoding='utf-8'))['elements']
     to_local = Transformer.from_crs('EPSG:4326', CRS, always_xy=True)
     x0, z0 = area['x0'] + 15, area['z0'] + 15
@@ -76,7 +78,7 @@ def load(area, raw):
             width = next((w for key, w in RIVERS.items() if key in o['name']), 12.)
             o.update(cls=RIVER, width=width, tunnel=False, bridge=False)
         elif 'railway' in t and 'highway' not in t:
-            if t.get('service') or tunnel:
+            if t.get('service') or tunnel or not area.get('railway', True):
                 continue
             o.update(cls=RAIL, width=3.6)
         else:
