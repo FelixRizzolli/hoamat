@@ -41,6 +41,8 @@ public:
 	void Toast(const FHoamatMessage& Message);
 	void ShowSubtitle(const FText& Speaker, const FText& Line, float Seconds);
 	void SetPrompt(FName Control, const FText& What);
+	/** No goal any more, on the map and beside the road */
+	void ForgetRoute();
 	void AskKeepDisplay(float SecondsLeft);
 	/** A message that has to be closed */
 	void ShowProblem(const FText& What);
@@ -185,6 +187,8 @@ private:
 	double MoneyChange = 0;
 	double MoneyShown = 0;
 	double Now = 0;
+	/** Frames in which the item in use is still scrolled into view */
+	int32 ScrollAgain = 0;
 
 	// --- building blocks (HoamatUiRoot.cpp)
 	UHoamatSettingsSubsystem* Settings() const;
@@ -254,6 +258,7 @@ private:
 	// --- map and photo (HoamatUiWorld.cpp)
 	TSharedRef<SWidget> BuildMap();
 	void PickPlace(FName Place);
+	void ScrollTo(const TSharedRef<SHoamatUiItem>& Item);
 	void PickPoint(const FMapPoint& Point);
 	void ShowTarget();
 	void ToggleRoute();

@@ -189,6 +189,7 @@ void UHoamatUiSubsystem::EnterWorld(UWorld* World)
 	Root->ShowSubtitle(FText(), FText(), 0);
 	if (IsTitle())
 	{
+		Root->ForgetRoute();
 		Root->Open(EHoamatScreen::Title, true);
 	}
 	else if (UHoamatSaveSubsystem::Get(this)->IsLoading())

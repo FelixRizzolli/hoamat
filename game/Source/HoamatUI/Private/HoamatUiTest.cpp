@@ -918,6 +918,7 @@ void FHoamatUiTest::BuildTest()
 		Place = FVector(Goal.X * 100, Goal.Y * 100, 0);
 	});
 	WaitFor(TEXT("the route ends at its goal"), [this] { return !Root().GetRoute().IsSet(); });
+	Add([this] { Check(!Root().GetMapView().Marker.IsSet(), TEXT("the place on the map is forgotten there")); });
 
 	// --- garage, saving without a vehicle, photo, end
 	Add([this] { Root().Open(EHoamatScreen::Garage); });

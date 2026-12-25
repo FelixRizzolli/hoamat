@@ -135,6 +135,11 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildMap()
 	Map.Player = FHoamatMap::FromWorld(Owner->GetDrive().Location);
 	Map.PlayerYaw = FMath::DegreesToRadians(Owner->GetDrive().Yaw + 90);
 	KeepMapInside();
+	if (Map.Marker && !Route)
+	{
+		// the player has moved since the place was chosen
+		Plan = FHoamatMap::Get().FindRoute(*Map.Player, *Map.Marker);
+	}
 
 	const TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
 	int32 Row = 0;

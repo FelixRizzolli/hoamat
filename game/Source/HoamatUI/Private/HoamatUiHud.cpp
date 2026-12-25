@@ -284,8 +284,7 @@ void SHoamatUiRoot::WatchDrive(float Delta)
 	const FHoamatUiConfig& Config = FHoamatUiConfig::Get();
 	if (FVector2D::Distance(At, Route->Goal) < Config.ArrivalMetres)
 	{
-		Route.Reset();
-		Plan.Reset();
+		ForgetRoute();
 		Owner->ShowMessage(T(TEXT("hud.arrived")), FText());
 		return;
 	}
@@ -312,6 +311,14 @@ void SHoamatUiRoot::WatchDrive(float Delta)
 	{
 		Route->Points.RemoveAt(0, Best - 1);
 	}
+}
+
+void SHoamatUiRoot::ForgetRoute()
+{
+	Route.Reset();
+	Plan.Reset();
+	Map.Marker.Reset();
+	MapPlace = NAME_None;
 }
 
 void SHoamatUiRoot::DrawHud(FHoamatPainter& P)
