@@ -107,6 +107,35 @@ namespace
 		}
 	};
 
+	/** The model of a thing, things.json; null if it has none yet */
+	UStaticMesh* ThingMesh(FName What)
+	{
+		static const TSharedPtr<FJsonObject> Meshes = []
+		{
+			FString Text;
+			TSharedPtr<FJsonObject> Json;
+			const TSharedPtr<FJsonObject>* Found = nullptr;
+			const FString File = FPaths::ProjectContentDir() / TEXT("Hoamat/Together/things.json");
+			if (!FFileHelper::LoadFileToString(Text, *File) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Json) || !Json || !Json->TryGetObjectField(TEXT("meshes"), Found))
+			{
+				UE_LOG(LogHoamatTogether, Error, TEXT("%s cannot be read"), *File);
+				return TSharedPtr<FJsonObject>();
+			}
+			return *Found;
+		}();
+		FString Name;
+		if (!Meshes || !Meshes->TryGetStringField(What.ToString(), Name))
+		{
+			return nullptr;
+		}
+		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Hoamat/World/JobThings/SM_Job_%s.SM_Job_%s"), *Name, *Name));
+		if (!Mesh)
+		{
+			UE_LOG(LogHoamatTogether, Error, TEXT("The model SM_Job_%s of %s is missing"), *Name, *What.ToString());
+		}
+		return Mesh;
+	}
+
 #if WITH_HOAMAT_PLAYER
 	/** What the key does, verbs.json */
 	FText VerbText(FName Verb)
@@ -441,7 +470,7 @@ namespace
 #endif
 		}
 
-		/** A plain shape until there are models for the things of the tasks */
+		/** Its model, or a plain shape while there is none */
 		void Show(FThing& Thing, int32 Handle) const
 		{
 			if (Hub.GetWorld()->bIsTearingDown)
@@ -452,8 +481,16 @@ namespace
 			AActor* New = Hub.GetWorld()->SpawnActor<AActor>();
 			UStaticMeshComponent* Mesh = NewObject<UStaticMeshComponent>(New, TEXT("Thing"));
 			Mesh->SetMobility(EComponentMobility::Movable);
-			Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, bAlive ? TEXT("/Engine/BasicShapes/Cylinder.Cylinder") : TEXT("/Engine/BasicShapes/Cube.Cube")));
-			Mesh->SetRelativeScale3D(bAlive ? FVector(0.4, 0.4, 1.6) : FVector(0.5));
+			if (UStaticMesh* Model = ThingMesh(Thing.Prop.What))
+			{
+				Mesh->SetStaticMesh(Model);
+				Mesh->SetRelativeRotation(FRotator(0, (Handle * 67) % 360, 0));
+			}
+			else
+			{
+				Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, bAlive ? TEXT("/Engine/BasicShapes/Cylinder.Cylinder") : TEXT("/Engine/BasicShapes/Cube.Cube")));
+				Mesh->SetRelativeScale3D(bAlive ? FVector(0.4, 0.4, 1.6) : FVector(0.5));
+			}
 			Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			New->SetRootComponent(Mesh);
 			Mesh->RegisterComponent();
@@ -467,6 +504,7 @@ namespace
 				Use->HoldSeconds = Thing.Prop.Seconds;
 				Use->bMoves = true;	// it is only put on the ground when that is loaded
 				Use->SetupAttachment(Mesh);
+				Use->SetRelativeLocation(FVector(0, 0, Mesh->GetStaticMesh()->GetBoundingBox().GetCenter().Z));
 				Use->RegisterComponent();
 				Use->OnUsed.AddWeakLambda(Tasks.Get(), [Jobs = Tasks.Get(), Handle](UHoamatInteractable&, AHoamatPerson&) { Jobs->UseThing(Handle); });
 			}
@@ -491,7 +529,8 @@ namespace
 				return;
 			}
 			Thing.bOnGround = Hub.FindGround(Thing.At * 100, Ground, Actor);
-			const float Half = Actor->GetActorScale3D().Z * 50;
+			const UStaticMeshComponent* Shape = Actor->FindComponentByClass<UStaticMeshComponent>();
+			const float Half = Shape && Shape->GetStaticMesh() ? -Shape->GetStaticMesh()->GetBoundingBox().Min.Z * Actor->GetActorScale3D().Z : 0;
 			Actor->SetActorLocation(Thing.bOnGround ? Ground + FVector(0, 0, Half) : FVector(Thing.At * 100, Actor->GetActorLocation().Z));
 			Actor->SetActorHiddenInGame(!Thing.bOnGround);
 #if WITH_HOAMAT_PLAYER
