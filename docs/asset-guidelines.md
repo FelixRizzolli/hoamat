@@ -114,6 +114,8 @@ Lamps and instruments light up by the name of the material slot, only in the las
 `friction`, `cornering` and `steering` of older entries are not used any more. Grip on each kind of ground is in
 `surfaces.json`. A ground is found by the SurfaceType of its physical material (number in `EHoamatSurface` plus 1),
 otherwise by a word in the name of its material, so call a gravel material `M_Gravel...`.
+- A wheel feels the ground with three rays, in its middle and 0.6 radius before and behind it. Kerbs up to 20 cm are checked, higher ones are not realistic: they push at the same angle as low ones and can throw a car up.
+- Displays: a number instead of a use under `lamps` makes a display weaker than others, and `cabinLight` (cd, 0.35 by default) is the light in the cabin with lamps on. Large light displays need less of both, or they are white at night.
 
 ## Brands and licences
 
