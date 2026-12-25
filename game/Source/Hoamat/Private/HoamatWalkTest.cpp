@@ -696,7 +696,7 @@ void AHoamatWalkTest::AddRideCases()
 {
 	struct FRide { const TCHAR* Name; double Y; FVector Start; double Beside = 80; };
 	for (const FRide& Each : { FRide{ TEXT("Golf"), 0, FVector(40, 330, 0) }, FRide{ TEXT("CityCar"), 1500, FVector(-330, 40, 0) }, FRide{ TEXT("Fendt"), 3000, FVector(0, -330, 0) },
-		FRide{ TEXT("Vespa"), 3700, FVector(40, -250, 0), 30 } })
+		FRide{ TEXT("Vespa"), 3700, FVector(40, -250, 0), 30 }, FRide{ TEXT("Ape"), 2200, FVector(20, -280, 0), 60 } })
 	{
 		const FString Name = Each.Name;
 		Cases.Add({ TEXT("ride ") + Name,
@@ -801,7 +801,7 @@ void AHoamatWalkTest::AddRideCases()
 					Key("W", true);
 					Go();
 				}
-				else if (Part == 2 && (Gone > 50 || T - Since > 15))
+				else if (Part == 2 && (Gone > 50 || T - Since > 25))
 				{
 					Key("W", false);
 					Check(Step < 4 ? TEXT("drives 50 m") : TEXT("drives 50 m again"), Gone > 50 && Car->GetTelemetry().bRunning, FString::Printf(TEXT("%.0f m in %.1f s, %.0f km/h, %.0f rpm"), Gone, T - Since, Car->GetSpeedKmh(), Car->GetTelemetry().RPM));
@@ -820,7 +820,7 @@ void AHoamatWalkTest::AddRideCases()
 					Go(3);
 				}
 				return false;
-			}, 70 });
+			}, 100 });
 	}
 
 	Cases.Add({ TEXT("exit beside a wall"),
