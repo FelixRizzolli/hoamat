@@ -9,7 +9,7 @@ public class HoamatTogether : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine" });
-		PrivateDependencyModuleNames.AddRange(new string[] { "EnhancedInput", "InputCore", "Json", "HoamatVehicles" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "EnhancedInput", "InputCore", "Json", "RenderCore", "HoamatVehicles" });
 
 		// a module that is not there is left out, with everything that belongs to it
 		foreach (string Name in new string[] { "Sound", "Tasks", "Save", "Player", "Sky", "Traffic", "People", "UI", "Destruction", "Animals", "Fields" })

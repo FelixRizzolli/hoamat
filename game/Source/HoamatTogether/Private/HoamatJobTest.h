@@ -70,5 +70,6 @@ private:
 	bool Put(const FVector2D& Centimetres, float Beside);
 	void Look(const FVector& At) const;
 
+	void Talk();
 	void Load();
 };

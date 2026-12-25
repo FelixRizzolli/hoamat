@@ -21,6 +21,9 @@
 #if WITH_HOAMAT_TASKS
 #include "HoamatTasksSubsystem.h"
 #endif
+#if WITH_HOAMAT_PEOPLE
+#include "HoamatPeopleSubsystem.h"
+#endif
 #if WITH_HOAMAT_PLAYER
 #include "HoamatInteractor.h"
 #include "HoamatPerson.h"
@@ -30,6 +33,7 @@ namespace
 {
 	const FName Job = TEXT("apple_run");
 	const FName Vehicle = TEXT("fendt");
+	const FName Giver = TEXT("erwin_mitterer");
 }
 
 bool UHoamatJobTest::ShouldCreateSubsystem(UObject* Outer) const
@@ -288,6 +292,65 @@ void UHoamatJobTest::Load()
 	++Loads;
 }
 
+/** Goes to the giver, talks to him with the key, takes the job among his answers and says yes */
+void UHoamatJobTest::Talk()
+{
+#if WITH_HOAMAT_PEOPLE
+	const auto People = [this] { return UHoamatPeopleSubsystem::Get(GetGameInstance()->GetWorld()); };
+	Do([this] { bPlaced = false; });
+	Until(TEXT("is beside the giver"), 90, [this, People] { return Put(FVector2D(People()->GetPersonLocation(Giver)), 150); });
+	Wait(4);
+	// he walks about, so once more
+	Do([this] { bPlaced = false; });
+	Until(TEXT("is still beside him"), 20, [this, People] { return Put(FVector2D(People()->GetPersonLocation(Giver)), 150); });
+	Do([this, People] { Look(People()->GetPersonLocation(Giver)); });
+	Wait(0.7f);
+	Picture(TEXT("0_giver"));
+	Tap(TEXT("E"));
+	Until(TEXT("the key opens the talk with him"), 5, [People] { return People()->GetTalk().Person == Giver; });
+	Picture(TEXT("0_talk"));
+	Until(TEXT("the job is among the answers"), 30, [this, People]
+	{
+		FString Title;
+		for (const FHoamatTaskOffer& One : Tasks()->GetOffers(Giver))
+		{
+			Title = One.Id == Job ? One.Title.ToString() : Title;
+		}
+		const FHoamatTalkView Now = People()->GetTalk();
+		for (int32 i = 0; i < Now.Answers.Num(); ++i)
+		{
+			if (!Title.IsEmpty() && Now.Answers[i].ToString() == Title)
+			{
+				People()->ChooseAnswer(i);
+				return true;
+			}
+		}
+		if (Now.Answers.Num() == 0)
+		{
+			People()->ContinueTalk();
+		}
+		else if (FMath::Fmod(StepTime, 2.f) > 1.9f)
+		{
+			// small talk first; the job may come at the end
+			People()->ChooseAnswer(0);
+		}
+		return false;
+	});
+	Wait(0.5f);
+	Do([this, People]
+	{
+		Note(TEXT("     he says: ") + People()->GetTalk().Text.ToString());
+		People()->ChooseAnswer(0);
+	});
+	Wait(0.5f);
+	Do([this]
+	{
+		FHoamatTaskView View;
+		Check(FindJob(View), FString::Printf(TEXT("the job begins with the yes, at %s %s"), *UHoamatTogetherSubsystem::Get(this)->Now().ToString(), *Tasks()->WhyNot(Job).ToString()));
+	});
+#endif
+}
+
 void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
@@ -313,12 +376,16 @@ void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
 	Do([this] { Key(TEXT("F"), false); });
 	Until(TEXT("the player is on foot"), 15, [this] { return Cast<AHoamatPerson>(Pawn()) != nullptr; });
 	Wait(1.5f);
+	Do([this] { Money = Tasks()->GetMoney(); });
+#if WITH_HOAMAT_PEOPLE
+	Talk();
+#else
 	Do([this]
 	{
-		Money = Tasks()->GetMoney();
-		// in the game a talk with the giver does this, in HoamatPeople
+		// a talk with the giver does this as soon as HoamatPeople is there
 		Check(Tasks()->StartJob(Job), FString::Printf(TEXT("the job begins at %s %s"), *UHoamatTogetherSubsystem::Get(this)->Now().ToString(), *Tasks()->WhyNot(Job).ToString()));
 	});
+#endif
 	Wait(1);
 	Do([this] { Check(Tractor() != nullptr, TEXT("the tractor is lent")); });
 	Picture(TEXT("1_start"));
@@ -367,6 +434,7 @@ bool UHoamatJobTest::FindJob(FHoamatTaskView&) const { return false; }
 bool UHoamatJobTest::Put(const FVector2D&, float) { return false; }
 void UHoamatJobTest::Look(const FVector&) const {}
 void UHoamatJobTest::Load() {}
+void UHoamatJobTest::Talk() {}
 
 void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
 {
