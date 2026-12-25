@@ -170,4 +170,6 @@ private:
 	bool bOwnListener = false, bReady = false;
 	float LookLeft = 0, WorldLeft = 0, ChooseLeft = 0;
 	uint32 Seed = 1;
+	/** Sounds that somebody asked for and that do not exist; each is said once */
+	TSet<FName> Missing;
 };

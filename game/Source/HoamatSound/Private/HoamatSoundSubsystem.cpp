@@ -397,7 +397,11 @@ void UHoamatSoundSubsystem::Send(const HoamatDsp::FShotParams& Params, const FVe
 void UHoamatSoundSubsystem::PlayShot(FName Shot, FVector Where, float Strength)
 {
 	if (const HoamatDsp::FShotParams* Params = FHoamatSoundData::Get().Shots.Find(Shot)) { Send(*Params, Where, Strength, false); }
-	else { UE_LOG(LogHoamatSound, Warning, TEXT("No sound '%s' in shots.json"), *Shot.ToString()); }
+	else if (!Missing.Contains(Shot))
+	{
+		Missing.Add(Shot);
+		UE_LOG(LogHoamatSound, Warning, TEXT("No sound '%s' in shots.json"), *Shot.ToString());
+	}
 }
 
 void UHoamatSoundSubsystem::PlayStep(FName Ground, FVector Where, float Speed, float Kilograms)
