@@ -3,6 +3,7 @@
 The shape comes from the 0.5 m terrain (measured.Faces). What the terrain cannot show is added by rule and never moves the
 rock towards the road: blocks, ledges and cracks as the quartz porphyry of Bozen breaks. Fences stand where the official
 register has them; nets and the look of the walls are assumed (`basis` in the data says so).
+Many of these points lie on flat blocks: thin() leaves them out of the mesh.
 """
 import numpy as np
 from scipy import ndimage as nd
@@ -54,19 +55,66 @@ def relief(p):
     return np.clip(d, 0, DEEP)
 
 
+def join(faces, nearest_on, band=3.):
+    """Where the sides of two bends meet, each knows the land between them from its own cross sections, up to 1.7 m apart.
+    Near the middle both take the same mixed height, so that there is one surface and no ragged edge."""
+    before = [f['y'].copy() for f in faces]
+    count = 0
+    for f in faces:
+        f['calm'] = np.ones(f['y'].shape)       # 0 where another side lies in the same place: no relief there
+    for a, f in enumerate(faces):
+        depth = (f['free'] - f['offs']) / 2         # metres to the middle line, negative behind it
+        rows, cols = np.nonzero((depth < band) & (f['free'] < 90) & np.isfinite(f['y']))
+        if not len(rows):
+            continue
+        q = f['xz'][rows, cols]
+        for b, g in enumerate(faces):
+            low, high = np.array(g['box'][0]) - 1, np.array(g['box'][1]) + 1
+            near = np.flatnonzero(((q > low) & (q < high)).all(1)) if a != b else []
+            if not len(near):
+                continue
+            r = g['road']
+            # only its own stretch: the nearest point of the whole road may lie on this bend
+            line = np.c_[r.at(g['s'], r.p[:, 0]), r.at(g['s'], r.p[:, 1])]
+            s, d, off, _ = nearest_on(line, g['s'], q[near])
+            e = d - r.at(s, r.w) / 2
+            on = (off * g['sign'] > 0) & (e >= g['offs'][0]) & (e < g['offs'][-1]) & (s > g['s'][0]) & (s < g['s'][-1])
+            near, s, e = near[on], s[on], e[on]
+            row = np.clip((s - g['s'][0]).astype(int), 0, len(g['s']) - 2)
+            u = np.clip(s - g['s'][0] - row, 0, 1)
+            col = np.clip(np.searchsorted(g['offs'], e) - 1, 0, len(g['offs']) - 2)
+            v = (e - g['offs'][col]) / (g['offs'][col + 1] - g['offs'][col])
+            y = before[b]
+            other = (y[row, col] * (1 - v) + y[row, col + 1] * v) * (1 - u) + (y[row + 1, col] * (1 - v) + y[row + 1, col + 1] * v) * u
+            i, k = rows[near], cols[near]
+            w = np.clip(.5 - depth[i, k] / band / 2, 0, 1)
+            own = before[a][i, k]
+            good = np.isfinite(other) & (np.abs(other - own) < np.where(f['offs'][k] < 3, 4, 12))
+            f['y'][i[good], k[good]] = (own + (other - own) * w)[good]
+            f['calm'][i[good], k[good]] = np.clip((depth[i, k][good] - 1.2) / (band - 1.2), 0, 1)
+            # and they lap over each other by about three metres, so that no gap stays
+            lap = good & (depth[i, k] <= -.5) & (depth[i, k] > -1.8)
+            f['own'][i[lap], k[lap]] = True
+            count += int(good.sum())
+    return count
+
+
 def resample(f):
     """The steep side as a grid with even steps up the face: points, normals and which of them count."""
     P = np.nan_to_num(np.dstack([f['xz'][..., 0], f['y'], f['xz'][..., 1]]))
     n = len(P)
     arc = np.concatenate([np.zeros((n, 1)), np.cumsum(np.linalg.norm(np.diff(P, axis=1), axis=2), axis=1)], axis=1)
-    cols = int(np.clip(np.ceil(np.percentile(arc[:, -1], 90) / STEP) + 1, len(f['offs']), 110))
+    want = max(np.percentile(arc[:, -1], 90) / STEP, len(f['offs']) / 2)
+    cols = next((n for n in (8, 16, 32, 64) if want < n * 1.4), 128) + 1        # thin() needs a power of two
     share = nd.gaussian_filter1d(arc / np.maximum(arc[:, -1:], 1e-6), 3, axis=0, mode='nearest')
     u = np.linspace(0, 1, cols)
-    Q, off, own = np.empty((n, cols, 3)), np.empty((n, cols)), np.empty((n, cols), bool)
+    Q, off, own, calm = np.empty((n, cols, 3)), np.empty((n, cols)), np.empty((n, cols), bool), np.ones((n, cols))
     for r in range(n):
         for k in range(3):
             Q[r, :, k] = np.interp(u, share[r], P[r, :, k])
         off[r] = np.interp(u, share[r], f['offs'])
+        if 'calm' in f:
+            calm[r] = np.interp(u, share[r], f['calm'][r])
         i = np.clip(np.searchsorted(share[r], u, side='right') - 1, 0, len(f['offs']) - 2)
         own[r] = f['own'][r, i] & f['own'][r, i + 1]
     # twice as many rows
@@ -75,7 +123,8 @@ def resample(f):
     t = (rows - lo)[:, None]
     Q = Q[lo] * (1 - t[..., None]) + Q[lo + 1] * t[..., None]
     off = off[lo] * (1 - t) + off[lo + 1] * t
-    return Q, off, own[lo] & own[lo + 1], f['s'][0] + rows
+    calm = calm[lo] * (1 - t) + calm[lo + 1] * t
+    return Q, off, own[lo] & own[lo + 1], f['s'][0] + rows, calm
 
 
 def normals(P, like=None):
@@ -88,19 +137,86 @@ def normals(P, like=None):
 
 def carve(f):
     """The finished surface of a steep side: P, normals, ok, and the depth of the relief."""
-    P, off, own, s = resample(f)
+    P, off, own, s, calm = resample(f)
     n = normals(np.stack([nd.gaussian_filter(P[..., k], 1.2, mode='nearest') for k in range(3)], -1))
     # only rock gets relief: none on banks, at the rims and at the verge
     strong = np.clip((np.degrees(np.arccos(np.clip(n[..., 1], -1, 1))) - 42) / 14, 0, 1)
     rim = nd.distance_transform_edt(np.pad(own, 1))[1:-1, 1:-1] * STEP
     strong *= np.clip((rim - .4) / 1.2, 0, 1) * np.clip((off - f['offs'][0]) / .5, 0, 1)
+    strong *= calm
     d = np.zeros(own.shape)
     on = (strong > 0) & own
     d[on] = relief(P[on]) * strong[on]
+    d = nd.gaussian_filter(d, .8)          # no knife edges: their shadows look like holes
     # away from the road, never towards it: a drop goes down and in, a cliff goes back
     P = P - n * d[..., None]
-    P[:, -1, 1] -= .3           # the rim dips into the land
-    return dict(p=P, n=normals(P, n), ok=own, s=s, off=off, strong=strong)
+    P[:, -1, 1] -= .3 * calm[:, -1]           # the rim dips into the land
+    return dict(p=P, n=normals(P, n), ok=own, s=s, off=off, strong=strong, calm=calm)
+
+
+def thin(P, ok, tol):
+    """Triangles over a grid of points: many where the shape bends, few where it is flat, without cracks between them.
+    The grid is cut into right-angled triangles, halved again and again until none is more than tol away from the points.
+    P: rows x (2^k + 1) x 3, ok: which points count, tol: rows x columns, metres. Returns m x 3 numbers of points."""
+    n = P.shape[1] - 1
+    rows = int(np.ceil(max(len(P) - 1, 1) / n)) * n + 1
+    more = rows - len(P)
+    P = np.concatenate([P, np.repeat(P[-1:], more, 0)])
+    good = ok[:-1, :-1] & ok[1:, :-1] & ok[:-1, 1:] & ok[1:, 1:]
+    good = np.concatenate([good, np.zeros((more, n), bool)])
+    tol = np.concatenate([tol, np.repeat(tol[-1:], more, 0)])
+    # all points at the border between good and missing squares stay
+    around = np.pad(good.astype(int), 1, mode='edge')
+    count = around[:-1, :-1] + around[1:, :-1] + around[:-1, 1:] + around[1:, 1:]
+    E = np.where((count > 0) & (count < 4), np.inf, 0)
+    gap = lambda i, j, di, dj: np.linalg.norm(P[i, j] - (P[i - di, j - dj] + P[i + di, j + dj]) / 2, axis=-1) / tol[i, j]
+
+    def raise_to(i, j, own, near):
+        value = np.maximum(E[i, j], np.where(count[i, j] > 0, own, 0))
+        for di, dj in near:
+            a, b = i + di, j + dj
+            inside = (a >= 0) & (a < rows) & (b >= 0) & (b <= n)
+            value = np.maximum(value, np.where(inside, E[a.clip(0, rows - 1), b.clip(0, n)], 0))
+        E[i, j] = value
+    s = 1
+    while s < n:
+        h = s // 2
+        low = [(h, h), (h, -h), (-h, h), (-h, -h)] if h else []
+        i, j = np.meshgrid(np.arange(s, rows, 2 * s), np.arange(0, n + 1, 2 * s), indexing='ij')
+        raise_to(i, j, gap(i, j, s, 0), low)
+        i, j = np.meshgrid(np.arange(0, rows, 2 * s), np.arange(s, n + 1, 2 * s), indexing='ij')
+        raise_to(i, j, gap(i, j, 0, s), low)
+        # the middle of a square: its diagonal starts in the middle of the next larger square
+        i, j = np.meshgrid(np.arange(s, rows, 2 * s), np.arange(s, n + 1, 2 * s), indexing='ij')
+        same = ((i // (2 * s)) % 2) == ((j // (2 * s)) % 2) if 2 * s < n else np.ones(i.shape, bool)
+        raise_to(i, j, np.where(same, gap(i, j, s, s), gap(i, j, s, -s)), [(s, 0), (-s, 0), (0, s), (0, -s)])
+        s *= 2
+    top = np.arange(0, rows - 1, n)
+    o, e = np.zeros(len(top), int), np.full(len(top), n)
+    a = np.concatenate([np.c_[top, o], np.c_[top + n, e]])
+    b = np.concatenate([np.c_[top + n, e], np.c_[top, o]])
+    c = np.concatenate([np.c_[top + n, o], np.c_[top, e]])
+    out = []
+    while len(a):
+        m = a + b
+        whole = (m % 2 == 0).all(1)
+        m = m // 2
+        split = whole & (E[m[:, 0], m[:, 1]] > 1)
+        out.append(np.stack([a[~split], b[~split], c[~split]], 1))
+        a, b, c, m = a[split], b[split], c[split], m[split]
+        a, b, c = np.concatenate([c, b]), np.concatenate([a, c]), np.concatenate([m, m])
+    t = np.concatenate(out)
+    cell = np.floor(t.mean(1)).astype(int)
+    t = t[good[cell[:, 0], cell[:, 1]]]
+    return t[..., 0] * (n + 1) + t[..., 1]
+
+
+def rim(tri, width):
+    """The outer edges of a set of triangles, without the one along the road (column 0)."""
+    e = np.sort(np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]), axis=1)
+    e, count = np.unique(e, axis=0, return_counts=True)
+    e = e[count == 1]
+    return e[(e % width).max(1) > 0]
 
 
 def net_of(face, f, b):

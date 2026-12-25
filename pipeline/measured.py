@@ -83,9 +83,13 @@ class Road:
         return p if a <= b else p[::-1]
 
 
-def load(folder=HERE + '/measured/roads', only=None, rock=False):
-    """The surveys in a folder, or None where there are none."""
+def load(folder=HERE + '/measured/roads', only=None, rock=False, leave_rock=False):
+    """The surveys in a folder, or None where there are none. leave_rock: build_rock.py makes the steep sides later."""
     survey = Survey(folder, only, rock)
+    survey.leave_rock = leave_rock
+    if leave_rock:
+        import build_rock
+        build_rock.close_gaps(survey)       # no walls in short gaps that the rock closes
     print('measured roads:', len(survey.roads))
     return survey if survey.roads else None
 

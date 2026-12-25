@@ -349,7 +349,7 @@ def build(area, survey=None, distant=True):
         on = [l for l in lines if l['cls'] != roadnet.RIVER and not l['bridge'] and not l['tunnel']]
         import measured, measured_walls      # they need this module themselves
         flat, cover = G, G.copy()
-        G, strips, walls = measured_walls.lower(G, area, out, measured.load(rock=survey.rock or survey.leave_rock), settings,
+        G, strips, walls = measured_walls.lower(G, area, out, measured.load(rock=survey.rock or survey.leave_rock, leave_rock=survey.leave_rock), settings,
                                                 (np.concatenate([l['p'] for l in on]), np.concatenate([l['w'] / 2 for l in on])))
         measured_walls.save(out, flat, walls, encode)
         builder.land = tubes.land = Land(G, area)
@@ -393,9 +393,7 @@ def chosen(args):
     if os.path.exists(small):
         areas += json.load(open(small))
     plain = '--plain' in args
-    survey = None if plain else measured.load(rock='--rock' in args)
-    if survey:
-        survey.leave_rock = '--leave-rock' in args      # a later stage builds the steep sides: no walls there
+    survey = None if plain else measured.load(rock='--rock' in args, leave_rock='--leave-rock' in args)
     for a in areas:
         if a['id'] in names:
             yield dict(a, id=a['id'] + '-plain', data=a.get('data', a['id'])) if plain else a, survey, '--no-far' not in args
