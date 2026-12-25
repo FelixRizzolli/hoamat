@@ -19,6 +19,7 @@ The map is split so that players only download the towns they want:
 | `game/` | The game: Unreal Engine 5.9 C++ project | Auer/Ora and Montan/Montagna: terrain, roads, railway, rivers, three drivable vehicles. No buildings yet |
 | `pipeline/build_animals.py` | Places herds, pets, birds and other animals of an area from the nature and house data | Works |
 | `tools/test-animals.ps1` | Tests the animals without a window; `-Look` takes pictures of real herds | Works |
+| `tools/import-animals.ps1` | Imports the model of an animal with its motions into Unreal, so far the cow | Works |
 | `tools/import-area.ps1` | Imports a detailed area into Unreal | Works |
 | `tools/run-job.ps1`, `tools/jobs.ps1` | One queue for all heavy jobs on the PC, see [docs/job-queue.md](docs/job-queue.md) | Works |
 | `web/data/` | The generated packs. Their pictures are not in Git: `pipeline/fetch.py` and `pipeline/build.py` make them | Generated, not yet checked in a game |
