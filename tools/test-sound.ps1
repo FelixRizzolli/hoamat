@@ -18,7 +18,7 @@ $tests = if ($Only) { "Hoamat.Sound.$Only" } else { 'Hoamat.Sound' }
 # sound per frame, whatever the frame rate is, so the game has to run with 30 frames
 $run = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" -PassThru -WindowStyle Hidden -ArgumentList @(
     "`"$root\game\Hoamat.uproject`"", '/Engine/Maps/Entry?game=/Script/Engine.GameModeBase', '-game', "-ExecCmds=`"Automation RunTests $tests;Quit`"",
-    '-nullrhi', '-DeterministicAudio', '-unattended', '-nosplash', '-nopause', '-UseFixedTimeStep', '-FPS=30', "-abslog=`"$log`"")
+    '-nullrhi', '-DeterministicAudio', '-unattended', '-nosplash', '-nopause', '-UseFixedTimeStep', '-FPS=30', '-HoamatAlone', "-abslog=`"$log`"")
 $null = $run.Handle
 try { $run.PriorityClass = 'BelowNormal' } catch { }
 if (-not $run.WaitForExit($Minutes * 60000)) { $run.Kill(); throw "Test took longer than $Minutes minutes, see $log" }

@@ -463,9 +463,14 @@ bool FHoamatSoundRadioMusicTest::RunTest(const FString&)
 	{
 		const TSharedPtr<FHoamatRadioLink, ESPMode::ThreadSafe> Link = MakeShared<FHoamatRadioLink, ESPMode::ThreadSafe>();
 		const float Seconds = FMath::Min(Song->Seconds(), 40.f);
-		const double Start = FPlatformTime::Seconds();
-		{ FMusicSynth Late(Song, TestRate, Song->Seconds() * 0.7f, 1); }
-		const double StartMs = (FPlatformTime::Seconds() - Start) * 1000;
+		// the best of three: a single one may be interrupted by another program
+		double StartMs = MAX_dbl;
+		for (int32 i = 0; i < 3; ++i)
+		{
+			const double Start = FPlatformTime::Seconds();
+			{ FMusicSynth Late(Song, TestRate, Song->Seconds() * 0.7f, 1); }
+			StartMs = FMath::Min(StartMs, (FPlatformTime::Seconds() - Start) * 1000);
+		}
 		const TArray<float> Run = Play(Song, 0, Seconds, 1, false, *Link, Link);
 		const FLevels All = Measure(Run, 2);
 		SaveWav(TEXT("radio_") + Name, Run, 2, static_cast<int32>(TestRate));
