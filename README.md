@@ -102,6 +102,36 @@ pictures of a village square and of the poses. The places are measured on the ma
 The bodies are stand-ins: adults are Epic's mannequin in coloured clothes (`tools\get-mannequin.ps1`, then
 `tools\make-people-materials.ps1`), children are simple dolls. In the game the console commands `Hoamat.People.Stats` and `Hoamat.People.Where <id>` help.
 
+## Time, light and weather
+
+`HoamatSky` moves the sun, the moon and the stars as they stand over Montan, and makes a weather that fits the month. It starts
+by itself in every map with a sky atmosphere and hides the light of the map while the game runs.
+
+Everything to tune is in `game/Content/Hoamat/Sky/Data/`: `climate.json` (place, temperatures, wind, drying, grip, start time),
+`weather.json` (kinds of weather, their share of each month and their look), `presets.json` (golden hour, first snow, ...),
+`look.json` (light and exposure) and `quality.json` (levels and their cost). `horizon.json` holds the height of the mountains.
+
+The clock runs 10 times as fast as real time, so a day takes 2.4 hours of play; the settings offer 4, 10 and 20
+(`SetPreferredTimeScale`). Clouds, wind and rain keep their real speed at each of them.
+For a time-lapse stay at 600 or below: at 3600 far fields still glow in the dark for a moment, because the engine keeps the old
+light. To pass more time at once, jump (`SkipHours`, `SetLocalTime`): then the light is renewed at once.
+
+In the console: `Hoamat.Sky.Time 2026-10-17T18:05`, `Hoamat.Sky.TimeScale 600`, `Hoamat.Sky.Weather Rain`,
+`Hoamat.Sky.Preset GoldenHour`, `Hoamat.Sky.Quality 2`.
+
+Clouds and rain follow the effects quality of the graphics settings, fog and cloud shadows the shadow quality.
+
+To rebuild the noise, the far mountains and the materials, close the editor and run:
+
+```powershell
+python pipeline\build_sky.py
+powershell -ExecutionPolicy Bypass -File tools\import-sky.ps1
+```
+
+A ground material gets wet and snowy with one line at the end of the script that builds it, see
+`game/Content/Python/sky_surface.py`. `tools\test-sky.ps1` checks sun, moon, climate and wet ground; with `-Pictures look` it takes
+screenshots of many times and weathers, with `-Pictures cost` it measures the GPU time of each quality level.
+
 ## Rebuild a detailed area
 
 Road widths, smoothing, pavements and bridges are tuned in `pipeline/road_style.json`.

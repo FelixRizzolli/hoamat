@@ -21,6 +21,7 @@ Every asset follows these rules, so that work done in parallel fits together.
 | `HoamatUI` | All screens, driving display, map, photo mode | `HoamatVehicles`, `HoamatSave` |
 | `HoamatTogether` | Links between the modules, one file per link; compiled only for modules that are there | `HoamatVehicles` |
 | `Hoamat` | Game rules, player | `HoamatWorld`, `HoamatVehicles`, `HoamatPlayer`, `HoamatSave`, `HoamatUI` |
+| `HoamatSky` | Time, light, weather, wet and snowy surfaces | Engine only |
 | `HoamatEditor` | Import tools, never shipped | `HoamatWorld` |
 
 ## Folders
