@@ -87,14 +87,54 @@ void FPeopleSim::Resync()
 	const int32 Day = FMath::FloorToInt32(Now / PerDay);
 	// the day before too: after midnight some are still out
 	Planner.Start(Day - 1);
-	Planner.PlanDay(Day - 1);
-	Planner.PlanDay(Day);
+	Planner.BeginDay(Day - 1);
+	Dangers.Reset();
+	bStarting = true;
+	if (FrameLimit <= 0)
+	{
+		ContinueStart();
+	}
+}
+
+void FPeopleSim::ContinueStart()
+{
+	const double End = FPlatformTime::Seconds() + FrameLimit / 1000;
+	const int32 Day = FMath::FloorToInt32(Now / PerDay);
+	while (Planner.IsPlanning() || Planner.PlannedDay() < Day)
+	{
+		if (!Planner.IsPlanning())
+		{
+			Planner.BeginDay(Planner.PlannedDay() + 1);
+		}
+		Planner.Step();
+		if (FrameLimit > 0 && FPlatformTime::Seconds() > End)
+		{
+			return;
+		}
+	}
+	bStarting = false;
 	Planner.Forget(int32(Now) - KeepMinutes);
 	WeatherHour = INDEX_NONE;
 	bWasBad = World->WeatherAt(int32(Now)).IsBad();
 	NextRainCheck = 0;
-	Dangers.Reset();
+	Grace = GraceSeconds;
 	CheckRest = Data->Persons.Num();
+}
+
+bool FPeopleSim::CanBeMet(int32 Person) const
+{
+	if (bStarting || Data->Persons[Person].Home < 0 || Hiding.Contains(Person))
+	{
+		return false;
+	}
+	const TArray<FPeopleEntry>& Entries = Planner.Entries(Person);
+	const FPeopleWhere Where = Planner.Where(Person, Now, *Movement);
+	if (!Entries.IsValidIndex(Where.Entry))
+	{
+		return false;
+	}
+	const FPeopleEntry& E = Entries[Where.Entry];
+	return Where.Way >= 0 || (E.Activity != Data->Sleep && (E.Spot < 0 || !Data->Spots[E.Spot].bHidden));
 }
 
 void FPeopleSim::PlanAhead()
@@ -164,6 +204,13 @@ void FPeopleSim::Tick(float Seconds, const FPeopleView& InView)
 	if (Now < LastNow - 1 || Now > LastNow + JumpMinutes)
 	{
 		Resync();
+	}
+	if (bStarting)
+	{
+		ContinueStart();
+		Stats.Milliseconds = (FPlatformTime::Seconds() - Start) * 1000;
+		Stats.LongestMilliseconds = FMath::Max(Stats.LongestMilliseconds, Stats.Milliseconds);
+		return;
 	}
 	if (FMath::FloorToInt32(Now / PerDay) != FMath::FloorToInt32(LastNow / PerDay))
 	{
@@ -270,8 +317,15 @@ void FPeopleSim::CheckLevels(float Seconds)
 	CheckRest += Count * Seconds / CheckEverySeconds;
 	const int32 Checks = FMath::Min(Count, int32(CheckRest));
 	CheckRest -= int32(CheckRest);
+	const double End = FPlatformTime::Seconds() + FrameLimit / 2000;
 	for (int32 i = 0; i < Checks; ++i)
 	{
+		if (FrameLimit > 0 && FPlatformTime::Seconds() > End)
+		{
+			// new bodies are expensive, the rest comes in the next frame
+			CheckRest = FMath::Min(float(Count), CheckRest + Checks - i);
+			break;
+		}
 		Checked = (Checked + 1) % Count;
 		if (LiveIndex[Checked] < 0)
 		{

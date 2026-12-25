@@ -909,6 +909,46 @@ bool FPeopleAwaitedTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPeopleStartTest, "Hoamat.People.Start", Flags)
+bool FPeopleStartTest::RunTest(const FString&)
+{
+	// planning a little in each frame leads to the same day as planning at once
+	FTestPeople Once, Spread;
+	if (!TestTrue(TEXT("data loads"), Once.Load() && Spread.Load()))
+	{
+		return false;
+	}
+	const FDateTime Time(2026, 6, 13, 11);
+	Once.Start(Time, 4, 1);
+	Spread.Start(Time, 4, 1);
+	Spread.Sim.FrameLimit = 0.5f;
+	Spread.Sim.Resync();
+	TestTrue(TEXT("does not wait for the plan"), Spread.Sim.IsStarting());
+	Spread.StandAt(Spread.Square());
+	int32 Frames = 0;
+	for (; Spread.Sim.IsStarting() && Frames < 5000; ++Frames)
+	{
+		TestEqual(TEXT("nobody appears before"), Spread.Sim.Stats.Appeared, 0);
+		Spread.Sim.Tick(0.001f, Spread.View);
+	}
+	TestFalse(TEXT("is ready"), Spread.Sim.IsStarting());
+	int32 Different = 0;
+	for (int32 i = 0; i < Once.Data.Persons.Num(); ++i)
+	{
+		const TArray<FPeopleEntry>& A = Once.Sim.Planner.Entries(i);
+		const TArray<FPeopleEntry>& B = Spread.Sim.Planner.Entries(i);
+		bool bSame = A.Num() == B.Num();
+		for (int32 k = 0; bSame && k < A.Num(); ++k)
+		{
+			bSame = A[k].Arrive == B[k].Arrive && A[k].End == B[k].End && A[k].Spot == B[k].Spot && A[k].Activity == B[k].Activity;
+		}
+		Different += !bSame;
+	}
+	TestEqual(TEXT("persons with another day"), Different, 0);
+	AddInfo(FString::Printf(TEXT("HOAMAT start spread over %d frames"), Frames));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPeopleTalkTest, "Hoamat.People.Talk", Flags)
 bool FPeopleTalkTest::RunTest(const FString&)
 {

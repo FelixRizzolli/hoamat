@@ -18,6 +18,9 @@ namespace
 	/** Added to half the angle of the camera: a person at the edge of the picture counts as seen */
 	constexpr float ViewMargin = 8;
 
+	/** Milliseconds per frame, see FPeopleSim::FrameLimit */
+	constexpr float FrameLimit = 3;
+
 	bool ShowsStandIns()
 	{
 #if !UE_BUILD_SHIPPING
@@ -104,11 +107,16 @@ bool UHoamatPeopleSubsystem::StartPeople(const FString& Folder)
 	Always.ObjectFlags |= RF_Transient;
 	Figures = GetWorld()->SpawnActor<AHoamatStandInPeople>(Always);
 	StandInBodies->Actor = Figures;
+	if (!Bodies)
+	{
+		Figures->Load();
+	}
 
 	Sim = MakeUnique<FPeopleSim>();
 	Sim->Init(*Data, *Settings, PeopleWorld ? *PeopleWorld : *StandInWorld, Movement ? *Movement : *StandInMovement,
 		Bodies ? *Bodies : *StandInBodies, Settings->Seed);
 
+	Sim->FrameLimit = FrameLimit;
 	Sim->ConnectOffers(Offers);
 	Sim->bOnlyAwaited = !Bodies && !ShowsStandIns();
 
@@ -214,6 +222,11 @@ void UHoamatPeopleSubsystem::Tick(float DeltaTime)
 			Figures->Temperature = Any.WeatherAt(int32(Any.Now())).Temperature;
 		}
 		Sim->Tick(DeltaTime, MakeView());
+		if (Sim->Stats.Milliseconds > 5)
+		{
+			UE_LOG(LogHoamatPeople, Display, TEXT("Long step: %.1f ms, bodies %.1f ms of it, %d appeared so far%s"), Sim->Stats.Milliseconds, Sim->Stats.BodiesMilliseconds,
+				Sim->Stats.Appeared, Sim->IsStarting() ? TEXT(", still planning") : TEXT(""));
+		}
 	}
 }
 
@@ -330,6 +343,12 @@ FHoamatTalkView UHoamatPeopleSubsystem::GetTalk() const
 		}
 	}
 	return Result;
+}
+
+bool UHoamatPeopleSubsystem::CanMeet(FName Person) const
+{
+	const int32 Index = Sim ? Data->FindPerson(Person) : INDEX_NONE;
+	return Index >= 0 && Sim->CanBeMet(Index);
 }
 
 FText UHoamatPeopleSubsystem::GetPersonName(FName Person) const

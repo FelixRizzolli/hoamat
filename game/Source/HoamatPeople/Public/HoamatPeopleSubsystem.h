@@ -142,6 +142,9 @@ public:
 	FText GetPersonName(FName Person) const;
 	UFUNCTION(BlueprintPure, Category = "People")
 	FVector GetPersonLocation(FName Person) const;
+	/** Not asleep and not behind a closed door */
+	UFUNCTION(BlueprintPure, Category = "People")
+	bool CanMeet(FName Person) const;
 	/** -100 to 100 */
 	UFUNCTION(BlueprintPure, Category = "People")
 	float GetOpinion(FName Person) const;

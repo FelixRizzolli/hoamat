@@ -97,6 +97,9 @@ class AHoamatStandInPeople : public AActor
 	GENERATED_BODY()
 
 public:
+	/** Reads meshes and movements. Slow, so it is done while the map opens. */
+	void Load();
+
 	AHoamatStandInPeople();
 
 	void Show(int32 Person, const FPeoplePerson& Who, const FVector& Feet, float Yaw);
@@ -181,7 +184,6 @@ private:
 	TArray<FLinearColor> Painted[ShapeCount];
 	bool bLoaded = false;
 
-	void Load();
 	USkeletalMeshComponent* Dress(const FFigure& Figure, int32 Sex);
 	void DrawDoll(const FFigure& Figure, FVector OutHands[2], FTransform& OutHead);
 	void DrawHat(const FFigure& Figure, const FTransform& Head);

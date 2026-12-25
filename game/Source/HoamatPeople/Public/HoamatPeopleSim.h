@@ -242,6 +242,12 @@ public:
 	bool HasBody(int32 Person) const { return LiveIndex.IsValidIndex(Person) && LiveIndex[Person] >= 0; }
 	/** Only those get a body whom the player has a reason to meet, see IPeopleOffers::IsAwaited */
 	bool bOnlyAwaited = false;
+	/** Milliseconds per frame for planning the first days and for new bodies. 0 does everything at once, as in tests. */
+	float FrameLimit = 0;
+	/** The first days are not planned yet, so everybody is still at home and has no body */
+	bool IsStarting() const { return bStarting; }
+	/** Somebody whom the player can find now: not asleep and not behind a closed door */
+	bool CanBeMet(int32 Person) const;
 
 	/** The real position of a visible person, otherwise the one from the plan */
 	FVector PositionOf(int32 Person) const;
@@ -352,6 +358,7 @@ private:
 	double LastNow = -1;
 	int32 Checked = 0;
 	float CheckRest = 0;
+	bool bStarting = false;
 	/** Seconds in which persons may appear in view, after a start or a jump */
 	float Grace = 0;
 	int32 WeatherHour = INDEX_NONE;
@@ -367,6 +374,7 @@ private:
 	int32 TalkCount = 0;
 
 	// levels of detail
+	void ContinueStart();
 	void PlanAhead();
 	void WatchWeather();
 	void CheckLevels(float Seconds);
