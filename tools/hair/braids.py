@@ -31,6 +31,10 @@ class Head:
         points = np.array(data['verts'], float).reshape(-1, 3)
         triangles = np.array(data['tris'], int).reshape(-1, 3)
         head = points[np.array(data['head'], bool)]
+        # the normals have to point out of the body, whichever way round the triangles came
+        a, b, c = (points[triangles[:, k]] - points.mean(0) for k in range(3))
+        if (a * np.cross(b, c)).sum() < 0:
+            triangles = triangles[:, ::-1]
         self.tree = BVHTree.FromPolygons(points.tolist(), triangles.tolist())
         top = head[:, 2].max()
         # the nose tip is the point furthest forward, the eyes are a little above it
@@ -128,7 +132,7 @@ def frames(line, outward, closed=False):
 
 def braid(line, outward, hairs, width, period, taper=0.6, closed=False):
     """Three bundles that cross each other along a line"""
-    count = int(np.linalg.norm(np.diff(line, axis=0), axis=1).sum() / period * 14) + 2
+    count = int(np.linalg.norm(np.diff(line, axis=0), axis=1).sum() / period * 10) + 2
     line, length = resample(np.concatenate([line, line[:1]]) if closed else line, count)
     outward = resample(np.concatenate([outward, outward[:1]]) if closed else outward, count)[0]
     _, normal, side = frames(line, outward, closed)
@@ -154,8 +158,9 @@ def braid(line, outward, hairs, width, period, taper=0.6, closed=False):
     return np.concatenate(out)
 
 
-def tuft(line, hairs, radius, profile, curl=0.15):
-    """A loose bundle along a line, radius given over its length as (where, factor)"""
+def tuft(line, hairs, radius, profile, curl=0.15, locks=1):
+    """A loose bundle along a line, radius given over its length as (where, factor). With several locks the
+    hairs gather into strands of their own, which part a little towards the end."""
     line, length = resample(line, max(int(length_of(line) / 0.8), 8))
     tangent = unit(np.gradient(line, axis=0))
     a = unit(np.cross(tangent, np.array([0.0, 1.0, 0.2])))
@@ -168,6 +173,14 @@ def tuft(line, hairs, radius, profile, curl=0.15):
     out = line[None] + a[None] * (rho * np.cos(angle) * r)[..., None] + b[None] * (rho * np.sin(angle) * r)[..., None]
     wave = np.sin(t[None] * length / 2.2 + RANDOM.random((hairs, 1)) * 7)
     out = out + a[None] * (wave * curl * t)[..., None]
+    if locks > 1:
+        which = RANDOM.integers(0, locks, hairs)
+        spot = np.sqrt(RANDOM.random(locks)) * np.exp(2j * np.pi * RANDOM.random(locks))
+        phase = RANDOM.random(locks) * 7
+        sway = np.sin(t[None] * length / 4.5 + phase[which][:, None]) * 0.8 * t
+        here = a[None] * (spot.real[which][:, None] * r + sway)[..., None] + b[None] * (spot.imag[which][:, None] * r)[..., None]
+        # half way between the even bundle and the lock
+        out = line[None] + (out - line[None]) * 0.5 + here * 0.65
     # not all hairs are of one length
     reach = RANDOM.uniform(0.8, 1.0, (hairs, 1))
     where = np.minimum(t[None], reach)
@@ -219,7 +232,7 @@ def ponytail(head, hat):
            [0, back[1] + 0.5, head.eyes - style['length']]]
     line = hang(head, base, way, style['gap'])
     strands.append(tuft(line, style['hairs'], style['radius'],
-                        [(0, 0.45), (0.12, 1.0), (0.6, 0.85), (1, 0.15)], 0.35))
+                        [(0, 0.45), (0.12, 1.0), (0.6, 0.85), (1, 0.15)], 0.35, style['locks']))
     at = int(len(line) * 0.05)
     strands.append(tie(line[at], line[at + 1] - line[at], style['radius'] * 0.55, 250))
     return strands

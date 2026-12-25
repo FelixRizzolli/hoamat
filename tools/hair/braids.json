@@ -3,7 +3,7 @@
   "hairline": [[0, 40], [30, 37], [48, 33], [62, 14], [78, 6], [92, 14], [108, 8], [125, -18], [150, -30], [180, -34]],
   "hairlineRagged": 1.6,
   "capHairs": 24000,
-  "capSteps": 18,
+  "capSteps": 15,
   "width": 0.012,
   "rim": [5.6, -0.5],
   "crown": {
@@ -17,7 +17,7 @@
     "way": [[8.5, -4, -9], [9.5, 0.5, -16], [10, 8, -23], [10.5, 11, -31], [10.5, 11, -40]]
   },
   "tail": {
-    "elevation": 14, "hatElevation": -22, "radius": 2.9, "hairs": 9000, "length": 38, "gap": 1.6,
+    "elevation": 14, "hatElevation": -22, "radius": 3.2, "locks": 17, "hairs": 9000, "length": 38, "gap": 1.6,
     "lift": [0.15, 0.9], "cross": 0.1
   }
 }
