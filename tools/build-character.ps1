@@ -1,7 +1,8 @@
 # Builds the test character and its level: game/Content/Hoamat/Characters/Test.
-#   tools\build-character.ps1
+#   tools\build-character.ps1             everything
+#   tools\build-character.ps1 -HairOnly   only the hair, on people that are there already
 # Needs a built HoamatEditor target and the optional MetaHuman content of the engine. Close the editor first.
-param([string]$Engine = '', [switch]$LevelOnly, [string]$Python = '')
+param([string]$Engine = '', [switch]$LevelOnly, [switch]$HairOnly, [string]$Python = '')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
@@ -12,10 +13,10 @@ if (-not $Engine) {
 New-Item -ItemType Directory -Force "$root\build\character" | Out-Null
 $log = "$root\build\character\bake.log"
 # every run starts from an empty folder; the old assets are in git
-if (-not $LevelOnly) {
+if (-not ($LevelOnly -or $HairOnly)) {
     Remove-Item -Recurse -Force "$root\game\Content\Hoamat\Characters\Test\Generated" -ErrorAction SilentlyContinue
 }
-if (-not $LevelOnly) {
+if (-not ($LevelOnly -or $HairOnly)) {
     # the pictures for tattoos and skin marks, drawn by script (needs numpy and pillow)
     if (-not $Python) {
         $main = Split-Path (git -C $root rev-parse --path-format=absolute --git-common-dir)
@@ -28,6 +29,7 @@ if (-not $LevelOnly) {
 $arguments = @("`"$root\game\Hoamat.uproject`"", '/Engine/Maps/Entry', '-ExecCmds="py bake_character.py"',
     '-RenderOffscreen', '-unattended', '-nosplash', "-abslog=`"$log`"")
 if ($LevelOnly) { $arguments += '-LevelOnly' }
+if ($HairOnly) { $arguments += '-HairOnly' }
 Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -Wait -ArgumentList $arguments
 Select-String -Path $log -Pattern 'CHARACTER |LogPython: Error' | ForEach-Object Line
 if (-not (Select-String -Path $log -Pattern 'CHARACTER done' -Quiet)) { throw "Build failed, see $log" }

@@ -259,7 +259,13 @@ def make_level():
 
 def main():
     settings = json.loads(SETTINGS_FILE.read_text(encoding='utf-8'))
-    if '-LevelOnly' not in sys.argv:
+    if '-HairOnly' in sys.argv:
+        for person in settings['people']:
+            folder = f"{settings['folder']}/{person['name']}"
+            data = unreal.load_asset(f'{folder}/DA_Person')
+            bake_hair.bake(settings, person, data, data.get_editor_property('face'))
+            unreal.EditorAssetLibrary.save_directory(folder, only_if_is_dirty=True, recursive=True)
+    elif '-LevelOnly' not in sys.argv:
         for person in settings['people']:
             sculpt(settings, person)
     make_level()
