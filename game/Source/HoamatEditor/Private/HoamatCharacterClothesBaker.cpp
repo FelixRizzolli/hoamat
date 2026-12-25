@@ -271,6 +271,11 @@ namespace
 	void SetOffsets(FMeshDescription& Mesh, FName Name, const TArray<FVector3f>& Offsets, const TArray<float>& Keep)
 	{
 		FSkeletalMeshAttributes Attributes(Mesh);
+		// a coarser level can have lost a morph that moved none of its points
+		if (!Attributes.GetMorphTargetNames().Contains(Name))
+		{
+			Attributes.RegisterMorphTargetAttribute(Name, false);
+		}
 		TVertexAttributesRef<FVector3f> Positions = Attributes.GetVertexMorphPositionDelta(Name);
 		const bool bNormals = Attributes.HasMorphTargetNormalsAttribute(Name);
 		for (const FVertexID Vertex : Mesh.Vertices().GetElementIDs())
@@ -322,10 +327,17 @@ bool UHoamatCharacterClothesBaker::Calm(USkeletalMesh* Mesh, USkeletalMesh* Sour
 	const TArray<FVector3f> FromPoints = VertexList(From);
 	const TArray<FVector3f> FinePoints = VertexList(Fine);
 	const TArray<FName> Names = SliderMorphs(Fine);
-	TArray<TArray<FVector3f>> FromOffsets;
-	for (const FName Name : Names)
+	// all morphs of a point side by side, they are read together
+	const int32 Count = Names.Num();
+	TArray<FVector3f> FromOffsets;
+	FromOffsets.SetNumZeroed(FromPoints.Num() * Count);
+	for (int32 Morph = 0; Morph < Count; ++Morph)
 	{
-		FromOffsets.Add(Offsets(From, Name));
+		const TArray<FVector3f> Of = Offsets(From, Names[Morph]);
+		for (int32 At = 0; At < FromPoints.Num(); ++At)
+		{
+			FromOffsets[At * Count + Morph] = Of[At];
+		}
 	}
 
 	// the smooth field at every point of the finest level
@@ -352,6 +364,8 @@ bool UHoamatCharacterClothesBaker::Calm(USkeletalMesh* Mesh, USkeletalMesh* Sour
 			return;
 		}
 		float Total = 0;
+		TArray<FVector3f> Sum;
+		Sum.SetNumZeroed(Count);
 		const FIntVector Home = Cell(FinePoints[Point]);
 		for (int32 X = -1; X <= 1; ++X)
 		{
@@ -368,9 +382,10 @@ bool UHoamatCharacterClothesBaker::Calm(USkeletalMesh* Mesh, USkeletalMesh* Sour
 							{
 								const float Weight = FMath::Exp(-Square / (Sigma * Sigma));
 								Total += Weight;
-								for (int32 Morph = 0; Morph < Names.Num(); ++Morph)
+								const FVector3f* Of = FromOffsets.GetData() + Other * Count;
+								for (int32 Morph = 0; Morph < Count; ++Morph)
 								{
-									Smooth[Morph][Point] += FromOffsets[Morph][Other] * Weight;
+									Sum[Morph] += Of[Morph] * Weight;
 								}
 							}
 						}
@@ -378,9 +393,9 @@ bool UHoamatCharacterClothesBaker::Calm(USkeletalMesh* Mesh, USkeletalMesh* Sour
 				}
 			}
 		}
-		for (int32 Morph = 0; Morph < Names.Num(); ++Morph)
+		for (int32 Morph = 0; Morph < Count; ++Morph)
 		{
-			Smooth[Morph][Point] /= FMath::Max(Total, 1e-6f);
+			Smooth[Morph][Point] = Sum[Morph] / FMath::Max(Total, 1e-6f);
 		}
 	});
 
