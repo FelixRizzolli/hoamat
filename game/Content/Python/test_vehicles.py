@@ -303,6 +303,10 @@ class Test:
             f'"{self.roads.roads[start[0]]["name"]}"')
         yield from frames(12)     # shaders and textures
 
+        if os.environ.get('HOAMAT_RUNS') == 'views':
+            yield from self.views()
+            log('done')
+            return
         if (os.environ.get('HOAMAT_RUNS') or '').startswith('routes'):
             yield from self.routes(os.environ['HOAMAT_RUNS'].split(':')[1:])
             log('done')
@@ -463,6 +467,14 @@ class Test:
         yield from frames(.4)
         yield from self.shot(name)
         self.draw(False)
+
+    def views(self):
+        """Pictures from the places in views.json beside roads.json: [{name, eye, at, fov}], metres, x east, y up, z south."""
+        for v in json.load(open(os.path.join(os.path.dirname(os.environ['HOAMAT_ROADS']), 'views.json'))):
+            eye, at = (unreal.Vector(x * 100, z * 100, y * 100) for x, y, z in (v['eye'], v['at']))
+            self.player.view_from(eye, at, v['fov'])
+            yield from frames(5)
+            yield from self.shot(v['name'])
 
     def routes(self, names):
         """Drive whole routes with the first vehicle and report every place that stops or shakes it.

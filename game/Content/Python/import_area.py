@@ -1,5 +1,6 @@
 """Import build/<area>/ into Unreal. Run with tools/import-area.ps1.
 
+An area with "test" in areas.json gets its map and meshes in /Game/Hoamat/Test/<area>, which git ignores.
 Creates the area's map on the first run. Later runs update the terrain and the generated meshes in
 place and leave everything else in the map alone.
 """
@@ -37,6 +38,11 @@ def keep_exact(mesh):
     tools.set_nanite_settings(mesh, nanite, True)
 
 
+def home(area):
+    """The folder for the map and the meshes of an area."""
+    return f"{ROOT}/Test/{area['id']}" if area.get('test') else ROOT
+
+
 def import_meshes(source, area, mats):
     pipeline = unreal.InterchangeGenericAssetsPipeline()
     pipeline.material_pipeline.set_editor_property('import_materials', False)
@@ -49,7 +55,7 @@ def import_meshes(source, area, mats):
     folders = {}
     for mesh in area['meshes']:
         group = 'Rail' if mesh['kind'] == 'Rail' else 'Roads'
-        folders[mesh['name']] = f"{ROOT}/World/{group}/Generated"
+        folders[mesh['name']] = f"{home(area)}/World/{group}/Generated"
         task = unreal.AssetImportTask()
         task.filename = f"{source}/meshes/{mesh['name']}.glb"
         task.destination_path = folders[mesh['name']]
@@ -134,7 +140,7 @@ def tunnel_lights(actors, area):
 def run(source):
     area = json.load(open(source + '/area.json'))
     name = 'L_' + ''.join(part.capitalize() for part in area['id'].split('-'))
-    path = f'{ROOT}/Maps/{name}'
+    path = f'{home(area)}/Maps/{name}'
     levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     lands = unreal.get_editor_subsystem(unreal.LandscapeEditorSubsystem)
