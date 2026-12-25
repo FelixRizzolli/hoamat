@@ -245,7 +245,111 @@ Normal = normalize(VertexN + float3(slope, 0));
 return colour;
 '''
 
-MATERIALS = dict(M_Asphalt=ASPHALT, M_Pavement=PAVEMENT, M_Kerb=KERB, M_Shoulder=SHOULDER,
+TUNNEL_WALL = '''
+// painted light up to about 3 m, dirty at the foot
+float h = UV0.x, v = UV0.y;
+float4 low = Texture2DSample(Noise, NoiseSampler, float2(v / 9.0, WorldPos.z * 0.01 / 9.0));
+float4 fine = Texture2DSample(Noise, NoiseSampler, float2(v / 2.3, WorldPos.z * 0.01 / 2.3));
+float3 colour = float3(0.50, 0.49, 0.44) * (1 + (low.a - 0.5) * 0.3);
+colour *= lerp(1, 0.45, smoothstep(0.45, 0.75, low.r) * 0.7);
+colour *= 1 - 0.35 * f.Dash(v, 0.03, 6.0) - 0.2 * (fine.g);
+Roughness = 0.55;
+Normal = VertexN;
+return colour;
+'''
+
+TUNNEL_LAMP = '''
+Roughness = 0.4;
+Normal = VertexN;
+Glow = float3(1.0, 0.86, 0.66) * 14000;
+return float3(0.8, 0.8, 0.8);
+'''
+
+PAINT = '''
+float4 low = Texture2DSample(Noise, NoiseSampler, P / 3.0);
+Roughness = 0.6;
+Normal = VertexN;
+return float3(0.62, 0.62, 0.60) * (0.8 + 0.35 * low.a);
+'''
+
+STEEL = '''
+Roughness = 0.5;
+Normal = VertexN;
+return float3(0.20, 0.23, 0.22);
+'''
+
+PITCH = '''
+// UV0 metres from a corner along the short and the long side, UV1 size, UV2.x 1 football, 2 tennis, 3 sand
+float2 q = UV0, S = UV1;
+int kind = (int)round(UV2.x);
+float4 big = Texture2DSample(Noise, NoiseSampler, P / 23.0);
+float3 stones = Texture2DSample(Stones, StonesSampler, P / 1.1).rgb;
+float3 colour = float3(0.045, 0.115, 0.028) * (frac(q.y / 8.0) > 0.5 ? 1.12 : 0.92);
+float white = 0;
+Roughness = 0.95;
+if (kind == 1)
+{
+    float2 m = 1.5;
+    float2 c = q - S * 0.5;
+    float2 e = S * 0.5 - m;
+    float2 a = abs(c);
+    float inX = step(a.x, e.x + 0.05), inY = step(a.y, e.y + 0.05);
+    white = max(f.Band(a.x, e.x, 0.05) * inY, f.Band(a.y, e.y, 0.05) * inX);
+    white = max(white, f.Band(c.y, 0, 0.05) * inX);
+    white = max(white, f.Band(length(c), 5.0, 0.05));
+    float box = e.y - 7.5;
+    white = max(white, f.Band(a.y, box, 0.05) * step(a.x, 8.0));
+    white = max(white, f.Band(a.x, 8.0, 0.05) * step(box, a.y) * inY);
+}
+else if (kind == 2)
+{
+    colour = float3(0.27, 0.085, 0.04);
+    float2 c = float2((frac(q.x / (S.x * 0.5)) - 0.5) * S.x * 0.5, q.y - S.y * 0.5);
+    float2 a = abs(c);
+    float inX = step(a.x, 5.5), inY = step(a.y, 11.9);
+    white = max(f.Band(a.x, 5.485, 0.03), f.Band(a.x, 4.115, 0.03)) * inY;
+    white = max(white, f.Band(a.y, 11.885, 0.04) * inX);
+    white = max(white, f.Band(a.y, 6.4, 0.03) * step(a.x, 4.13));
+    white = max(white, f.Band(c.x, 0, 0.03) * step(a.y, 6.4));
+}
+else if (kind == 3)
+{
+    colour = float3(0.42, 0.35, 0.24);
+}
+colour *= (0.75 + 0.5 * stones.r) * (1 + (big.a - 0.5) * 0.35);
+Normal = VertexN;
+return lerp(colour, float3(0.6, 0.6, 0.58), white * 0.9);
+'''
+
+# the land: meadows, forest floor on steeper ground, rock on cliffs
+TERRAIN = '''
+float up = VertexN.z;
+// patterns come from above on flat land and from the side on cliffs, otherwise they would be drawn out there
+float3 w = pow(abs(VertexN), 4);
+w /= w.x + w.y + w.z;
+#define SIDES(T, S, size) (w.z * Texture2DSample(T, S, P / (size)) + w.x * Texture2DSample(T, S, WorldPos.yz * 0.01 / (size)) + w.y * Texture2DSample(T, S, WorldPos.xz * 0.01 / (size)))
+float4 huge = Texture2DSample(Noise, NoiseSampler, f.Turn(P, 0.7) / 910.0);
+float4 big = Texture2DSample(Noise, NoiseSampler, P / 170.0);
+float4 mid = SIDES(Noise, NoiseSampler, 31.0);
+float4 small = SIDES(Noise, NoiseSampler, 4.3);
+float3 stones = SIDES(Stones, StonesSampler, 1.7).rgb;
+float2 bump = (Texture2DSample(StonesN, StonesNSampler, P / 1.7).xy * 2 - 1) * w.z;
+float3 meadow = lerp(float3(0.060, 0.095, 0.026), float3(0.120, 0.125, 0.045), saturate(huge.r * 0.9 + (mid.a - 0.5) * 0.8));
+meadow = lerp(meadow, float3(0.040, 0.075, 0.020), smoothstep(0.5, 0.75, big.a) * 0.7);
+float3 wood = lerp(float3(0.036, 0.050, 0.020), float3(0.075, 0.062, 0.036), saturate(mid.r + (small.a - 0.5)));
+float layers = Texture2DSample(Noise, NoiseSampler, float2((P.x + P.y) / 60.0, WorldPos.z * 0.01 / 14.0)).r;
+float3 rock = lerp(float3(0.150, 0.110, 0.095), float3(0.270, 0.225, 0.195), saturate(layers * 0.8 + (small.r - 0.5) * 0.8));
+float edge = (mid.a - 0.5) * 0.16 + (small.a - 0.5) * 0.10;
+float3 colour = lerp(wood, meadow, smoothstep(0.86, 0.95, up + edge));
+colour = lerp(rock, colour, smoothstep(0.66, 0.76, up + edge));
+colour *= (0.72 + 0.56 * stones.r) * (0.75 + 0.5 * small.a);
+Roughness = 0.96;
+Normal = normalize(VertexN + float3(bump * 0.55, 0));
+return colour;
+'''
+
+MATERIALS = dict(M_TunnelWall=TUNNEL_WALL, M_TunnelLamp=TUNNEL_LAMP, M_Paint=PAINT, M_Steel=STEEL, M_Pitch=PITCH,
+                 M_Terrain=TERRAIN, M_TerrainHole=TERRAIN, M_Asphalt=ASPHALT, M_Pavement=PAVEMENT, M_Kerb=KERB, M_Shoulder=SHOULDER,
                  M_Concrete=CONCRETE, M_Ballast=BALLAST, M_Water=WATER)
 
 
@@ -273,7 +377,8 @@ def node(material, kind, x, y, **props):
     return n
 
 
-def build_material(m, code, textures):
+def build_material(m, code, textures, hole=False):
+    glow = 'Glow =' in code
     sources = dict(
         WorldPos=node(m, unreal.MaterialExpressionWorldPosition, -900, -300),
         VertexN=node(m, unreal.MaterialExpressionVertexNormalWS, -900, -200),
@@ -291,7 +396,8 @@ def build_material(m, code, textures):
         inputs.append(pin)
     extras = []
     for name, kind in (('Roughness', unreal.CustomMaterialOutputType.CMOT_FLOAT1),
-                       ('Normal', unreal.CustomMaterialOutputType.CMOT_FLOAT3)):
+                       ('Normal', unreal.CustomMaterialOutputType.CMOT_FLOAT3),
+                       *((('Glow', unreal.CustomMaterialOutputType.CMOT_FLOAT3),) if glow else ())):
         pin = unreal.CustomOutput()
         pin.set_editor_property('output_name', name)
         pin.set_editor_property('output_type', kind)
@@ -303,6 +409,12 @@ def build_material(m, code, textures):
     edit.connect_material_property(custom, 'return', unreal.MaterialProperty.MP_BASE_COLOR)
     edit.connect_material_property(custom, 'Roughness', unreal.MaterialProperty.MP_ROUGHNESS)
     edit.connect_material_property(custom, 'Normal', unreal.MaterialProperty.MP_NORMAL)
+    if glow:
+        edit.connect_material_property(custom, 'Glow', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    if hole:
+        m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED)
+        mask = node(m, unreal.MaterialExpressionLandscapeVisibilityMask, -350, 400)
+        edit.connect_material_property(mask, '', unreal.MaterialProperty.MP_OPACITY_MASK)
 
 
 def materials(source, folder):
@@ -319,7 +431,7 @@ def materials(source, folder):
         if assets.get_metadata_tag(m, TAG) != version:
             edit.delete_all_material_expressions(m)
             m.set_editor_property('tangent_space_normal', False)
-            build_material(m, code, textures)
+            build_material(m, code, textures, name == 'M_TerrainHole')
             edit.set_material_usage(m, unreal.MaterialUsage.MATUSAGE_NANITE)
             edit.recompile_material(m)
             assets.set_metadata_tag(m, TAG, version)

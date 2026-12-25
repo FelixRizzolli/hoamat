@@ -1,12 +1,21 @@
 {
   "entries": [
-    { "id": "weight", "kind": "slider", "page": "body", "group": "build", "view": "full", "min": -1, "max": 1, "default": 0,
-      "label": { "en": "Body weight", "de": "Gewicht", "it": "Peso" } },
-    { "id": "height", "kind": "slider", "page": "body", "group": "build", "view": "full", "min": -1, "max": 1, "default": 0,
-      "label": { "en": "Height", "de": "Größe", "it": "Altezza" } },
-    { "id": "nose", "kind": "slider", "page": "face", "group": "nose", "view": "face", "min": -1, "max": 1, "default": 0,
-      "label": { "en": "Nose width", "de": "Nasenbreite", "it": "Larghezza naso" } },
-    { "id": "jaw", "kind": "slider", "page": "face", "group": "jaw", "view": "face", "min": -1, "max": 1, "default": 0,
-      "label": { "en": "Jaw width", "de": "Kieferbreite", "it": "Larghezza mascella" } }
+    {"id": "body_weight", "kind": "slider", "page": "body", "group": "build", "view": "full", "min": -1, "max": 1, "default": 0, "label": {"en": "Body weight", "de": "Gewicht", "it": "Peso"}},
+    {"id": "body_muscles", "kind": "slider", "page": "body", "group": "build", "view": "full", "min": -1, "max": 1, "default": 0, "label": {"en": "Muscles", "de": "Muskeln", "it": "Muscoli"}},
+    {"id": "body_height", "kind": "slider", "page": "body", "group": "build", "view": "full", "min": -1, "max": 1, "default": 0, "label": {"en": "Height", "de": "Größe", "it": "Altezza"}},
+    {"id": "body_posture", "kind": "slider", "page": "body", "group": "build", "view": "full", "min": -1, "max": 1, "default": 0, "label": {"en": "Posture", "de": "Haltung", "it": "Postura"}},
+    {"id": "body_shoulders", "kind": "slider", "page": "body", "group": "torso", "view": "torso", "min": -1, "max": 1, "default": 0, "label": {"en": "Shoulders", "de": "Schultern", "it": "Spalle"}},
+    {"id": "body_chest", "kind": "slider", "page": "body", "group": "torso", "view": "torso", "min": -1, "max": 1, "default": 0, "label": {"en": "Chest", "de": "Brust", "it": "Petto"}},
+    {"id": "body_waist", "kind": "slider", "page": "body", "group": "torso", "view": "torso", "min": -1, "max": 1, "default": 0, "label": {"en": "Waist", "de": "Taille", "it": "Vita"}},
+    {"id": "body_belly", "kind": "slider", "page": "body", "group": "torso", "view": "side", "min": -1, "max": 1, "default": 0, "label": {"en": "Belly", "de": "Bauch", "it": "Pancia"}},
+    {"id": "body_hips", "kind": "slider", "page": "body", "group": "torso", "view": "torso", "min": -1, "max": 1, "default": 0, "label": {"en": "Hips", "de": "Hüfte", "it": "Fianchi"}},
+    {"id": "body_arms", "kind": "slider", "page": "body", "group": "arms", "view": "torso", "min": -1, "max": 1, "default": 0, "label": {"en": "Upper arms", "de": "Oberarme", "it": "Braccia"}},
+    {"id": "body_forearms", "kind": "slider", "page": "body", "group": "arms", "view": "torso", "min": -1, "max": 1, "default": 0, "label": {"en": "Forearms", "de": "Unterarme", "it": "Avambracci"}},
+    {"id": "body_arm_length", "kind": "slider", "page": "body", "group": "arms", "view": "full", "min": -1, "max": 1, "default": 0, "label": {"en": "Arm length", "de": "Armlänge", "it": "Lunghezza braccia"}},
+    {"id": "body_hands", "kind": "slider", "page": "body", "group": "arms", "view": "hands", "min": -1, "max": 1, "default": 0, "label": {"en": "Hand size", "de": "Handgröße", "it": "Grandezza mani"}},
+    {"id": "body_thighs", "kind": "slider", "page": "body", "group": "legs", "view": "full", "min": -1, "max": 1, "default": 0, "label": {"en": "Thighs", "de": "Oberschenkel", "it": "Cosce"}},
+    {"id": "body_calves", "kind": "slider", "page": "body", "group": "legs", "view": "full", "min": -1, "max": 1, "default": 0, "label": {"en": "Calves", "de": "Waden", "it": "Polpacci"}},
+    {"id": "body_legs", "kind": "slider", "page": "body", "group": "legs", "view": "full", "min": -1, "max": 1, "default": 0, "label": {"en": "Leg length", "de": "Beinlänge", "it": "Lunghezza gambe"}},
+    {"id": "body_feet", "kind": "slider", "page": "body", "group": "legs", "view": "feet", "min": -1, "max": 1, "default": 0, "label": {"en": "Foot size", "de": "Fußgröße", "it": "Grandezza piedi"}}
   ]
 }

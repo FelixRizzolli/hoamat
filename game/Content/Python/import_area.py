@@ -4,6 +4,7 @@ Creates the area's map on the first run. Later runs update the terrain and the g
 place and leave everything else in the map alone.
 """
 import json
+import math
 import os
 
 import unreal
@@ -13,56 +14,13 @@ import road_materials
 ROOT = '/Game/Hoamat'
 MATERIALS = ROOT + '/Materials'
 TAG = 'HoamatGenerated'
+LAMP_TAG = 'HoamatTunnelLamp'
+LAMP_LUMENS = 120000.     # bright enough for the camera's daylight exposure
 assets = unreal.EditorAssetLibrary
-edit = unreal.MaterialEditingLibrary
 
 
 def log(text):
     unreal.log('HOAMAT ' + text)
-
-
-def colour(material, rgb, x=-600, y=0):
-    node = edit.create_material_expression(material, unreal.MaterialExpressionConstant3Vector, x, y)
-    node.set_editor_property('constant', unreal.LinearColor(*rgb, 1))
-    return node
-
-
-def scalar(material, value, prop, y):
-    node = edit.create_material_expression(material, unreal.MaterialExpressionConstant, -300, y)
-    node.set_editor_property('r', value)
-    edit.connect_material_property(node, '', prop)
-
-
-def new_material(name):
-    tools = unreal.AssetToolsHelpers.get_asset_tools()
-    return tools.create_asset(name, MATERIALS, unreal.Material, unreal.MaterialFactoryNew())
-
-
-def materials(source):
-    out = road_materials.materials(source, MATERIALS)
-    path = MATERIALS + '/M_Terrain'
-    if not assets.does_asset_exist(path):
-        # grass on gentle ground, rock on steep ground
-        m = new_material('M_Terrain')
-        normal = edit.create_material_expression(m, unreal.MaterialExpressionVertexNormalWS, -1100, 300)
-        up = edit.create_material_expression(m, unreal.MaterialExpressionComponentMask, -900, 300)
-        for channel, on in zip('rgba', (False, False, True, False)):
-            up.set_editor_property(channel, on)
-        step = edit.create_material_expression(m, unreal.MaterialExpressionSmoothStep, -700, 300)
-        step.set_editor_property('const_min', .62)
-        step.set_editor_property('const_max', .82)
-        mix = edit.create_material_expression(m, unreal.MaterialExpressionLinearInterpolate, -300, 0)
-        edit.connect_material_expressions(normal, '', up, '')
-        edit.connect_material_expressions(up, '', step, 'Value')
-        edit.connect_material_expressions(colour(m, (.21, .18, .155), y=-200), '', mix, 'A')
-        edit.connect_material_expressions(colour(m, (.065, .10, .03)), '', mix, 'B')
-        edit.connect_material_expressions(step, '', mix, 'Alpha')
-        edit.connect_material_property(mix, '', unreal.MaterialProperty.MP_BASE_COLOR)
-        scalar(m, .95, unreal.MaterialProperty.MP_ROUGHNESS, 200)
-        edit.recompile_material(m)
-        assets.save_loaded_asset(m)
-    out['M_Terrain'] = assets.load_asset(path)
-    return out
 
 
 def keep_exact(mesh):
@@ -145,6 +103,34 @@ def add_sky(actors):
     volume.set_editor_property('settings', s)
 
 
+def set_exposure(actors):
+    """The range the eye adapts to: from a lit tunnel to snow in the sun."""
+    for volume in actors.get_all_level_actors():
+        if isinstance(volume, unreal.PostProcessVolume) and volume.get_editor_property('unbound'):
+            volume.modify()
+            s = volume.get_editor_property('settings')
+            for key, value in (('auto_exposure_min_brightness', 8.5), ('auto_exposure_max_brightness', 15.)):
+                s.set_editor_property('override_' + key, True)
+                s.set_editor_property(key, value)
+            volume.set_editor_property('settings', s)
+
+
+def tunnel_lights(actors, area):
+    """One light below every tunnel lamp, without shadows and only near the camera."""
+    for x, y, z in area['tunnelLamps']:
+        a = actors.spawn_actor_from_class(unreal.PointLight, unreal.Vector(x * 100, z * 100, y * 100 - 30))
+        c = a.get_component_by_class(unreal.PointLightComponent)
+        for key, value in (('mobility', unreal.ComponentMobility.MOVABLE), ('intensity_units', unreal.LightUnits.LUMENS),
+                           ('intensity', LAMP_LUMENS), ('attenuation_radius', 2200.), ('cast_shadows', False),
+                           ('source_length', 150.), ('max_draw_distance', 26000.), ('max_distance_fade_range', 5000.)):
+            c.set_editor_property(key, value)
+        c.set_light_color(unreal.LinearColor(1, .84, .62, 1), False)
+        a.tags = [LAMP_TAG]
+        a.set_folder_path('Generated/TunnelLights')
+        a.set_actor_label('TunnelLight')
+    return len(area['tunnelLamps'])
+
+
 def run(source):
     area = json.load(open(source + '/area.json'))
     name = 'L_' + ''.join(part.capitalize() for part in area['id'].split('-'))
@@ -152,7 +138,7 @@ def run(source):
     levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     lands = unreal.get_editor_subsystem(unreal.LandscapeEditorSubsystem)
-    mats = materials(source)
+    mats = road_materials.materials(source, MATERIALS)
     meshes = import_meshes(source, area, mats)
     log(f'imported {len(meshes)} meshes')
 
@@ -162,9 +148,19 @@ def run(source):
         if not levels.new_level(path, True):
             raise RuntimeError('could not create ' + path)
         add_sky(actors)
+    set_exposure(actors)
 
     w, h = (c * area['quads'] * area['cell'] for c in area['components'])
     land = next((a for a in lands.get_landscapes() if a.actor_has_tag(TAG)), None)
+    size = [c * area['quads'] + 1 for c in area['components']]
+    if land:
+        at, scale, has = land.get_actor_location(), land.get_actor_scale3d(), lands.get_landscape_resolution(land)
+        same = [has.x, has.y] == size and abs(at.x - area['x0'] * 100) < 1 and abs(at.y - area['z0'] * 100) < 1 and \
+            abs(at.z - area['zCentre'] * 100) < 1 and abs(scale.x - area['cell'] * 100) < .01 and abs(scale.z - area['zScale']) < .01
+        if not same:
+            log('the area has a new size: new terrain')
+            lands.delete_landscape(land)
+            land = None
     if not land:
         land = lands.create_landscape(
             unreal.Vector((area['x0'] + w / 2) * 100, (area['z0'] + h / 2) * 100, area['zCentre'] * 100),
@@ -173,7 +169,13 @@ def run(source):
             unreal.IntPoint(*area['components']), 2, area['quads'] // 2, mats['M_Terrain'], 1)
         land.tags = [TAG]
         land.set_actor_label('Terrain')
+    land.set_editor_property('landscape_material', mats['M_Terrain'])
+    land.set_editor_property('landscape_hole_material', mats['M_TerrainHole'])
     lands.import_heightmap_from_file(land, 'Layer', source + '/heightmap.png')
+    holes = unreal.HoamatTerrainTools.import_holes(land, 'Layer', source + '/holes.png')
+    log(f'terrain holes: {holes} points')
+    if holes < 0:
+        raise RuntimeError('could not cut the tunnel mouths')
     # the mountains must stay visible from everywhere, so the terrain is always loaded
     for a in actors.get_all_level_actors():
         if isinstance(a, unreal.LandscapeStreamingProxy) and a.get_editor_property('is_spatially_loaded'):
@@ -197,10 +199,15 @@ def run(source):
     for a in old.values():
         actors.destroy_actor(a)
 
-    if not any(isinstance(a, unreal.PlayerStart) for a in actors.get_all_level_actors()):
-        x, z = area['start']
-        y = area['startHeight'] + 2
-        actors.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(x * 100, z * 100, y * 100))
+    for a in actors.get_all_level_actors():
+        if isinstance(a, unreal.PlayerStart) or isinstance(a, unreal.Actor) and a.actor_has_tag(LAMP_TAG):
+            actors.destroy_actor(a)
+    (x, z), (tx, tz) = area['start'], area['startTowards']
+    at = unreal.Vector(x * 100, z * 100, area['startHeight'] * 100 + 200)
+    facing = unreal.Rotator(0, 0, math.degrees(math.atan2(tz - z, tx - x)))
+    start = actors.spawn_actor_from_class(unreal.PlayerStart, at, facing)
+    start.set_editor_property('player_start_tag', 'Exact')      # the game must not move it onto a road
+    log(f'tunnel lights: {tunnel_lights(actors, area)}')
     return levels, land, lands
 
 

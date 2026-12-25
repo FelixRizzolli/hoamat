@@ -21,121 +21,13 @@
       "topUnderwear": true,
       "garmentShape": "B",
       "sliders": {
-        "height": {
-          "low": {
-            "body": { "Height": 154 }
-          },
-          "high": {
-            "body": { "Height": 184 }
-          }
-        }
+        "body_height": { "low": { "body": { "Height": -13 } }, "high": { "body": { "Height": 15 } } }
       }
     }
   ],
   "sliders": [
-    {
-      "id": "weight",
-      "label": "Body weight",
-      "min": -1,
-      "max": 1,
-      "default": 0,
-      "low": {
-        "body": { "Fat": -2.0, "Muscularity": -0.6 }
-      },
-      "high": {
-        "body": { "Fat": 2.6 }
-      }
-    },
-    {
-      "id": "height",
-      "label": "Height",
-      "min": -1,
-      "max": 1,
-      "default": 0,
-      "low": {
-        "body": { "Height": 160 }
-      },
-      "high": {
-        "body": { "Height": 194 }
-      }
-    },
-    {
-      "id": "nose",
-      "label": "Nose width",
-      "min": -1,
-      "max": 1,
-      "default": 0,
-      "low": {
-        "face": [
-          {
-            "landmarks": [ 45, 67 ],
-            "widen": -0.8
-          },
-          {
-            "landmarks": [ 40, 57 ],
-            "widen": -0.3
-          }
-        ]
-      },
-      "high": {
-        "face": [
-          {
-            "landmarks": [ 45, 67 ],
-            "widen": 0.9
-          },
-          {
-            "landmarks": [ 40, 57 ],
-            "widen": 0.33
-          }
-        ]
-      }
-    },
-    {
-      "id": "jaw",
-      "label": "Jaw width",
-      "min": -1,
-      "max": 1,
-      "default": 0,
-      "low": {
-        "face": [
-          {
-            "landmarks": [ 1, 28, 46, 68 ],
-            "widen": -2.6
-          },
-          {
-            "landmarks": [ 43, 63 ],
-            "widen": -1.56
-          }
-        ]
-      },
-      "high": {
-        "face": [
-          {
-            "landmarks": [ 1, 28, 46, 68 ],
-            "widen": 2.86
-          },
-          {
-            "landmarks": [ 43, 63 ],
-            "widen": 1.82
-          }
-        ]
-      }
-    },
-    { "id": "skin", "label": "Skin tone", "min": 0, "max": 1, "default": 0.17 }
   ],
-  "skinTones": [
-    [ 0.2, 0.2 ],
-    [ 0.3, 0.4 ],
-    [ 0.4, 0.5 ],
-    [ 0.52, 0.6 ],
-    [ 0.65, 0.68 ],
-    [ 0.8, 0.82 ],
-    [ 0.92, 0.93 ]
-  ],
-  "garments": [
-    { "name": "top", "part": "shirt", "gap": 1.3, "drape": 60, "colour": [0.02, 0.05, 0.11], "rings": 2 },
-    { "name": "bottom", "part": "short", "gap": 0.6, "drape": 10, "colour": [0.035, 0.033, 0.028], "rings": 2 }
-  ],
+  "garments": [],
   "animations": {
     "idle": "/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle",
     "walk": "/Game/Characters/Mannequins/Anims/Unarmed/Walk/MF_Unarmed_Walk_Fwd"

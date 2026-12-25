@@ -1,5 +1,6 @@
 # Drives every vehicle in Play in Editor without a window and logs the results.
 #   tools\test-vehicles.ps1 [-Only Golf|Fendt|CityCar] [-Look]
+# -Runs routes drives whole routes (python pipeline/routes.py first), -Runs routes:bozen only one.
 # -Runs village,steep,straight limits the drives and skips the key presses.
 # -Look only takes the screenshots of the standing vehicles. Needs a built HoamatEditor target and
 # build\auer-montan\roads.json.

@@ -4,6 +4,7 @@
 """
 import collections
 import numpy as np
+import shapely
 from scipy import ndimage as nd
 from lamps import LAMPS
 import prop_models
@@ -30,7 +31,10 @@ class Placer:
     # ---- basics
 
     def allowed(self, footprint, margin):
-        return self.w.clearance(footprint) >= margin and not self.w.in_junction(footprint)
+        w = self.w
+        return w.clearance(footprint) >= margin and not w.in_junction(footprint) and \
+            not (w.mouths and w.mouths.query(footprint)[0].min() < self.cfg['tunnelMouth']) and \
+            not any(shapely.contains_xy(b, footprint[:, 0], footprint[:, 1]).any() for b in w.blocked)
 
     def free(self, p, radius, group='point'):
         cell = lambda q: (int(q[0] // 32), int(q[1] // 32))

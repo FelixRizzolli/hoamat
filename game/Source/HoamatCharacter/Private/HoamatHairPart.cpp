@@ -82,6 +82,10 @@ void UHoamatHairPart::Apply(AHoamatCharacter& Character, const FHoamatLook& Look
 		return;
 	}
 	Hat = !HatOverride.IsNone() ? HatOverride : Look.Choices.FindRef(TEXT("hair_hat"));
+	if (Hat.IsNone())
+	{
+		Hat = Character.GetChoice(TEXT("clothes_hat"));
+	}
 	const bool bHat = !Hat.IsNone() && Hat != None;
 	for (int32 Slot = 0; Slot < SlotCount; ++Slot)
 	{
@@ -241,7 +245,10 @@ void UHoamatHairPart::Colour(const AHoamatCharacter& Character, const FHoamatLoo
 	}
 	if (Slot == Lashes)
 	{
-		Melanin = FMath::Lerp(Melanin, 1.f, 0.6f);
+		const float Mascara = Character.GetSlider(TEXT("makeup_lashes"));
+		Melanin = FMath::Lerp(Melanin, 1.f, FMath::Max(0.6f, Mascara));
+		Redness *= 1 - Mascara;
+		Dye = FMath::Lerp(Dye, FLinearColor(0.08f, 0.08f, 0.08f), Mascara);
 		Grey = 0;
 	}
 	if (Slot == Fuzz)

@@ -1,19 +1,22 @@
 """Build one detailed area for Unreal: graded terrain plus road, rail, river and bridge meshes.
 
     python pipeline/fetch_dtm.py      once, downloads the 2.5 m terrain
+    python pipeline/fetch_osm.py      once, downloads the roads
     python pipeline/build_area.py     writes build/<area>/
 
-Output: heightmap.png (16 bit), area.json (what the Unreal import needs), roads.json (centre lines
+Output: heightmap.png (16 bit), holes.png (tunnel mouths), area.json (what the Unreal import needs), roads.json (centre lines
 for placing props), meshes/*.glb and textures/*.png. Road settings are in road_style.json. Coordinates as in build.py: metres, x east, y up, z south.
 """
-import collections, json, math, os, shutil
+import collections, json, math, multiprocessing, os, pickle, shutil, sys
 import numpy as np
+import shapely
 from PIL import Image
 from pyproj import Transformer
 from scipy import ndimage as nd
 from scipy.spatial import cKDTree
 
-import road_textures, roadmesh, roadnet
+from glb import Mesh
+import check_lanes, far, osm_roads, places, road_textures, roadheights, roadmesh, roadnet, tunnels
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW, DATA, BUILD = HERE + '/../raw', HERE + '/../web/data', HERE + '/../build'
@@ -24,7 +27,7 @@ RAIL, RIVER = 11, 12
 SINK = 0.10         # graded terrain below the smoothed centre line
 SLOPE = 7.0         # width of the embankment that blends back into the terrain
 RIVER_LIFT = 0.25
-CENTRE, ZSCALE = 1200.0, 400.0  # landscape height range: CENTRE +- 2.56 * ZSCALE metres
+CENTRE, ZSCALE = 1280.0, 440.0  # landscape height range: CENTRE +- 2.56 * ZSCALE metres
 
 
 def base_heights(x, z):
@@ -76,36 +79,6 @@ def terrain(area):
     return H
 
 
-def load_lines(area):
-    """Centre lines from the base pack, cut to the area."""
-    region = json.load(open(DATA + '/region.json', encoding='utf-8'))
-    ox, oz = region['origin']
-    x0, z0 = area['x0'], area['z0']
-    x1, z1 = (a + c * area['quads'] * area['cell'] for a, c in zip((x0, z0), area['components']))
-    lines = []
-    for bx, bz in region['blocks']:
-        if ox + bx * region['block'] > x1 or ox + (bx + 1) * region['block'] < x0:
-            continue
-        if oz + bz * region['block'] > z1 or oz + (bz + 1) * region['block'] < z0:
-            continue
-        o = json.load(open(f'{DATA}/base/r_{bx}_{bz}.json', encoding='utf-8'))
-        for r in o['roads']:
-            p = np.cumsum(np.array(r[4:], float).reshape(-1, 3), axis=0)[:, [0, 2]] / 10
-            ok = (p[:, 0] > x0 + 15) & (p[:, 0] < x1 - 15) & (p[:, 1] > z0 + 15) & (p[:, 1] < z1 - 15)
-            i = 0
-            while i < len(p):
-                j = i
-                while j < len(p) and ok[j]:
-                    j += 1
-                if j - i > 1:
-                    q = p[i:j]
-                    q = q[np.r_[True, np.hypot(*np.diff(q, axis=0).T) > .05]]
-                    if len(q) > 1:
-                        lines.append(dict(cls=r[0], bridge=r[1] == 1, name=o['names'][r[2]], width=r[3] / 10, p=q))
-                i = max(j, i + 1)
-    return lines
-
-
 def built_up(area):
     """Returns f(points) = share of built-up land within about 40 m, from the base pack's land cover."""
     region = json.load(open(DATA + '/region.json', encoding='utf-8'))
@@ -128,6 +101,18 @@ def built_up(area):
     share = nd.uniform_filter(grid, 3)
     return lambda p: nd.map_coordinates(share, [(p[:, 1] - oz) / cell - j0 - .5, (p[:, 0] - ox) / cell - i0 - .5],
                                         order=1, mode='nearest')
+
+
+class Land:
+    """Terrain height at points."""
+
+    def __init__(self, H, area):
+        self.H, self.area = H, area
+
+    def __call__(self, x, z):
+        a = self.area
+        return nd.map_coordinates(self.H, [(np.asarray(z) - a['z0']) / a['cell'], (np.asarray(x) - a['x0']) / a['cell']],
+                                  order=1, mode='nearest')
 
 
 def carve(H, lines, area, depth):
@@ -166,18 +151,24 @@ def slope_limit(level, rise, cell, steps):
     return out
 
 
-def grade(H, lines, area, banks):
+def grade(H, lines, area, banks, extra, pavement):
     """Level the terrain under every road and railway and join it to the land with even banks."""
-    P, Y, W = [], [], []
+    P, Y, W, U = [], [], [], []
     for l in lines:
-        if l['bridge'] or l['cls'] == RIVER:
+        if l['bridge'] or l['tunnel'] or l['cls'] == RIVER:
             continue
-        n = max(2, int(l['s'][-1] * 2) + 1)
+        n = max(2, int(l['s'][-1] / 1.5) + 2)
         s = np.linspace(0, l['s'][-1], n)
         P.append(np.c_[np.interp(s, l['s'], l['p'][:, 0]), np.interp(s, l['s'], l['p'][:, 1])])
         Y.append(np.interp(s, l['s'], l['y']))
         W.append(np.full(n, l['width'] / 2))
-    P, Y, W = np.concatenate(P), np.concatenate(Y), np.concatenate(W)
+        paved = l['urban'] if l.get('name_cls') in pavement['classes'] else np.zeros(len(l['s']))
+        U.append(np.interp(s, l['s'], np.asarray(paved, float)) > .5)
+    P.append(extra[:, :2])
+    Y.append(extra[:, 2])
+    W.append(extra[:, 3])
+    U.append(np.zeros(len(extra), bool))
+    P, Y, W, U = map(np.concatenate, (P, Y, W, U))
     cell = area['cell']
     flat = 1.5 * cell    # the level strip must cover whole terrain cells next to the road
     seed = flat + 2 * cell   # the banks start from true distances, so that the grid does not show in them
@@ -187,14 +178,22 @@ def grade(H, lines, area, banks):
     reach = W.max() + seed
     mask = nd.distance_transform_edt(~mask) * cell < reach + cell
     r, c = np.nonzero(mask)
-    d, i = cKDTree(P).query(np.c_[area['x0'] + c * cell, area['z0'] + r * cell], k=24, distance_upper_bound=reach)
+    d, i = cKDTree(P).query(np.c_[area['x0'] + c * cell, area['z0'] + r * cell], k=32, distance_upper_bound=reach)
     ok = np.isfinite(d)
     i = np.where(ok, i, 0)
     side = np.where(ok, np.maximum(d - W[i], 0), 1e6)
-    w = np.where(ok, 1 / (.3 + side) ** 3, 0)
+    # where two roads lie close but at different heights, the ground belongs to one of them: to the nearer,
+    # but right beside a road never to one that lies higher
+    first = np.where(side <= 1.25 * cell, Y[i], np.inf).min(1)
+    nearest = Y[i][np.arange(len(i)), side.argmin(1)]
+    own = np.where(nearest - first > 1.5, first, nearest)
+    same = np.abs(Y[i] - own[:, None]) < 1.5 + .2 * d.clip(max=99)
+    w = np.where(ok & same, 1 / (.3 + side) ** 3, 0)
     any_ = (side <= seed).any(1)
     side, w, i, r, c = side[any_], w[any_], i[any_], r[any_], c[any_]
     level = (w * Y[i]).sum(1) / w.sum(1) - SINK
+    # outside a pavement the land reaches nearly up to it
+    level += np.where(U[i[np.arange(len(i)), side.argmin(1)]] & (side.min(1) > pavement['width'] + .2), .16, 0)
     off = np.maximum(side - flat, 0)
     top = np.where(side <= seed, Y[i] - SINK + banks['cut'] * off, np.inf).min(1)
     bottom = np.where(side <= seed, Y[i] - SINK - banks['fill'] * off, -np.inf).max(1)
@@ -205,12 +204,18 @@ def grade(H, lines, area, banks):
     lower[r, c] = -np.where(near, level, bottom)
     upper = slope_limit(upper, banks['cut'], cell, banks['steps'])
     lower = -slope_limit(lower, banks['fill'], cell, banks['steps'])
+    # a bank ends at the next road, it does not go on behind it
+    strip = np.ones(H.shape, bool)
+    strip[r[near], c[near]] = False
+    away, (nr, nc) = nd.distance_transform_edt(strip, return_indices=True)
+    beside = np.zeros(H.shape, np.float32)
+    beside[r[near], c[near]] = level[near]
+    beside = beside[nr, nc]
+    lower, upper = np.minimum(lower, beside), np.maximum(upper, beside)
     # banks of embankments first, then cuts: where two roads disagree, no land stands above the lower one
     G = np.minimum(np.maximum(H.astype(np.float32), lower), upper).astype(float)
     # a bank only reaches so far: farther out the land keeps its own shape, gorges and cliffs included
-    strip = np.ones(H.shape, bool)
-    strip[r[near], c[near]] = False
-    t = np.clip((nd.distance_transform_edt(strip) * cell - banks['full']) / (banks['end'] - banks['full']), 0, 1)
+    t = np.clip((away * cell - banks['full']) / (banks['end'] - banks['full']), 0, 1)
     G += (H - G) * t * t * (3 - 2 * t)
     G[r[near], c[near]] = level[near]
     print('graded cells', int((np.abs(G - H) > .01).sum()), 'largest change',
@@ -242,44 +247,83 @@ def check(H, lines, area, surfaces):
 def road_entry(l, style):
     lift = RIVER_LIFT if l['cls'] == RIVER else style['lift']
     pavement = style['pavement']
-    paved = l['cls'] != RIVER and not l['bridge'] and l['name_cls'] in pavement['classes'] and l['urban'].mean() > .5
-    return dict(cls=l['name_cls'], name=l['name'], bridge=l['bridge'], width=l['width'],
+    paved = l['cls'] != RIVER and not l['bridge'] and not l['tunnel'] and l['name_cls'] in pavement['classes'] and l['urban'].mean() > .5
+    return dict(cls=l['name_cls'], name=l['name'], bridge=l['bridge'], tunnel=l['tunnel'], oneway=l['oneway'], width=l['width'],
                 urban=bool(l['urban'].mean() > .5), pavement=pavement['width'] if paved else 0,
                 points=np.round(np.c_[l['p'][:, 0], l['y'] + lift, l['p'][:, 1]], 2).tolist())
+
+
+def build_rows(job):
+    path, rows = job
+    with open(path, 'rb') as f:
+        builder, sites, tubes = pickle.load(f)
+    builder.rows = rows
+    builder.build(sites, tubes)
+    lanes = check_lanes.Lanes([(np.c_[l['p'][:, 0], l['y'] + builder.lift, l['p'][:, 1]], l['w'] / 2)
+                               for l in builder.roads if l['cls'] < roadnet.RAIL])
+    print('  rows', rows, 'pieces taken out of lanes:', check_lanes.clear(builder.tiles, builder.origin, lanes), flush=True)
+    return {k: dict(m.parts) for k, m in builder.tiles.items()}, builder.origin, tubes.lamps, builder.gaps
+
+
+def build_parallel(builder, sites, tubes):
+    """Every process builds a few rows of tiles. Near its border it also works out what the neighbour builds."""
+    area = builder.area
+    total = math.ceil(area['components'][1] * area['quads'] * area['cell'] / roadmesh.TILE)
+    path = f"{BUILD}/{area['id']}/builder.pickle"
+    sys.setrecursionlimit(100000)
+    with open(path, 'wb') as f:
+        pickle.dump((builder, sites, tubes), f, protocol=5)
+    tiles, origin, lamps, gaps = {}, {}, [], []
+    with multiprocessing.Pool(min(9, total)) as pool:
+        for parts, o, la, g in pool.imap_unordered(build_rows, [(path, (r, r + 1)) for r in range(total)]):
+            for key, part in parts.items():
+                tiles[key] = Mesh()
+                tiles[key].parts = part
+            origin.update(o)
+            lamps += la
+            gaps += g
+    os.remove(path)
+    return tiles, origin, lamps, gaps
 
 
 def build(area):
     out = f"{BUILD}/{area['id']}"
     os.makedirs(out, exist_ok=True)
     H = terrain(area)
-    ground = lambda x, z: nd.map_coordinates(
-        H, [(z - area['z0']) / area['cell'], (x - area['x0']) / area['cell']], order=1, mode='nearest')
+    ground = Land(H, area)
     style = json.load(open(HERE + '/road_style.json'))
-    lines = load_lines(area)
+    lines = osm_roads.load(area, RAW)
     for l in lines:
         l['name_cls'] = CLASSES[l['cls']]
     nodes = roadnet.find_nodes(lines)
-    roadnet.smooth_lines(lines, nodes, roadnet.make_chains(lines, nodes), style['smoothing'], style['step'])
+    chains = roadnet.make_chains(lines, nodes)
+    roadnet.smooth_lines(lines, nodes, chains, style['smoothing'], style['step'], ground)
+    roadnet.make_room(lines, nodes)
     roadnet.taper_widths(lines, nodes)
-    roadnet.set_heights(lines, nodes, ground)
-    roadnet.clear_bridges(lines, nodes, style['clearance'], style['deck'])
+    roadheights.solve(lines, nodes, chains, ground, style)
     builder = roadmesh.Builder(lines, nodes, area, style, built_up(area), ground)
     builder.settle_heights()
-    roadnet.report_clearance(lines, nodes, style['deck'])
-    G = grade(carve(H, lines, area, style['riverBed']), lines, area, style['banks'])
-    tiles, origin = builder.build()
-    check(G, lines, area, builder.gaps)
+    sites = places.Places(builder, area, RAW)
+    G = grade(carve(H, lines, area, style['riverBed']), lines, area, style['banks'], sites.ground_points(), style['pavement'])
+    builder.keep_free = shapely.union_all([k['shape'] for k in sites.parks]).buffer(9)
+    portals = tunnels.find_portals(lines, nodes, area['cell'], style['tunnel'])
+    G, holes = tunnels.shape_terrain(G, lines, area, style['tunnel'], SINK)
+    builder.land = Land(G, area)
+    tubes = tunnels.Tubes(builder, portals, style['tunnel'], Land(G, area))
+    tiles, origin, lamps, gaps = build_parallel(builder, sites, tubes)
+    far.build(tiles, origin, area, base_heights, G)
+    check(G, lines, area, gaps)
     v = np.round(32768 + (G - CENTRE) * 100 * 128 / ZSCALE)
     if v.min() < 0 or v.max() > 65535:
         raise SystemExit('height range does not fit the landscape')
     Image.fromarray(v.astype(np.uint16)).save(out + '/heightmap.png')
+    Image.fromarray(holes.astype(np.uint8) * 255).save(out + '/holes.png')
     placed = save_meshes(tiles, origin, out)
     road_textures.write(out + '/textures')
-    region = json.load(open(DATA + '/region.json', encoding='utf-8'))
-    start = next(t['start'] for t in region['towns'] if t['id'] == area['towns'][0])[:2]
+    start, towards = sites.start['at'], sites.start['towards']
     level = float(nd.map_coordinates(G, [[(start[1] - area['z0']) / area['cell']], [(start[0] - area['x0']) / area['cell']]], order=1)[0])
     with open(out + '/area.json', 'w') as f:
-        json.dump(dict(area, start=start, startHeight=round(level, 1), zCentre=CENTRE, zScale=ZSCALE, meshes=placed), f, indent=1)
+        json.dump(dict(area, start=start, startTowards=towards, startHeight=round(level, 1), tunnelLamps=lamps, blocked=sites.outlines(), zCentre=CENTRE, zScale=ZSCALE, meshes=placed), f, indent=1)
     with open(out + '/roads.json', 'w', encoding='utf-8') as f:
         json.dump([road_entry(l, style) for l in lines], f, ensure_ascii=False, separators=(',', ':'))
     km = collections.Counter()

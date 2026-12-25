@@ -1,0 +1,66 @@
+{
+  "headTop": 14,
+  "moveSpeed": 5,
+  "idle": {
+    "armsDown": 28,
+    "breathSeconds": 4.4, "breathDegrees": 0.9,
+    "blinkMin": 2.2, "blinkMax": 5.5,
+    "glance": 7, "headDegrees": 1.6, "headShare": 0.35, "lookLimit": 50
+  },
+  "views": {
+    "full":  { "at": "body",  "height": 1.12, "fov": 26, "fstop": 0.55, "focusNear": 8, "pitch": 4, "pitchRange": [-8, 22], "zoom": [-2, 9], "still": 2 },
+    "torso": { "at": "chest", "offset": [0, 0, 13], "height": 102, "fov": 24, "fstop": 2.0, "focusNear": 12, "pitchRange": [-12, 28], "zoom": [-3, 6] },
+    "face":  { "at": "eyes",  "offset": [0, 0, -3.5], "height": 37, "fov": 18, "fstop": 2.8, "focusNear": 3, "pitchRange": [-15, 25], "zoom": [-4, 6] },
+    "eyes":  { "at": "eyes",  "offset": [0, 0, -0.3], "height": 10, "width": 17, "fov": 11, "fstop": 4.5, "focusNear": 2, "pitchRange": [-15, 20], "zoom": [-4, 3], "still": 0.6 },
+    "mouth": { "at": "mouth", "height": 11, "width": 17, "fov": 11, "fstop": 4.5, "focusNear": 1, "pitchRange": [-15, 20], "zoom": [-4, 3], "still": 0.6 },
+    "hair":  { "at": "eyes",  "offset": [0, 0, -1], "height": 48, "fov": 18, "fstop": 2.8, "focusNear": 6, "yaw": 28, "pitch": 6, "pitchRange": [-10, 35], "zoom": [-4, 5] },
+    "side":  { "at": "eyes",  "offset": [0, 0, -4], "height": 40, "fov": 18, "fstop": 2.8, "focusNear": 6, "yaw": 90, "pitchRange": [-15, 25], "zoom": [-4, 5] },
+    "back":  { "at": "chest", "offset": [0, 0, 16], "height": 112, "fov": 24, "fstop": 2.0, "focusNear": 10, "yaw": 180, "pitch": 4, "pitchRange": [-12, 28], "zoom": [-4, 6] },
+    "hands": { "at": "hand",  "height": 36, "width": 44, "fov": 18, "fstop": 2.8, "focusNear": 4, "yaw": -20, "pitch": 12, "pitchRange": [-5, 40], "zoom": [-4, 5] },
+    "feet":  { "at": "feet",  "offset": [0, 0, 5], "height": 42, "width": 62, "fov": 22, "fstop": 2.8, "focusNear": 8, "yaw": -20, "pitch": 24, "pitchRange": [8, 45], "zoom": [-4, 4] }
+  },
+  "lights": {
+    "soft": {
+      "surroundings": "Room", "exposure": 2.35, "white": 5900, "view": 4.0, "lamp": 0.4, "eyeLight": 0.5,
+      "lamps": [
+        { "type": "rect", "at": [-170, 190, 215], "aim": [0, 0, 135], "size": [130, 130], "intensity": 38, "kelvin": 5600, "shadows": true },
+        { "type": "rect", "at": [210, 220, 140], "aim": [0, 0, 120], "size": [180, 180], "intensity": 17, "kelvin": 6200, "specular": 0.4 },
+        { "type": "rect", "at": [150, -120, 215], "aim": [0, 0, 140], "size": [45, 100], "intensity": 10, "kelvin": 6200, "shadows": true, "bounce": 0.3 },
+        { "type": "rect", "at": [-140, -105, 185], "aim": [0, 0, 130], "size": [45, 110], "intensity": 9, "kelvin": 5000, "bounce": 0.3 },
+        { "type": "rect", "at": [-292, 45, 155], "aim": [0, 0, 100], "size": [120, 115], "intensity": 14, "kelvin": 6500 },
+        { "type": "rect", "at": [-128, -266, 150], "aim": [-60, 0, 90], "size": [95, 95], "intensity": 9, "kelvin": 7000 }
+      ]
+    },
+    "day": {
+      "surroundings": "Outdoor", "exposure": 2.8, "white": 6300, "view": 6.0, "eyeLight": 0.3,
+      "lamps": [
+        { "type": "sun", "at": [-200, 320, 380], "aim": [0, 0, 140], "intensity": 17, "kelvin": 5500, "angle": 1.2, "shadows": true },
+        { "type": "rect", "at": [120, 260, 320], "aim": [0, 0, 120], "size": [420, 420], "intensity": 34, "kelvin": 9000, "specular": 0.25 },
+        { "type": "rect", "at": [0, 160, 5], "aim": [0, 0, 130], "size": [260, 260], "intensity": 9, "kelvin": 5000, "specular": 0.2 },
+        { "type": "rect", "at": [190, -170, 250], "aim": [0, 0, 130], "size": [150, 150], "intensity": 20, "kelvin": 8000 }
+      ]
+    },
+    "evening": {
+      "surroundings": "Room", "night": true, "exposure": 1.75, "white": 4100, "view": 0.5, "lamp": 2.2, "eyeLight": 0.25,
+      "lamps": [
+        { "type": "rect", "at": [-130, 170, 210], "aim": [0, 0, 140], "size": [60, 60], "intensity": 19, "kelvin": 3600, "shadows": true },
+        { "type": "rect", "at": [210, 200, 130], "aim": [0, 0, 120], "size": [160, 160], "intensity": 3.5, "kelvin": 3800, "specular": 0.3 },
+        { "type": "rect", "at": [160, -110, 190], "aim": [0, 0, 140], "size": [40, 90], "intensity": 5, "kelvin": 4300, "bounce": 0.2 },
+        { "type": "rect", "at": [-150, -100, 190], "aim": [0, 0, 135], "size": [40, 90], "intensity": 7, "kelvin": 2700, "bounce": 0.3 },
+        { "type": "point", "at": [-188, -168, 160], "aim": [-188, -168, 0], "radius": 5, "intensity": 7, "kelvin": 2500, "reach": 450 },
+        { "type": "point", "at": [150, -225, 210], "aim": [150, -225, 0], "radius": 4, "intensity": 2.5, "kelvin": 2300, "reach": 350 }
+      ]
+    },
+    "neutral": {
+      "surroundings": "Grey", "exposure": 2.4, "white": 6500, "eyeLight": 0.4,
+      "lamps": [
+        { "type": "rect", "at": [-80, 170, 340], "aim": [0, 0, 110], "size": [260, 260], "intensity": 36, "kelvin": 6500, "shadows": true },
+        { "type": "rect", "at": [200, 200, 170], "aim": [0, 0, 120], "size": [220, 220], "intensity": 30, "kelvin": 6500, "specular": 0.5 },
+        { "type": "rect", "at": [0, 260, 40], "aim": [0, 0, 90], "size": [250, 80], "intensity": 7, "kelvin": 6500, "specular": 0.2 },
+        { "type": "rect", "at": [160, -100, 210], "aim": [0, 0, 130], "size": [60, 120], "intensity": 11, "kelvin": 6500 },
+        { "type": "rect", "at": [-170, -90, 200], "aim": [0, 0, 130], "size": [60, 120], "intensity": 11, "kelvin": 6500 },
+        { "type": "rect", "at": [0, -180, 300], "aim": [0, -280, 80], "size": [700, 80], "intensity": 30, "kelvin": 6500, "specular": 0 }
+      ]
+    }
+  }
+}
