@@ -55,6 +55,8 @@ struct UHoamatCharacterBaker::FState
 	TSharedPtr<FMetaHumanCharacterBodyIdentity::FState> BodyState;
 	FShape Base;
 	TMap<FName, FEndShape> Variants;
+	/** The points of the whole skin at every end, made once for all garments that follow. Empty when an end has changed. */
+	TMap<FName, TArray<FVector3f>> SkinPoints;
 	/** Further levels of detail get the joints only, their vertices are too far away to matter */
 	int32 FaceMorphLods = 3;
 	int32 BodyMorphLods = 3;
@@ -319,6 +321,16 @@ namespace
 		const FSkinWeightsVertexAttributesRef FromWeights = From.GetVertexSkinWeights();
 		FSkinWeightsVertexAttributesRef ToWeights = To.GetVertexSkinWeights();
 		const TArray<FVector3f> Seam = Positions(BaseBody);
+		// only the points nearby are compared, in cells that are larger than the distance that counts
+		const auto Cell = [](const FVector3f& P)
+		{
+			return FIntVector(FMath::FloorToInt32(P.X * 2), FMath::FloorToInt32(P.Y * 2), FMath::FloorToInt32(P.Z * 2));
+		};
+		TMap<FIntVector, TArray<int32>> Cells;
+		for (int32 Other = 0; Other < Seam.Num(); ++Other)
+		{
+			Cells.FindOrAdd(Cell(Seam[Other])).Add(Other);
+		}
 
 		TMap<FVertexID, FVertexID> Added;
 		const auto Vertex = [&](FVertexID Old)
@@ -329,11 +341,26 @@ namespace
 			}
 			const FVector3f P = BaseFace.GetVertexPositions()[Old];
 			int32 Welded = INDEX_NONE;
-			for (int32 Other = 0; Other < Seam.Num() && Welded == INDEX_NONE; ++Other)
+			const FIntVector Low = Cell(P - FVector3f(0.02f));
+			const FIntVector High = Cell(P + FVector3f(0.02f));
+			for (int32 X = Low.X; X <= High.X; ++X)
 			{
-				if (FVector3f::DistSquared(P, Seam[Other]) < 0.0004f)
+				for (int32 Y = Low.Y; Y <= High.Y; ++Y)
 				{
-					Welded = Other;
+					for (int32 Z = Low.Z; Z <= High.Z; ++Z)
+					{
+						if (const TArray<int32>* Near = Cells.Find(FIntVector(X, Y, Z)))
+						{
+							for (const int32 Other : *Near)
+							{
+								// the first of several, as every variant has to choose the same
+								if (FVector3f::DistSquared(P, Seam[Other]) < 0.0004f && (Welded == INDEX_NONE || Other < Welded))
+								{
+									Welded = Other;
+								}
+							}
+						}
+					}
 				}
 			}
 			const FVertexID New = Welded == INDEX_NONE ? Out.CreateVertex() : FVertexID(Welded);
@@ -514,9 +541,8 @@ namespace
 		return Out;
 	}
 
-	TArray<FVector3f> Unwrap(const TArray<FAnchor>& Anchors, const FMeshDescription& BodyMesh)
+	TArray<FVector3f> Unwrap(const TArray<FAnchor>& Anchors, const TArray<FVector3f>& Points)
 	{
-		const TArray<FVector3f> Points = Positions(BodyMesh);
 		TArray<FVector3f> Out;
 		for (const FAnchor& Anchor : Anchors)
 		{
@@ -995,6 +1021,7 @@ bool UHoamatCharacterBaker::Capture(FName Name)
 	};
 	Log.Add(FString::Printf(TEXT("%s: face moves %.2f cm, body %.2f cm, %d points told apart by position"), *Name.ToString(),
 		Largest(State->Base.FaceLods[0], Variant.Face[0].Points), Largest(State->Base.BodyLods[0], Variant.Body[0].Points), Told));
+	State->SkinPoints.Reset();
 	State->Variants.Add(Name, MoveTemp(Variant));
 	return true;
 }
@@ -1052,12 +1079,17 @@ bool UHoamatCharacterBaker::Grow(FName Name, const TArray<FName>& Bones, float F
 			Shape.Body.Last().Points[Vertex.GetValue()] += Move;
 		}
 	}
+	State->SkinPoints.Reset();
 	State->Variants.Add(Name, MoveTemp(Shape));
 	return true;
 }
 
 bool UHoamatCharacterBaker::Crease(FName Name, const TArray<FVector>& Line, float Depth, float Width)
 {
+	if (State)
+	{
+		State->SkinPoints.Reset();
+	}
 	FEndShape* Shape = State ? State->Variants.Find(Name) : nullptr;
 	if (!Shape || Line.Num() < 2 || Width <= 0)
 	{
@@ -1179,6 +1211,8 @@ bool UHoamatCharacterBaker::Follow(USkeletalMesh* Mesh)
 	ReadLods(Mesh, Descriptions);
 	TArray<TArray<FAnchor>> Anchors;
 	TArray<FEndShape::FLod> Smooth;
+	// the meshes as they come, without the morph targets added below: they are copied for every end
+	const TArray<FMeshDescription> Plains = Descriptions;
 	for (int32 Lod = 0; Lod < Lods; ++Lod)
 	{
 		Anchors.Add(Wrap(Positions(Descriptions[Lod]), Whole));
@@ -1189,13 +1223,18 @@ bool UHoamatCharacterBaker::Follow(USkeletalMesh* Mesh)
 	int32 Added = 0;
 	for (const TPair<FName, FEndShape>& Variant : State->Variants)
 	{
-		FMeshDescription Target;
-		GetSkin(Variant.Key, Target);
+		if (!State->SkinPoints.Contains(Variant.Key))
+		{
+			FMeshDescription Target;
+			GetSkin(Variant.Key, Target);
+			State->SkinPoints.Add(Variant.Key, Positions(Target));
+		}
+		const TArray<FVector3f>& Skin = State->SkinPoints[Variant.Key];
 		const TArray<FMatrix44d> Motion = BoneMotion(Skeleton, Rest, PoseOf(Variant.Value.BodyBones));
 		for (int32 Lod = 0; Lod < Lods; ++Lod)
 		{
-			FMeshDescription Moved = Descriptions[Lod];
-			const TArray<FVector3f> Points = Unwrap(Anchors[Lod], Target);
+			FMeshDescription Moved = Plains[Lod];
+			const TArray<FVector3f> Points = Unwrap(Anchors[Lod], Skin);
 			TVertexAttributesRef<FVector3f> Changed = Moved.GetVertexPositions();
 			for (const FVertexID Vertex : Moved.Vertices().GetElementIDs())
 			{
@@ -1397,7 +1436,7 @@ UHoamatCharacterData* UHoamatCharacterBaker::Build(const FString& SettingsJson)
 			FMeshDescription Target = Plain;
 			FMeshDescription Shape;
 			GetSkin(Variant.Key, Shape);
-			TArray<FVector3f> Moved = Unwrap(Anchors, Shape);
+			TArray<FVector3f> Moved = Unwrap(Anchors, Positions(Shape));
 			const FSkin Skin(Shape);
 			Fit(Moved, Skin, Gap * 0.8f);
 			Drape(Moved, Plain, Skin, Passes);
