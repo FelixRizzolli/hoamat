@@ -224,6 +224,8 @@ void UHoamatHairPart::Show(AHoamatCharacter& Character, int32 Slot)
 	{
 		TakeOffHat();
 	}
+	// the shadow of very short or thinned face hair draws a dark line along the jaw
+	Groom->SetCastShadow(Slot != Stubble && Slot != StubbleLip && !(Asset && Asset->WidthScale < 1));
 	// without this the dynamic materials of the last groom would stay on the new one
 	Groom->EmptyOverrideMaterials();
 	Groom->SetGroomAsset(Asset ? Asset->Groom.Get() : nullptr, Asset ? Asset->Binding.Get() : nullptr);
