@@ -91,6 +91,14 @@ use) and `texts.csv`. The body is the mannequin of the engine; `tools\get-manneq
 Another body goes to `AHoamatPerson::SetBody`, see `HoamatPersonBody.h`.
 `tools\test-walking.ps1` walks a test course without a window, `-Look` adds screenshots.
 
+## People
+
+Persons, day plans and texts are JSON files in `game/Content/Hoamat/People/Data`, all persons are invented. Check them with
+`tools/people/validate_people.py <folder>`. `tools\test-people.ps1` simulates a week with 300 test persons without a window; with `-Look` it takes
+pictures of a village square and of the poses. The places are measured on the map (building ids, doors, ways, seats).
+The bodies are stand-ins: adults are Epic's mannequin in coloured clothes (`tools\get-mannequin.ps1`, then
+`tools\make-people-materials.ps1`), children are simple dolls. In the game the console commands `Hoamat.People.Stats` and `Hoamat.People.Where <id>` help.
+
 ## Rebuild a detailed area
 
 Road widths, smoothing, pavements and bridges are tuned in `pipeline/road_style.json`.

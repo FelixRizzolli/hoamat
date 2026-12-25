@@ -1,0 +1,3575 @@
+{
+ "note": "Village festival, Toerggelen, harvest. source: W = data sheets in sizes.json, E = estimate. comes: 1 = when it is knocked over, 2 = when it breaks. parts[].mesh, parts[].mass, tip_force, rolls, fire are new fields; without them the stand-in shapes still work. mesh_lean lies on the ground already (do not tilt it again) and leaves out the parts with comes 1: they fly off as pieces.",
+ "kinds": {
+  "beer_table": {
+   "source": "W",
+   "material": "Wood",
+   "mass": 27,
+   "force": 0.3,
+   "energy": 0.1,
+   "size": [
+    2.201,
+    0.7,
+    0.77
+   ],
+   "parts": [
+    {
+     "size": [
+      0.84,
+      0.7,
+      0.048
+     ],
+     "at": [
+      -0.68,
+      0.0,
+      0.746
+     ],
+     "colour": [
+      0.554,
+      0.309,
+      0.112
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_BeerTable_Top1",
+     "mass": 5.89
+    },
+    {
+     "size": [
+      0.998,
+      0.7,
+      0.048
+     ],
+     "at": [
+      -0.021,
+      0.0,
+      0.746
+     ],
+     "colour": [
+      0.523,
+      0.292,
+      0.106
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_BeerTable_Top2",
+     "mass": 5.12
+    },
+    {
+     "size": [
+      0.924,
+      0.7,
+      0.048
+     ],
+     "at": [
+      0.638,
+      0.0,
+      0.746
+     ],
+     "colour": [
+      0.52,
+      0.29,
+      0.105
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_BeerTable_Top3",
+     "mass": 6.82
+    },
+    {
+     "size": [
+      0.327,
+      0.59,
+      0.739
+     ],
+     "at": [
+      -0.679,
+      0.0,
+      0.37
+     ],
+     "colour": [
+      0.022,
+      0.1,
+      0.04
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_BeerTable_LegsA",
+     "mass": 4.59
+    },
+    {
+     "size": [
+      0.327,
+      0.59,
+      0.739
+     ],
+     "at": [
+      0.679,
+      0.0,
+      0.37
+     ],
+     "colour": [
+      0.022,
+      0.1,
+      0.04
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_BeerTable_LegsB",
+     "mass": 4.59
+    }
+   ],
+   "small": {
+    "Chips": 25
+   },
+   "danger": 6,
+   "mesh": "SM_Prop_BeerTable",
+   "tip_force": 0.12,
+   "repair": "stall",
+   "mesh_lean": "SM_Prop_BeerTable_Down",
+   "loose": true,
+   "lean_at": 0.3
+  },
+  "beer_table_narrow": {
+   "source": "W",
+   "material": "Wood",
+   "mass": 20,
+   "force": 0.25,
+   "energy": 0.08,
+   "size": [
+    2.201,
+    0.5,
+    0.77
+   ],
+   "parts": [
+    {
+     "size": [
+      0.846,
+      0.5,
+      0.048
+     ],
+     "at": [
+      -0.677,
+      0.0,
+      0.746
+     ],
+     "colour": [
+      0.57,
+      0.318,
+      0.115
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_BeerTableNarrow_Top1",
+     "mass": 3.93
+    },
+    {
+     "size": [
+      1.01,
+      0.5,
+      0.048
+     ],
+     "at": [
+      -0.007,
+      0.0,
+      0.746
+     ],
+     "colour": [
+      0.531,
+      0.296,
+      0.107
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_BeerTableNarrow_Top2",
+     "mass": 3.71
+    },
+    {
+     "size": [
+      0.949,
+      0.5,
+      0.048
+     ],
+     "at": [
+      0.626,
+      0.0,
+      0.746
+     ],
+     "colour": [
+      0.57,
+      0.318,
+      0.115
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_BeerTableNarrow_Top3",
+     "mass": 4.58
+    },
+    {
+     "size": [
+      0.327,
+      0.39,
+      0.738
+     ],
+     "at": [
+      -0.679,
+      0.0,
+      0.369
+     ],
+     "colour": [
+      0.022,
+      0.1,
+      0.04
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_BeerTableNarrow_LegsA",
+     "mass": 3.89
+    },
+    {
+     "size": [
+      0.327,
+      0.39,
+      0.738
+     ],
+     "at": [
+      0.679,
+      0.0,
+      0.369
+     ],
+     "colour": [
+      0.022,
+      0.1,
+      0.04
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_BeerTableNarrow_LegsB",
+     "mass": 3.88
+    }
+   ],
+   "small": {
+    "Chips": 20
+   },
+   "danger": 5,
+   "mesh": "SM_Prop_BeerTableNarrow",
+   "tip_force": 0.064,
+   "repair": "stall",
+   "mesh_lean": "SM_Prop_BeerTableNarrow_Down",
+   "loose": true,
+   "lean_at": 0.3
+  },
+  "beer_bench": {
+   "source": "W",
+   "material": "Wood",
+   "mass": 10,
+   "force": 0.15,
+   "energy": 0.06,
+   "size": [
+    2.2,
+    0.25,
+    0.48
+   ],
+   "parts": [
+    {
+     "size": [
+      1.382,
+      0.25,
+      0.048
+     ],
+     "at": [
+      -0.409,
+      0.0,
+      0.456
+     ],
+     "colour": [
+      0.558,
+      0.311,
+      0.113
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_BeerBench_Seat1",
+     "mass": 3.4
+    },
+    {
+     "size": [
+      0.97,
+      0.25,
+      0.048
+     ],
+     "at": [
+      0.615,
+      0.0,
+      0.456
+     ],
+     "colour": [
+      0.466,
+      0.26,
+      0.094
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_BeerBench_Seat2",
+     "mass": 2.45
+    },
+    {
+     "size": [
+      0.326,
+      0.23,
+      0.444
+     ],
+     "at": [
+      -0.66,
+      0.0,
+      0.222
+     ],
+     "colour": [
+      0.022,
+      0.1,
+      0.04
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_BeerBench_LegsA",
+     "mass": 2.08
+    },
+    {
+     "size": [
+      0.326,
+      0.23,
+      0.444
+     ],
+     "at": [
+      0.66,
+      0.0,
+      0.222
+     ],
+     "colour": [
+      0.022,
+      0.1,
+      0.04
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_BeerBench_LegsB",
+     "mass": 2.07
+    }
+   ],
+   "small": {
+    "Chips": 12
+   },
+   "danger": 4,
+   "mesh": "SM_Prop_BeerBench",
+   "tip_force": 0.026,
+   "repair": "bench",
+   "mesh_lean": "SM_Prop_BeerBench_Down",
+   "loose": true,
+   "lean_at": 0.3
+  },
+  "bench": {
+   "_change": "existing kind: same mass, force and energy; only these fields are new",
+   "mesh": "SM_Prop_Bench",
+   "parts": [
+    {
+     "size": [
+      0.876,
+      0.365,
+      0.04
+     ],
+     "at": [
+      -0.462,
+      -0.075,
+      0.45
+     ],
+     "colour": [
+      0.556,
+      0.356,
+      0.178
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Bench_Seat1",
+     "mass": 2.02
+    },
+    {
+     "size": [
+      1.127,
+      0.365,
+      0.04
+     ],
+     "at": [
+      0.336,
+      -0.075,
+      0.45
+     ],
+     "colour": [
+      0.539,
+      0.345,
+      0.172
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Bench_Seat2",
+     "mass": 2.77
+    },
+    {
+     "size": [
+      1.231,
+      0.07,
+      0.28
+     ],
+     "at": [
+      -0.285,
+      0.202,
+      0.7
+     ],
+     "colour": [
+      0.455,
+      0.291,
+      0.146
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_Bench_Back1",
+     "mass": 1.86
+    },
+    {
+     "size": [
+      0.723,
+      0.07,
+      0.28
+     ],
+     "at": [
+      0.538,
+      0.202,
+      0.7
+     ],
+     "colour": [
+      0.473,
+      0.303,
+      0.151
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_Bench_Back2",
+     "mass": 1.06
+    },
+    {
+     "size": [
+      0.055,
+      0.525,
+      0.85
+     ],
+     "at": [
+      -0.7,
+      0.013,
+      0.425
+     ],
+     "colour": [
+      0.05,
+      0.055,
+      0.058
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Bench_LegsA",
+     "mass": 28.64
+    },
+    {
+     "size": [
+      0.055,
+      0.525,
+      0.85
+     ],
+     "at": [
+      0.7,
+      0.013,
+      0.425
+     ],
+     "colour": [
+      0.05,
+      0.055,
+      0.058
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Bench_LegsB",
+     "mass": 28.64
+    }
+   ],
+   "tip_force": 0.2,
+   "mesh_lean": "SM_Prop_Bench_Down"
+  },
+  "stall": {
+   "_change": "existing kind: same mass, force and energy; only these fields are new",
+   "mesh": "SM_Prop_Stall",
+   "parts": [
+    {
+     "size": [
+      2.87,
+      1.67,
+      1.153
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.576
+     ],
+     "colour": [
+      0.535,
+      0.342,
+      0.171
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Stall_Posts1",
+     "mass": 6.06
+    },
+    {
+     "size": [
+      2.87,
+      1.67,
+      1.292
+     ],
+     "at": [
+      0.0,
+      0.0,
+      1.554
+     ],
+     "colour": [
+      0.508,
+      0.325,
+      0.162
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Stall_Posts2",
+     "mass": 6.78
+    },
+    {
+     "size": [
+      3.201,
+      2.033,
+      0.602
+     ],
+     "at": [
+      0.0,
+      0.0,
+      2.321
+     ],
+     "colour": [
+      0.4,
+      0.018,
+      0.014
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_Stall_Roof",
+     "mass": 24.74
+    },
+    {
+     "size": [
+      1.097,
+      0.797,
+      0.082
+     ],
+     "at": [
+      -0.871,
+      -0.58,
+      0.845
+     ],
+     "colour": [
+      0.44,
+      0.281,
+      0.141
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Stall_Counter1",
+     "mass": 7.97
+    },
+    {
+     "size": [
+      1.186,
+      0.797,
+      0.082
+     ],
+     "at": [
+      0.027,
+      -0.58,
+      0.845
+     ],
+     "colour": [
+      0.492,
+      0.315,
+      0.157
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Stall_Counter2",
+     "mass": 7.52
+    },
+    {
+     "size": [
+      1.078,
+      0.797,
+      0.082
+     ],
+     "at": [
+      0.881,
+      -0.58,
+      0.845
+     ],
+     "colour": [
+      0.508,
+      0.325,
+      0.163
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Stall_Counter3",
+     "mass": 7.77
+    },
+    {
+     "size": [
+      1.518,
+      0.054,
+      0.66
+     ],
+     "at": [
+      -0.616,
+      -0.832,
+      0.46
+     ],
+     "colour": [
+      0.55,
+      0.352,
+      0.176
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Stall_Front1",
+     "mass": 7.86
+    },
+    {
+     "size": [
+      1.391,
+      0.054,
+      0.66
+     ],
+     "at": [
+      0.679,
+      -0.832,
+      0.46
+     ],
+     "colour": [
+      0.526,
+      0.337,
+      0.168
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Stall_Front2",
+     "mass": 6.52
+    },
+    {
+     "size": [
+      1.313,
+      0.38,
+      0.576
+     ],
+     "at": [
+      -0.703,
+      0.69,
+      0.675
+     ],
+     "colour": [
+      0.483,
+      0.309,
+      0.155
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Stall_Shelf1",
+     "mass": 6.37
+    },
+    {
+     "size": [
+      1.676,
+      0.38,
+      0.576
+     ],
+     "at": [
+      0.522,
+      0.69,
+      0.675
+     ],
+     "colour": [
+      0.479,
+      0.307,
+      0.153
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Stall_Shelf2",
+     "mass": 8.41
+    }
+   ],
+   "tip_force": 0.342
+  },
+  "stall_sign": {
+   "source": "E",
+   "material": "Wood",
+   "mass": 6,
+   "force": 0.2,
+   "energy": 0.05,
+   "size": [
+    1.5,
+    0.042,
+    0.509
+   ],
+   "parts": [
+    {
+     "size": [
+      0.951,
+      0.042,
+      0.509
+     ],
+     "at": [
+      -0.275,
+      0.007,
+      0.045
+     ],
+     "colour": [
+      0.158,
+      0.088,
+      0.042
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_StallSignKrapfen_Board1",
+     "mass": 3.43
+    },
+    {
+     "size": [
+      0.705,
+      0.042,
+      0.509
+     ],
+     "at": [
+      0.398,
+      0.007,
+      0.045
+     ],
+     "colour": [
+      0.168,
+      0.094,
+      0.044
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_StallSignKrapfen_Board2",
+     "mass": 2.57
+    }
+   ],
+   "small": {
+    "Chips": 8
+   },
+   "danger": 1,
+   "mesh": "SM_Prop_StallSignKrapfen"
+  },
+  "fest_counter": {
+   "source": "E",
+   "material": "Wood",
+   "mass": 85,
+   "force": 1.0,
+   "energy": 0.5,
+   "size": [
+    2.1,
+    0.637,
+    1.551
+   ],
+   "parts": [
+    {
+     "size": [
+      1.439,
+      0.637,
+      0.085
+     ],
+     "at": [
+      -0.33,
+      0.0,
+      1.058
+     ],
+     "colour": [
+      0.446,
+      0.285,
+      0.143
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Counter_Top1",
+     "mass": 13.13
+    },
+    {
+     "size": [
+      0.909,
+      0.637,
+      0.085
+     ],
+     "at": [
+      0.596,
+      0.0,
+      1.058
+     ],
+     "colour": [
+      0.561,
+      0.359,
+      0.179
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Counter_Top2",
+     "mass": 7.41
+    },
+    {
+     "size": [
+      0.742,
+      0.492,
+      0.92
+     ],
+     "at": [
+      -0.6,
+      -0.046,
+      0.52
+     ],
+     "colour": [
+      0.504,
+      0.322,
+      0.161
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Counter_Front1",
+     "mass": 8.46
+    },
+    {
+     "size": [
+      1.379,
+      0.492,
+      0.92
+     ],
+     "at": [
+      0.282,
+      -0.046,
+      0.52
+     ],
+     "colour": [
+      0.504,
+      0.322,
+      0.161
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Counter_Front2",
+     "mass": 15.16
+    },
+    {
+     "size": [
+      0.06,
+      0.54,
+      1.01
+     ],
+     "at": [
+      -0.94,
+      0.0,
+      0.505
+     ],
+     "colour": [
+      0.486,
+      0.311,
+      0.156
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Counter_SideA",
+     "mass": 4.05
+    },
+    {
+     "size": [
+      0.06,
+      0.54,
+      1.01
+     ],
+     "at": [
+      0.94,
+      0.0,
+      0.505
+     ],
+     "colour": [
+      0.454,
+      0.291,
+      0.145
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Counter_SideB",
+     "mass": 4.05
+    },
+    {
+     "size": [
+      0.46,
+      0.293,
+      0.451
+     ],
+     "at": [
+      0.35,
+      -0.064,
+      1.325
+     ],
+     "colour": [
+      0.55,
+      0.36,
+      0.1
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Counter_Tap",
+     "mass": 31.31
+    },
+    {
+     "size": [
+      0.402,
+      0.132,
+      0.165
+     ],
+     "at": [
+      -0.587,
+      -0.09,
+      1.182
+     ],
+     "colour": [
+      0.55,
+      0.26,
+      0.02
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_Counter_Glasses",
+     "mass": 1.43
+    }
+   ],
+   "small": {
+    "Chips": 30
+   },
+   "danger": 10,
+   "mesh": "SM_Prop_Counter",
+   "tip_force": 0.171,
+   "mesh_lean": "SM_Prop_Counter_Down",
+   "loose": true,
+   "lean_at": 0.3
+  },
+  "standing_table": {
+   "source": "W",
+   "material": "Wood",
+   "mass": 14,
+   "force": 0.15,
+   "energy": 0.05,
+   "size": [
+    0.699,
+    0.697,
+    1.1
+   ],
+   "parts": [
+    {
+     "size": [
+      0.699,
+      0.697,
+      0.047
+     ],
+     "at": [
+      0.0,
+      0.0,
+      1.076
+     ],
+     "colour": [
+      0.449,
+      0.287,
+      0.144
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_StandingTable_Top1",
+     "mass": 2.74
+    },
+    {
+     "size": [
+      0.05,
+      0.5,
+      0.022
+     ],
+     "at": [
+      0.17,
+      0.0,
+      1.064
+     ],
+     "colour": [
+      0.543,
+      0.347,
+      0.174
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_StandingTable_Top2",
+     "mass": 0.15
+    },
+    {
+     "size": [
+      0.473,
+      0.474,
+      1.053
+     ],
+     "at": [
+      0.001,
+      -0.0,
+      0.526
+     ],
+     "colour": [
+      0.018,
+      0.018,
+      0.019
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_StandingTable_Leg",
+     "mass": 11.11
+    }
+   ],
+   "small": {
+    "Chips": 15
+   },
+   "danger": 3,
+   "mesh": "SM_Prop_StandingTable",
+   "tip_force": 0.044,
+   "mesh_lean": "SM_Prop_StandingTable_Down",
+   "loose": true,
+   "lean_at": 0.3
+  },
+  "fest_grill": {
+   "source": "E",
+   "material": "Metal",
+   "mass": 48,
+   "force": 0.35,
+   "energy": 0.3,
+   "size": [
+    1.153,
+    0.604,
+    0.896
+   ],
+   "parts": [
+    {
+     "size": [
+      1.004,
+      0.604,
+      0.192
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.754
+     ],
+     "colour": [
+      0.42,
+      0.43,
+      0.44
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_FestGrill_Trough",
+     "mass": 32.63
+    },
+    {
+     "size": [
+      1.002,
+      0.589,
+      0.751
+     ],
+     "at": [
+      0.001,
+      0.0,
+      0.375
+     ],
+     "colour": [
+      0.42,
+      0.43,
+      0.44
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_FestGrill_Legs",
+     "mass": 10.64
+    },
+    {
+     "size": [
+      1.153,
+      0.55,
+      0.032
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.871
+     ],
+     "colour": [
+      0.16,
+      0.16,
+      0.16
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_FestGrill_Grate",
+     "mass": 4.33
+    },
+    {
+     "size": [
+      0.81,
+      0.413,
+      0.03
+     ],
+     "at": [
+      -0.017,
+      -0.02,
+      0.881
+     ],
+     "colour": [
+      0.36,
+      0.16,
+      0.06
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_FestGrill_Food",
+     "mass": 0.41
+    }
+   ],
+   "small": {
+    "Sparks": 20,
+    "Dust": 6
+   },
+   "danger": 10,
+   "mesh": "SM_Prop_FestGrill",
+   "tip_force": 0.159,
+   "mesh_lean": "SM_Prop_FestGrill_Down",
+   "loose": true,
+   "lean_at": 0.3
+  },
+  "gas_bottle": {
+   "source": "E",
+   "material": "Metal",
+   "mass": 21,
+   "force": 0.25,
+   "energy": 2.0,
+   "size": [
+    0.3,
+    0.295,
+    0.66
+   ],
+   "parts": [
+    {
+     "size": [
+      0.3,
+      0.295,
+      0.66
+     ],
+     "at": [
+      0.0,
+      -0.0,
+      0.33
+     ],
+     "colour": [
+      0.3,
+      0.31,
+      0.32
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_GasBottle_Bottle",
+     "mass": 21.0
+    }
+   ],
+   "small": {},
+   "danger": 30,
+   "mesh": "SM_Prop_GasBottle",
+   "tip_force": 0.046,
+   "mesh_lean": "SM_Prop_GasBottle_Down",
+   "loose": true,
+   "lean_at": 0.3,
+   "explodes": 0.3
+  },
+  "stage_deck": {
+   "source": "W",
+   "material": "Wood",
+   "mass": 40,
+   "force": 4.0,
+   "energy": 1.5,
+   "size": [
+    2.0,
+    1.0,
+    0.4
+   ],
+   "parts": [
+    {
+     "size": [
+      2.0,
+      1.0,
+      0.1
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.35
+     ],
+     "colour": [
+      0.55,
+      0.56,
+      0.57
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_StageDeck_Deck1",
+     "mass": 28.45
+    },
+    {
+     "size": [
+      1.034,
+      0.94,
+      0.1
+     ],
+     "at": [
+      0.483,
+      0.0,
+      0.35
+     ],
+     "colour": [
+      0.126,
+      0.073,
+      0.037
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_StageDeck_Deck2",
+     "mass": 6.17
+    },
+    {
+     "size": [
+      1.955,
+      0.955,
+      0.34
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.17
+     ],
+     "colour": [
+      0.5,
+      0.51,
+      0.52
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_StageDeck_Legs",
+     "mass": 5.37
+    }
+   ],
+   "small": {
+    "Chips": 30
+   },
+   "danger": 12,
+   "mesh": "SM_Prop_StageDeck",
+   "tip_force": 0.49
+  },
+  "stage_steps": {
+   "source": "E",
+   "material": "Wood",
+   "mass": 16,
+   "force": 0.4,
+   "energy": 0.2,
+   "size": [
+    0.9,
+    0.55,
+    0.4
+   ],
+   "parts": [
+    {
+     "size": [
+      0.589,
+      0.54,
+      0.215
+     ],
+     "at": [
+      -0.156,
+      -0.015,
+      0.292
+     ],
+     "colour": [
+      0.554,
+      0.355,
+      0.177
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_StageSteps_Treads1",
+     "mass": 5.97
+    },
+    {
+     "size": [
+      0.394,
+      0.54,
+      0.215
+     ],
+     "at": [
+      0.253,
+      -0.015,
+      0.292
+     ],
+     "colour": [
+      0.443,
+      0.284,
+      0.142
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_StageSteps_Treads2",
+     "mass": 3.89
+    },
+    {
+     "size": [
+      0.89,
+      0.55,
+      0.369
+     ],
+     "at": [
+      0.0,
+      -0.015,
+      0.184
+     ],
+     "colour": [
+      0.5,
+      0.32,
+      0.16
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_StageSteps_Sides",
+     "mass": 6.15
+    }
+   ],
+   "small": {
+    "Chips": 16
+   },
+   "danger": 4,
+   "mesh": "SM_Prop_StageSteps",
+   "tip_force": 0.108,
+   "mesh_lean": "SM_Prop_StageSteps_Down",
+   "loose": true,
+   "lean_at": 0.3
+  },
+  "stage_skirt": {
+   "source": "E",
+   "material": "Wood",
+   "mass": 2,
+   "force": 0.05,
+   "energy": 0.02,
+   "size": [
+    2.001,
+    0.028,
+    0.392
+   ],
+   "parts": [
+    {
+     "size": [
+      2.001,
+      0.028,
+      0.392
+     ],
+     "at": [
+      -0.0,
+      0.0,
+      0.2
+     ],
+     "colour": [
+      0.4,
+      0.018,
+      0.014
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_StageSkirt_Cloth",
+     "mass": 2.0
+    }
+   ],
+   "small": {
+    "Chips": 5
+   },
+   "danger": 1,
+   "mesh": "SM_Prop_StageSkirt"
+  },
+  "music_stand": {
+   "source": "E",
+   "material": "Metal",
+   "mass": 2.5,
+   "force": 0.05,
+   "energy": 0.03,
+   "size": [
+    0.5,
+    0.397,
+    1.348
+   ],
+   "parts": [
+    {
+     "size": [
+      0.445,
+      0.389,
+      1.113
+     ],
+     "at": [
+      -0.0,
+      0.062,
+      0.563
+     ],
+     "colour": [
+      0.018,
+      0.018,
+      0.019
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_MusicStand_Stand",
+     "mass": 1.0
+    },
+    {
+     "size": [
+      0.5,
+      0.184,
+      0.318
+     ],
+     "at": [
+      0.0,
+      -0.049,
+      1.195
+     ],
+     "colour": [
+      0.018,
+      0.018,
+      0.019
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_MusicStand_Desk",
+     "mass": 1.5
+    }
+   ],
+   "small": {},
+   "danger": 1,
+   "mesh": "SM_Prop_MusicStand",
+   "tip_force": 0.004,
+   "mesh_lean": "SM_Prop_MusicStand_Down",
+   "loose": true,
+   "lean_at": 0.3
+  },
+  "flag_pole": {
+   "source": "W",
+   "material": "Metal",
+   "mass": 24,
+   "force": 2.2,
+   "energy": 1.2,
+   "size": [
+    1.605,
+    0.247,
+    8.095
+   ],
+   "parts": [
+    {
+     "size": [
+      0.075,
+      0.102,
+      3.1
+     ],
+     "at": [
+      0.0,
+      -0.014,
+      1.55
+     ],
+     "colour": [
+      0.62,
+      0.63,
+      0.64
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_FlagPole_Pole1",
+     "mass": 8.86
+    },
+    {
+     "size": [
+      1.605,
+      0.105,
+      6.995
+     ],
+     "at": [
+      0.748,
+      0.0,
+      4.597
+     ],
+     "colour": [
+      0.62,
+      0.63,
+      0.64
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_FlagPole_Pole2",
+     "mass": 14.51
+    },
+    {
+     "size": [
+      1.535,
+      0.247,
+      4.04
+     ],
+     "at": [
+      0.768,
+      -0.011,
+      5.84
+     ],
+     "colour": [
+      0.42,
+      0.012,
+      0.014
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_FlagPole_Flag",
+     "mass": 0.63
+    }
+   ],
+   "small": {},
+   "danger": 8,
+   "mesh": "SM_Prop_FlagPole",
+   "broken": {
+    "how": "tilt",
+    "degrees": 88
+   },
+   "lean": {
+    "how": "tilt",
+    "degrees": 14
+   }
+  },
+  "garland": {
+   "source": "E",
+   "material": "Wood",
+   "mass": 0.12,
+   "force": 0.05,
+   "energy": 0.01,
+   "size": [
+    1.0,
+    0.01,
+    0.009
+   ],
+   "parts": [
+    {
+     "size": [
+      1.0,
+      0.01,
+      0.009
+     ],
+     "at": [
+      0.5,
+      0.0,
+      0.0
+     ],
+     "colour": [
+      0.018,
+      0.018,
+      0.019
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_GarlandCord_Cord",
+     "mass": 0.12
+    }
+   ],
+   "small": {
+    "Chips": 4
+   },
+   "danger": 1,
+   "mesh": "SM_Prop_GarlandCord"
+  },
+  "fest_arch": {
+   "source": "E",
+   "material": "Wood",
+   "mass": 190,
+   "force": 5.0,
+   "energy": 2.5,
+   "size": [
+    5.442,
+    1.36,
+    5.221
+   ],
+   "parts": [
+    {
+     "size": [
+      0.18,
+      1.36,
+      1.704
+     ],
+     "at": [
+      -2.45,
+      0.0,
+      0.852
+     ],
+     "colour": [
+      0.27,
+      0.235,
+      0.185
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_FestArch_PostA1",
+     "mass": 26.22
+    },
+    {
+     "size": [
+      0.168,
+      0.159,
+      1.679
+     ],
+     "at": [
+      -2.45,
+      0.0,
+      2.293
+     ],
+     "colour": [
+      0.62,
+      0.46,
+      0.27
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_FestArch_PostA2",
+     "mass": 12.86
+    },
+    {
+     "size": [
+      0.156,
+      0.148,
+      1.65
+     ],
+     "at": [
+      -2.45,
+      0.0,
+      3.775
+     ],
+     "colour": [
+      0.62,
+      0.46,
+      0.27
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_FestArch_PostA3",
+     "mass": 11.6
+    },
+    {
+     "size": [
+      0.18,
+      1.36,
+      1.704
+     ],
+     "at": [
+      2.45,
+      0.0,
+      0.852
+     ],
+     "colour": [
+      0.27,
+      0.235,
+      0.185
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_FestArch_PostB1",
+     "mass": 26.22
+    },
+    {
+     "size": [
+      0.168,
+      0.159,
+      3.147
+     ],
+     "at": [
+      2.45,
+      0.0,
+      3.027
+     ],
+     "colour": [
+      0.62,
+      0.46,
+      0.27
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_FestArch_PostB2",
+     "mass": 24.39
+    },
+    {
+     "size": [
+      2.127,
+      0.233,
+      0.8
+     ],
+     "at": [
+      -1.537,
+      -0.026,
+      4.57
+     ],
+     "colour": [
+      0.303,
+      0.264,
+      0.208
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_FestArch_Beam1",
+     "mass": 23.21
+    },
+    {
+     "size": [
+      1.972,
+      0.233,
+      0.8
+     ],
+     "at": [
+      0.285,
+      -0.026,
+      4.57
+     ],
+     "colour": [
+      0.173,
+      0.097,
+      0.046
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_FestArch_Beam2",
+     "mass": 28.47
+    },
+    {
+     "size": [
+      1.645,
+      0.225,
+      0.8
+     ],
+     "at": [
+      1.778,
+      -0.023,
+      4.57
+     ],
+     "colour": [
+      0.303,
+      0.264,
+      0.208
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_FestArch_Beam3",
+     "mass": 15.25
+    },
+    {
+     "size": [
+      5.442,
+      0.468,
+      4.839
+     ],
+     "at": [
+      0.005,
+      -0.049,
+      2.802
+     ],
+     "colour": [
+      0.017,
+      0.043,
+      0.014
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_FestArch_Garland",
+     "mass": 21.78
+    }
+   ],
+   "small": {
+    "Leaves": 60,
+    "Chips": 20
+   },
+   "danger": 15,
+   "mesh": "SM_Prop_FestArch",
+   "lean": {
+    "how": "tilt",
+    "degrees": 8
+   }
+  },
+  "fest_tree": {
+   "source": "E",
+   "material": "Wood",
+   "mass": 210,
+   "force": 9.0,
+   "energy": 6.0,
+   "size": [
+    1.815,
+    1.77,
+    13.75
+   ],
+   "parts": [
+    {
+     "size": [
+      0.909,
+      1.032,
+      1.403
+     ],
+     "at": [
+      0.136,
+      0.0,
+      0.702
+     ],
+     "colour": [
+      0.52,
+      0.37,
+      0.2
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_FestTree_Trunk1",
+     "mass": 40.07
+    },
+    {
+     "size": [
+      0.209,
+      0.209,
+      4.236
+     ],
+     "at": [
+      0.0,
+      0.0,
+      3.22
+     ],
+     "colour": [
+      0.62,
+      0.46,
+      0.27
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_FestTree_Trunk2",
+     "mass": 71.46
+    },
+    {
+     "size": [
+      0.172,
+      0.172,
+      4.104
+     ],
+     "at": [
+      0.0,
+      0.0,
+      7.156
+     ],
+     "colour": [
+      0.62,
+      0.46,
+      0.27
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_FestTree_Trunk3",
+     "mass": 46.68
+    },
+    {
+     "size": [
+      0.137,
+      0.137,
+      2.977
+     ],
+     "at": [
+      0.0,
+      0.0,
+      10.511
+     ],
+     "colour": [
+      0.62,
+      0.46,
+      0.27
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_FestTree_Trunk4",
+     "mass": 22.09
+    },
+    {
+     "size": [
+      1.31,
+      1.309,
+      1.951
+     ],
+     "at": [
+      -0.029,
+      -0.016,
+      12.774
+     ],
+     "colour": [
+      0.17,
+      0.095,
+      0.045
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_FestTree_Crown",
+     "mass": 10.8
+    },
+    {
+     "size": [
+      1.815,
+      1.77,
+      3.024
+     ],
+     "at": [
+      0.011,
+      -0.0,
+      8.642
+     ],
+     "colour": [
+      0.015,
+      0.037,
+      0.012
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_FestTree_Wreaths",
+     "mass": 18.91
+    }
+   ],
+   "small": {
+    "Leaves": 60,
+    "Chips": 30
+   },
+   "danger": 40,
+   "mesh": "SM_Prop_FestTree",
+   "broken": {
+    "how": "tilt",
+    "degrees": 90
+   },
+   "lean": {
+    "how": "tilt",
+    "degrees": 9
+   }
+  },
+  "parasol": {
+   "_change": "existing kind: same mass, force and energy; only these fields are new",
+   "mesh": "SM_Prop_Parasol",
+   "parts": [
+    {
+     "size": [
+      0.048,
+      0.046,
+      0.965
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.563
+     ],
+     "colour": [
+      0.5,
+      0.32,
+      0.16
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Parasol_Mast1",
+     "mass": 0.3
+    },
+    {
+     "size": [
+      0.067,
+      0.067,
+      1.773
+     ],
+     "at": [
+      0.0,
+      0.0,
+      1.858
+     ],
+     "colour": [
+      0.5,
+      0.32,
+      0.16
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Parasol_Mast2",
+     "mass": 0.58
+    },
+    {
+     "size": [
+      3.015,
+      3.015,
+      0.811
+     ],
+     "at": [
+      -0.0,
+      0.0,
+      2.206
+     ],
+     "colour": [
+      0.7,
+      0.62,
+      0.46
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Parasol_Cloth",
+     "mass": 4.43
+    },
+    {
+     "size": [
+      0.5,
+      0.5,
+      0.3
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.15
+     ],
+     "colour": [
+      0.42,
+      0.4,
+      0.37
+     ],
+     "comes": 0,
+     "mesh": "SM_Prop_Parasol_Foot",
+     "mass": 16.69,
+     "fixed": true
+    }
+   ],
+   "tip_force": 0.119
+  },
+  "barrel": {
+   "source": "W",
+   "material": "Wood",
+   "mass": 48,
+   "force": 0.5,
+   "energy": 1.2,
+   "size": [
+    0.7,
+    0.7,
+    0.95
+   ],
+   "parts": [
+    {
+     "size": [
+      0.095,
+      0.178,
+      0.95
+     ],
+     "at": [
+      0.31,
+      0.0,
+      0.475
+     ],
+     "colour": [
+      0.378,
+      0.229,
+      0.115
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Barrel_Stave1",
+     "mass": 2.41
+    },
+    {
+     "size": [
+      0.154,
+      0.18,
+      0.95
+     ],
+     "at": [
+      0.271,
+      0.162,
+      0.475
+     ],
+     "colour": [
+      0.332,
+      0.201,
+      0.1
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Barrel_Stave2",
+     "mass": 2.41
+    },
+    {
+     "size": [
+      0.18,
+      0.154,
+      0.95
+     ],
+     "at": [
+      0.162,
+      0.271,
+      0.475
+     ],
+     "colour": [
+      0.288,
+      0.175,
+      0.087
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Barrel_Stave3",
+     "mass": 2.41
+    },
+    {
+     "size": [
+      0.178,
+      0.095,
+      0.95
+     ],
+     "at": [
+      0.0,
+      0.31,
+      0.475
+     ],
+     "colour": [
+      0.323,
+      0.195,
+      0.098
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Barrel_Stave4",
+     "mass": 2.41
+    },
+    {
+     "size": [
+      0.18,
+      0.154,
+      0.95
+     ],
+     "at": [
+      -0.162,
+      0.271,
+      0.475
+     ],
+     "colour": [
+      0.378,
+      0.229,
+      0.114
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Barrel_Stave5",
+     "mass": 2.41
+    },
+    {
+     "size": [
+      0.154,
+      0.18,
+      0.95
+     ],
+     "at": [
+      -0.271,
+      0.162,
+      0.475
+     ],
+     "colour": [
+      0.332,
+      0.201,
+      0.101
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Barrel_Stave6",
+     "mass": 2.41
+    },
+    {
+     "size": [
+      0.095,
+      0.178,
+      0.95
+     ],
+     "at": [
+      -0.31,
+      0.0,
+      0.475
+     ],
+     "colour": [
+      0.289,
+      0.175,
+      0.088
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Barrel_Stave7",
+     "mass": 2.41
+    },
+    {
+     "size": [
+      0.154,
+      0.18,
+      0.95
+     ],
+     "at": [
+      -0.271,
+      -0.162,
+      0.475
+     ],
+     "colour": [
+      0.321,
+      0.195,
+      0.097
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Barrel_Stave8",
+     "mass": 2.41
+    },
+    {
+     "size": [
+      0.18,
+      0.154,
+      0.95
+     ],
+     "at": [
+      -0.162,
+      -0.271,
+      0.475
+     ],
+     "colour": [
+      0.38,
+      0.231,
+      0.115
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Barrel_Stave9",
+     "mass": 2.41
+    },
+    {
+     "size": [
+      0.178,
+      0.095,
+      0.95
+     ],
+     "at": [
+      -0.0,
+      -0.31,
+      0.475
+     ],
+     "colour": [
+      0.335,
+      0.203,
+      0.102
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Barrel_Stave10",
+     "mass": 2.41
+    },
+    {
+     "size": [
+      0.18,
+      0.154,
+      0.95
+     ],
+     "at": [
+      0.162,
+      -0.271,
+      0.475
+     ],
+     "colour": [
+      0.344,
+      0.208,
+      0.104
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Barrel_Stave11",
+     "mass": 2.41
+    },
+    {
+     "size": [
+      0.154,
+      0.18,
+      0.95
+     ],
+     "at": [
+      0.271,
+      -0.162,
+      0.475
+     ],
+     "colour": [
+      0.366,
+      0.222,
+      0.111
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Barrel_Stave12",
+     "mass": 2.41
+    },
+    {
+     "size": [
+      0.526,
+      0.526,
+      0.025
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.032
+     ],
+     "colour": [
+      0.33,
+      0.2,
+      0.1
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Barrel_Head1",
+     "mass": 2.69
+    },
+    {
+     "size": [
+      0.526,
+      0.526,
+      0.025
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.908
+     ],
+     "colour": [
+      0.33,
+      0.2,
+      0.1
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Barrel_Head2",
+     "mass": 2.69
+    },
+    {
+     "size": [
+      0.605,
+      0.605,
+      0.038
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.023
+     ],
+     "colour": [
+      0.1,
+      0.1,
+      0.105
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Barrel_Hoop1",
+     "mass": 3.18
+    },
+    {
+     "size": [
+      0.688,
+      0.688,
+      0.038
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.275
+     ],
+     "colour": [
+      0.1,
+      0.1,
+      0.105
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Barrel_Hoop2",
+     "mass": 3.65
+    },
+    {
+     "size": [
+      0.687,
+      0.687,
+      0.038
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.678
+     ],
+     "colour": [
+      0.1,
+      0.1,
+      0.105
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Barrel_Hoop3",
+     "mass": 3.65
+    },
+    {
+     "size": [
+      0.607,
+      0.607,
+      0.038
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.923
+     ],
+     "colour": [
+      0.1,
+      0.1,
+      0.105
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Barrel_Hoop4",
+     "mass": 3.19
+    }
+   ],
+   "small": {
+    "Chips": 30
+   },
+   "danger": 15,
+   "mesh": "SM_Prop_Barrel",
+   "tip_force": 0.173,
+   "rolls": true,
+   "mesh_lean": "SM_Prop_Barrel_Down",
+   "loose": true,
+   "lean_at": 0.3
+  },
+  "barrel_rack": {
+   "source": "E",
+   "material": "Wood",
+   "mass": 14,
+   "force": 1.0,
+   "energy": 0.4,
+   "size": [
+    0.86,
+    0.72,
+    0.27
+   ],
+   "parts": [
+    {
+     "size": [
+      0.522,
+      0.72,
+      0.17
+     ],
+     "at": [
+      -0.169,
+      0.0,
+      0.085
+     ],
+     "colour": [
+      0.279,
+      0.243,
+      0.191
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_BarrelRack_Beams1",
+     "mass": 6.77
+    },
+    {
+     "size": [
+      0.423,
+      0.72,
+      0.17
+     ],
+     "at": [
+      0.218,
+      0.0,
+      0.085
+     ],
+     "colour": [
+      0.274,
+      0.239,
+      0.188
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_BarrelRack_Beams2",
+     "mass": 5.92
+    },
+    {
+     "size": [
+      0.68,
+      0.64,
+      0.1
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.22
+     ],
+     "colour": [
+      0.27,
+      0.235,
+      0.185
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_BarrelRack_Wedges",
+     "mass": 1.32
+    }
+   ],
+   "small": {
+    "Chips": 15
+   },
+   "danger": 5,
+   "mesh": "SM_Prop_BarrelRack",
+   "tip_force": 0.183
+  },
+  "wine_crate": {
+   "source": "W",
+   "material": "Crates",
+   "mass": 9,
+   "force": 0.15,
+   "energy": 0.05,
+   "size": [
+    0.5,
+    0.4,
+    0.311
+   ],
+   "parts": [
+    {
+     "size": [
+      0.334,
+      0.4,
+      0.29
+     ],
+     "at": [
+      -0.083,
+      0.0,
+      0.152
+     ],
+     "colour": [
+      0.48,
+      0.307,
+      0.154
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_WineCrate_Crate1",
+     "mass": 2.18
+    },
+    {
+     "size": [
+      0.244,
+      0.4,
+      0.29
+     ],
+     "at": [
+      0.128,
+      0.0,
+      0.152
+     ],
+     "colour": [
+      0.546,
+      0.349,
+      0.175
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_WineCrate_Crate2",
+     "mass": 1.72
+    },
+    {
+     "size": [
+      0.374,
+      0.23,
+      0.3
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.168
+     ],
+     "colour": [
+      0.012,
+      0.035,
+      0.014
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_WineCrate_Bottles",
+     "mass": 5.1
+    }
+   ],
+   "small": {
+    "Glass": 24,
+    "Chips": 8,
+    "Water": 12
+   },
+   "danger": 3,
+   "mesh": "SM_Prop_WineCrate",
+   "tip_force": 0.057
+  },
+  "crates": {
+   "_change": "existing kind: same mass, force and energy; only these fields are new",
+   "mesh": "SM_Prop_CrateStack",
+   "parts": [
+    {
+     "size": [
+      0.592,
+      0.394,
+      0.285
+     ],
+     "at": [
+      0.0,
+      -0.2,
+      0.142
+     ],
+     "colour": [
+      0.246,
+      0.214,
+      0.169
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_CrateStack_Crate1",
+     "mass": 6.29
+    },
+    {
+     "size": [
+      0.592,
+      0.395,
+      0.285
+     ],
+     "at": [
+      0.0,
+      0.2,
+      0.142
+     ],
+     "colour": [
+      0.246,
+      0.214,
+      0.169
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_CrateStack_Crate2",
+     "mass": 6.29
+    },
+    {
+     "size": [
+      0.581,
+      0.377,
+      0.285
+     ],
+     "at": [
+      0.0,
+      -0.2,
+      0.442
+     ],
+     "colour": [
+      0.246,
+      0.214,
+      0.169
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_CrateStack_Crate3",
+     "mass": 6.29
+    },
+    {
+     "size": [
+      0.588,
+      0.389,
+      0.285
+     ],
+     "at": [
+      0.0,
+      0.2,
+      0.442
+     ],
+     "colour": [
+      0.246,
+      0.214,
+      0.169
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_CrateStack_Crate4",
+     "mass": 6.29
+    },
+    {
+     "size": [
+      0.597,
+      0.403,
+      0.285
+     ],
+     "at": [
+      0.0,
+      -0.2,
+      0.742
+     ],
+     "colour": [
+      0.246,
+      0.214,
+      0.169
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_CrateStack_Crate5",
+     "mass": 6.29
+    },
+    {
+     "size": [
+      0.585,
+      0.383,
+      0.285
+     ],
+     "at": [
+      0.0,
+      0.2,
+      0.742
+     ],
+     "colour": [
+      0.246,
+      0.214,
+      0.169
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_CrateStack_Crate6",
+     "mass": 6.29
+    },
+    {
+     "size": [
+      0.584,
+      0.382,
+      0.285
+     ],
+     "at": [
+      0.0,
+      -0.2,
+      1.042
+     ],
+     "colour": [
+      0.246,
+      0.214,
+      0.169
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_CrateStack_Crate7",
+     "mass": 11.12
+    },
+    {
+     "size": [
+      0.585,
+      0.383,
+      0.285
+     ],
+     "at": [
+      0.0,
+      0.2,
+      1.042
+     ],
+     "colour": [
+      0.246,
+      0.214,
+      0.169
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_CrateStack_Crate8",
+     "mass": 11.12
+    }
+   ],
+   "tip_force": 0.148
+  },
+  "chestnut_pan": {
+   "source": "E",
+   "material": "Metal",
+   "mass": 7,
+   "force": 0.08,
+   "energy": 0.05,
+   "size": [
+    1.669,
+    0.608,
+    0.244
+   ],
+   "parts": [
+    {
+     "size": [
+      1.669,
+      0.608,
+      0.244
+     ],
+     "at": [
+      0.488,
+      0.0,
+      0.122
+     ],
+     "colour": [
+      0.035,
+      0.033,
+      0.032
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_ChestnutPan_Pan",
+     "mass": 6.58
+    },
+    {
+     "size": [
+      0.477,
+      0.475,
+      0.047
+     ],
+     "at": [
+      0.001,
+      -0.002,
+      0.025
+     ],
+     "colour": [
+      0.33,
+      0.22,
+      0.12
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_ChestnutPan_Chestnuts",
+     "mass": 0.42
+    }
+   ],
+   "small": {},
+   "danger": 4,
+   "mesh": "SM_Prop_ChestnutPan"
+  },
+  "fire_bowl": {
+   "source": "W",
+   "material": "Metal",
+   "mass": 24,
+   "force": 0.3,
+   "energy": 0.4,
+   "size": [
+    0.911,
+    0.869,
+    0.427
+   ],
+   "parts": [
+    {
+     "size": [
+      0.911,
+      0.8,
+      0.194
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.237
+     ],
+     "colour": [
+      0.075,
+      0.045,
+      0.032
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_FireBowl_Bowl",
+     "mass": 12.6
+    },
+    {
+     "size": [
+      0.869,
+      0.869,
+      0.4
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.2
+     ],
+     "colour": [
+      0.018,
+      0.018,
+      0.019
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_FireBowl_Stand",
+     "mass": 5.56
+    },
+    {
+     "size": [
+      0.535,
+      0.524,
+      0.278
+     ],
+     "at": [
+      0.006,
+      -0.007,
+      0.287
+     ],
+     "colour": [
+      0.05,
+      0.04,
+      0.034
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_FireBowl_Logs",
+     "mass": 5.84
+    }
+   ],
+   "small": {
+    "Sparks": 40,
+    "Dust": 10
+   },
+   "danger": 12,
+   "mesh": "SM_Prop_FireBowl",
+   "tip_force": 0.24,
+   "fire": {
+    "at": [
+     0,
+     0,
+     0.33
+    ],
+    "width": 0.5
+   },
+   "mesh_lean": "SM_Prop_FireBowl_Down",
+   "loose": true,
+   "lean_at": 0.3
+  },
+  "basket": {
+   "source": "E",
+   "material": "Wood",
+   "mass": 7,
+   "force": 0.08,
+   "energy": 0.03,
+   "size": [
+    0.484,
+    0.484,
+    0.45
+   ],
+   "parts": [
+    {
+     "size": [
+      0.484,
+      0.484,
+      0.45
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.229
+     ],
+     "colour": [
+      0.303,
+      0.184,
+      0.083
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Basket_Basket",
+     "mass": 3.51
+    },
+    {
+     "size": [
+      0.41,
+      0.4,
+      0.089
+     ],
+     "at": [
+      0.0,
+      -0.0,
+      0.194
+     ],
+     "colour": [
+      0.05,
+      0.02,
+      0.01
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_Basket_Chestnuts",
+     "mass": 3.49
+    }
+   ],
+   "small": {
+    "Chips": 8
+   },
+   "danger": 1,
+   "mesh": "SM_Prop_Basket",
+   "tip_force": 0.037,
+   "mesh_lean": "SM_Prop_Basket_Down",
+   "loose": true,
+   "lean_at": 0.3
+  },
+  "board_meal": {
+   "source": "E",
+   "material": "Wood",
+   "mass": 3,
+   "force": 0.02,
+   "energy": 0.01,
+   "size": [
+    0.808,
+    0.5,
+    0.2
+   ],
+   "parts": [
+    {
+     "size": [
+      0.572,
+      0.28,
+      0.082
+     ],
+     "at": [
+      -0.066,
+      0.0,
+      0.041
+     ],
+     "colour": [
+      0.5,
+      0.32,
+      0.16
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_BoardMeal_Board",
+     "mass": 1.06
+    },
+    {
+     "size": [
+      0.808,
+      0.5,
+      0.2
+     ],
+     "at": [
+      0.05,
+      0.028,
+      0.1
+     ],
+     "colour": [
+      0.55,
+      0.52,
+      0.44
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_BoardMeal_Glasses",
+     "mass": 1.94
+    }
+   ],
+   "small": {
+    "Glass": 10
+   },
+   "danger": 1,
+   "mesh": "SM_Prop_BoardMeal"
+  },
+  "grape_press": {
+   "source": "E",
+   "material": "Wood",
+   "mass": 160,
+   "force": 2.5,
+   "energy": 1.5,
+   "size": [
+    0.84,
+    0.924,
+    1.457
+   ],
+   "parts": [
+    {
+     "size": [
+      0.634,
+      0.629,
+      0.5
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.655
+     ],
+     "colour": [
+      0.343,
+      0.208,
+      0.104
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_GrapePress_Basket",
+     "mass": 8.36
+    },
+    {
+     "size": [
+      0.84,
+      0.924,
+      0.467
+     ],
+     "at": [
+      0.0,
+      -0.042,
+      0.227
+     ],
+     "colour": [
+      0.1,
+      0.025,
+      0.02
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_GrapePress_Tray",
+     "mass": 101.22
+    },
+    {
+     "size": [
+      0.84,
+      0.54,
+      1.06
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.92
+     ],
+     "colour": [
+      0.33,
+      0.2,
+      0.1
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_GrapePress_Screw",
+     "mass": 50.42
+    }
+   ],
+   "small": {
+    "Chips": 30
+   },
+   "danger": 10,
+   "mesh": "SM_Prop_GrapePress",
+   "tip_force": 0.452
+  },
+  "wheelbarrow": {
+   "source": "E",
+   "material": "Wood",
+   "mass": 22,
+   "force": 0.15,
+   "energy": 0.2,
+   "size": [
+    1.912,
+    0.645,
+    0.804
+   ],
+   "parts": [
+    {
+     "size": [
+      0.829,
+      0.645,
+      0.441
+     ],
+     "at": [
+      -0.02,
+      0.0,
+      0.582
+     ],
+     "colour": [
+      0.242,
+      0.211,
+      0.166
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Wheelbarrow_Tray1",
+     "mass": 3.72
+    },
+    {
+     "size": [
+      0.885,
+      0.575,
+      0.309
+     ],
+     "at": [
+      0.008,
+      0.0,
+      0.516
+     ],
+     "colour": [
+      0.248,
+      0.216,
+      0.17
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Wheelbarrow_Tray2",
+     "mass": 4.84
+    },
+    {
+     "size": [
+      0.05,
+      0.598,
+      0.422
+     ],
+     "at": [
+      -0.3,
+      0.0,
+      0.21
+     ],
+     "colour": [
+      0.27,
+      0.235,
+      0.185
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Wheelbarrow_Frame1",
+     "mass": 1.36
+    },
+    {
+     "size": [
+      1.694,
+      0.643,
+      0.399
+     ],
+     "at": [
+      -0.04,
+      0.0,
+      0.408
+     ],
+     "colour": [
+      0.271,
+      0.236,
+      0.186
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Wheelbarrow_Frame2",
+     "mass": 3.76
+    },
+    {
+     "size": [
+      0.45,
+      0.3,
+      0.45
+     ],
+     "at": [
+      0.8,
+      0.0,
+      0.225
+     ],
+     "colour": [
+      0.27,
+      0.235,
+      0.185
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_Wheelbarrow_Wheel",
+     "mass": 8.32
+    }
+   ],
+   "small": {
+    "Chips": 21
+   },
+   "danger": 4,
+   "mesh": "SM_Prop_Wheelbarrow",
+   "tip_force": 0.087,
+   "mesh_lean": "SM_Prop_Wheelbarrow_Down",
+   "loose": true,
+   "lean_at": 0.3
+  },
+  "grape_crate": {
+   "source": "W",
+   "material": "Crates",
+   "mass": 20,
+   "force": 0.2,
+   "energy": 0.1,
+   "size": [
+    0.6,
+    0.4,
+    0.3
+   ],
+   "parts": [
+    {
+     "size": [
+      0.6,
+      0.4,
+      0.3
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.15
+     ],
+     "colour": [
+      0.33,
+      0.02,
+      0.015
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_GrapeCrate_Crate",
+     "mass": 3.41
+    },
+    {
+     "size": [
+      0.565,
+      0.365,
+      0.224
+     ],
+     "at": [
+      0.0,
+      0.0,
+      0.134
+     ],
+     "colour": [
+      0.03,
+      0.018,
+      0.055
+     ],
+     "comes": 1,
+     "mesh": "SM_Prop_GrapeCrate_Grapes",
+     "mass": 16.59
+    }
+   ],
+   "small": {
+    "Water": 14,
+    "Leaves": 6
+   },
+   "danger": 4,
+   "mesh": "SM_Prop_GrapeCrate",
+   "tip_force": 0.131
+  },
+  "grape_hod": {
+   "source": "E",
+   "material": "Wood",
+   "mass": 6,
+   "force": 0.1,
+   "energy": 0.08,
+   "size": [
+    0.543,
+    0.454,
+    0.72
+   ],
+   "parts": [
+    {
+     "size": [
+      0.543,
+      0.306,
+      0.72
+     ],
+     "at": [
+      0.0,
+      -0.028,
+      0.36
+     ],
+     "colour": [
+      0.456,
+      0.292,
+      0.146
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_GrapeHod_Tub",
+     "mass": 4.33
+    },
+    {
+     "size": [
+      0.537,
+      0.454,
+      0.586
+     ],
+     "at": [
+      0.0,
+      0.046,
+      0.36
+     ],
+     "colour": [
+      0.12,
+      0.12,
+      0.125
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_GrapeHod_Hoops",
+     "mass": 1.67
+    }
+   ],
+   "small": {
+    "Chips": 8
+   },
+   "danger": 2,
+   "mesh": "SM_Prop_GrapeHod",
+   "tip_force": 0.019,
+   "mesh_lean": "SM_Prop_GrapeHod_Down",
+   "loose": true,
+   "lean_at": 0.3
+  },
+  "orchard_ladder": {
+   "source": "E",
+   "material": "Wood",
+   "mass": 11,
+   "force": 0.12,
+   "energy": 0.15,
+   "size": [
+    0.844,
+    1.411,
+    2.488
+   ],
+   "parts": [
+    {
+     "size": [
+      0.844,
+      0.223,
+      1.138
+     ],
+     "at": [
+      0.0,
+      -0.33,
+      0.565
+     ],
+     "colour": [
+      0.5,
+      0.32,
+      0.16
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_OrchardLadder_Ladder1",
+     "mass": 3.34
+    },
+    {
+     "size": [
+      0.574,
+      0.302,
+      1.406
+     ],
+     "at": [
+      0.0,
+      -0.111,
+      1.777
+     ],
+     "colour": [
+      0.5,
+      0.32,
+      0.16
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_OrchardLadder_Ladder2",
+     "mass": 5.12
+    },
+    {
+     "size": [
+      0.042,
+      0.532,
+      1.287
+     ],
+     "at": [
+      0.0,
+      0.704,
+      0.636
+     ],
+     "colour": [
+      0.5,
+      0.32,
+      0.16
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_OrchardLadder_Prop1",
+     "mass": 1.35
+    },
+    {
+     "size": [
+      0.042,
+      0.476,
+      1.143
+     ],
+     "at": [
+      0.0,
+      0.239,
+      1.836
+     ],
+     "colour": [
+      0.5,
+      0.32,
+      0.16
+     ],
+     "comes": 2,
+     "mesh": "SM_Prop_OrchardLadder_Prop2",
+     "mass": 1.2
+    }
+   ],
+   "small": {
+    "Chips": 12
+   },
+   "danger": 4,
+   "mesh": "SM_Prop_OrchardLadder",
+   "tip_force": 0.018,
+   "mesh_lean": "SM_Prop_OrchardLadder_Down",
+   "loose": true,
+   "lean_at": 0.3
+  }
+ },
+ "meshes": [
+  {
+   "mesh": "SM_Prop_BeerTable",
+   "kind": "beer_table"
+  },
+  {
+   "mesh": "SM_Prop_BeerTableNarrow",
+   "kind": "beer_table_narrow"
+  },
+  {
+   "mesh": "SM_Prop_BeerBench",
+   "kind": "beer_bench"
+  },
+  {
+   "mesh": "SM_Prop_Bench",
+   "kind": "bench"
+  },
+  {
+   "mesh": "SM_Prop_Stall",
+   "kind": "stall"
+  },
+  {
+   "mesh": "SM_Prop_StallSignKrapfen",
+   "kind": "stall_sign"
+  },
+  {
+   "mesh": "SM_Prop_StallSignKnoedel",
+   "kind": "stall_sign"
+  },
+  {
+   "mesh": "SM_Prop_StallSignWein",
+   "kind": "stall_sign"
+  },
+  {
+   "mesh": "SM_Prop_StallSignKeschtn",
+   "kind": "stall_sign"
+  },
+  {
+   "mesh": "SM_Prop_StallSignSaft",
+   "kind": "stall_sign"
+  },
+  {
+   "mesh": "SM_Prop_StallSignGrill",
+   "kind": "stall_sign"
+  },
+  {
+   "mesh": "SM_Prop_Counter",
+   "kind": "fest_counter"
+  },
+  {
+   "mesh": "SM_Prop_StandingTable",
+   "kind": "standing_table"
+  },
+  {
+   "mesh": "SM_Prop_FestGrill",
+   "kind": "fest_grill"
+  },
+  {
+   "mesh": "SM_Prop_GasBottle",
+   "kind": "gas_bottle"
+  },
+  {
+   "mesh": "SM_Prop_StageDeck",
+   "kind": "stage_deck"
+  },
+  {
+   "mesh": "SM_Prop_StageSteps",
+   "kind": "stage_steps"
+  },
+  {
+   "mesh": "SM_Prop_StageSkirt",
+   "kind": "stage_skirt"
+  },
+  {
+   "mesh": "SM_Prop_MusicStand",
+   "kind": "music_stand"
+  },
+  {
+   "mesh": "SM_Prop_FlagPole",
+   "kind": "flag_pole"
+  },
+  {
+   "mesh": "SM_Prop_GarlandCord",
+   "kind": "garland"
+  },
+  {
+   "mesh": "SM_Prop_GarlandLamp",
+   "kind": "garland"
+  },
+  {
+   "mesh": "SM_Prop_GarlandPennantRed",
+   "kind": "garland"
+  },
+  {
+   "mesh": "SM_Prop_GarlandPennantWhite",
+   "kind": "garland"
+  },
+  {
+   "mesh": "SM_Prop_GarlandPennantGreen",
+   "kind": "garland"
+  },
+  {
+   "mesh": "SM_Prop_GarlandFir",
+   "kind": "garland"
+  },
+  {
+   "mesh": "SM_Prop_FestArch",
+   "kind": "fest_arch"
+  },
+  {
+   "mesh": "SM_Prop_FestTree",
+   "kind": "fest_tree"
+  },
+  {
+   "mesh": "SM_Prop_Parasol",
+   "kind": "parasol"
+  },
+  {
+   "mesh": "SM_Prop_Barrel",
+   "kind": "barrel"
+  },
+  {
+   "mesh": "SM_Prop_BarrelRack",
+   "kind": "barrel_rack"
+  },
+  {
+   "mesh": "SM_Prop_WineCrate",
+   "kind": "wine_crate"
+  },
+  {
+   "mesh": "SM_Prop_CrateStack",
+   "kind": "crates"
+  },
+  {
+   "mesh": "SM_Prop_ChestnutPan",
+   "kind": "chestnut_pan"
+  },
+  {
+   "mesh": "SM_Prop_FireBowl",
+   "kind": "fire_bowl"
+  },
+  {
+   "mesh": "SM_Prop_Basket",
+   "kind": "basket"
+  },
+  {
+   "mesh": "SM_Prop_BoardMeal",
+   "kind": "board_meal"
+  },
+  {
+   "mesh": "SM_Prop_GrapePress",
+   "kind": "grape_press"
+  },
+  {
+   "mesh": "SM_Prop_Wheelbarrow",
+   "kind": "wheelbarrow"
+  },
+  {
+   "mesh": "SM_Prop_GrapeCrate",
+   "kind": "grape_crate"
+  },
+  {
+   "mesh": "SM_Prop_GrapeHod",
+   "kind": "grape_hod"
+  },
+  {
+   "mesh": "SM_Prop_OrchardLadder",
+   "kind": "orchard_ladder"
+  }
+ ],
+ "mesh_folder": "/Game/Hoamat/Props/Meshes"
+}

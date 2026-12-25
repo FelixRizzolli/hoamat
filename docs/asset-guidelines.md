@@ -15,6 +15,7 @@ Every asset follows these rules, so that work done in parallel fits together.
 | `HoamatWorld` | Terrain, roads, streaming | Engine only |
 | `HoamatVehicles` | Vehicle physics | Engine only |
 | `HoamatSound` | Generated sound: engines, tyres, steps, breaking, animals, bells, volume groups | Engine only |
+| `HoamatPeople` | The people of the villages: day plans, reactions, talks | Engine only |
 | `HoamatPlayer` | Persons on foot: movement, camera, hands, getting into vehicles, using things | Engine only |
 | `HoamatSave` | Saved games, settings, keys, playtime, what is broken, police attention | Engine only |
 | `HoamatUI` | All screens, driving display, map, photo mode | `HoamatVehicles`, `HoamatSave` |

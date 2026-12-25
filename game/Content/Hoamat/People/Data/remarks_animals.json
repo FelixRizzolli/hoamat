@@ -1,0 +1,233 @@
+{
+ "version": 1,
+ "remarks": [
+  {
+   "id": "pass_animals_animals_escaped",
+   "event": "pass",
+   "when": {
+    "remembers": {
+     "what": "animals_escaped",
+     "days": 7
+    }
+   },
+   "priority": 4,
+   "cooldown": 30,
+   "texts": [
+    {
+     "de": "Der Zaun war nicht zur Zierde da!",
+     "it": "Il recinto non era lì per bellezza!",
+     "en": "That fence wasn't there for decoration!",
+     "dialect": "Der Zaun isch net zur Zier do gwesn!"
+    },
+    {
+     "de": "Meine Tiere haben jetzt mehr Freizeit als ich.",
+     "it": "Le mie bestie hanno più tempo libero di me.",
+     "en": "My animals now have more time off than I do.",
+     "dialect": "Meine Viecher hobn iatz mehr Freizeit wia i."
+    },
+    {
+     "de": "Wer aufmacht, macht auch wieder zu. So war das immer.",
+     "it": "Chi apre, chiude. È sempre stato così.",
+     "en": "You open it, you close it. Always been that way.",
+     "dialect": "Wer aumocht, mocht a wieder zua. Sell isch ollm asou gwesn."
+    },
+    {
+     "de": "Sie sind weg. Und der Salat vom Nachbarn auch.",
+     "it": "Sono sparite. E l'insalata del vicino pure.",
+     "en": "They're gone. So is the neighbour's lettuce.",
+     "dialect": "Sie sein weck. Und der Solot van Nochbar a."
+    }
+   ],
+   "_first_language": "de",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pass_animals_animals_frightened",
+   "event": "pass",
+   "when": {
+    "remembers": {
+     "what": "animals_frightened",
+     "days": 3
+    }
+   },
+   "priority": 4,
+   "cooldown": 30,
+   "texts": [
+    {
+     "de": "Schrei nicht so! Die geben heute keine Milch mehr!",
+     "it": "Piano! Oggi niente più latte!",
+     "en": "Quiet! That's the milk gone for today!",
+     "dialect": "Schrei net asou! Heint gebn di koa Milch mehr!"
+    },
+    {
+     "de": "Jetzt legen die Hühner wieder drei Tage nichts.",
+     "it": "Adesso le galline scioperano tre giorni.",
+     "en": "Now the hens are on strike for three days.",
+     "dialect": "Iatz legn di Hennen wieder drei Tog nix."
+    },
+    {
+     "de": "Das Vieh hat Nerven. Ich auch. Weniger.",
+     "it": "Le bestie hanno i nervi. Io anche. Meno.",
+     "en": "The animals have nerves. So have I. Fewer.",
+     "dialect": "'s Viech hot Nervn. I a. Wianiger."
+    }
+   ],
+   "_first_language": "de",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pass_animals_animal_bumped",
+   "event": "pass",
+   "when": {
+    "remembers": {
+     "what": "animal_bumped",
+     "days": 7
+    }
+   },
+   "priority": 4,
+   "cooldown": 30,
+   "texts": [
+    {
+     "de": "Nichts passiert, sagt das Tier. Ich sag was anderes!",
+     "it": "L'animale dice che va tutto bene. Io no!",
+     "en": "The animal says it's fine. I say otherwise!",
+     "dialect": "Nix passiert, sogg 's Viech. I sog eppes onders!"
+    },
+    {
+     "de": "Das war Vorfahrt! Die hat vier Beine!",
+     "it": "Aveva la precedenza! Ha quattro zampe!",
+     "en": "It had right of way! It's got four legs!",
+     "dialect": "Sell wor Vorfohrt! De hot vier Haxn!"
+    },
+    {
+     "de": "Aufgestanden, geschüttelt, beleidigt. Wie mein Mann.",
+     "it": "In piedi, una scrollata, offeso. Come mio marito.",
+     "en": "Got up, shook itself, took offence. Like my husband.",
+     "dialect": "Augstondn, gschittlt, beleidigt. Wia mei Monn."
+    },
+    {
+     "de": "Bremsen! Das ist das mittlere Pedal!",
+     "it": "Frenare! È il pedale in mezzo!",
+     "en": "Brake! It's the pedal in the middle!",
+     "dialect": "Bremsn! Sell isch 's mittlere Pedal!"
+    }
+   ],
+   "_first_language": "de",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pass_animals_hive_broken",
+   "event": "pass",
+   "when": {
+    "remembers": {
+     "what": "hive_broken",
+     "days": 7
+    }
+   },
+   "priority": 4,
+   "cooldown": 30,
+   "texts": [
+    {
+     "de": "Lauf! Ich erklär dir später, warum!",
+     "it": "Corri! Ti spiego dopo!",
+     "en": "Run! I'll explain later!",
+     "dialect": "Laf! I derklär dir's nocher!"
+    },
+    {
+     "de": "Vierzigtausend Mieter, und du trittst die Tür ein.",
+     "it": "Quarantamila inquilini e tu sfondi la porta.",
+     "en": "Forty thousand tenants, and you kick the door in.",
+     "dialect": "Vierzigtausnd Mieter, und du trittsch di Tir ein."
+    },
+    {
+     "de": "Der Honig wird heuer scharf.",
+     "it": "Quest'anno il miele viene piccante.",
+     "en": "This year's honey will be a hot one.",
+     "dialect": "Der Hönig werd heier schorf."
+    },
+    {
+     "de": "Die merken sich dein Gesicht. Ich mir auch.",
+     "it": "Si ricordano la tua faccia. Io pure.",
+     "en": "They remember faces. So do I.",
+     "dialect": "De merkn sich dei Gsicht. I mir a."
+    }
+   ],
+   "_first_language": "de",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pass_animals_animals_returned",
+   "event": "pass",
+   "when": {
+    "remembers": {
+     "what": "animals_returned",
+     "days": 7
+    }
+   },
+   "priority": 4,
+   "cooldown": 30,
+   "texts": [
+    {
+     "de": "Alle wieder da! Und dicker als vorher.",
+     "it": "Tornate tutte! E più grasse di prima.",
+     "en": "All back! And fatter than before.",
+     "dialect": "Olle wieder do! Und feister wia vorher."
+    },
+    {
+     "de": "Gut getrieben. Der Hund ist neidisch.",
+     "it": "Ben guidate. Il cane è geloso.",
+     "en": "Well herded. The dog is jealous.",
+     "dialect": "Guat getriebn. Der Hund isch neidisch."
+    },
+    {
+     "de": "Du kannst das. Willst du nicht Senner werden?",
+     "it": "Ci sai fare. Non vuoi fare il malgaro?",
+     "en": "You're good at that. Ever thought of dairy farming?",
+     "dialect": "Du konnsch des. Willsch net Senner werdn?"
+    }
+   ],
+   "_first_language": "de",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pass_animals_rammed_by_goat",
+   "event": "pass",
+   "when": {
+    "remembers": {
+     "what": "rammed_by_goat",
+     "days": 3
+    }
+   },
+   "priority": 4,
+   "cooldown": 30,
+   "texts": [
+    {
+     "de": "Die Ziege hat gewonnen. Nach Punkten.",
+     "it": "Ha vinto la capra. Ai punti.",
+     "en": "The goat won. On points.",
+     "dialect": "Di Goaß hot gwunnen. Noch Punkte."
+    },
+    {
+     "de": "Hast du sie angeschaut? Man schaut sie nicht an.",
+     "it": "L'hai guardata? Non si guarda.",
+     "en": "Did you look at her? You don't look at her.",
+     "dialect": "Hosch sie ungschaug? Man schaug sie net un."
+    },
+    {
+     "de": "Schöner Flug. Haltung könnte besser sein.",
+     "it": "Bel volo. La postura è da rivedere.",
+     "en": "Nice flight. Posture needs work.",
+     "dialect": "Schianer Flug. Di Holtung kannt besser sein."
+    },
+    {
+     "de": "Setz dich. Ach so, das geht ja jetzt nicht.",
+     "it": "Siediti. Ah già, adesso non puoi.",
+     "en": "Sit down. Oh right, you can't just now.",
+     "dialect": "Hock di nieder. Ah jo, sell geaht iatz net."
+    }
+   ],
+   "_first_language": "de",
+   "_dialect_check": "needed"
+  }
+ ]
+}

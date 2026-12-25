@@ -5,6 +5,16 @@
 	"Description": "Open-world game set in South Tyrol",
 	"Modules": [
 		{
+			"Name": "HoamatRescue",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "HoamatDestruction",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "HoamatTasks",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
@@ -26,6 +36,11 @@
 		},
 		{
 			"Name": "HoamatVehicles",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "HoamatPeople",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
 		},
