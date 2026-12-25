@@ -1384,11 +1384,11 @@ bool UHoamatCharacterBaker::GetSkin(FName End, FMeshDescription& Out) const
 
 namespace
 {
-	constexpr int32 EndsVersion = 1;
+	constexpr int32 EndsVersion = 2;
 
-	/** The same for writing and reading: base skin and joints, then name, points and joints of every end */
+	/** The same for writing and reading: base skin, joints and two-sided sliders, then name, points and joints of every end */
 	void SerializeEnds(FArchive& Ar, FMeshDescription& Skin, TArray<FTransform>& Bones, TMap<FName, TArray<FVector3f>>& Points,
-		TMap<FName, FEndShape>& Ends)
+		TMap<FName, FEndShape>& Ends, TSet<FName>& Sided)
 	{
 		// this engine reads what this engine wrote, a file of another one is refused by its number
 		int32 Version = EndsVersion;
@@ -1400,7 +1400,7 @@ namespace
 			Ar.SetError();
 			return;
 		}
-		Ar << Skin << Bones;
+		Ar << Skin << Bones << Sided;
 		TArray<FName> Names;
 		Ends.GenerateKeyArray(Names);
 		int32 Count = Names.Num();
@@ -1433,7 +1433,7 @@ bool UHoamatCharacterBaker::SaveEnds(const FString& File)
 	}
 	TArray<uint8> Bytes;
 	FMemoryWriter Writer(Bytes, true);
-	SerializeEnds(Writer, Whole, State->Base.BodyBones, State->SkinPoints, State->Variants);
+	SerializeEnds(Writer, Whole, State->Base.BodyBones, State->SkinPoints, State->Variants, State->Sided);
 	return !Writer.IsError() && FFileHelper::SaveArrayToFile(Bytes, *File);
 }
 
@@ -1452,7 +1452,7 @@ bool UHoamatCharacterBaker::LoadEnds(UHoamatCharacterData* Data, const FString& 
 	FMemoryReader Reader(Bytes, true);
 	Reader.SetCustomVersions(FCurrentCustomVersions::GetAll());
 	State->LoadedSkin.Emplace();
-	SerializeEnds(Reader, *State->LoadedSkin, State->Base.BodyBones, State->SkinPoints, State->Variants);
+	SerializeEnds(Reader, *State->LoadedSkin, State->Base.BodyBones, State->SkinPoints, State->Variants, State->Sided);
 	bool bWhole = !Reader.IsError() && State->Base.BodyBones.Num() == Body->GetRefSkeleton().GetRawBoneNum();
 	for (const TPair<FName, TArray<FVector3f>>& Points : State->SkinPoints)
 	{
