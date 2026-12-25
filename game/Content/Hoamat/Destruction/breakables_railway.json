@@ -1,0 +1,138 @@
+{
+ "note": "Railway, from code/valley (masses, forces: see there), with meshes: masts tilt with the mesh they have, wires become SM_RailWires_Broken when a mast at either end falls. The meshes come with the import of the railway; without them there is simply no railway.",
+ "kinds": {
+  "rail_mast": {
+   "source": "assumed",
+   "repair": "lamp",
+   "material": "Metal",
+   "mass": 340,
+   "force": 260,
+   "energy": 12,
+   "size": [
+    0.24,
+    0.24,
+    8.6
+   ],
+   "parts": [
+    {
+     "size": [
+      0.2,
+      0.2,
+      8.4
+     ],
+     "at": [
+      0,
+      0,
+      4.2
+     ],
+     "colour": [
+      0.42,
+      0.44,
+      0.45
+     ],
+     "comes": 0,
+     "shape": "cylinder"
+    }
+   ],
+   "power": true,
+   "pivot": 0.2,
+   "lean_at": 0.45,
+   "lean": {
+    "how": "tilt",
+    "degrees": 7
+   },
+   "broken": {
+    "how": "tilt",
+    "degrees": 78
+   },
+   "fall": 8.4,
+   "seconds": 1.6,
+   "slack": 1,
+   "small": {
+    "Sparks": 60,
+    "Dust": 8
+   },
+   "danger": 30,
+   "keep_mesh": true
+  },
+  "rail_wire": {
+   "source": "assumed",
+   "repair": "lamp",
+   "material": "Metal",
+   "mass": 235,
+   "force": 24,
+   "energy": 3,
+   "size": [
+    55,
+    0.2,
+    1.4
+   ],
+   "parts": [
+    {
+     "size": [
+      1.6,
+      0.03,
+      0.03
+     ],
+     "at": [
+      -2,
+      0,
+      0
+     ],
+     "colour": [
+      0.35,
+      0.17,
+      0.09
+     ],
+     "comes": 2
+    },
+    {
+     "size": [
+      1.6,
+      0.03,
+      0.03
+     ],
+     "at": [
+      2,
+      0,
+      0
+     ],
+     "colour": [
+      0.35,
+      0.17,
+      0.09
+     ],
+     "comes": 2
+    }
+   ],
+   "power": true,
+   "danger": 40,
+   "small": {
+    "Sparks": 90
+   },
+   "mesh_broken": "SM_RailWires_Broken"
+  },
+  "rail_bench": {
+   "like": "bench"
+  },
+  "rail_sign": {
+   "like": "sign"
+  }
+ },
+ "mesh_folder": "/Game/Hoamat/World/Rail/Generated",
+ "meshes": [
+  {
+   "mesh": "SM_RailMastOut",
+   "kind": "rail_mast"
+  },
+  {
+   "mesh": "SM_RailMastIn",
+   "kind": "rail_mast"
+  },
+  {
+   "mesh": "SM_RailWires",
+   "kind": "rail_wire",
+   "along": true
+  }
+ ]
+}
