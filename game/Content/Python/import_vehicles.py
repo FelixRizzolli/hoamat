@@ -195,11 +195,12 @@ def lights(m, colour, place, off):
 
 
 def light_kind(mi, name, own=None):
-    """The longest name that ends the slot's name wins. own: exceptions of one vehicle, slot name: use."""
+    """The longest name that ends the slot's name wins. own: exceptions of one vehicle, slot name: use, or a number
+    for a display that is weaker than others."""
     ends = {slot: use for use, slots in LAMPS.items() for slot in slots}
     ends.update(own or {})
     use = next((ends[end] for end in sorted(ends, key=len, reverse=True) if name.endswith(end)), 'none')
-    edit.set_material_instance_vector_parameter_value(mi, 'Lights', unreal.LinearColor(*SHINE.get(use, (0, 0, 0, 0))))
+    edit.set_material_instance_vector_parameter_value(mi, 'Lights', unreal.LinearColor(*(SHINE.get(use, (0, 0, 0, 0)) if isinstance(use, str) else (use, 0, 0, 0))))
     edit.set_material_instance_scalar_parameter_value(mi, 'BlueLight', float(use == 'blue'))
     edit.set_material_instance_vector_parameter_value(mi, 'Tint', unreal.LinearColor(*light_kind.tint, 1))
     edit.set_material_instance_vector_parameter_value(mi, 'Bulb', unreal.LinearColor(*light_kind.bulb, 0))

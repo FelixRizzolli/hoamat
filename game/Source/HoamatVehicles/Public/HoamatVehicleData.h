@@ -311,6 +311,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Look")
 	float HeadlampCandela = 14000;
 
+	/** Weak light in the cabin with lamps on, cd. Less where bright displays lie near it. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Look")
+	float CabinCandela = .35f;
+
 	/** Colour of the lamps as the driver sees it, K */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Look")
 	float HeadlampKelvin = 4300;

@@ -112,6 +112,8 @@ def properties(key, v):
     for name, field in (('candela', 'HeadlampCandela'), ('kelvin', 'HeadlampKelvin'), ('height', 'HeadlampHeight')):
         if name in v.get('headlamps', {}):
             result[field] = v['headlamps'][name]
+    if 'cabinLight' in v:
+        result['CabinCandela'] = v['cabinLight']
     if v.get('kind') == 'truck' or 'brakeDelay' in drive:
         result['BrakeDelay'] = drive.get('brakeDelay', .5)
     for name, field in (('hitch', 'Hitch'), ('drawbar', 'Drawbar')):

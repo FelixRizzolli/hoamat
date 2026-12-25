@@ -1,5 +1,5 @@
 {
- "about": "What a material slot does as a lamp. The longest name at the end of the slot name wins. A vehicle may differ with \"lamps\": {\"Slot\": \"use\"} in its entry; \"none\" = never lights. Front/back and left/right come from the place on the vehicle, not from the name; in the mesh Interior only displays light up.",
+ "about": "What a material slot does as a lamp. The longest name at the end of the slot name wins. A vehicle may differ with \"lamps\": {\"Slot\": \"use\"} in its entry; \"none\" = never lights, a number = a display with this part of the usual light. Front/back and left/right come from the place on the vehicle, not from the name; in the mesh Interior only displays light up.",
  "uses": {
   "white": "front: low beam, back: reversing lamp",
   "whiteGlass": "as white, glass in front of the lamp, a fifth of the light",

@@ -176,7 +176,8 @@
    "eye": [-82, 0, 205]
   },
   "nanite": true, "model": "assets/vehicles/fendt/fendt.glb",
-  "lamps": {"ScreenLit": "screen", "DialGrey": "screen", "DialBlack": "none"},
+  "lamps": {"ScreenLit": 0.015, "DialGrey": 0.015, "DialBlack": "none", "Dial": "screen", "DialRed": "screen", "DialGreen": "screen", "DialAmber": "screen", "DialBlue": "screen"},
+  "cabinLight": 0.03,
   "materials": {
    "ScreenLit": [[0.42, 0.45, 0.47], 0.2, 0, 0.05],
    "Screen": [[0.009, 0.012, 0.017], 0.1, 0, 0.009],

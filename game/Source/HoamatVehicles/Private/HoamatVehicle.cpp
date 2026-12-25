@@ -317,7 +317,7 @@ void AHoamatVehicle::UpdateLights()
 		// between wheel and driver, so that dash, wheel and doors get an outline
 		CabinGlow->SetRelativeLocation(ToChassis(FVector(Data->DriverEye.X + 22, .5f * Data->DriverEye.Y, Data->DriverEye.Z - 6)));
 		CabinGlow->IntensityUnits = ELightUnits::Candelas;
-		CabinGlow->Intensity = .35f;
+		CabinGlow->Intensity = Data->CabinCandela;
 		CabinGlow->SourceRadius = 15;
 		CabinGlow->SpecularScale = 0;	// else it shines back from every mirror
 		CabinGlow->bUseTemperature = true;
