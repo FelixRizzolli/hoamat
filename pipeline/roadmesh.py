@@ -562,7 +562,7 @@ class Builder:
                 uv = np.array([[0, s[k]], [0, s[k + 1]], [2 * edge[k], s[k]], [2 * edge[k], s[k + 1]]])
                 self.emit('Bridge', 'M_Concrete', pos, np.tile(-UP, (4, 1)), [uv], np.array([[0, 1, 2], [1, 3, 2]]))
                 since_pier += s[k + 1] - s[k]
-                if since_pier >= self.style['pierSpacing'] and s[-1] - s[k] > 8:
+                if since_pier >= self.style['pierSpacing'] and s[-1] - s[k] > 8 and not l.get('bare'):
                     since_pier = 0
                     self.pier(l, k, float(y[k]) - deck)
 
