@@ -125,6 +125,57 @@ def lower(G, area, source, survey, cfg, lines_on):
     return G, pieces, np.concatenate(walls) if walls else np.zeros((0, 4))
 
 
+def below_asphalt(G, area, tiles, origin, holes, gap=.02, most=.8):
+    """Terrain points lowered as little as possible, so that no triangle of the ground comes through asphalt or pavement.
+
+    The profile of a road knows only its own strip; here the finished surfaces count, junctions and car parks too."""
+    G, cell = G.copy(), area['cell']
+    shut = (holes[:-1, :-1] > 0) | (holes[1:, :-1] > 0) | (holes[:-1, 1:] > 0) | (holes[1:, 1:] > 0)
+    corners, weights, wanted = [], [], []
+    for key, mesh in tiles.items():
+        if key[0] not in ('Road', 'Place'):
+            continue
+        for material in ('M_Asphalt', 'M_Pavement'):
+            part = mesh.parts.get(material)
+            if not part or not part['idx']:
+                continue
+            t = np.concatenate(part['pos'])[np.concatenate(part['idx'])] + origin[key]
+            n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+            t = t[np.abs(n[:, 1]) > .5 * np.linalg.norm(n, axis=1)]
+            size = np.ceil(np.linalg.norm(t - np.roll(t, 1, axis=1), axis=2).max(1) / .5).astype(int).clip(1, 40)
+            for m in np.unique(size):
+                w = np.array([[i, j, m - i - j] for i in range(m + 1) for j in range(m + 1 - i)]) / m
+                q = np.einsum('kc,tcd->tkd', w, t[size == m]).reshape(-1, 3)
+                c, r = (q[:, 0] - area['x0']) / cell, (q[:, 2] - area['z0']) / cell
+                ok = (c >= 0) & (r >= 0) & (c < G.shape[1] - 1) & (r < G.shape[0] - 1)
+                q, c, r = q[ok], c[ok], r[ok]
+                i, j = r.astype(int), c.astype(int)
+                near = ~shut[i, j] & (np.maximum.reduce([G[i, j], G[i + 1, j], G[i, j + 1], G[i + 1, j + 1]]) > q[:, 1] - gap)
+                q, i, j, r, c = q[near], i[near], j[near], (r - i)[near], (c - j)[near]
+                right, wide = c > r, G.shape[1]       # the same two triangles as in land()
+                corners.append(np.c_[i * wide + j, np.where(right, i * wide + j + 1, (i + 1) * wide + j), (i + 1) * wide + j + 1])
+                weights.append(np.c_[1 - np.maximum(c, r), np.abs(c - r), np.minimum(c, r)])
+                wanted.append(q[:, 1] - gap)
+    corners, weights, wanted = np.concatenate(corners), np.concatenate(weights), np.concatenate(wanted)
+    flat, before = G.ravel(), G.copy()
+    over = (flat[corners] * weights).sum(1) - wanted
+    use = over < most       # more than that is another level, not a bump
+    found, high, other = int((over[use] > gap).sum()), over[use].max(initial=0) - gap, int((~use).sum())
+    corners, weights, wanted = corners[use], weights[use], wanted[use]
+    for _ in range(12):
+        over = (flat[corners] * weights).sum(1) - wanted
+        k = over > .001
+        if not k.any():
+            break
+        drop = np.zeros(len(flat))
+        np.maximum.at(drop, corners[k], over[k, None] * weights[k] / (weights[k] ** 2).sum(1)[:, None])
+        flat -= drop
+    over, cut = (flat[corners] * weights).sum(1) - wanted, before - G
+    print(f'ground through asphalt: {found} samples, at most {high:.2f} m; {int((cut > .001).sum())} terrain points lowered, '
+          f'at most {cut.max():.2f} m; left {int((over > gap).sum())}, on another level {other}')
+    return G
+
+
 def save(source, old, walls, encode):
     Image.fromarray(encode(old)).save(source + '/ground.png')
     with open(source + '/walls.json', 'w') as f:

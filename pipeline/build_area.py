@@ -358,6 +358,7 @@ def build(area, survey=None, distant=True):
     tiles, origin, lamps, gaps = build_parallel(builder, sites, tubes)
     if survey:
         survey.finish(tiles, origin)
+        G = measured_walls.below_asphalt(G, area, tiles, origin, holes)
         G = measured_portals.under_cover(G, holes, cover)
     if distant:
         far.build(tiles, origin, area, base_heights, G)
