@@ -282,6 +282,17 @@ def crown(head, hat):
     return strands
 
 
+def short(head, hat):
+    """Short hair combed flat downwards, worn in place of bulky styles under a hat"""
+    style = SETTINGS['short']
+    start = roots(head, SETTINGS['capHairs'])
+    azimuth = np.degrees(np.arctan2(start[:, 0], start[:, 1]))
+    elevation = np.degrees(np.arcsin(start[:, 2]))
+    reach = RANDOM.uniform(*style['length'], len(start))
+    target = head.direction(azimuth + RANDOM.normal(0, 5, len(start)), elevation - reach)
+    return [cap(head, start, target, style)]
+
+
 def under_rim(head, strands):
     """Only what is below the rim of a hat: a plane from over the forehead to the back of the head"""
     front = np.array([0, head.centre[1] + 9, head.eyes + SETTINGS['rim'][0]])
@@ -323,8 +334,9 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     head = Head(body)
     print('BRAIDS head: eyes', round(head.eyes, 1), 'top', round(head.top, 1), 'middle y', round(head.centre[1], 1))
-    for name, make in (('crown', crown), ('plaits', plaits), ('tail', ponytail)):
-        for hat in (False, True):
+    for name, make, variants in (('crown', crown, (False, True)), ('plaits', plaits, (False, True)),
+                                 ('tail', ponytail, (False, True)), ('short', short, (True,))):
+        for hat in variants:
             strands = make(head, hat)
             if hat:
                 strands = under_rim(head, strands)
