@@ -40,6 +40,10 @@ public:
 	 */
 	void ApplyShape(USkeletalMeshComponent* Mesh) const;
 
+	/** Morph name to weight of the current look, and a number that changes with it */
+	const TMap<FName, float>& GetShape() const { return Shape; }
+	int32 GetShapeRevision() const { return ShapeRevision; }
+
 	USkeletalMeshComponent* GetBody() const { return Body; }
 	USkeletalMeshComponent* GetFace() const { return Face; }
 
@@ -113,9 +117,11 @@ private:
 
 	/** Morph name to weight, of the current look */
 	TMap<FName, float> Shape;
+	int32 ShapeRevision = 0;
 
 	void Build();
-	float EndWeight(const struct FHoamatSlider& Slider, bool bHigh) const;
+	/** The value of a slider for the shape, for the right half if asked for */
+	float ShapeValue(const struct FHoamatSlider& Slider, bool bRight) const;
 	void SetGroom(UGroomComponent* Component, const FHoamatGroom& Groom);
 	void SetSkin(int32 Index);
 	UHoamatCharacterAnim* AnimOf(USkeletalMeshComponent* Component) const;

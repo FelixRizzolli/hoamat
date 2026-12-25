@@ -159,7 +159,8 @@ bool FHoamatCreatorModel::IsChanged(const FHoamatEntry& Entry) const
 {
 	switch (Entry.Kind)
 	{
-	case EHoamatEntry::Slider: return !FMath::IsNearlyEqual(GetSlider(Entry), Entry.Default, 0.001f);
+	case EHoamatEntry::Slider: return !FMath::IsNearlyEqual(GetSlider(Entry), Entry.Default, 0.001f)
+		|| !FMath::IsNearlyEqual(GetSide(Entry, true), Entry.Default, 0.001f);
 	case EHoamatEntry::Choice: return GetChoice(Entry) != Entry.DefaultOption;
 	default: return !GetColour(Entry).Equals(Entry.DefaultColour, 0.001f);
 	}
@@ -180,7 +181,8 @@ void FHoamatCreatorModel::Change(FName Key, const FHoamatLook& New)
 	if (!Same(Current, New))
 	{
 		const double Now = FPlatformTime::Seconds();
-		const bool bSameStep = !Key.IsNone() && Key == LastKey && (bGesture || Now - LastTime < SameStepSeconds);
+		const bool bSameStep = (bGesture && bGestureStepped) || (!Key.IsNone() && Key == LastKey && Now - LastTime < SameStepSeconds);
+		bGestureStepped = bGesture;
 		if (!bSameStep)
 		{
 			UndoSteps.Add(Current);
@@ -204,6 +206,7 @@ void FHoamatCreatorModel::Change(FName Key, const FHoamatLook& New)
 void FHoamatCreatorModel::BeginGesture()
 {
 	bGesture = true;
+	bGestureStepped = false;
 	LastKey = NAME_None;
 }
 
@@ -243,19 +246,64 @@ void FHoamatCreatorModel::SetCompare(bool bOn)
 	Show();
 }
 
+namespace
+{
+	/** A missing value means the default, a missing right side the same as the left */
+	void Put(FHoamatLook& Look, const FHoamatEntry& Entry, float Left, float Right)
+	{
+		Left = FMath::Clamp(Left, Entry.Min, Entry.Max);
+		Right = FMath::Clamp(Right, Entry.Min, Entry.Max);
+		if (FMath::IsNearlyEqual(Left, Entry.Default, 0.001f))
+		{
+			Look.Sliders.Remove(Entry.Id);
+		}
+		else
+		{
+			Look.Sliders.Add(Entry.Id, Left);
+		}
+		if (Entry.bSides && !FMath::IsNearlyEqual(Left, Right, 0.001f))
+		{
+			Look.Sliders.Add(FHoamatCatalog::RightOf(Entry.Id), Right);
+		}
+		else if (Entry.bSides)
+		{
+			Look.Sliders.Remove(FHoamatCatalog::RightOf(Entry.Id));
+		}
+	}
+
+	float Read(const FHoamatLook& Look, const FHoamatEntry& Entry, bool bRight)
+	{
+		const float* Value = bRight && Entry.bSides ? Look.Sliders.Find(FHoamatCatalog::RightOf(Entry.Id)) : nullptr;
+		Value = Value ? Value : Look.Sliders.Find(Entry.Id);
+		return Value ? *Value : Entry.Default;
+	}
+}
+
+float FHoamatCreatorModel::GetSide(const FHoamatEntry& Entry, bool bRight) const
+{
+	return Read(bComparing ? Before : Current, Entry, bRight);
+}
+
 void FHoamatCreatorModel::SetSlider(const FHoamatEntry& Entry, float Value)
 {
 	FHoamatLook New = Current;
 	Value = FMath::Clamp(Value, Entry.Min, Entry.Max);
-	if (FMath::IsNearlyEqual(Value, Entry.Default, 0.001f))
-	{
-		New.Sliders.Remove(Entry.Id);
-	}
-	else
-	{
-		New.Sliders.Add(Entry.Id, Value);
-	}
+	// without symmetry the slider of the panel moves both sides and keeps what differs between them
+	const float Right = bSymmetric ? Value : Read(Current, Entry, true) + Value - Read(Current, Entry, false);
+	Put(New, Entry, Value, Right);
 	Change(Entry.Id, New);
+}
+
+void FHoamatCreatorModel::SetSides(const TArray<TPair<const FHoamatEntry*, float>>& Values, bool bRight)
+{
+	FHoamatLook New = Current;
+	for (const TPair<const FHoamatEntry*, float>& Value : Values)
+	{
+		const FHoamatEntry& Entry = *Value.Key;
+		const bool bBoth = bSymmetric || !Entry.bSides;
+		Put(New, Entry, bBoth || !bRight ? Value.Value : Read(New, Entry, false), bBoth || bRight ? Value.Value : Read(New, Entry, true));
+	}
+	Change(TEXT("sculpt"), New);
 }
 
 void FHoamatCreatorModel::SetChoice(const FHoamatEntry& Entry, FName Option)
@@ -339,6 +387,7 @@ void FHoamatCreatorModel::Reset(const FHoamatEntry& Entry)
 {
 	FHoamatLook New = Current;
 	New.Sliders.Remove(Entry.Id);
+	New.Sliders.Remove(FHoamatCatalog::RightOf(Entry.Id));
 	New.Choices.Remove(Entry.Id);
 	New.Colours.Remove(Entry.Id);
 	Change(NAME_None, New);
@@ -350,6 +399,7 @@ void FHoamatCreatorModel::ResetPage(FName Page)
 	for (const FHoamatEntry* Entry : EntriesOf(Page))
 	{
 		New.Sliders.Remove(Entry->Id);
+		New.Sliders.Remove(FHoamatCatalog::RightOf(Entry->Id));
 		New.Choices.Remove(Entry->Id);
 		New.Colours.Remove(Entry->Id);
 	}

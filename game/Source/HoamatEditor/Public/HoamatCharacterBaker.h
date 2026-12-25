@@ -49,6 +49,17 @@ public:
 	bool Crease(FName Name, const TArray<FVector>& Line, float Depth, float Width);
 
 	/**
+	 * Pushes the front of the body of a captured end out around a bone, as a soft bump: for a belly, which
+	 * the body measurements can only make wider all around. Offset is from the bone, in cm.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Hoamat")
+	bool Swell(FName Name, FName Bone, FVector Offset, float RadiusX, float RadiusZ, float Depth);
+
+	/** The ends of these sliders become two morph targets each, one for either half of the person */
+	UFUNCTION(BlueprintCallable, Category = "Hoamat")
+	void Split(const TArray<FName>& Sliders);
+
+	/**
 	 * Adds morph targets, moves the garments onto the body and writes the data asset.
 	 * The settings are the text of character.json for one person.
 	 */

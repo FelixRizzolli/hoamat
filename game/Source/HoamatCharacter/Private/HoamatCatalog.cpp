@@ -90,6 +90,7 @@ void FHoamatCatalog::Read(const FString& File)
 		Entry.View = Item.TryGetStringField(TEXT("view"), View) ? *View : TEXT("full");
 		Entry.Label = ReadLabel(Item);
 		Entry.People = ReadPeople(Item);
+		Item.TryGetBoolField(TEXT("sides"), Entry.bSides);
 		double Number;
 		if (Item.TryGetNumberField(TEXT("min"), Number)) { Entry.Min = Number; }
 		if (Item.TryGetNumberField(TEXT("max"), Number)) { Entry.Max = Number; }
@@ -121,7 +122,13 @@ void FHoamatCatalog::Read(const FString& File)
 
 const FHoamatEntry* FHoamatCatalog::Find(FName Id) const
 {
-	return Entries.FindByPredicate([Id](const FHoamatEntry& Entry) { return Entry.Id == Id; });
+	if (const FHoamatEntry* Found = Entries.FindByPredicate([Id](const FHoamatEntry& Entry) { return Entry.Id == Id; }))
+	{
+		return Found;
+	}
+	FString Base = Id.ToString();
+	const FHoamatEntry* Found = Base.RemoveFromEnd(TEXT(".r")) ? Find(FName(*Base)) : nullptr;
+	return Found && Found->bSides ? Found : nullptr;
 }
 
 FString FHoamatCatalog::Text(const TMap<FString, FString>& Label, const FString& Language)

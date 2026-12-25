@@ -220,12 +220,19 @@ void AHoamatCharacter::SetLook(const FHoamatLook& NewLook)
 	};
 
 	Shape.Reset();
+	++ShapeRevision;
+	const auto WeightOf = [](const FHoamatSlider& Slider, float Value, bool bHigh)
+	{
+		const float Limit = bHigh ? Slider.Max : Slider.Min;
+		return (bHigh ? Value > 0 : Value < 0) && (bHigh ? Limit > 0 : Limit < 0) ? Value / Limit : 0.0f;
+	};
 	TMap<FName, float> Sum;
 	for (const FHoamatSlider& Slider : Data->Sliders)
 	{
 		if (!Slider.Shared.IsNone())
 		{
-			Sum.FindOrAdd(Slider.Shared) += EndWeight(Slider, false) + EndWeight(Slider, true);
+			const float Value = ShapeValue(Slider, false);
+			Sum.FindOrAdd(Slider.Shared) += WeightOf(Slider, Value, false) + WeightOf(Slider, Value, true);
 		}
 	}
 	for (const FHoamatSlider& Slider : Data->Sliders)
@@ -243,23 +250,32 @@ void AHoamatCharacter::SetLook(const FHoamatLook& NewLook)
 			}
 			continue;
 		}
-		for (const bool bHigh : { false, true })
+		for (int32 Side = 0; Side < (Slider.HasSides() ? 2 : 1); ++Side)
 		{
-			const FHoamatSliderEnd& End = bHigh ? Slider.High : Slider.Low;
-			if (End.Morph.IsNone())
+			const float Value = ShapeValue(Slider, Side == 1);
+			for (const bool bHigh : { false, true })
 			{
-				continue;
-			}
-			float Weight = EndWeight(Slider, bHigh);
-			if (const float* Total = Sum.Find(Slider.Shared))
-			{
-				Weight *= FMath::Min(1.0f, Slider.SharedLimit / FMath::Max(*Total, UE_SMALL_NUMBER));
-			}
-			Shape.Add(End.Morph, Weight);
-			if (Weight > 0)
-			{
-				Accumulate(FacePose, FaceBones, End.Face, Weight);
-				Accumulate(BodyPose, BodyBones, End.Body, Weight);
+				const FHoamatSliderEnd& End = Side ? (bHigh ? Slider.HighRight : Slider.LowRight) : (bHigh ? Slider.High : Slider.Low);
+				if (End.Morph.IsNone())
+				{
+					continue;
+				}
+				float Weight = WeightOf(Slider, Value, bHigh);
+				if (const float* Total = Sum.Find(Slider.Shared))
+				{
+					Weight *= FMath::Min(1.0f, Slider.SharedLimit / FMath::Max(*Total, UE_SMALL_NUMBER));
+				}
+				Shape.Add(End.Morph, Weight);
+				// a mesh that was not split into halves takes the mean of the two
+				if (Slider.HasSides())
+				{
+					Shape.FindOrAdd(FName(*(Slider.Id.ToString() + (bHigh ? TEXT("_high") : TEXT("_low"))))) += Weight * 0.5f;
+				}
+				if (Weight > 0)
+				{
+					Accumulate(FacePose, FaceBones, End.Face, Weight);
+					Accumulate(BodyPose, BodyBones, End.Body, Weight);
+				}
 			}
 		}
 	}
@@ -326,11 +342,19 @@ void AHoamatCharacter::SetLook(const FHoamatLook& NewLook)
 	}
 }
 
-float AHoamatCharacter::EndWeight(const FHoamatSlider& Slider, bool bHigh) const
+float AHoamatCharacter::ShapeValue(const FHoamatSlider& Slider, bool bRight) const
 {
-	float Value = FMath::Clamp(GetSlider(Slider.Id), Slider.Min, Slider.Max);
-	// age is one slider for the player, the one of the skin: its folds come with slacker shapes
-	if (Slider.Id == TEXT("face_age"))
+	float Value = GetSlider(Slider.Id);
+	if (bRight)
+	{
+		if (const float* Own = Look.Sliders.Find(FHoamatCatalog::RightOf(Slider.Id)))
+		{
+			Value = *Own;
+		}
+	}
+	Value = FMath::Clamp(Value, Slider.Min, Slider.Max);
+	// age is one slider for the player, the one of the skin: folds and slacker shapes come with it
+	if (Slider.Id == TEXT("face_age") || Slider.Id == TEXT("body_age"))
 	{
 		Value = FMath::Clamp(GetSlider(TEXT("skin_age")), 0.0f, 1.0f);
 	}
@@ -342,8 +366,7 @@ float AHoamatCharacter::EndWeight(const FHoamatSlider& Slider, bool bHigh) const
 		const float Mix = FMath::Clamp(GetSlider(TEXT("face_mix")), 0.0f, 1.0f);
 		Value = (GetChoice(TEXT("face_shape")) == Preset ? 1 - Mix : 0) + (GetChoice(TEXT("face_shape_b")) == Preset ? Mix : 0);
 	}
-	const float Limit = bHigh ? Slider.Max : Slider.Min;
-	return (bHigh ? Value > 0 : Value < 0) && (bHigh ? Limit > 0 : Limit < 0) ? Value / Limit : 0;
+	return Value;
 }
 
 void AHoamatCharacter::ApplyShape(USkeletalMeshComponent* Mesh) const

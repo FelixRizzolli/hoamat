@@ -82,6 +82,65 @@ struct FHoamatSlider
 	/** Used fully at Max */
 	UPROPERTY(VisibleAnywhere, Category = "Character")
 	FHoamatSliderEnd High;
+
+	/**
+	 * Only for sliders whose two sides can differ: Low and High then hold the left half of the person,
+	 * these the right half. With the same value on both they add up to the whole.
+	 */
+	UPROPERTY(VisibleAnywhere, Category = "Character")
+	FHoamatSliderEnd LowRight;
+
+	UPROPERTY(VisibleAnywhere, Category = "Character")
+	FHoamatSliderEnd HighRight;
+
+	bool HasSides() const { return !LowRight.Morph.IsNone() || !HighRight.Morph.IsNone(); }
+};
+
+/** How one morph target moves the points of a pick mesh */
+USTRUCT()
+struct FHoamatPickMorph
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	FName Morph;
+
+	UPROPERTY()
+	TArray<uint16> Points;
+
+	/** The delta of the morph target, without what the joints do */
+	UPROPERTY()
+	TArray<FVector3f> Moves;
+
+	/** How far the point of the skin really goes, joints included */
+	UPROPERTY()
+	TArray<FVector3f> Full;
+};
+
+/**
+ * A coarse copy of a mesh that stays readable in the game, so that the mouse can be matched with the skin
+ * as it is shaped: the game throws the points of the drawn mesh away once they are on the graphics card.
+ */
+USTRUCT()
+struct FHoamatPickMesh
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	TArray<FVector3f> Points;
+
+	UPROPERTY()
+	TArray<uint16> Triangles;
+
+	/** Four per point, indices in the skeleton of the mesh, and their share of 255 */
+	UPROPERTY()
+	TArray<uint16> Bones;
+
+	UPROPERTY()
+	TArray<uint8> Weights;
+
+	UPROPERTY()
+	TArray<FHoamatPickMorph> Morphs;
 };
 
 /** A groom with its binding to one face */
@@ -203,6 +262,13 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "Sliders")
 	TArray<FHoamatSlider> Sliders;
+
+	/** For picking with the mouse, one for the head and one for the body */
+	UPROPERTY()
+	FHoamatPickMesh PickFace;
+
+	UPROPERTY()
+	FHoamatPickMesh PickBody;
 
 	/** The slider with this id steps through Skins instead of moving the shape */
 	UPROPERTY(EditAnywhere, Category = "Sliders")

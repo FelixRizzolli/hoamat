@@ -39,6 +39,13 @@ public:
 	bool IsChanged(const FHoamatEntry& Entry) const;
 
 	void SetSlider(const FHoamatEntry& Entry, float Value);
+	/** The value of one side, the same as GetSlider for entries without sides */
+	float GetSide(const FHoamatEntry& Entry, bool bRight) const;
+	/** Several sliders at once, on one side of the person if symmetry is off */
+	void SetSides(const TArray<TPair<const FHoamatEntry*, float>>& Values, bool bRight);
+	/** Off: the two sides of the face are changed one by one */
+	bool IsSymmetric() const { return bSymmetric; }
+	void SetSymmetric(bool bOn) { bSymmetric = bOn; }
 	void SetChoice(const FHoamatEntry& Entry, FName Option);
 	void SetColour(const FHoamatEntry& Entry, const FLinearColor& Colour);
 	void SetPerson(int32 Person);
@@ -102,6 +109,8 @@ private:
 	FName LastKey;
 	double LastTime = 0;
 	bool bGesture = false;
+	bool bGestureStepped = false;
+	bool bSymmetric = true;
 	bool bComparing = false;
 
 	FString Name;

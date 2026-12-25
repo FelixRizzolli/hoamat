@@ -58,6 +58,23 @@ struct UHoamatCharacterBaker::FState
 	/** Further levels of detail get the joints only, their vertices are too far away to matter */
 	int32 FaceMorphLods = 3;
 	int32 BodyMorphLods = 3;
+	/** Sliders whose ends are split into halves */
+	TSet<FName> Sided;
+
+	/** The morph targets of one end: the name itself, or one per half with the side it lies on */
+	TArray<TPair<FName, int32>> Halves(FName End) const
+	{
+		FString Slider = End.ToString();
+		if (!Slider.RemoveFromEnd(TEXT("_low")))
+		{
+			Slider.RemoveFromEnd(TEXT("_high"));
+		}
+		if (!Sided.Contains(FName(*Slider)))
+		{
+			return { { End, 0 } };
+		}
+		return { { FName(*(End.ToString() + TEXT("_l"))), 1 }, { FName(*(End.ToString() + TEXT("_r"))), -1 } };
+	}
 };
 
 namespace
@@ -149,12 +166,18 @@ namespace
 		return Out;
 	}
 
+	/** Share of the left (Side 1) or right (-1) half at a place x cm left of the middle. The two add up to one. */
+	float HalfWeight(float X, int32 Side)
+	{
+		return Side ? FMath::SmoothStep(0.0f, 1.0f, (X * Side + 1.5f) / 3.0f) : 1.0f;
+	}
+
 	/**
 	 * Morph targets are applied before skinning, and the joints of a slider end also move the skin.
 	 * The stored delta is what is left after the joints have done their part. What is too small to see
 	 * is left out, and a mesh that the slider does not touch gets no morph target at all.
 	 */
-	bool AddMorph(FMeshDescription& Mesh, FName Name, const FEndShape::FLod& Target, const TArray<FMatrix44d>& Bones)
+	bool AddMorph(FMeshDescription& Mesh, FName Name, const FEndShape::FLod& Target, const TArray<FMatrix44d>& Bones, int32 Side = 0)
 	{
 		constexpr float LeastMove = 0.012f;
 		constexpr float LeastTurn = 0.04f;
@@ -196,7 +219,7 @@ namespace
 				}
 				Point = Blend.Inverse().TransformPosition(Point);
 			}
-			const FVector3f Move = FVector3f(Point) - Base[Vertex];
+			const FVector3f Move = (FVector3f(Point) - Base[Vertex]) * HalfWeight(Base[Vertex].X, Side);
 			if (Move.SizeSquared() > LeastMove * LeastMove)
 			{
 				Moves[Vertex.GetValue()] = Move;
@@ -216,7 +239,8 @@ namespace
 		}
 		for (const FVertexInstanceID Instance : Mesh.VertexInstances().GetElementIDs())
 		{
-			const FVector3f Turn = Target.Normals[Instance.GetValue()] - BaseNormals[Instance];
+			const FVector3f Turn = (Target.Normals[Instance.GetValue()] - BaseNormals[Instance])
+				* HalfWeight(Base[Mesh.GetVertexInstanceVertex(Instance)].X, Side);
 			NormalDeltas[Instance] = Turn.SizeSquared() > LeastTurn * LeastTurn ? Turn : FVector3f::ZeroVector;
 		}
 		return true;
@@ -414,6 +438,100 @@ namespace
 				Out.Bones.Add(uint16(Bone));
 				Out.Moves.Add(FVector3f(Move));
 				Out.Turns.Add(FVector3f(Vector));
+			}
+		}
+		return Out;
+	}
+
+	/** Leaves each joint the share of its move that the half of the person has */
+	void Halve(FHoamatJoints& Joints, const TArray<FTransform>& Rest, int32 Side)
+	{
+		for (int32 Index = 0; Side && Index < Joints.Bones.Num(); ++Index)
+		{
+			const float Weight = HalfWeight(Rest[Joints.Bones[Index]].GetTranslation().X, Side);
+			Joints.Moves[Index] *= Weight;
+			Joints.Turns[Index] *= Weight;
+		}
+	}
+
+	/**
+	 * The coarse mesh for picking: the named material slots of one level of detail, with what every
+	 * morph target does to its points. Sources gives per morph the full shape and the half it covers.
+	 */
+	FHoamatPickMesh PickOf(const FMeshDescription& Mesh, const TArray<FString>& Slots,
+		const TArray<TTuple<FName, const TArray<FVector3f>*, int32>>& Sources)
+	{
+		FHoamatPickMesh Out;
+		FMeshDescription& Mutable = const_cast<FMeshDescription&>(Mesh);
+		FSkeletalMeshAttributes Attributes(Mutable);
+		const TPolygonGroupAttributesConstRef<FName> Names = Attributes.GetPolygonGroupMaterialSlotNames();
+		const FSkinWeightsVertexAttributesRef Weights = Attributes.GetVertexSkinWeights();
+		TMap<FVertexID, int32> Added;
+		TArray<FVertexID> Old;
+		for (const FTriangleID Triangle : Mesh.Triangles().GetElementIDs())
+		{
+			const FString Slot = Names[Mesh.GetTrianglePolygonGroup(Triangle)].ToString();
+			if (Slots.Num() && !Slots.ContainsByPredicate([&Slot](const FString& Start) { return Slot.StartsWith(Start); }))
+			{
+				continue;
+			}
+			for (const FVertexID Vertex : Mesh.GetTriangleVertices(Triangle))
+			{
+				const int32* Found = Added.Find(Vertex);
+				if (!Found)
+				{
+					Found = &Added.Add(Vertex, Old.Add(Vertex));
+				}
+				Out.Triangles.Add(uint16(*Found));
+			}
+		}
+		check(Old.Num() < MAX_uint16);
+		for (const FVertexID Vertex : Old)
+		{
+			Out.Points.Add(Mesh.GetVertexPositions()[Vertex]);
+			TArray<UE::AnimationCore::FBoneWeight> Influences;
+			for (const UE::AnimationCore::FBoneWeight Weight : Weights.Get(Vertex))
+			{
+				Influences.Add(Weight);
+			}
+			Influences.Sort([](const auto& A, const auto& B) { return A.GetWeight() > B.GetWeight(); });
+			float Total = 0;
+			for (int32 Index = 0; Index < FMath::Min(Influences.Num(), 4); ++Index)
+			{
+				Total += Influences[Index].GetWeight();
+			}
+			for (int32 Index = 0; Index < 4; ++Index)
+			{
+				const bool bUsed = Index < Influences.Num() && Total > 0;
+				Out.Bones.Add(bUsed ? uint16(Influences[Index].GetBoneIndex()) : 0);
+				Out.Weights.Add(bUsed ? uint8(FMath::RoundToInt32(Influences[Index].GetWeight() / Total * 255)) : 0);
+			}
+		}
+		for (const TTuple<FName, const TArray<FVector3f>*, int32>& Source : Sources)
+		{
+			const FName Name = Source.Get<0>();
+			if (!Attributes.GetMorphTargetNames().Contains(Name))
+			{
+				continue;
+			}
+			const TVertexAttributesRef<FVector3f> Deltas = Attributes.GetVertexMorphPositionDelta(Name);
+			FHoamatPickMorph Morph;
+			Morph.Morph = Name;
+			for (int32 Index = 0; Index < Old.Num(); ++Index)
+			{
+				const FVector3f Base = Mesh.GetVertexPositions()[Old[Index]];
+				const FVector3f Full = ((*Source.Get<1>())[Old[Index].GetValue()] - Base) * HalfWeight(Base.X, Source.Get<2>());
+				const FVector3f Move = Deltas[Old[Index]];
+				if (Full.SizeSquared() > 0.0004f || Move.SizeSquared() > 0.0004f)
+				{
+					Morph.Points.Add(uint16(Index));
+					Morph.Moves.Add(Move);
+					Morph.Full.Add(Full);
+				}
+			}
+			if (Morph.Points.Num())
+			{
+				Out.Morphs.Add(MoveTemp(Morph));
 			}
 		}
 		return Out;
@@ -1120,6 +1238,53 @@ bool UHoamatCharacterBaker::Crease(FName Name, const TArray<FVector>& Line, floa
 	return true;
 }
 
+void UHoamatCharacterBaker::Split(const TArray<FName>& Sliders)
+{
+	if (State)
+	{
+		State->Sided = TSet<FName>(Sliders);
+	}
+}
+
+bool UHoamatCharacterBaker::Swell(FName Name, FName Bone, FVector Offset, float RadiusX, float RadiusZ, float Depth)
+{
+	FEndShape* Shape = State ? State->Variants.Find(Name) : nullptr;
+	const int32 Index = Body ? Body->GetRefSkeleton().FindBoneIndex(Bone) : INDEX_NONE;
+	if (!Shape || Index == INDEX_NONE || RadiusX <= 0 || RadiusZ <= 0)
+	{
+		return false;
+	}
+	// the bone where it is at this end
+	const FVector3f Center(ComponentPose(Body->GetRefSkeleton(), Shape->BodyBones)[Index].GetTranslation() + Offset);
+	for (int32 Lod = 0; Lod < Shape->Body.Num(); ++Lod)
+	{
+		const FMeshDescription Before = Shaped(State->Base.BodyLods[Lod], Shape->Body[Lod]);
+		FMeshDescription Smooth = Before;
+		ComputeNormals(Smooth);
+		FMeshDescription After = Before;
+		TVertexAttributesRef<FVector3f> Points = After.GetVertexPositions();
+		for (const FVertexID Vertex : Before.Vertices().GetElementIDs())
+		{
+			const FVector3f Point = Before.GetVertexPositions()[Vertex];
+			const FVector3f Normal = VertexNormal(Smooth, Vertex);
+			const float Front = FMath::SmoothStep(-0.1f, 0.6f, Normal.Y);
+			const float Near = FMath::Exp(-FMath::Square((Point.X - Center.X) / RadiusX) - FMath::Square((Point.Z - Center.Z) / RadiusZ));
+			Points[Vertex] = Point + FVector3f(Normal.X * 0.3f, 1, 0).GetSafeNormal() * (Depth * Near * Front);
+		}
+		FMeshDescription Pushed = After;
+		ComputeNormals(Pushed);
+		const TArray<FVector3f> Old = InstanceNormals(Smooth);
+		const TArray<FVector3f> New = InstanceNormals(Pushed);
+		for (const FVertexInstanceID Instance : Before.VertexInstances().GetElementIDs())
+		{
+			const int32 At = Instance.GetValue();
+			Shape->Body[Lod].Normals[At] = (Shape->Body[Lod].Normals[At] + New[At] - Old[At]).GetSafeNormal();
+		}
+		Shape->Body[Lod].Points = Positions(After);
+	}
+	return true;
+}
+
 TArray<FName> UHoamatCharacterBaker::GetEnds() const
 {
 	TArray<FName> Out;
@@ -1209,7 +1374,10 @@ bool UHoamatCharacterBaker::Follow(USkeletalMesh* Mesh)
 			{
 				Wanted.Normals[Instance] = (Own[Instance] + Wanted.Normals[Instance] - Smooth[Lod].Normals[Instance]).GetSafeNormal();
 			}
-			Added += AddMorph(Descriptions[Lod], Variant.Key, Wanted, Motion);
+			for (const TPair<FName, int32>& Half : State->Halves(Variant.Key))
+			{
+				Added += AddMorph(Descriptions[Lod], Half.Key, Wanted, Motion, Half.Value);
+			}
 		}
 	}
 	for (int32 Lod = 0; Lod < Lods; ++Lod)
@@ -1350,19 +1518,48 @@ UHoamatCharacterData* UHoamatCharacterBaker::Build(const FString& SettingsJson)
 	{
 		const TArray<FMatrix44d> FaceMotion = BoneMotion(FaceSkeleton, Base.FaceBones, Variant.Value.FaceBones);
 		const TArray<FMatrix44d> BodyMotion = BoneMotion(BodySkeleton, Base.BodyBones, Variant.Value.BodyBones);
-		for (int32 Lod = 0; Lod < Variant.Value.Face.Num(); ++Lod)
+		for (const TPair<FName, int32>& Half : State->Halves(Variant.Key))
 		{
-			AddMorph(FaceLods[Lod], Variant.Key, Variant.Value.Face[Lod], FaceMotion);
-		}
-		for (int32 Lod = 0; Lod < Variant.Value.Body.Num(); ++Lod)
-		{
-			AddMorph(BodyLods[Lod], Variant.Key, Variant.Value.Body[Lod], BodyMotion);
+			for (int32 Lod = 0; Lod < Variant.Value.Face.Num(); ++Lod)
+			{
+				AddMorph(FaceLods[Lod], Half.Key, Variant.Value.Face[Lod], FaceMotion, Half.Value);
+			}
+			for (int32 Lod = 0; Lod < Variant.Value.Body.Num(); ++Lod)
+			{
+				AddMorph(BodyLods[Lod], Half.Key, Variant.Value.Body[Lod], BodyMotion, Half.Value);
+			}
 		}
 	}
 
 	UPackage* Package = NewAsset(OutFolder, TEXT("DA_Person"));
 	UHoamatCharacterData* Data = NewObject<UHoamatCharacterData>(Package, TEXT("DA_Person"), RF_Public | RF_Standalone);
 	FAssetRegistryModule::AssetCreated(Data);
+
+	// for picking, the coarsest level of detail that has morph targets is enough
+	const int32 FacePick = FMath::Min(State->FaceMorphLods, FaceLods.Num()) - 1;
+	const int32 BodyPick = FMath::Min(State->BodyMorphLods, BodyLods.Num()) - 1;
+	TArray<TTuple<FName, const TArray<FVector3f>*, int32>> FaceSources;
+	TArray<TTuple<FName, const TArray<FVector3f>*, int32>> BodySources;
+	for (const TPair<FName, FEndShape>& Variant : State->Variants)
+	{
+		for (const TPair<FName, int32>& Half : State->Halves(Variant.Key))
+		{
+			FaceSources.Emplace(Half.Key, &Variant.Value.Face[FacePick].Points, Half.Value);
+			BodySources.Emplace(Half.Key, &Variant.Value.Body[BodyPick].Points, Half.Value);
+		}
+	}
+	Data->PickFace = PickOf(FaceLods[FacePick], { TEXT("head"), TEXT("eyeLeft"), TEXT("eyeRight") }, FaceSources);
+	Data->PickBody = PickOf(BodyLods[BodyPick], {}, BodySources);
+	for (const FHoamatPickMesh* Pick : { &Data->PickFace, &Data->PickBody })
+	{
+		int32 Moved = 0;
+		for (const FHoamatPickMorph& Morph : Pick->Morphs)
+		{
+			Moved += Morph.Points.Num();
+		}
+		Log.Add(FString::Printf(TEXT("pick mesh: %d points, %d triangles, %d morphs, %.1f MB"), Pick->Points.Num(), Pick->Triangles.Num() / 3,
+			Pick->Morphs.Num(), (Pick->Points.Num() * 24 + Pick->Triangles.Num() * 2 + Moved * 26) / 1048576.0));
+	}
 
 	// garments are moved onto this body, then tied to it like any other garment would be
 	FMeshDescription Whole;
@@ -1407,7 +1604,11 @@ UHoamatCharacterData* UHoamatCharacterBaker::Build(const FString& SettingsJson)
 				Changed[FVertexID(Vertex)] = Moved[Vertex];
 			}
 			ComputeNormals(Target);
-			AddMorph(Mesh, Variant.Key, LodOf(Target), BoneMotion(BodySkeleton, Base.BodyBones, Variant.Value.BodyBones));
+			const TArray<FMatrix44d> Motion = BoneMotion(BodySkeleton, Base.BodyBones, Variant.Value.BodyBones);
+			for (const TPair<FName, int32>& Half : State->Halves(Variant.Key))
+			{
+				AddMorph(Mesh, Half.Key, LodOf(Target), Motion, Half.Value);
+			}
 		}
 
 		const FString AssetName = TEXT("SK_Person") + Name.Left(1).ToUpper() + Name.RightChop(1);
@@ -1524,24 +1725,30 @@ UHoamatCharacterData* UHoamatCharacterBaker::Build(const FString& SettingsJson)
 				Add(FaceSkeleton, Base.FaceBones, End.Face);
 			}
 		};
-		const auto Fill = [&](FHoamatSliderEnd& End, const TCHAR* Side, const TCHAR* Spec)
+		const auto Fill = [&](FHoamatSliderEnd& End, FHoamatSliderEnd& Right, const TCHAR* Side, const TCHAR* Spec)
 		{
-			const FName Morph(*(Slider.Id.ToString() + Side));
-			if (const FEndShape* Variant = State->Variants.Find(Morph))
+			const FName Name(*(Slider.Id.ToString() + Side));
+			if (const FEndShape* Variant = State->Variants.Find(Name))
 			{
-				End.Morph = Morph;
-				End.Face = Offsets(Base.FaceBones, Variant->FaceBones);
-				End.Body = Offsets(Base.BodyBones, Variant->BodyBones);
-				Log.Add(FString::Printf(TEXT("%s: %d face and %d body joints move"), *Morph.ToString(), End.Face.Bones.Num(), End.Body.Bones.Num()));
+				for (const TPair<FName, int32>& Half : State->Halves(Name))
+				{
+					FHoamatSliderEnd& Into = Half.Value < 0 ? Right : End;
+					Into.Morph = Half.Key;
+					Into.Face = Offsets(Base.FaceBones, Variant->FaceBones);
+					Into.Body = Offsets(Base.BodyBones, Variant->BodyBones);
+					Halve(Into.Face, FaceRest, Half.Value);
+					Halve(Into.Body, BodyRest, Half.Value);
+				}
+				Log.Add(FString::Printf(TEXT("%s: %d face and %d body joints move"), *Name.ToString(), End.Face.Bones.Num(), End.Body.Bones.Num()));
 			}
 			Turns(End, Spec);
 			if (End.Face.Bones.Num() || End.Body.Bones.Num())
 			{
-				End.Morph = Morph;
+				End.Morph = End.Morph.IsNone() ? Name : End.Morph;
 			}
 		};
-		Fill(Slider.Low, TEXT("_low"), TEXT("low"));
-		Fill(Slider.High, TEXT("_high"), TEXT("high"));
+		Fill(Slider.Low, Slider.LowRight, TEXT("_low"), TEXT("low"));
+		Fill(Slider.High, Slider.HighRight, TEXT("_high"), TEXT("high"));
 		Data->Sliders.Add(MoveTemp(Slider));
 	}
 

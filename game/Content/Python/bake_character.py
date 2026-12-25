@@ -145,6 +145,9 @@ def capture_ends(baker, subsystem, character, sliders, base):
             sculpt_face(character, end.get('face'))
             if not baker.capture(name):
                 raise RuntimeError(baker.get_log())
+            for swell in end.get('swells', []):
+                if not baker.swell(name, swell['bone'], unreal.Vector(*swell['offset']), swell['radius'][0], swell['radius'][1], swell['depth']):
+                    raise RuntimeError(f'cannot swell {name}')
             # folds, in cm as seen from the front: to the side of the middle, down from a point 2.8 cm under the eyes.
             # The painted wrinkles of the skin use the same places, so that paint and shape agree
             marks = subsystem.get_face_landmarks(character)
@@ -176,12 +179,13 @@ def sculpt(settings, person):
 
     shape = json.loads(SHAPE_FILE.read_text(encoding='utf-8'))
     sliders = shape['sliders'] + settings['sliders']
-    sliders += [{'id': f'face_preset_p{index}', 'label': f'Face {index}', 'min': 0, 'max': 1, 'default': 0,
-                 'high': {'blend': weights, 'strength': shape['presetStrength']}} for index, weights in enumerate(shape['presets'][name], 1)]
+    sliders += [{'id': f'face_preset_p{index}', 'label': f'Face {index}', 'min': 0, 'max': 1, 'default': 0, 'high': end}
+                for index, end in enumerate(shape['presets'][name], 1)]
     sliders = [dict(slider, **person.get('sliders', {}).get(slider['id'], {})) for slider in sliders]
     baker = unreal.HoamatCharacterBaker()
     if not baker.start(character, folder):
         raise RuntimeError(baker.get_log())
+    baker.split([slider['id'] for slider in sliders if slider.get('sides')])
     capture_ends(baker, subsystem, character, sliders, base)
     data = baker.build(json.dumps({'sliders': sliders, 'garments': garments(settings, person['garmentShape'])}))
     for line in baker.get_log():
