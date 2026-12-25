@@ -84,6 +84,11 @@ def apron(body, spec):
         anchors.append(anchor)
     if 'skirt' in spec:
         anchors = hanging(body, points)
+        g.loose = lambda p: step(waist - 1, waist - 9, p[:, 2])
+        g.calm_from = 'legs_skirt'
+    else:
+        g.loose = lambda p: step(pelvis + 4, pelvis - 12, p[:, 2])
+    g.sigma = 6.0
     triangles, uvs = [], []
     for j in range(rows_count - 1):
         for i in range(columns - 1):

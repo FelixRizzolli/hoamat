@@ -29,4 +29,19 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Hoamat")
 	static UHoamatClothesData* Import(UHoamatCharacterData* Data, const FString& File, const FString& Folder, TMap<FName, USkeletalMesh*>& Meshes);
+
+	/**
+	 * After Follow, for loose cloth: each point moves towards the smooth average of the offsets around it, taken
+	 * from Source (the mesh itself or the garment below), by its share in Loose. So stripes stay straight and hems
+	 * clean. Loose is per point of the finest level of detail, Sigma the radius of the average in cm.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Hoamat")
+	static bool Calm(USkeletalMesh* Mesh, USkeletalMesh* Source, const TArray<float>& Loose, float Sigma);
+
+	/**
+	 * After Follow, for hard things like glasses: the points of one group only move and grow together, as fitted
+	 * to their offsets; Weights says which points must stay in place. Group -1 is left alone.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Hoamat")
+	static bool Stiffen(USkeletalMesh* Mesh, const TArray<int32>& Groups, const TArray<float>& Weights);
 };

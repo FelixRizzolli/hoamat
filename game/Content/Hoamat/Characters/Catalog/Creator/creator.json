@@ -233,7 +233,8 @@
     "makeup",
     "tattoos",
     "hair",
-    "clothes"
+    "clothes",
+    "accessories"
   ],
   "pages": {
     "body": {
@@ -270,6 +271,11 @@
       "en": "Clothes",
       "de": "Kleidung",
       "it": "Vestiti"
+    },
+    "accessories": {
+      "en": "Accessories",
+      "de": "Schmuck & Extras",
+      "it": "Accessori"
     }
   },
   "groups": {
@@ -612,6 +618,61 @@
       "en": "Fine hair",
       "de": "Flaum",
       "it": "Peluria"
+    },
+    "glasses": {
+      "en": "Glasses",
+      "de": "Brille",
+      "it": "Occhiali"
+    },
+    "earring_l": {
+      "en": "Left ear",
+      "de": "Linkes Ohr",
+      "it": "Orecchio sinistro"
+    },
+    "earring_r": {
+      "en": "Right ear",
+      "de": "Rechtes Ohr",
+      "it": "Orecchio destro"
+    },
+    "brow": {
+      "en": "Eyebrow",
+      "de": "Augenbraue",
+      "it": "Sopracciglio"
+    },
+    "necklace": {
+      "en": "Necklace",
+      "de": "Halskette",
+      "it": "Collana"
+    },
+    "scarf": {
+      "en": "Scarf",
+      "de": "Schal",
+      "it": "Sciarpa"
+    },
+    "watch": {
+      "en": "Watch",
+      "de": "Uhr",
+      "it": "Orologio"
+    },
+    "bracelet": {
+      "en": "Bracelet",
+      "de": "Armband",
+      "it": "Bracciale"
+    },
+    "rings": {
+      "en": "Rings",
+      "de": "Ringe",
+      "it": "Anelli"
+    },
+    "gloves": {
+      "en": "Gloves",
+      "de": "Handschuhe",
+      "it": "Guanti"
+    },
+    "body_hair": {
+      "en": "Body hair",
+      "de": "Körperbehaarung",
+      "it": "Peli del corpo"
     }
   },
   "people": {
@@ -911,9 +972,54 @@
       "hair": 1,
       "clothes": 1,
       "makeup": 0.35,
-      "tattoos": 0.15
+      "tattoos": 0.15,
+      "accessories": 0.12
     },
-    "keep": []
+    "keep": [],
+    "chanceById": {
+      "makeup_paint": 0.02,
+      "skin_scar1": 0.12,
+      "skin_scar2": 0.04,
+      "skin_scar3": 0.02,
+      "skin_vitiligo": 0.03,
+      "skin_birthmark": 0.08,
+      "skin_sunburn": 0.15,
+      "skin_redness": 0.4,
+      "skin_age": 0.6,
+      "skin_eye_red": 0.1,
+      "skin_teeth_work": 0.05,
+      "skin_teeth_gap": 0.2,
+      "skin_teeth_crooked": 0.4,
+      "hair_beard_link": 0,
+      "hair_brows_link": 0,
+      "hair_grey": 0.3,
+      "hair_dye": 0.06,
+      "hair_tips": 0.1,
+      "hair_highlights": 0.12,
+      "hair_beard": 0.4,
+      "hair_moustache": 0.35,
+      "hair_brows": 0.7,
+      "hair_fuzz": 0.1,
+      "clothes_hat": 0.25,
+      "clothes_apron": 0.08,
+      "clothes_belt": 0.12,
+      "clothes_jacket": 0.45,
+      "clothes_shirt": 0.6,
+      "clothes_legs_pattern": 0.12,
+      "clothes_top_pattern": 0.12,
+      "clothes_shirt_pattern": 0.12,
+      "clothes_jacket_pattern": 0.12,
+      "clothes_socks_pattern": 0.12,
+      "clothes_shoes_pattern": 0.12,
+      "clothes_belt_pattern": 0.12,
+      "clothes_apron_pattern": 0.12,
+      "clothes_hat_pattern": 0.12
+    },
+    "same": {
+      "skin_eye_right": "skin_eye_left",
+      "accessories_earring_r": "accessories_earring_l"
+    },
+    "sameChance": 0.97
   },
   "views": {
     "full": {
