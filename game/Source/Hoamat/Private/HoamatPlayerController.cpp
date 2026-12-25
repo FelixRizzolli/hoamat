@@ -5,6 +5,7 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "HoamatGameMode.h"
+#include "HoamatPlayerControls.h"
 #include "HoamatSaveSubsystem.h"
 #include "HoamatSettings.h"
 #include "HoamatVehicle.h"
@@ -102,6 +103,7 @@ void AHoamatPlayerController::SetupInputComponent()
 	{
 		// puts in the keys that the player has chosen
 		Settings->UseContext(Controls);
+		Settings->OnChanged.AddUniqueDynamic(this, &AHoamatPlayerController::OnSettingChanged);
 	}
 	if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
 	{
@@ -124,6 +126,37 @@ void AHoamatPlayerController::SetupInputComponent()
 	Input->BindAction(Reset, ETriggerEvent::Started, this, &AHoamatPlayerController::OnReset);
 	Input->BindAction(SwitchVehicle, ETriggerEvent::Started, this, &AHoamatPlayerController::OnSwitchVehicle);
 	Input->BindAction(FourWheelDrive, ETriggerEvent::Started, this, &AHoamatPlayerController::OnFourWheelDrive);
+}
+
+void AHoamatPlayerController::PlayerTick(float DeltaTime)
+{
+	Super::PlayerTick(DeltaTime);
+	JoinFootControls();
+}
+
+void AHoamatPlayerController::JoinFootControls()
+{
+	const UHoamatPlayerControls* OnFoot = JoinedFoot.IsValid() ? nullptr : FindComponentByClass<UHoamatPlayerControls>();
+	UHoamatSettingsSubsystem* Settings = OnFoot && OnFoot->GetFootContext() ? UHoamatSettingsSubsystem::Get(this) : nullptr;
+	if (Settings)
+	{
+		JoinedFoot = OnFoot->GetFootContext();
+		Settings->UseContext(OnFoot->GetFootContext());
+		Settings->UseContext(OnFoot->GetRideContext());
+		OnSettingChanged(TEXT("mouse_sensitivity"));
+	}
+}
+
+void AHoamatPlayerController::OnSettingChanged(FName Id)
+{
+	UHoamatPlayerControls* OnFoot = FindComponentByClass<UHoamatPlayerControls>();
+	const UHoamatSettingsSubsystem* Settings = UHoamatSettingsSubsystem::Get(this);
+	if (OnFoot && Settings && (Id == TEXT("mouse_sensitivity") || Id == TEXT("stick_sensitivity")))
+	{
+		const float Mouse = FMath::Max(0.01f, Settings->GetNumber(TEXT("mouse_sensitivity")));
+		OnFoot->LookSpeed = Mouse;
+		OnFoot->StickLookSpeed = Settings->GetNumber(TEXT("stick_sensitivity")) / Mouse;
+	}
 }
 
 AHoamatVehicle* AHoamatPlayerController::Vehicle() const

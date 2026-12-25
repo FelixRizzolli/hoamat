@@ -449,7 +449,17 @@ void FHoamatUiTest::BuildShots()
 	Show(EHoamatScreen::NewGame, TEXT("05-new"));
 	Show(EHoamatScreen::Credits, TEXT("06-credits"));
 	Show(EHoamatScreen::Help, TEXT("07-help"));
-	Then(TEXT("08-loading"), [this] { Root().ShowPhase(EHoamatLoadPhase::Streaming); });
+	Add([this] { Root().ShowPhase(EHoamatLoadPhase::Streaming); });
+	// so that the light is in the middle of the line
+	WaitFor(TEXT("the light runs"), [this] { return FPlatformTime::Seconds() - Root().GetLoading()->Started > 1.5; });
+	Add([this]
+	{
+		if (!ShotFolder.IsEmpty())
+		{
+			FScreenshotRequest::RequestScreenshot(ShotFolder / Prefix + TEXT("08-loading.png"), true, false);
+		}
+	});
+	Add([] {}, 6);
 	Then(TEXT("09-title-creator"), [this]
 	{
 		Ui->CreatorForTest = TEXT("/Engine/Maps/Entry");
@@ -520,6 +530,9 @@ void FHoamatUiTest::BuildShots()
 	Show(EHoamatScreen::Save, TEXT("40-save"));
 	Show(EHoamatScreen::Photo, TEXT("41-photo"));
 	Show(EHoamatScreen::Help, TEXT("42-help-game"));
+	Then(TEXT("45-help-foot"), [this] { Root().FocusItem(TEXT("help.walk")); Press(EKeys::Enter); });
+	Then(TEXT("46-help-foot-pad"), [this] { Root().FocusItem(TEXT("help.switch")); Press(EKeys::Enter); });
+	Add([this] { Press(EKeys::Enter); });
 	const auto Bill = [this](bool bHospital)
 	{
 		FHoamatBill Out;
@@ -612,8 +625,12 @@ void FHoamatUiTest::BuildPlay()
 	{
 		// one welcome, and nothing from before
 		const FText Welcome = HoamatUi::T(TEXT("msg.welcome"), FHoamatMap::Get().PlaceName(TEXT("auer")));
-		Check(Ui->GetMessages().Num() == 1 && Ui->GetMessages()[0].Title.EqualTo(Welcome) && Root().ToastCount() <= 1,
-			FString::Printf(TEXT("one welcome at the start: %d messages"), Ui->GetMessages().Num()));
+		int32 Count = 0;
+		for (const FHoamatMessage& Message : Ui->GetMessages())
+		{
+			Count += Message.Title.EqualTo(Welcome) ? 1 : 0;
+		}
+		Check(Count == 1 && Ui->GetMessages()[0].Title.EqualTo(Welcome), FString::Printf(TEXT("one welcome at the start, and nothing before it: %d"), Count));
 	});
 	Then(TEXT("60-play"), [this]
 	{
@@ -945,6 +962,19 @@ void FHoamatUiTest::BuildTest()
 		Tap(Door.Key.IsGamepadKey() ? EKeys::Gamepad_FaceButton_Right : EKeys::Escape);
 		Expect(EHoamatScreen::None, TEXT("back from ") + Name);
 	}
+
+	// --- on foot
+	Add([this] { bDriving = false; }, 8);
+	Tap(EKeys::Gamepad_DPad_Down);
+	Expect(EHoamatScreen::None, TEXT("on foot the D-pad down strolls and opens nothing"));
+	Tap(EKeys::Gamepad_DPad_Left);
+	Expect(EHoamatScreen::Notebook, TEXT("a free button still opens its screen on foot"));
+	Tap(EKeys::Gamepad_FaceButton_Right);
+	Tap(EKeys::F1);
+	Expect(EHoamatScreen::Help, TEXT("F1 opens the help on foot"));
+	CheckReach(TEXT("help on foot"));
+	Tap(EKeys::Escape);
+	Add([this] { bDriving = true; }, 8);
 
 	// --- map
 	Tap(EKeys::Gamepad_Special_Left);

@@ -128,6 +128,9 @@ private:
 	int32 NewVehicle = 0;
 	int32 GarageVehicle = 0;
 	bool bHelpPad = false;
+	/** Shows the keys on foot; starts with what the player does at the moment */
+	bool bHelpFoot = false;
+	bool IsWalking() const;
 	FName LoadPlace;
 	TSharedPtr<FHoamatLoading> Loading;
 	/** The player wants less motion */

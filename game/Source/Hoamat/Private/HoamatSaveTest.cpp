@@ -10,6 +10,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "HoamatDamage.h"
 #include "HoamatPlayerController.h"
+#include "HoamatPlayerControls.h"
 #include "HoamatProgress.h"
 #include "HoamatSaveSubsystem.h"
 #include "HoamatSaveWorld.h"
@@ -803,6 +804,16 @@ void UHoamatSaveTest::BuildSettings()
 		Check(S->CanUseKey(TEXT("throttle.key1"), EKeys::T) && !S->CanUseKey(TEXT("throttle.key1"), EKeys::Escape) && !S->CanUseKey(TEXT("throttle.key1"), EKeys::Gamepad_LeftX)
 			&& !S->CanUseKey(TEXT("steer.pad"), EKeys::Gamepad_FaceButton_Left) && S->CanUseKey(TEXT("throttle.pad"), EKeys::Gamepad_FaceButton_Left), TEXT("which keys fit"));
 		Check(S->GetConflicts(TEXT("throttle.key1"), EKeys::C) == TArray<FName>({ TEXT("camera.key1") }), TEXT("a key in use is found"));
+		const UHoamatPlayerControls* OnFoot = Car()->GetController() ? Car()->GetController()->FindComponentByClass<UHoamatPlayerControls>() : nullptr;
+		Check(OnFoot && OnFoot->GetKey(TEXT("IA_Use"), false) == EKeys::E && S->GetKey(TEXT("interact.key1")) == EKeys::E, TEXT("the walking keys are in the settings"));
+		Check(S->GetConflicts(TEXT("interact.key1"), EKeys::V).IsEmpty() && S->GetConflicts(TEXT("interact.key1"), EKeys::Q) == TArray<FName>({ TEXT("shoulder.key1") })
+			&& S->GetConflicts(TEXT("interact.key1"), EKeys::M) == TArray<FName>({ TEXT("map.key1") }) && S->GetConflicts(TEXT("stroll.pad"), EKeys::Gamepad_DPad_Down).IsEmpty(),
+			TEXT("keys on foot and for driving do not disturb each other"));
+		S->SetKey(TEXT("interact.key1"), EKeys::V);
+		Check(OnFoot && OnFoot->GetKey(TEXT("IA_Use"), false) == EKeys::V && S->GetKey(TEXT("next_vehicle.key1")) == EKeys::V, TEXT("a new key on foot arrives"));
+		S->SetNumber(TEXT("mouse_sensitivity"), 2);
+		Check(OnFoot && OnFoot->LookSpeed == 2 && OnFoot->StickLookSpeed == 0.5f, TEXT("the mouse is faster on foot too, the stick is not"));
+		S->SetNumber(TEXT("mouse_sensitivity"), 1);
 		S->SetKey(TEXT("throttle.key1"), EKeys::C);
 		S->SetKey(TEXT("handbrake.key2"), EKeys::B);
 		Check(S->GetKey(TEXT("throttle.key1")) == EKeys::C && !S->GetKey(TEXT("camera.key1")).IsValid(), TEXT("the key goes to the new control"));

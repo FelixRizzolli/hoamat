@@ -277,7 +277,7 @@ void UHoamatPlayerControls::OnLookStick(const FInputActionValue& Value)
 {
 	// slow near the middle for aiming the view, fast at the edge
 	const FVector2D Stick = Value.Get<FVector2D>();
-	const FVector2D Turn = Stick * Stick.Size() * FHoamatPlayerSettings::Get().Camera.StickSpeed * GetWorld()->GetDeltaSeconds();
+	const FVector2D Turn = Stick * Stick.Size() * FHoamatPlayerSettings::Get().Camera.StickSpeed * StickLookSpeed * GetWorld()->GetDeltaSeconds();
 	OnLook(FInputActionValue(FVector2D(Turn.X, Turn.Y * 0.7)));
 }
 

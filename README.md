@@ -71,6 +71,7 @@ Escape, M, N, F1 and P. How the interface looks and how to add to it: [docs/inte
 
 Press F to get out of the vehicle and again to get in. In a parked vehicle you take the wheel; from a
 standing one with a driver you pull the driver out. Out of a fast one you jump and roll.
+All keys can be changed in the settings, and the help shows them.
 
 | Action | Keyboard | Gamepad |
 |---|---|---|

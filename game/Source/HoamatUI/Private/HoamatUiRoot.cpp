@@ -114,6 +114,11 @@ UHoamatProgressSubsystem* SHoamatUiRoot::Progress() const
 	return UHoamatProgressSubsystem::Get(Owner);
 }
 
+bool SHoamatUiRoot::IsWalking() const
+{
+	return InGame() && Owner->GetDrive().bPlaying && !Owner->GetDrive().Vehicle;
+}
+
 bool SHoamatUiRoot::InGame() const
 {
 	return !Owner->IsTitle();
@@ -231,6 +236,10 @@ void SHoamatUiRoot::Open(EHoamatScreen To, bool bReplace)
 		{
 			UGameplayStatics::SetGamePaused(Player, bMenu && To != EHoamatScreen::Talk);
 		}
+	}
+	if (To == EHoamatScreen::Help && Old != To)
+	{
+		bHelpFoot = IsWalking();
 	}
 	if (To == EHoamatScreen::Photo)
 	{
@@ -484,6 +493,11 @@ bool SHoamatUiRoot::KeyDown(const FKeyEvent& Event)
 	{
 		Open(EHoamatScreen::Pause);
 		return true;
+	}
+	// on foot a gamepad has no button to spare; the menus stay in the pause menu then
+	if (Key.IsGamepadKey() && IsWalking() && Settings() && Settings()->IsUsedOnFoot(Key))
+	{
+		return false;
 	}
 	static const TPair<const TCHAR*, EHoamatScreen> Doors[] = { { TEXT("map"), EHoamatScreen::Map }, { TEXT("notebook"), EHoamatScreen::Notebook },
 		{ TEXT("help"), EHoamatScreen::Help }, { TEXT("photo"), EHoamatScreen::Photo } };

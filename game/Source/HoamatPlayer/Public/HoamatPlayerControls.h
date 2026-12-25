@@ -46,8 +46,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Player")
 	AHoamatPerson* StartOnFoot(FVector Feet, float Yaw);
 
-	const UInputMappingContext* GetFootContext() const { return Foot; }
-	const UInputMappingContext* GetRideContext() const { return Ride; }
+	UInputMappingContext* GetFootContext() const { return Foot; }
+	UInputMappingContext* GetRideContext() const { return Ride; }
 	/** First key of an action, for prompts */
 	FKey GetKey(FName Action, bool bGamepad) const;
 
@@ -61,6 +61,9 @@ public:
 	/** Degrees per count of the mouse and seconds of the stick are multiplied with this */
 	UPROPERTY(BlueprintReadWrite, Category = "Player")
 	float LookSpeed = 1;
+	/** The stick is multiplied with this as well */
+	UPROPERTY(BlueprintReadWrite, Category = "Player")
+	float StickLookSpeed = 1;
 	UPROPERTY(BlueprintReadWrite, Category = "Player")
 	bool bInvertLook = false;
 
