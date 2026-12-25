@@ -5,3 +5,7 @@ __pycache__/
 build/
 # built by tools/build-character-studio.ps1
 game/Content/Hoamat/Characters/Creator/
+
+# Generated pictures: pipeline/fetch.py and pipeline/build.py make them again
+web/data/**/*.png
+web/data/**/*.webp
