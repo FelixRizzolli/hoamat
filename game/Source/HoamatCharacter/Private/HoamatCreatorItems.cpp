@@ -3,6 +3,7 @@
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Rendering/DrawElements.h"
+#include "Widgets/Images/SImage.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
@@ -87,6 +88,7 @@ void SHoamatItem::Construct(const FArguments& Args, IHoamatItemHost* InHost)
 	Selected = Args._Selected;
 	Active = Args._Active;
 	Swatch = Args._Swatch;
+	Picture = Args._Picture;
 	OnPicked = Args._OnPicked;
 	bFocusable = Args._Focusable;
 	bPrimary = Args._Primary;
@@ -96,6 +98,14 @@ void SHoamatItem::Construct(const FArguments& Args, IHoamatItemHost* InHost)
 		ChildSlot[SNew(SBox).WidthOverride(52).HeightOverride(46)];
 		return;
 	}
+	TSharedRef<SVerticalBox> Inside = SNew(SVerticalBox);
+	if (Picture)
+	{
+		Inside->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0, 2, 0, 6)
+		[
+			SNew(SBox).WidthOverride(112).HeightOverride(112)[SNew(SImage).Image(Picture.Get())]
+		];
+	}
 	ChildSlot
 	[
 		SNew(SBox)
@@ -104,6 +114,11 @@ void SHoamatItem::Construct(const FArguments& Args, IHoamatItemHost* InHost)
 		.HAlign(bTab ? HAlign_Left : HAlign_Center)
 		.Padding(FMargin(bTab ? 18 : 12, 6, 10, Kind == EHoamatItem::Tile && Swatch ? 16 : 6))
 		[
+			Inside
+		]
+	];
+	Inside->AddSlot().AutoHeight()
+	[
 			SNew(STextBlock)
 			.Text(Args._Text)
 			.Font(HoamatTheme::Font(Args._FontSize, bTab ? "Bold" : "Regular"))
@@ -122,7 +137,6 @@ void SHoamatItem::Construct(const FArguments& Args, IHoamatItemHost* InHost)
 				}
 				return FSlateColor(bLit || Kind != EHoamatItem::Tab ? HoamatTheme::Text() : HoamatTheme::Muted());
 			})
-		]
 	];
 }
 

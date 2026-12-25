@@ -1,0 +1,1323 @@
+{
+ "_": "World sounds. calls and beds: HoamatSound/Private/Dsp/AmbientSynth.h. when: months [from, to]; light: night, day, dawn, dusk or any list of them; warm: degrees Celsius from which it sings [none, full]; rain: 1 = sings in rain too. places: positions in metres (x east, y south of 46.5 N 11.35 E).",
+ "limits": {
+  "_": "most sounds at the same time",
+  "vehicles": 7,
+  "beds": 6,
+  "shots": 24,
+  "bells": 10,
+  "points": 6
+ },
+ "calls": {
+  "FieldCricket": {
+   "_": "Gryllus campestris: chirp of 4 syllables of 21 ms with 16 ms between, 4.7 kHz (published model song); pause between chirps assumed",
+   "when": {
+    "months": [
+     4,
+     7
+    ],
+    "light": [
+     "day",
+     "dusk",
+     "night"
+    ],
+    "warm": [
+     12,
+     18
+    ],
+    "wind": 9
+   },
+   "from": [
+    4700,
+    4700,
+    4700,
+    4700
+   ],
+   "to": [
+    4650,
+    4650,
+    4650,
+    4650
+   ],
+   "ms": [
+    21,
+    21,
+    21,
+    21
+   ],
+   "gapMs": [
+    16,
+    16,
+    16,
+    16
+   ],
+   "gain": [
+    0.6,
+    0.85,
+    1,
+    1
+   ],
+   "pause": [
+    0.2,
+    0.42
+   ],
+   "voices": 6,
+   "vary": 0.05,
+   "second": 0.06,
+   "warmRate": 0.045,
+   "level": 0.1
+  },
+  "TreeCricket": {
+   "_": "Oecanthus pellucens, the tree cricket of warm nights in the vines: groups of 25-40 pulses in 0.8-1.2 s, pauses 0.4-1 s (acousti.ca); carrier about 2.8 kHz assumed from related species",
+   "when": {
+    "months": [
+     7,
+     10
+    ],
+    "light": [
+     "dusk",
+     "night"
+    ],
+    "warm": [
+     13,
+     19
+    ],
+    "wind": 8
+   },
+   "from": [
+    2800
+   ],
+   "to": [
+    2800
+   ],
+   "ms": [
+    1000
+   ],
+   "gapMs": [
+    0
+   ],
+   "pause": [
+    0.4,
+    1.0
+   ],
+   "voices": 8,
+   "vary": 0.06,
+   "second": 0.05,
+   "tremble": 0.95,
+   "trembleHz": 32,
+   "warmRate": 0.05,
+   "level": 0.11
+  },
+  "Cicada": {
+   "when": {
+    "months": [
+     6,
+     8
+    ],
+    "light": [
+     "day"
+    ],
+    "warm": [
+     23,
+     28
+    ],
+    "wind": 8
+   },
+   "from": [
+    7200
+   ],
+   "to": [
+    7000
+   ],
+   "ms": [
+    9000
+   ],
+   "gapMs": [
+    0
+   ],
+   "pause": [
+    0.5,
+    5
+   ],
+   "voices": 4,
+   "vary": 0.05,
+   "second": 0,
+   "rough": 0.35,
+   "tremble": 0.7,
+   "trembleHz": 11,
+   "level": 0.05
+  },
+  "Blackbird": {
+   "when": {
+    "months": [
+     3,
+     7
+    ],
+    "light": [
+     "dawn",
+     "dusk"
+    ],
+    "warm": [
+     2,
+     6
+    ],
+    "wind": 7,
+    "rain": 0.6
+   },
+   "from": [
+    1900,
+    2400,
+    1750,
+    2600,
+    3900
+   ],
+   "to": [
+    2300,
+    1800,
+    2150,
+    2050,
+    5200
+   ],
+   "ms": [
+    190,
+    150,
+    240,
+    130,
+    90
+   ],
+   "gapMs": [
+    40,
+    50,
+    35,
+    30,
+    20
+   ],
+   "gain": [
+    1,
+    0.9,
+    1,
+    0.8,
+    0.35
+   ],
+   "repeat": [
+    1,
+    2
+   ],
+   "pause": [
+    2.2,
+    5.5
+   ],
+   "voices": 3,
+   "vary": 0.12,
+   "second": 0.08,
+   "level": 0.16
+  },
+  "GreatTit": {
+   "when": {
+    "months": [
+     1,
+     6
+    ],
+    "light": [
+     "dawn",
+     "day"
+    ],
+    "warm": [
+     0,
+     5
+    ],
+    "wind": 7,
+    "rain": 0.3
+   },
+   "from": [
+    4900,
+    3700
+   ],
+   "to": [
+    4850,
+    3650
+   ],
+   "ms": [
+    110,
+    150
+   ],
+   "gapMs": [
+    45,
+    70
+   ],
+   "gain": [
+    0.8,
+    1
+   ],
+   "repeat": [
+    4,
+    8
+   ],
+   "pause": [
+    3,
+    11
+   ],
+   "voices": 3,
+   "vary": 0.05,
+   "second": 0.05,
+   "level": 0.1
+  },
+  "Sparrow": {
+   "when": {
+    "months": [
+     1,
+     12
+    ],
+    "light": [
+     "dawn",
+     "day",
+     "dusk"
+    ],
+    "warm": [
+     -3,
+     3
+    ],
+    "wind": 9,
+    "rain": 0.4
+   },
+   "from": [
+    3300,
+    4400
+   ],
+   "to": [
+    4600,
+    3000
+   ],
+   "ms": [
+    42,
+    55
+   ],
+   "gapMs": [
+    4,
+    140
+   ],
+   "repeat": [
+    2,
+    7
+   ],
+   "pause": [
+    0.8,
+    4
+   ],
+   "voices": 6,
+   "vary": 0.13,
+   "second": 0.25,
+   "rough": 0.05,
+   "level": 0.08
+  },
+  "Swift": {
+   "when": {
+    "months": [
+     5,
+     7
+    ],
+    "light": [
+     "day",
+     "dusk"
+    ],
+    "warm": [
+     12,
+     16
+    ],
+    "wind": 10
+   },
+   "from": [
+    6400,
+    7000
+   ],
+   "to": [
+    7000,
+    5200
+   ],
+   "ms": [
+    260,
+    520
+   ],
+   "gapMs": [
+    0,
+    0
+   ],
+   "pause": [
+    3,
+    13
+   ],
+   "voices": 5,
+   "vary": 0.06,
+   "second": 0,
+   "rough": 0.12,
+   "tremble": 0.6,
+   "trembleHz": 95,
+   "level": 0.07
+  },
+  "Chaffinch": {
+   "when": {
+    "months": [
+     3,
+     6
+    ],
+    "light": [
+     "dawn",
+     "day"
+    ],
+    "warm": [
+     3,
+     8
+    ],
+    "wind": 7,
+    "rain": 0.3
+   },
+   "from": [
+    5200,
+    5000,
+    4600,
+    4300,
+    3900,
+    3500,
+    3000,
+    4600
+   ],
+   "to": [
+    4300,
+    4100,
+    3700,
+    3400,
+    3100,
+    2800,
+    4300,
+    2400
+   ],
+   "ms": [
+    80,
+    85,
+    90,
+    95,
+    95,
+    100,
+    120,
+    190
+   ],
+   "gapMs": [
+    45,
+    45,
+    45,
+    40,
+    40,
+    35,
+    20,
+    0
+   ],
+   "gain": [
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    1,
+    1,
+    1
+   ],
+   "pause": [
+    6,
+    14
+   ],
+   "voices": 2,
+   "vary": 0.05,
+   "second": 0.08,
+   "level": 0.13
+  },
+  "TawnyOwl": {
+   "when": {
+    "months": [
+     9,
+     5
+    ],
+    "light": [
+     "night"
+    ],
+    "warm": [
+     -8,
+     -3
+    ],
+    "wind": 5
+   },
+   "from": [
+    820,
+    790,
+    830
+   ],
+   "to": [
+    760,
+    740,
+    730
+   ],
+   "ms": [
+    650,
+    160,
+    1300
+   ],
+   "gapMs": [
+    2600,
+    260,
+    0
+   ],
+   "gain": [
+    0.9,
+    0.4,
+    1
+   ],
+   "pause": [
+    14,
+    55
+   ],
+   "voices": 2,
+   "vary": 0.05,
+   "second": 0.12,
+   "tremble": 0.35,
+   "trembleHz": 13,
+   "level": 0.12
+  }
+ },
+ "beds": {
+  "WindVines": {
+   "_": "leaves of vines and fruit trees",
+   "when": {
+    "months": [
+     4,
+     10
+    ]
+   },
+   "lowHz": [
+    180,
+    1400
+   ],
+   "highHz": [
+    700,
+    6500
+   ],
+   "gain": [
+    0.05,
+    0.075
+   ],
+   "swell": [
+    0.7,
+    0.8
+   ],
+   "swellHz": [
+    0.18,
+    0.28
+   ],
+   "grains": 14,
+   "grainHz": [
+    1500,
+    4800
+   ],
+   "grainMs": 4,
+   "grainGain": 0.02,
+   "windGain": 1,
+   "level": 0.8
+  },
+  "WindBare": {
+   "_": "bare branches, wires and posts in winter",
+   "when": {
+    "months": [
+     11,
+     3
+    ]
+   },
+   "lowHz": [
+    120,
+    600
+   ],
+   "highHz": [
+    480,
+    1500
+   ],
+   "gain": [
+    0.06,
+    0.022
+   ],
+   "swell": [
+    0.8,
+    0.9
+   ],
+   "swellHz": [
+    0.15,
+    0.22
+   ],
+   "windGain": 1,
+   "level": 0.8
+  },
+  "WindForest": {
+   "lowHz": [
+    150,
+    700
+   ],
+   "highHz": [
+    900,
+    4200
+   ],
+   "gain": [
+    0.07,
+    0.05
+   ],
+   "swell": [
+    0.6,
+    0.7
+   ],
+   "swellHz": [
+    0.12,
+    0.2
+   ],
+   "windGain": 1,
+   "level": 0.9
+  },
+  "Rain": {
+   "lowHz": [
+    400,
+    2500
+   ],
+   "highHz": [
+    2500,
+    9000
+   ],
+   "gain": [
+    0.05,
+    0.07
+   ],
+   "swell": [
+    0.12,
+    0.15
+   ],
+   "swellHz": [
+    0.4,
+    0.6
+   ],
+   "grains": 180,
+   "grainHz": [
+    1200,
+    6500
+   ],
+   "grainMs": 4,
+   "grainGain": 0.05,
+   "level": 0.9,
+   "rainOnly": 1
+  },
+  "ValleyTraffic": {
+   "_": "motorway and main road at the bottom of the valley, a low murmur",
+   "lowHz": [
+    60,
+    300
+   ],
+   "highHz": [
+    320,
+    1100
+   ],
+   "gain": [
+    0.045,
+    0.018
+   ],
+   "swell": [
+    0.35,
+    0.5
+   ],
+   "swellHz": [
+    0.1,
+    0.22
+   ],
+   "level": 0.55,
+   "traffic": 1
+  },
+  "Village": {
+   "_": "far voices, work and doors as one murmur",
+   "when": {
+    "light": [
+     "dawn",
+     "day",
+     "dusk"
+    ]
+   },
+   "lowHz": [
+    180
+   ],
+   "highHz": [
+    900
+   ],
+   "gain": [
+    0.02
+   ],
+   "swell": [
+    0.6
+   ],
+   "swellHz": [
+    0.5
+   ],
+   "level": 0.45
+  },
+  "Stream": {
+   "lowHz": [
+    250,
+    900,
+    2800
+   ],
+   "highHz": [
+    900,
+    2800,
+    7500
+   ],
+   "gain": [
+    0.045,
+    0.05,
+    0.022
+   ],
+   "swell": [
+    0.15,
+    0.2,
+    0.2
+   ],
+   "swellHz": [
+    1.2,
+    1.8,
+    2.5
+   ],
+   "grains": 210,
+   "grainHz": [
+    420,
+    2100
+   ],
+   "grainMs": 13,
+   "grainGain": 0.1,
+   "grainRise": 9,
+   "level": 1
+  },
+  "Fountain": {
+   "lowHz": [
+    700,
+    2600
+   ],
+   "highHz": [
+    2600,
+    8000
+   ],
+   "gain": [
+    0.03,
+    0.03
+   ],
+   "swell": [
+    0.1,
+    0.1
+   ],
+   "swellHz": [
+    2,
+    3
+   ],
+   "grains": 150,
+   "grainHz": [
+    700,
+    2900
+   ],
+   "grainMs": 10,
+   "grainGain": 0.09,
+   "grainRise": 11,
+   "level": 0.6
+  },
+  "Fire": {
+   "lowHz": [
+    45,
+    300,
+    1800
+   ],
+   "highHz": [
+    260,
+    1500,
+    6000
+   ],
+   "gain": [
+    0.16,
+    0.05,
+    0.018
+   ],
+   "swell": [
+    0.5,
+    0.6,
+    0.7
+   ],
+   "swellHz": [
+    2.6,
+    4,
+    6
+   ],
+   "grains": 34,
+   "grainHz": [
+    900,
+    5200
+   ],
+   "grainMs": 3,
+   "grainGain": 0.55,
+   "level": 1
+  }
+ },
+ "zones": [
+  {
+   "name": "Vineyards of Auer and Montan",
+   "at": [
+    -3696,
+    18007
+   ],
+   "radius": 2600,
+   "fade": 500,
+   "height": [
+    215,
+    640
+   ],
+   "sounds": [
+    "WindVines",
+    "WindBare",
+    "TreeCricket",
+    "FieldCricket",
+    "Blackbird",
+    "GreatTit"
+   ]
+  },
+  {
+   "name": "Village of Montan",
+   "at": [
+    -3504,
+    18807
+   ],
+   "radius": 380,
+   "fade": 180,
+   "sounds": [
+    "Village",
+    "Sparrow",
+    "Swift",
+    "Blackbird"
+   ]
+  },
+  {
+   "name": "Village of Auer",
+   "at": [
+    -3772,
+    17095
+   ],
+   "radius": 650,
+   "fade": 250,
+   "sounds": [
+    "Village",
+    "Sparrow",
+    "Swift",
+    "Blackbird"
+   ]
+  },
+  {
+   "name": "Pinzon",
+   "at": [
+    -4367,
+    19974
+   ],
+   "radius": 180,
+   "fade": 120,
+   "sounds": [
+    "Village",
+    "Sparrow",
+    "Swift"
+   ]
+  },
+  {
+   "name": "Castelfeder, dry hill",
+   "at": [
+    -4427,
+    18195
+   ],
+   "radius": 520,
+   "fade": 200,
+   "sounds": [
+    "Cicada",
+    "FieldCricket",
+    "Chaffinch"
+   ]
+  },
+  {
+   "name": "Forest slopes",
+   "at": [
+    0,
+    19453
+   ],
+   "radius": 4500,
+   "fade": 700,
+   "height": [
+    560,
+    2500
+   ],
+   "sounds": [
+    "WindForest",
+    "Chaffinch",
+    "GreatTit",
+    "TawnyOwl"
+   ]
+  },
+  {
+   "name": "Bottom of the valley",
+   "at": [
+    -5004,
+    17783
+   ],
+   "radius": 5000,
+   "fade": 1500,
+   "height": [
+    200,
+    420
+   ],
+   "fadeHeight": 260,
+   "sounds": [
+    "ValleyTraffic"
+   ]
+  },
+  {
+   "name": "Everywhere",
+   "at": [
+    0,
+    0
+   ],
+   "radius": 60000,
+   "fade": 1,
+   "sounds": [
+    "Rain"
+   ]
+  }
+ ],
+ "points": [
+  {
+   "name": "Montanerbach",
+   "sound": "Stream",
+   "line": [
+    [
+     -3631,
+     18533
+    ],
+    [
+     -3641,
+     18508
+    ]
+   ],
+   "radius": 90,
+   "source": "OpenStreetMap contributors, ODbL"
+  },
+  {
+   "name": "Montanerbach",
+   "sound": "Stream",
+   "line": [
+    [
+     -3952,
+     17909
+    ],
+    [
+     -3950,
+     17903
+    ]
+   ],
+   "radius": 90,
+   "source": "OpenStreetMap contributors, ODbL"
+  },
+  {
+   "name": "Brantenbach (Pranten)",
+   "sound": "Stream",
+   "line": [
+    [
+     967,
+     18392
+    ],
+    [
+     980,
+     18379
+    ]
+   ],
+   "radius": 90,
+   "source": "OpenStreetMap contributors, ODbL"
+  },
+  {
+   "name": "Brantenbach (Pranten)",
+   "sound": "Stream",
+   "line": [
+    [
+     939,
+     18457
+    ],
+    [
+     938,
+     18446
+    ]
+   ],
+   "radius": 90,
+   "source": "OpenStreetMap contributors, ODbL"
+  },
+  {
+   "name": "stream",
+   "sound": "Stream",
+   "line": [
+    [
+     1679,
+     18749
+    ],
+    [
+     1681,
+     18728
+    ]
+   ],
+   "radius": 90,
+   "source": "OpenStreetMap contributors, ODbL"
+  },
+  {
+   "name": "stream",
+   "sound": "Stream",
+   "line": [
+    [
+     1713,
+     18623
+    ],
+    [
+     1717,
+     18619
+    ]
+   ],
+   "radius": 90,
+   "source": "OpenStreetMap contributors, ODbL"
+  },
+  {
+   "name": "stream",
+   "sound": "Stream",
+   "line": [
+    [
+     20,
+     17585
+    ],
+    [
+     3,
+     17559
+    ]
+   ],
+   "radius": 90,
+   "source": "OpenStreetMap contributors, ODbL"
+  },
+  {
+   "name": "stream",
+   "sound": "Stream",
+   "line": [
+    [
+     -1,
+     17733
+    ],
+    [
+     0,
+     17707
+    ]
+   ],
+   "radius": 90,
+   "source": "OpenStreetMap contributors, ODbL"
+  },
+  {
+   "name": "stream",
+   "sound": "Stream",
+   "line": [
+    [
+     -118,
+     17350
+    ],
+    [
+     -124,
+     17344
+    ]
+   ],
+   "radius": 90,
+   "source": "OpenStreetMap contributors, ODbL"
+  },
+  {
+   "name": "Fountain at St.-Stephan-Platz, Pinzon",
+   "sound": "Fountain",
+   "line": [
+    [
+     -4385,
+     19932
+    ]
+   ],
+   "radius": 35,
+   "source": "OpenStreetMap contributors, ODbL"
+  }
+ ],
+ "churches": [
+  {
+   "name": "Montan, St. Bartholomaeus",
+   "at": [
+    -3504,
+    18805
+   ],
+   "ground": 496,
+   "tower": 38,
+   "metres": 1800,
+   "source": "OpenStreetMap contributors, ODbL (position); height, notes and times assumed",
+   "bells": [
+    {
+     "hz": 293.7
+    },
+    {
+     "hz": 370.0
+    },
+    {
+     "hz": 440.0
+    },
+    {
+     "hz": 587.3
+    }
+   ],
+   "quarterBell": 3,
+   "hourBell": 0,
+   "strikeFrom": 0,
+   "strikeTo": 24,
+   "ringing": [
+    {
+     "at": "06:30",
+     "bells": [
+      2
+     ],
+     "seconds": 120
+    },
+    {
+     "at": "12:00",
+     "bells": [
+      1
+     ],
+     "seconds": 150
+    },
+    {
+     "at": "20:00",
+     "bells": [
+      2
+     ],
+     "seconds": 120
+    },
+    {
+     "at": "09:45",
+     "days": [
+      0
+     ],
+     "bells": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "seconds": 300
+    }
+   ]
+  },
+  {
+   "name": "Auer, Marienkirche",
+   "at": [
+    -3673,
+    17095
+   ],
+   "ground": 243,
+   "tower": 35,
+   "metres": 1800,
+   "source": "OpenStreetMap contributors, ODbL (position); height, notes and times assumed",
+   "bells": [
+    {
+     "hz": 277.2
+    },
+    {
+     "hz": 329.6
+    },
+    {
+     "hz": 415.3
+    },
+    {
+     "hz": 554.4
+    }
+   ],
+   "quarterBell": 3,
+   "hourBell": 0,
+   "strikeFrom": 0,
+   "strikeTo": 24,
+   "ringing": [
+    {
+     "at": "06:00",
+     "bells": [
+      1
+     ],
+     "seconds": 120
+    },
+    {
+     "at": "12:00",
+     "bells": [
+      1
+     ],
+     "seconds": 150
+    },
+    {
+     "at": "20:00",
+     "bells": [
+      1
+     ],
+     "seconds": 120
+    },
+    {
+     "at": "09:45",
+     "days": [
+      0
+     ],
+     "bells": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "seconds": 300
+    }
+   ]
+  },
+  {
+   "name": "Pinzon, St. Stephan",
+   "at": [
+    -4370,
+    19977
+   ],
+   "ground": 420,
+   "tower": 24,
+   "metres": 900,
+   "source": "OpenStreetMap contributors, ODbL (position); height, notes and times assumed",
+   "bells": [
+    {
+     "hz": 523.3
+    },
+    {
+     "hz": 659.3
+    }
+   ],
+   "quarterBell": -1,
+   "hourBell": -1,
+   "ringing": [
+    {
+     "at": "12:01",
+     "bells": [
+      0
+     ],
+     "seconds": 90
+    }
+   ]
+  },
+  {
+   "name": "Neumarkt, St. Nikolaus",
+   "at": [
+    -6209,
+    20968
+   ],
+   "ground": 214,
+   "tower": 45,
+   "metres": 2200,
+   "source": "OpenStreetMap contributors, ODbL (position); height, notes and times assumed",
+   "bells": [
+    {
+     "hz": 246.9
+    },
+    {
+     "hz": 311.1
+    },
+    {
+     "hz": 370.0
+    },
+    {
+     "hz": 493.9
+    }
+   ],
+   "quarterBell": 3,
+   "hourBell": 0,
+   "strikeFrom": 0,
+   "strikeTo": 24,
+   "ringing": [
+    {
+     "at": "12:00",
+     "bells": [
+      1
+     ],
+     "seconds": 150
+    }
+   ]
+  },
+  {
+   "name": "Tramin, St. Quiricus und Julitta",
+   "at": [
+    -8314,
+    17502
+   ],
+   "ground": 276,
+   "tower": 80,
+   "metres": 3500,
+   "source": "largest bell c' of 1726, 2500 kg, and notes c' d flat' e flat' f' g' a': campanologia.org, list of large bells; position about 200 m exact, times assumed",
+   "bells": [
+    {
+     "hz": 261.6
+    },
+    {
+     "hz": 277.2
+    },
+    {
+     "hz": 311.1
+    },
+    {
+     "hz": 349.2
+    },
+    {
+     "hz": 392.0
+    },
+    {
+     "hz": 440.0
+    }
+   ],
+   "quarterBell": 5,
+   "hourBell": 0,
+   "strikeFrom": 0,
+   "strikeTo": 24,
+   "ringing": [
+    {
+     "at": "12:00",
+     "bells": [
+      2
+     ],
+     "seconds": 150
+    }
+   ]
+  }
+ ],
+ "sirens": [
+  {
+   "name": "Fire station Montan",
+   "at": [
+    -3580,
+    18763
+   ],
+   "tower": 14,
+   "metres": 2500,
+   "source": "position assumed"
+  },
+  {
+   "name": "Fire station Auer",
+   "at": [
+    -3926,
+    17006
+   ],
+   "tower": 14,
+   "metres": 2500,
+   "source": "position assumed"
+  }
+ ],
+ "sirenTest": {
+  "day": 6,
+  "at": "12:00",
+  "sound": "VillageSirenTest",
+  "source": "stol.it: one tone of 15 s on Saturdays at 12"
+ }
+}

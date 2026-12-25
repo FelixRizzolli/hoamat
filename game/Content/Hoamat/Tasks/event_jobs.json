@@ -1,0 +1,166 @@
+{
+ "version": 1,
+ "_note": "Jobs that begin or end by an event (UHoamatTasksSubsystem::ReportEvent). on: event = offered from then on, about = only for this one, ends = takes the offer back, hours = longest offer. A step with \"event\" is done when that happens to the same one; without a giver the person of the event gives the job. job_play as in jobs_play.json. Italian and dialect have not been read by a speaker.",
+ "small_jobs": [
+  {
+   "id": "goats_home",
+   "title": {
+    "de": "Ausflug mit Hörnern",
+    "it": "Gita con le corna",
+    "en": "An outing with horns"
+   },
+   "goal": "Drive the goats back through the hole in the fence; they go where you are not.",
+   "steps": [
+    {
+     "do": "await",
+     "event": "animals_returned",
+     "max_minutes": 25,
+     "text": {
+      "de": "Die Ziegen durch das Loch im Zaun zurücktreiben",
+      "it": "Riporta le capre dentro dal buco nel recinto",
+      "en": "Drive the goats back through the hole in the fence"
+     }
+    }
+   ],
+   "fails_when": "it takes longer than 25 minutes",
+   "reward": {
+    "euro": 45,
+    "rep": 5,
+    "town_rep": 1
+   },
+   "texts": {
+    "offer": {
+     "de": "Der Zaun hat ein Loch, und die Ziegen haben Ferien. Hol sie zurück.",
+     "it": "Il recinto ha un buco e le capre sono in ferie. Riportamele.",
+     "en": "The fence has a hole and the goats are on holiday. Bring them back.",
+     "dialect": "Der Zaun hot a Loch, und di Goaß hobn Ferien. Hol sie zrugg."
+    },
+    "done": {
+     "de": "Alle da. Eine schaut beleidigt. Das ist ihr Gesicht.",
+     "it": "Ci sono tutte. Una ha l'aria offesa. È la sua faccia.",
+     "en": "All here. One looks offended. That's just her face.",
+     "dialect": "Olle do. Oane schaug beleidigt. Sell isch ihr Gsicht."
+    }
+   },
+   "on": {
+    "event": "goats_escaped",
+    "ends": "animals_returned",
+    "hours": 12
+   }
+  },
+  {
+   "id": "herd_home",
+   "title": {
+    "de": "Die Herde ist spazieren",
+    "it": "Il gregge è a spasso",
+    "en": "The herd has gone for a walk"
+   },
+   "on": {
+    "event": "herd_escaped",
+    "ends": "animals_returned",
+    "hours": 12
+   },
+   "goal": "Drive the herd back through the hole in the fence.",
+   "steps": [
+    {
+     "do": "await",
+     "event": "animals_returned",
+     "max_minutes": 25,
+     "text": {
+      "de": "Die Herde durch das Loch im Zaun zurücktreiben",
+      "it": "Riporta il gregge dentro dal buco nel recinto",
+      "en": "Drive the herd back through the hole in the fence"
+     }
+    }
+   ],
+   "fails_when": "it takes longer than 25 minutes",
+   "reward": {
+    "euro": 40,
+    "rep": 5,
+    "town_rep": 1
+   },
+   "texts": {
+    "offer": {
+     "de": "Wer hat den Zaun aufgemacht? Egal. Die Herde muss heim, bevor sie den Nachbarn kennenlernt.",
+     "it": "Chi ha aperto il recinto? Non importa. Il gregge deve tornare a casa prima di conoscere il vicino.",
+     "en": "Who opened the fence? Never mind. The herd has to come home before it meets the neighbour.",
+     "dialect": "Wer hot in Zaun augmocht? Gleich. Di Herde muaß hoam, bevor sie in Nochbar kennenlernt."
+    },
+    "done": {
+     "de": "Alle gezählt, alle da. Eine zu viel, aber die behalte ich.",
+     "it": "Contate tutte, ci sono tutte. Una in più, ma quella la tengo.",
+     "en": "All counted, all here. One too many, but I'm keeping that one.",
+     "dialect": "Olle gezählt, olle do. Oane zu viel, ober di kholt i."
+    }
+   }
+  },
+  {
+   "id": "cows_off_the_road",
+   "title": {
+    "de": "Stau mit Glocke",
+    "it": "Ingorgo col campanaccio",
+    "en": "Traffic jam with a bell"
+   },
+   "goal": "Get the cows off the road; hoot, wait, hoot again.",
+   "steps": [
+    {
+     "do": "await",
+     "event": "cows_off_road",
+     "text": {
+      "de": "Hupen, bis die Kühe von der Straße gehen",
+      "it": "Suona finché le mucche lasciano la strada",
+      "en": "Hoot until the cows leave the road"
+     }
+    }
+   ],
+   "fails_when": "never, cows have time",
+   "reward": {
+    "euro": 20,
+    "rep": 3,
+    "town_rep": 2
+   },
+   "texts": {
+    "offer": {
+     "de": "Meine Kühe stehen auf der Straße. Sie waren zuerst da, sagen sie.",
+     "it": "Le mie mucche sono in strada. Dicono che c'erano prima loro.",
+     "en": "My cows are on the road. They say they were there first.",
+     "dialect": "Meine Kiah stian af der Stroß. Sie sein zearscht do gwesn, sogn sie."
+    },
+    "done": {
+     "de": "Danke. Die Vordere hat dich gegrüßt. Das macht sie nicht bei jedem.",
+     "it": "Grazie. Quella davanti ti ha salutato. Non lo fa con tutti.",
+     "en": "Thanks. The front one greeted you. She doesn't do that for everybody.",
+     "dialect": "Donk dir. Di Vordere hot di gegriaßt. Sell tuat sie net ba an iaden."
+    }
+   },
+   "on": {
+    "event": "cows_on_road",
+    "ends": "cows_off_road",
+    "hours": 3
+   }
+  }
+ ],
+ "job_play": {
+  "goats_home": {
+   "again_days": 1,
+   "fail": {
+    "de": "Ich hab sie selber geholt. Mit einem Apfel. Einem.",
+    "dialect": "I hon sie selber gholt. Mit an Opfl. Oan.",
+    "it": "Le ho riprese io. Con una mela. Una.",
+    "en": "I fetched them myself. With an apple. One."
+   }
+  },
+  "herd_home": {
+   "again_days": 1,
+   "fail": {
+    "de": "Der Nachbar hat sie gebracht. Jetzt schulde ich ihm was. Danke auch.",
+    "dialect": "Der Nochbar hot sie gebrocht. Iatz bin i ihm eppes schuldig. Donkschian.",
+    "it": "Le ha riportate il vicino. Adesso gli devo un favore. Grazie tante.",
+    "en": "The neighbour brought them back. Now I owe him one. Thanks a lot."
+   }
+  },
+  "cows_off_the_road": {
+   "again_days": 0.25
+  }
+ }
+}

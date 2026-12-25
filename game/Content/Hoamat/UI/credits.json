@@ -1,0 +1,73 @@
+{
+ "_": "made by pipeline/build_credits.py from CREDITS.md",
+ "sources": [
+  {
+   "source": "Overture Maps Foundation, release 2026-12-16.0, including © OpenStreetMap contributors",
+   "used": "Roads, railways, water, land use, buildings, municipality borders",
+   "licence": "ODbL 1.0; see Overture attribution for each theme",
+   "links": [
+    "https://overturemaps.org",
+    "https://www.openstreetmap.org/copyright",
+    "https://opendatacommons.org/licenses/odbl/1-0/",
+    "https://docs.overturemaps.org/attribution/"
+   ]
+  },
+  {
+   "source": "© OpenStreetMap contributors, through the Overpass API",
+   "used": "Roads, tunnels, bridges, railways, rivers, car parks and sports grounds of the detailed areas",
+   "licence": "ODbL 1.0",
+   "links": [
+    "https://www.openstreetmap.org/copyright",
+    "https://overpass-api.de",
+    "https://opendatacommons.org/licenses/odbl/1-0/"
+   ]
+  },
+  {
+   "source": "ESA WorldCover 2021 v200: © ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium",
+   "used": "Land cover",
+   "licence": "CC BY 4.0",
+   "links": [
+    "https://esa-worldcover.org",
+    "https://creativecommons.org/licenses/by/4.0/"
+   ]
+  },
+  {
+   "source": "Terrain Tiles on AWS (Mapzen/Tilezen)",
+   "used": "Elevation",
+   "licence": "Several open sources; see attribution",
+   "links": [
+    "https://registry.opendata.aws/terrain-tiles/",
+    "https://github.com/tilezen/joerd/blob/master/docs/attribution.md"
+   ]
+  },
+  {
+   "source": "Autonomous Province of Bolzano/Bozen, digital terrain model 2.5 m",
+   "used": "Detailed terrain",
+   "licence": "CC0 1.0",
+   "links": [
+    "https://geonetwork1.civis.bz.it/geonetwork/srv/api/records/p_bz:Elevation:DigitalTerrainModel-2.5m",
+    "https://creativecommons.org/publicdomain/zero/1.0/"
+   ]
+  },
+  {
+   "source": "three.js 0.170.0",
+   "used": "3D library",
+   "licence": "MIT, see web/vendor/three-LICENSE.txt",
+   "links": [
+    "https://threejs.org"
+   ]
+  },
+  {
+   "source": "Unreal Engine 5.9 template content (mannequin skeleton, idle and walk animation) in game/Content/Characters/",
+   "used": "Character test animation",
+   "licence": "Unreal Engine EULA; for use in Unreal Engine projects only",
+   "links": []
+  },
+  {
+   "source": "Epic Games MetaHuman content of the engine plugin (face presets, skin and face textures and materials, eye and iris textures, make-up and freckle masks, hair grooms, default garment)",
+   "used": "Character test",
+   "licence": "Unreal Engine EULA and MetaHuman licence terms; check them before release",
+   "links": []
+  }
+ ]
+}
