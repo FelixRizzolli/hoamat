@@ -76,12 +76,16 @@ def pierced(G, holes, lines, area, style):
 def banks(bare, G, holes, kept, lines, portals, area, style, fall=1.6):
     """Natural banks at the ends of the front walls instead of single high terrain points: they fall 1 : 1.6 and leave
     the verges of all open roads free. Before the wall they start lower: a point as high as the wall would be a sharp
-    pyramid beside the road, so points that were raised above the `bare` land for the tube come down too. Nothing is raised beside a house (`kept`)."""
+    pyramid beside the road, so points that were raised above the `bare` land for the tube come down too. Nothing is
+    raised beside a house (`kept`) and under or beside a bridge."""
     if not portals:
         return G
     st, cell = style['tunnel'], area['cell']
-    roads = dense([{k: v for k, v in l.items() if k != 'portal'} for l in lines if not l['tunnel'] and not l['bridge'] and l['cls'] != RIVER],
+    roads = dense([{k: v for k, v in l.items() if k != 'portal'} for l in lines if not l['tunnel'] and l['cls'] != RIVER],
                   lambda l: l['w'] / 2)
+    bridges = [{k: v for k, v in l.items() if k != 'portal'} for l in lines if l['bridge'] and l['cls'] != RIVER]
+    decks = dense(bridges, lambda l: l['w'] / 2) if bridges else np.full((1, 5), 1e9)
+    deck_tree = cKDTree(decks[:, :2])
     tree, G, count, less = cKDTree(roads[:, :2]), G.copy(), 0, 0
     filled = G > bare + .05
     near_house = nd.binary_dilation(kept, iterations=2)
@@ -97,6 +101,9 @@ def banks(bare, G, holes, kept, lines, portals, area, style, fall=1.6):
                 for c in range(max(c0, 1), min(c0 + n, G.shape[1] - 1)):
                     q = np.array([area['x0'] + c * cell, area['z0'] + r * cell])
                     if holes[r, c] or near_house[r, c] or (q - end) @ (across * side) < -.5 * cell:
+                        continue
+                    far, k = deck_tree.query(q)
+                    if far < decks[k, 3] + 4:
                         continue
                     want = top - np.hypot(*(q - end)) / fall - 2.5 * np.clip(1 - (q - end) @ p['t'] / (1.5 * cell), 0, 1)
                     for k in tree.query_ball_point(q, 14.):
