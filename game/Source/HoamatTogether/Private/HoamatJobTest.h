@@ -49,6 +49,7 @@ private:
 	/** Centimetres */
 	FVector2D Goal = FVector2D::ZeroVector;
 	bool bPlaced = false;
+	float NextAnswer = 0;
 
 	void Check(bool bOk, const FString& What);
 	void Note(const FString& What);
@@ -61,6 +62,8 @@ private:
 
 	void Key(FName Name, bool bDown) const;
 	void Tap(FName Name);
+	/** With the arrow keys and Enter in the window of the talk */
+	void PickAnswer(int32 Index) const;
 	APawn* Pawn() const;
 	AHoamatVehicle* Car() const;
 	UHoamatTasksSubsystem* Tasks() const;

@@ -21,6 +21,7 @@
 #if WITH_HOAMAT_TASKS
 #include "HoamatTasksSubsystem.h"
 #endif
+#include "Framework/Application/SlateApplication.h"
 #if WITH_HOAMAT_PEOPLE
 #include "HoamatPeopleSubsystem.h"
 #endif
@@ -139,6 +140,22 @@ void UHoamatJobTest::Tap(FName Name)
 	Do([this, Name] { Key(Name, true); });
 	Wait(0.1f);
 	Do([this, Name] { Key(Name, false); });
+}
+
+void UHoamatJobTest::PickAnswer(int32 Index) const
+{
+	const auto Press = [](const FKey& Pressed)
+	{
+		const FKeyEvent Event(Pressed, FModifierKeysState(), 0, false, 0, 0);
+		FSlateApplication::Get().ProcessKeyDownEvent(Event);
+		FSlateApplication::Get().ProcessKeyUpEvent(Event);
+	};
+	// a new step of a talk begins at the first answer
+	for (int32 i = 0; i < Index; ++i)
+	{
+		Press(EKeys::Down);
+	}
+	Press(EKeys::Enter);
 }
 
 APawn* UHoamatJobTest::Pawn() const
@@ -297,51 +314,81 @@ void UHoamatJobTest::Talk()
 {
 #if WITH_HOAMAT_PEOPLE
 	const auto People = [this] { return UHoamatPeopleSubsystem::Get(GetGameInstance()->GetWorld()); };
+	Until(TEXT("the giver is awake and not behind a closed door"), 30, [People] { return People()->CanMeet(Giver); });
+	// nobody appears in sight or closer than 25 m: first at some distance, looking away
 	Do([this] { bPlaced = false; });
-	Until(TEXT("is beside the giver"), 90, [this, People] { return Put(FVector2D(People()->GetPersonLocation(Giver)), 150); });
+	Until(TEXT("is 70 m from the giver"), 90, [this, People] { return Put(FVector2D(People()->GetPersonLocation(Giver)) + FVector2D(7000, 0), 0); });
+	Do([this, People] { Look(Pawn()->GetActorLocation() * 2 - People()->GetPersonLocation(Giver)); });
 	Wait(4);
-	// he walks about, so once more
 	Do([this] { bPlaced = false; });
-	Until(TEXT("is still beside him"), 20, [this, People] { return Put(FVector2D(People()->GetPersonLocation(Giver)), 150); });
+	Until(TEXT("is 5 m from the giver"), 90, [this, People] { return Put(FVector2D(People()->GetPersonLocation(Giver)), 500); });
+	Wait(1);
+	Do([this] { Key(TEXT("W"), true); });
+	Until(TEXT("walked up to him"), 30, [this, People]
+	{
+		const FVector Him = People()->GetPersonLocation(Giver);
+		if (FVector::Dist2D(Him, Pawn()->GetActorLocation()) < 170)
+		{
+			return true;
+		}
+		Look(Him);
+		if (StepTime > 12)
+		{
+			// something stands in the way
+			Note(TEXT("     NOT walked: put beside him"));
+			bPlaced = false;
+			Put(FVector2D(Him), 150);
+			return bPlaced;
+		}
+		return false;
+	});
+	Do([this] { Key(TEXT("W"), false); });
+	Wait(1);
 	Do([this, People] { Look(People()->GetPersonLocation(Giver)); });
 	Wait(0.7f);
+	Do([this]
+	{
+		const AHoamatPerson* Person = Cast<AHoamatPerson>(Pawn());
+		for (const FHoamatPrompt& One : Person ? Person->GetInteractor()->GetPrompts() : TArray<FHoamatPrompt>())
+		{
+			Note(FString::Printf(TEXT("     the prompt says: %s %s"), *One.Verb.ToString(), *One.Subject.ToString()));
+		}
+	});
 	Picture(TEXT("0_giver"));
 	Tap(TEXT("E"));
 	Until(TEXT("the key opens the talk with him"), 5, [People] { return People()->GetTalk().Person == Giver; });
+	Wait(1);
 	Picture(TEXT("0_talk"));
-	Until(TEXT("the job is among the answers"), 30, [this, People]
+	Do([this] { NextAnswer = 0; });
+	// only with keys of the keyboard in the window
+	Until(TEXT("the job is among the answers and is chosen in the window"), 40, [this, People]
 	{
+		if (StepTime < NextAnswer)
+		{
+			return false;
+		}
+		NextAnswer = StepTime + 1;
 		FString Title;
 		for (const FHoamatTaskOffer& One : Tasks()->GetOffers(Giver))
 		{
 			Title = One.Id == Job ? One.Title.ToString() : Title;
 		}
 		const FHoamatTalkView Now = People()->GetTalk();
-		for (int32 i = 0; i < Now.Answers.Num(); ++i)
-		{
-			if (!Title.IsEmpty() && Now.Answers[i].ToString() == Title)
-			{
-				People()->ChooseAnswer(i);
-				return true;
-			}
-		}
-		if (Now.Answers.Num() == 0)
-		{
-			People()->ContinueTalk();
-		}
-		else if (FMath::Fmod(StepTime, 2.f) > 1.9f)
-		{
-			// small talk first; the job may come at the end
-			People()->ChooseAnswer(0);
-		}
-		return false;
+		Note(FString::Printf(TEXT("     %s: %s [%s]"), *Now.Name.ToString(), *Now.Text.ToString(), *FString::JoinBy(Now.Answers, TEXT(" | "), [](const FText& One) { return One.ToString(); })));
+		const int32 Found = Title.IsEmpty() ? INDEX_NONE : Now.Answers.IndexOfByPredicate([&Title](const FText& One) { return One.ToString() == Title; });
+		// small talk first; the job may come at the end
+		PickAnswer(FMath::Max(Found, 0));
+		return Found != INDEX_NONE;
 	});
-	Wait(0.5f);
+	Wait(1);
 	Do([this, People]
 	{
-		Note(TEXT("     he says: ") + People()->GetTalk().Text.ToString());
-		People()->ChooseAnswer(0);
+		const FHoamatTalkView Now = People()->GetTalk();
+		Note(FString::Printf(TEXT("     %s: %s [%s]"), *Now.Name.ToString(), *Now.Text.ToString(), *FString::JoinBy(Now.Answers, TEXT(" | "), [](const FText& One) { return One.ToString(); })));
+		Check(Now.Answers.Num() == 2, TEXT("he tells about the job and asks for a yes or no"));
 	});
+	Picture(TEXT("0_talk_job"));
+	Do([this] { PickAnswer(0); });
 	Wait(0.5f);
 	Do([this]
 	{
