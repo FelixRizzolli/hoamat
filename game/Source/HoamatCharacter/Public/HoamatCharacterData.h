@@ -11,23 +11,28 @@ class UHoamatSkinData;
 class UMaterialInterface;
 class USkeletalMesh;
 
-/** How one bone moves when a slider is at one of its ends, in the space of its parent */
+/**
+ * How joints move when a slider is at one of its ends, in the space of their parents. Parallel arrays,
+ * as there are many ends and many joints, and only the joints that really move are listed.
+ */
 USTRUCT()
-struct FHoamatBoneOffset
+struct FHoamatJoints
 {
 	GENERATED_BODY()
 
-	UPROPERTY(VisibleAnywhere, Category = "Character")
-	FName Bone;
+	/** Index in the skeleton of the mesh */
+	UPROPERTY()
+	TArray<uint16> Bones;
 
-	UPROPERTY(VisibleAnywhere, Category = "Character")
-	FVector Translation = FVector::ZeroVector;
+	UPROPERTY()
+	TArray<FVector3f> Moves;
 
-	UPROPERTY(VisibleAnywhere, Category = "Character")
-	FQuat Rotation = FQuat::Identity;
+	/** Rotation vector, radians. Small, so that several can be added. */
+	UPROPERTY()
+	TArray<FVector3f> Turns;
 };
 
-/** One end of a slider: morph target on every mesh, plus the joints that go with it */
+/** One end of a slider: a morph target on every mesh it changes, plus the joints that go with it */
 USTRUCT()
 struct FHoamatSliderEnd
 {
@@ -36,11 +41,11 @@ struct FHoamatSliderEnd
 	UPROPERTY(VisibleAnywhere, Category = "Character")
 	FName Morph;
 
-	UPROPERTY(VisibleAnywhere, Category = "Character")
-	TArray<FHoamatBoneOffset> FaceOffsets;
+	UPROPERTY()
+	FHoamatJoints Face;
 
-	UPROPERTY(VisibleAnywhere, Category = "Character")
-	TArray<FHoamatBoneOffset> BodyOffsets;
+	UPROPERTY()
+	FHoamatJoints Body;
 };
 
 USTRUCT()

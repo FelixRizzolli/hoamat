@@ -11,6 +11,7 @@ from pathlib import Path
 
 import unreal
 
+import bake_clothes
 import bake_skin
 
 GAME = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
@@ -101,7 +102,8 @@ def cloth_materials(settings, data, folder):
     assets = unreal.EditorAssetLibrary
     library = unreal.MaterialEditingLibrary
     shared = f"{settings['folder']}/Shared"
-    for garment, colour in zip(settings['garments'], (settings['garments'][0]['colour'], settings['garments'][1]['colour'])):
+    for garment in settings['garments']:
+        colour = garment['colour']
         mesh = data.get_editor_property(garment['name'])
         materials = list(mesh.materials)
         original = materials[0].material_interface
@@ -161,6 +163,7 @@ def sculpt(settings, person):
         log(line)
     if not data:
         raise RuntimeError('no data asset')
+    bake_clothes.bake(baker, settings, person, data, folder)
 
     cloth_materials(settings, data, folder)
     face = data.get_editor_property('face')
