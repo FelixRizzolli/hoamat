@@ -1,7 +1,7 @@
 # Builds the test character and its level: game/Content/Hoamat/Characters/Test.
 #   tools\build-character.ps1
 # Needs a built HoamatEditor target and the optional MetaHuman content of the engine. Close the editor first.
-param([string]$Engine = '', [switch]$LevelOnly, [string]$Python = '')
+param([string]$Engine = '', [switch]$LevelOnly, [string]$Python = '', [int]$MaxMemoryGB = 90)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
@@ -10,7 +10,6 @@ if (-not $Engine) {
     if (-not $Engine) { throw 'Unreal Engine 5.9 not found. Pass its folder with -Engine.' }
 }
 New-Item -ItemType Directory -Force "$root\build\character" | Out-Null
-$log = "$root\build\character\bake.log"
 # every run starts from an empty folder; the old assets are in git
 if (-not $LevelOnly) {
     Remove-Item -Recurse -Force "$root\game\Content\Hoamat\Characters\Test\Generated" -ErrorAction SilentlyContinue
@@ -26,8 +25,29 @@ if (-not $LevelOnly) {
     if ($LASTEXITCODE) { throw 'The skin pictures could not be drawn, pass a Python with numpy and pillow with -Python.' }
 }
 $arguments = @("`"$root\game\Hoamat.uproject`"", '/Engine/Maps/Entry', '-ExecCmds="py bake_character.py"',
-    '-RenderOffscreen', '-unattended', '-nosplash', "-abslog=`"$log`"")
-if ($LevelOnly) { $arguments += '-LevelOnly' }
-Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -Wait -ArgumentList $arguments
-Select-String -Path $log -Pattern 'CHARACTER |LogPython: Error' | ForEach-Object Line
-if (-not (Select-String -Path $log -Pattern 'CHARACTER done' -Quiet)) { throw "Build failed, see $log" }
+    '-RenderOffscreen', '-unattended', '-nosplash')
+# One editor for each person and one for the level. A person takes tens of GB of memory, and the swap file
+# that this fills takes the disk with it; all of it is free again when the process ends.
+$steps = @('level')
+if (-not $LevelOnly) {
+    $settings = Get-Content "$root\game\Content\Python\character.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+    $steps = @($settings.people | ForEach-Object name) + $steps
+}
+foreach ($step in $steps) {
+    $log = "$root\build\character\bake-$step.log"
+    Remove-Item $log -ErrorAction SilentlyContinue
+    $env:HOAMAT_BAKE = $step
+    $run = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -ArgumentList ($arguments + "-abslog=`"$log`"")
+    $peak = 0
+    while (-not $run.HasExited) {
+        $run.Refresh()
+        $peak = [Math]::Max($peak, $run.PrivateMemorySize64)
+        # better to stop than to fill the disk; this is the editor started above and no other
+        if ($peak -gt $MaxMemoryGB * 1GB) { Stop-Process -Id $run.Id -Force }
+        Start-Sleep -Seconds 2
+    }
+    Remove-Item Env:HOAMAT_BAKE
+    Select-String -Path $log -Pattern 'CHARACTER |LogPython: Error' | ForEach-Object Line
+    Write-Host ('MEMORY {0}: peak {1:N1} GB private' -f $step, ($peak / 1GB))
+    if (-not (Select-String -Path $log -Pattern 'CHARACTER done' -Quiet)) { throw "Build of $step failed, see $log" }
+}

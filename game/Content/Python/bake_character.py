@@ -5,7 +5,7 @@ character.json and is replaced by the next run.
 """
 
 import json
-import sys
+import os
 import traceback
 from pathlib import Path
 
@@ -157,6 +157,7 @@ def capture_ends(baker, subsystem, character, sliders, base):
                 if not baker.crease(name, line, crease['depth'], crease['width']):
                     raise RuntimeError(f'cannot crease {name}')
     baker.reset()
+    unreal.HoamatCharacterBaker.tidy('capture')
 
 
 def sculpt(settings, person):
@@ -192,8 +193,10 @@ def sculpt(settings, person):
         log(line)
     if not data:
         raise RuntimeError('no data asset')
+    unreal.HoamatCharacterBaker.tidy('head and body')
     bake_clothes.bake(baker, settings, person, data, folder)
 
+    unreal.HoamatCharacterBaker.tidy('clothes')
     cloth_materials(settings, data, folder)
     face = data.get_editor_property('face')
     bake_skin.finish(data, skin, settings, folder)
@@ -280,10 +283,16 @@ def make_level():
 
 def main():
     settings = json.loads(SETTINGS_FILE.read_text(encoding='utf-8'))
-    if '-LevelOnly' not in sys.argv:
+    # tools/build-character.ps1 starts one editor for each person and one for the level: what a person
+    # leaves in memory is only gone with the process. Without the variable all is done in one go.
+    step = os.environ.get('HOAMAT_BAKE', '')
+    if step != 'level':
         for person in settings['people']:
-            sculpt(settings, person)
-    make_level()
+            if step in ('', person['name']):
+                sculpt(settings, person)
+                unreal.HoamatCharacterBaker.tidy(person['name'])
+    if step in ('', 'level'):
+        make_level()
     log('done')
 
 

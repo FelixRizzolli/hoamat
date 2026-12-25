@@ -7,6 +7,7 @@
 #include "DNAReader.h"
 #include "DynamicMesh/DynamicMesh3.h"
 #include "DynamicMesh/DynamicMeshAABBTree3.h"
+#include "AssetCompilingManager.h"
 #include "Editor.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
@@ -571,6 +572,8 @@ namespace
 	{
 		Mesh->CreateMeshDescription(Lod, FMeshDescription(Description));
 		Mesh->CommitMeshDescription(Lod);
+		// with all morph targets it is large; it is read back from the packed data when needed again
+		Mesh->ClearMeshDescription(Lod);
 	}
 
 	FDynamicMesh3 Surface(const FMeshDescription& Mesh)
@@ -1238,6 +1241,19 @@ bool UHoamatCharacterBaker::Crease(FName Name, const TArray<FVector>& Line, floa
 	return true;
 }
 
+void UHoamatCharacterBaker::Tidy(const FString& Stage)
+{
+	FAssetCompilingManager::Get().FinishAllCompilation();
+	if (GEditor)
+	{
+		GEditor->ResetTransaction(FText::FromString(TEXT("bake")));
+	}
+	CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
+	const FPlatformMemoryStats Memory = FPlatformMemory::GetStats();
+	UE_LOG(LogTemp, Display, TEXT("CHARACTER memory after %s: %.1f GB private, peak %.1f GB"), *Stage,
+		Memory.UsedVirtual / 1073741824.0, Memory.PeakUsedVirtual / 1073741824.0);
+}
+
 void UHoamatCharacterBaker::Split(const TArray<FName>& Sliders)
 {
 	if (State)
@@ -1344,6 +1360,8 @@ bool UHoamatCharacterBaker::Follow(USkeletalMesh* Mesh)
 	ReadLods(Mesh, Descriptions);
 	TArray<TArray<FAnchor>> Anchors;
 	TArray<FEndShape::FLod> Smooth;
+	// the meshes as they come, without the morph targets added below: they are copied for every end
+	const TArray<FMeshDescription> Plains = Descriptions;
 	for (int32 Lod = 0; Lod < Lods; ++Lod)
 	{
 		Anchors.Add(Wrap(Positions(Descriptions[Lod]), Whole));
@@ -1359,7 +1377,7 @@ bool UHoamatCharacterBaker::Follow(USkeletalMesh* Mesh)
 		const TArray<FMatrix44d> Motion = BoneMotion(Skeleton, Rest, PoseOf(Variant.Value.BodyBones));
 		for (int32 Lod = 0; Lod < Lods; ++Lod)
 		{
-			FMeshDescription Moved = Descriptions[Lod];
+			FMeshDescription Moved = Plains[Lod];
 			const TArray<FVector3f> Points = Unwrap(Anchors[Lod], Target);
 			TVertexAttributesRef<FVector3f> Changed = Moved.GetVertexPositions();
 			for (const FVertexID Vertex : Moved.Vertices().GetElementIDs())

@@ -55,6 +55,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Hoamat")
 	bool Swell(FName Name, FName Bone, FVector Offset, float RadiusX, float RadiusZ, float Depth);
 
+	/**
+	 * Waits for the meshes being built, throws away what nothing uses any more and logs how much memory
+	 * the process takes. A bake does not return to the editor, so nothing of this happens by itself.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Hoamat")
+	static void Tidy(const FString& Stage);
+
 	/** The ends of these sliders become two morph targets each, one for either half of the person */
 	UFUNCTION(BlueprintCallable, Category = "Hoamat")
 	void Split(const TArray<FName>& Sliders);
