@@ -5,6 +5,11 @@
 	"Description": "Open-world game set in South Tyrol",
 	"Modules": [
 		{
+			"Name": "HoamatTasks",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "HoamatWorld",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
