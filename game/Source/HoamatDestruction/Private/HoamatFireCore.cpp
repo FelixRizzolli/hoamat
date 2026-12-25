@@ -315,6 +315,7 @@ void FFireCore::Tick(float Seconds, const FFireWeather& Weather)
 		One.Power = 0;
 	}
 	const float Rain = FMath::Exp(-Weather.Damping * Seconds);
+	bool bFell = false;
 	for (int32 i = Spots.Num() - 1; i >= 0; --i)
 	{
 		FFireSpot& Spot = Spots[i];
@@ -345,6 +346,16 @@ void FFireCore::Tick(float Seconds, const FFireWeather& Weather)
 		{
 			// half burnt is burnt
 			const bool bBurnt = Spot.Left < 0.5f * Spot.Whole;
+			if (!bGone && bBurnt && Spot.Thing != INDEX_NONE)
+			{
+				// one after the other, else a whole row falls in the same frame
+				if (bFell)
+				{
+					Spot.Left = 0;
+					continue;
+				}
+				bFell = true;
+			}
 			if (!bGone)
 			{
 				Say(bBurnt ? EFireNews::Burnt : EFireNews::Saved, Spot);

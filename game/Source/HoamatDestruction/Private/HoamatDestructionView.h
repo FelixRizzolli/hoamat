@@ -104,6 +104,8 @@ private:
 	void Move(const FPlace& Place, const FTransform& Transform);
 	void Erase(FPlace& Place);
 	void Flush();
+	/** What lies there after a fire */
+	void DrawRemains(const FBreakThing& One, const FBreakKind& Kind, FSeen& Look);
 	FTransform PartTransform(int32 Thing, const FBreakPart& Part, float Progress) const;
 	FTransform MeshTransform(int32 Thing, float Progress) const;
 	void HideOutside(FSeen& Seen, bool bHide);

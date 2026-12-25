@@ -362,6 +362,45 @@ void AHoamatDestructionView::Show(int32 Thing)
 			Look.Places.Add(Place);
 		}
 	}
+	if (One.bBurnt && One.Stage == 2)
+	{
+		DrawRemains(One, Kind, Look);
+	}
+}
+
+void AHoamatDestructionView::DrawRemains(const FBreakThing& One, const FBreakKind& Kind, FSeen& Look)
+{
+	TArray<const FBreakPart*, TInlineAllocator<16>> Fell;
+	for (const FBreakPart& Part : Kind.Parts)
+	{
+		if (!Part.IsSeen(2) && Part.Look == EBreakLook::Solid)
+		{
+			Fell.Add(&Part);
+		}
+	}
+	if (Fell.Num() == 0)
+	{
+		return;
+	}
+	// black boards on a heap, which stay until it is mended
+	const int32 Num = FMath::Clamp(FMath::RoundToInt32(Kind.Mass / 30), 2, 12);
+	for (int32 i = 0; i < Num; ++i)
+	{
+		const FBreakPart& Part = *Fell[i % Fell.Num()];
+		const auto Dice = [&One, i](int32 Which) { return (Hash(uint32(One.Id) + i * 7919 + Which * 104729) & 0xff) / 255.0; };
+		FVector Size = Part.Size;
+		for (int32 Axis = 0; Axis < 3; ++Axis)
+		{
+			Size[Axis] = Size[Axis] > 0.3 ? FMath::Min(Size[Axis] * (0.3 + 0.4 * Dice(Axis)), 1.3) : Size[Axis];
+		}
+		// flat, a little askew
+		const FRotator Flat = Size.Y <= Size.X && Size.Y <= Size.Z ? FRotator(0, 0, 90) : Size.X <= Size.Z ? FRotator(90, 0, 0) : FRotator::ZeroRotator;
+		const FQuat Turn = FRotator(14 * Dice(3) - 7, 360 * Dice(4), 14 * Dice(5) - 7).Quaternion() * Flat.Quaternion();
+		const FVector Aside((Dice(6) - 0.5) * 0.8 * Kind.Size.X * One.Stretch, (Dice(7) - 0.5) * 0.8 * Kind.Size.Y, Size.GetMin() / 2 + 0.015 * i);
+		FPlace Place = DrawBody(FTransform(Turn, (One.At + FRotator(0, One.Yaw, 0).RotateVector(Aside)) * Cm, Size), Part.Shape, Part.Look, FString(), Part.Colour * Char * (0.7 + 0.8 * Dice(8)), false);
+		Place.bStays = true;
+		Look.Places.Add(Place);
+	}
 }
 
 void AHoamatDestructionView::Drop(int32 Thing)
