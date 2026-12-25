@@ -132,6 +132,9 @@ RELIEF = PLACE + '''float rest = 128.0 / 255.0;
 float cover = saturate(abs(picture - rest) * 6) * keep;
 return float4(lerp(rest, picture, Strength) * cover, 0, 0, cover);'''
 
+# What changes the colour of the skin itself, one channel each: added up where marks meet
+PIGMENT = PLACE + '''return float4(Ink.rgb * saturate(picture * Boost) * Strength * keep, 1);'''
+
 LINER = '''float low = 1, high = 0;
 for (int i = 0; i < 9; ++i)
 {
@@ -159,6 +162,7 @@ def tools(folder):
                                                                       ('ShadowOn', 'scalar', 1.0), ('LinerOn', 'scalar', 1.0)]),
         'stamp': tool_material(folder, 'M_SkinStamp', over, STAMP, stamp),
         'relief': tool_material(folder, 'M_SkinRelief', over, RELIEF, stamp),
+        'pigment': tool_material(folder, 'M_SkinPigment', unreal.BlendMode.BLEND_ADDITIVE, PIGMENT, stamp),
         'liner': tool_material(folder, 'M_SkinLipLiner', over, LINER, [uv, ('Lips', 'texture', black), ink, ('Strength', 'scalar', 1.0)]),
     }
 

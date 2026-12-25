@@ -19,6 +19,7 @@
 #include "MaterialDomain.h"
 #include "Materials/MaterialAttributeDefinitionMap.h"
 #include "Materials/MaterialExpressionUtils.h"
+#include "Materials/MaterialExpressionVectorParameter.h"
 #include "MetaHumanFaceTextureSynthesizer.h"
 #include "Rendering/SkeletalMeshModel.h"
 #include "MetaHumanCharacter.h"
@@ -154,8 +155,13 @@ float4 ink = Texture2DSample(Map, MapSampler, UV);
 // ink is under the underwear the skin material paints: red is the top and green the pants on the body,
 // blue the top where it reaches onto the head mesh
 float3 worn = Texture2DSample(Cover, CoverSampler, UV).rgb;
-float covered = IsBody > 0.5 ? worn.r * Top + worn.g : worn.b * Top;
-return lerp(In, In * ink.a + ink.rgb, On * (1 - saturate(covered)));
+float shown = 1 - saturate(IsBody > 0.5 ? worn.r * Top + worn.g : worn.b * Top);
+// what changes the colour of the skin itself: red is skin without pigment, green a birthmark
+float3 pigment = Texture2DSample(Pigment, PigmentSampler, UV).rgb * PigmentOn * shown;
+float light = dot(In, float3(0.3, 0.59, 0.11)) / max(Lum, 0.01);
+float3 colour = lerp(In, Pale.rgb * clamp(light, 0.65, 1.3), saturate(pigment.r));
+colour *= lerp(float3(1, 1, 1), Mark.rgb, saturate(pigment.g));
+return lerp(colour, colour * ink.a + ink.rgb, On * shown);
 )");
 
 	const TCHAR* RoughnessCode = TEXT(R"(
@@ -204,6 +210,9 @@ return normalize(In + float3(-across, -down, 0) * 5.0 * On);
 		UMaterialExpression* ReliefOn = nullptr;
 		Parameter(TEXT("HoamatInk"), Ink, InkOn);
 		Parameter(TEXT("HoamatRelief"), Relief, ReliefOn);
+		UMaterialExpression* Pigment = nullptr;
+		UMaterialExpression* PigmentOn = nullptr;
+		Parameter(TEXT("HoamatPigment"), Pigment, PigmentOn);
 
 		auto* Get = CastChecked<UMaterialExpressionGetMaterialAttributes>(Make(UMaterialExpressionGetMaterialAttributes::StaticClass()));
 		Get->MaterialAttributes.Connect(Editor->MaterialAttributes.OutputIndex, Editor->MaterialAttributes.Expression);
@@ -250,6 +259,25 @@ return normalize(In + float3(-across, -down, 0) * 5.0 * On);
 				FCustomInput& Input = Colour->Inputs.AddDefaulted_GetRef();
 				Input.InputName = Name;
 				Input.Input.Connect(0, Value);
+			}
+			const auto Extra = [Colour](const TCHAR* Name, UMaterialExpression* From)
+			{
+				FCustomInput& Input = Colour->Inputs.AddDefaulted_GetRef();
+				Input.InputName = Name;
+				Input.Input.Connect(0, From);
+			};
+			Extra(TEXT("Pigment"), Pigment);
+			Extra(TEXT("PigmentOn"), PigmentOn);
+			auto* Lum = CastChecked<UMaterialExpressionScalarParameter>(Make(UMaterialExpressionScalarParameter::StaticClass()));
+			Lum->ParameterName = TEXT("HoamatLum");
+			Lum->DefaultValue = 0.2f;
+			Extra(TEXT("Lum"), Lum);
+			for (const TCHAR* Name : { TEXT("Pale"), TEXT("Mark") })
+			{
+				auto* Value = CastChecked<UMaterialExpressionVectorParameter>(Make(UMaterialExpressionVectorParameter::StaticClass()));
+				Value->ParameterName = *(FString(TEXT("Hoamat")) + Name);
+				Value->DefaultValue = FLinearColor::White;
+				Extra(Name, Value);
 			}
 		}
 		Change(MP_Roughness, RoughnessCode, CMOT_Float1, Relief, ReliefOn);

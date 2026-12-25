@@ -1014,6 +1014,75 @@ def wrinkles(seed=21):
     return Image.fromarray(np.clip(height, 0, 255).astype(np.uint8)), Image.fromarray((depth * 255).astype(np.uint8))
 
 
+def mottle(seed, cells, octaves=4):
+    """Smooth random field from 0 to 1 with finer detail on top"""
+    rng = np.random.default_rng(seed)
+    total, weight = np.zeros((SIZE, SIZE)), 0
+    for octave in range(octaves):
+        grid = rng.random((cells * 2 ** octave, cells * 2 ** octave))
+        layer = Image.fromarray((grid * 255).astype(np.uint8)).resize((SIZE, SIZE), Image.BICUBIC)
+        total += np.asarray(layer, float) / 255 * 0.55 ** octave
+        weight += 0.55 ** octave
+    return total / weight
+
+
+def square():
+    axis = np.linspace(-1, 1, SIZE)
+    return np.meshgrid(axis, axis)
+
+
+def grey(values):
+    return Image.fromarray((np.clip(values, 0, 1) * 255).astype(np.uint8))
+
+
+def smooth(low, high, value):
+    t = np.clip((value - low) / (high - low), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def vitiligo(seed):
+    """Not the patch itself but the order in which skin loses its colour: the game shows all of the
+    picture above a level that falls as the amount grows. Highest in the middle, with coves and islands."""
+    rng = np.random.default_rng(seed)
+    x, y = square()
+    r = np.sqrt(x * x + y * y)
+    coarse, fine = mottle(seed + 1, 5, 4), mottle(seed + 2, 24, 3)
+    field = 1.02 - r * 0.95 + (coarse - 0.5) * 1.25 + (fine - 0.5) * 0.28
+    # small islands that show before the large patch reaches them
+    for _ in range(26):
+        angle, far = rng.uniform(0, 6.3), rng.uniform(0.3, 0.85)
+        radius = rng.uniform(0.025, 0.085)
+        d = np.sqrt((x - far * math.cos(angle)) ** 2 + (y - far * math.sin(angle)) ** 2) + (fine - 0.5) * 0.09
+        field = np.maximum(field, np.where(d < radius, rng.uniform(0.35, 0.75) + (radius - d), 0))
+    return grey(field * smooth(1.0, 0.82, r))
+
+
+def birthmark(kind, seed):
+    """How strong the mark's colour is at each point"""
+    x, y = square()
+    coarse, fine = mottle(seed, 5, 4), mottle(seed + 1, 32, 3)
+    wavy = np.sqrt(x * x + (y * 1.35) ** 2) + (coarse - 0.5) * 0.9 + (fine - 0.5) * 0.12
+    if kind == 'port_wine':
+        # patchy inside, with a torn edge
+        inside = smooth(0.74, 0.66, wavy)
+        value = inside * np.clip(0.72 + (mottle(seed + 2, 11) - 0.5) * 1.1 + (fine - 0.5) * 0.35, 0.25, 1)
+        value = np.maximum(value, smooth(0.95, 0.72, wavy) * smooth(0.62, 0.72, mottle(seed + 3, 22)) * 0.6)
+    elif kind == 'cafe':
+        smoother = np.sqrt(x * x + (y * 1.5) ** 2) + (coarse - 0.5) * 0.35 + (fine - 0.5) * 0.05
+        value = smooth(0.72, 0.66, smoother) * np.clip(0.85 + (fine - 0.5) * 0.35, 0, 1)
+    elif kind == 'nevus':
+        oval = np.sqrt(x * x + (y * 1.3) ** 2) + (coarse - 0.5) * 0.3 + (fine - 0.5) * 0.14
+        value = smooth(0.74, 0.62, oval) * np.clip(0.8 + (mottle(seed + 2, 40, 2) - 0.5) * 0.9, 0.35, 1)
+    else:  # speckled: a faint ground with many darker dots
+        value = smooth(0.74, 0.62, wavy) * 0.3
+        rng = np.random.default_rng(seed)
+        for _ in range(90):
+            angle, far = rng.uniform(0, 6.3), math.sqrt(rng.random()) * 0.62
+            d = np.sqrt((x - far * math.cos(angle)) ** 2 + (y - far * math.sin(angle) * 0.7) ** 2) + (fine - 0.5) * 0.02
+            value = np.maximum(value, smooth(1.0, 0.7, d / rng.uniform(0.012, 0.045)) * rng.uniform(0.6, 1.0))
+    return grey(value * smooth(1.0, 0.9, np.maximum(np.abs(x), np.abs(y))))
+
+
 def make(out):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -1033,6 +1102,13 @@ def make(out):
     pictures['stubble'] = stubble()
     pictures['stubble_region'] = stubble_region()
     pictures['wrinkles'], pictures['wrinkle_shade'] = wrinkles()
+    for index in range(3):
+        pictures[f'vitiligo_{index + 1}'] = vitiligo(800 + index * 10)
+    for index, kind in enumerate(('port_wine', 'cafe', 'nevus', 'speckled')):
+        pictures[f'birthmark_{kind}'] = birthmark(kind, 850 + index * 10)
+    # the large mole stands a little out of the skin; grey is level
+    raised = np.asarray(pictures['birthmark_nevus'].filter(ImageFilter.GaussianBlur(4)), float) / 255
+    pictures['birthmarkh_nevus'] = grey((128 + raised * 110) / 255)
     for name, picture in pictures.items():
         picture.save(out / f'{name}.png')
     return pictures

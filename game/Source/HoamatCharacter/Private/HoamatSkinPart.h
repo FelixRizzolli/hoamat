@@ -22,8 +22,12 @@ struct FHoamatSkinMark
 	float Strength = 1;
 	float Blur = 0;
 	float Cut = 0;
+	/** Raises a faint picture to full cover, 0 takes what fits the kind of picture */
+	float Boost = 0;
 	FVector2D Tiles = FVector2D(1, 1);
 	bool bRelief = false;
+	/** Changes the colour of the skin itself: Ink says which way, one channel each */
+	bool bPigment = false;
 	bool bHead = true;
 	bool bBody = false;
 	FHoamatProjection Where;
@@ -96,7 +100,7 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> Stamp;
 
-	/** The textures drawn into, by name: ink and relief of head and body */
+	/** The textures drawn into, by name: ink, relief and pigment of head and body */
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UTextureRenderTarget2D>> Used;
 
@@ -115,6 +119,8 @@ private:
 	void Eyes(AHoamatCharacter& Character);
 	void Makeup(AHoamatCharacter& Character, bool bCheap);
 	void Layers(AHoamatCharacter& Character, bool bCheap);
+	/** Vitiligo and birthmarks as marks to draw */
+	void Pigment(AHoamatCharacter& Character, TArray<FHoamatSkinMark>& Marks);
 	/** Draws for about this many milliseconds, then shows the textures if all is drawn */
 	void Draw(AHoamatCharacter& Character, double Budget);
 	/** True if the texture can be drawn from; asks for it if not */
