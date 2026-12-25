@@ -6,6 +6,8 @@
 # Needs a built HoamatEditor target, the mannequin (tools\get-mannequin.ps1) and the LFS files of the vehicles.
 param([string]$Engine = '', [string]$Only = '', [switch]$Look, [string]$Map = '/Engine/Maps/Entry', [int]$Minutes = 12)
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\jobs\queue.ps1"
+Join-Queue $(if ($Look) { 'render' } else { 'test' }) $PSCommandPath $PSBoundParameters
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
     $Engine = (Get-ItemProperty 'HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds' -ErrorAction SilentlyContinue).'5.9'

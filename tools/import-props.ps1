@@ -3,6 +3,8 @@
 #   tools\import-props.ps1 auer-montan          (add -Night to import with the street lamps on)
 param([string]$Area = 'auer-montan', [string]$Engine = '', [switch]$Night)
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\jobs\queue.ps1"
+Join-Queue 'import' $PSCommandPath $PSBoundParameters
 $root = Split-Path $PSScriptRoot
 
 # The folder of Unreal Engine 5.9: registry, then the Epic launcher's list, then the usual places.

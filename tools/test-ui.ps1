@@ -9,6 +9,8 @@ param([switch]$Shots, [switch]$Play,
     [string]$Set = 'name=de;name=it,language=it,ui_scale=1.3;name=en,language=en,high_contrast=1,size=1280x720',
     [string]$Name = 'all', [int]$TimeoutMinutes = 9, [string]$Engine = '')
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\jobs\queue.ps1"
+Join-Queue 'render' $PSCommandPath $PSBoundParameters
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
     $Engine = (Get-ItemProperty 'HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds' -ErrorAction SilentlyContinue).'5.9'

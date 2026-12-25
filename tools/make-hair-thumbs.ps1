@@ -11,5 +11,6 @@ New-Item -ItemType Directory -Force $pictures | Out-Null
 & $Python "$root\tools\make_hair_thumbs.py" list $list $pictures
 if ($LASTEXITCODE) { throw 'Cannot write the picture list.' }
 & "$PSScriptRoot\test-character.ps1" -Engine $Engine -Python $Python $list
+if ($LASTEXITCODE) { throw 'Cannot take the pictures.' }
 & $Python "$root\tools\make_hair_thumbs.py" make $pictures
 if ($LASTEXITCODE) { throw 'Cannot make the thumbnails.' }
