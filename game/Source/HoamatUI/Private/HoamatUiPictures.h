@@ -24,6 +24,9 @@ namespace HoamatPictures
 	/** The line of the peaks, drawn up to a part of it: progress of loading and saving */
 	void Ridge(FHoamatPainter& P, float Part, float Width);
 
+	/** A light that runs along that line. Way 0 is before the left end, 1 behind the right one. */
+	void RidgeLight(FHoamatPainter& P, float Way, float Width);
+
 	/** Police attention: fires on a ridge, lit one after the other. Small ones while the player is out of sight. */
 	void Fires(FHoamatPainter& P, FVector2f At, FVector2f Size, int32 Step, bool bHidden);
 

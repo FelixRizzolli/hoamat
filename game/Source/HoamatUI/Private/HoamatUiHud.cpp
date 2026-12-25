@@ -211,6 +211,15 @@ void SHoamatUiRoot::Toast(const FHoamatMessage& Message)
 	}
 }
 
+void SHoamatUiRoot::ClearToasts()
+{
+	for (const FToast& Toast : Toasts)
+	{
+		ToastList->RemoveSlot(Toast.Widget.ToSharedRef());
+	}
+	Toasts.Reset();
+}
+
 void SHoamatUiRoot::WatchDrive(float Delta)
 {
 	if (SubtitleLeft > 0 && Screen == EHoamatScreen::None)

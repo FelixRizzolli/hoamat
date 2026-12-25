@@ -7,6 +7,6 @@ public class HoamatUI : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "HoamatSave", "HoamatVehicles" });
-		PrivateDependencyModuleNames.AddRange(new string[] { "ApplicationCore", "ChaosVehicles", "Json", "RenderCore", "RHI", "Slate", "SlateCore" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "ApplicationCore", "ChaosVehicles", "Json", "MoviePlayer", "RenderCore", "RHI", "Slate", "SlateCore" });
 	}
 }

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "HoamatSaveTypes.h"
 #include "HoamatUiItem.h"
+#include "HoamatUiLoading.h"
 #include "HoamatUiMap.h"
 #include "HoamatUiSubsystem.h"
 #include "InputCoreTypes.h"
@@ -38,6 +39,12 @@ public:
 
 	void ShowSaving(bool bRunning, bool bOk);
 	void ShowPhase(EHoamatLoadPhase Phase);
+	/** The loading screen for the movie player of the engine, or null when there is nothing to load */
+	TSharedPtr<SWidget> LoadingForMovie() const;
+	const FHoamatLoading* GetLoading() const { return Loading.Get(); }
+	/** Takes the messages from the picture. They stay in the notebook. */
+	void ClearToasts();
+	int32 ToastCount() const { return Toasts.Num(); }
 	void Toast(const FHoamatMessage& Message);
 	void ShowSubtitle(const FText& Speaker, const FText& Line, float Seconds);
 	void SetPrompt(FName Control, const FText& What);
@@ -122,11 +129,9 @@ private:
 	int32 GarageVehicle = 0;
 	bool bHelpPad = false;
 	FName LoadPlace;
-	EHoamatLoadPhase Phase = EHoamatLoadPhase::None;
-	float LoadPart = 0;
+	TSharedPtr<FHoamatLoading> Loading;
 	/** The player wants less motion */
 	bool IsStill() const;
-	int32 Tip = 0;
 	FString About;
 	TSharedPtr<SBox> AboutBox;
 	TSharedPtr<SBox> SlotBox;

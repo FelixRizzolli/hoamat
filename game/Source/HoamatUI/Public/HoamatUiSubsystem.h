@@ -238,6 +238,10 @@ public:
 private:
 	bool bReady = false;
 	FDelegateHandle PadHandle;
+	FDelegateHandle MovieHandle;
+	/** Where the new game started */
+	FName WelcomePlace;
+	void Welcome();
 	FHoamatDrive Drive;
 	TArray<FHoamatMessage> Messages;
 	FHoamatBill Bill;

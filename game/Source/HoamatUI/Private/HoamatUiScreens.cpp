@@ -18,6 +18,7 @@
 #include "Widgets/Input/SEditableText.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SDPIScaler.h"
 #include "Widgets/Layout/SSpacer.h"
 #include "Widgets/Layout/SUniformGridPanel.h"
 #include "Widgets/SBoxPanel.h"
@@ -1198,8 +1199,6 @@ void SHoamatUiRoot::ShowPhase(EHoamatLoadPhase To)
 	}
 	if (Screen != EHoamatScreen::Loading)
 	{
-		LoadPart = 0;
-		Tip = FMath::RandRange(1, 4);
 		FHoamatSlotInfo Info;
 		if (!SlotName.IsEmpty() && Saves()->FindSlot(SlotName, Info))
 		{
@@ -1209,46 +1208,36 @@ void SHoamatUiRoot::ShowPhase(EHoamatLoadPhase To)
 		{
 			LoadPlace = Info.Place;
 		}
+		Loading = MakeShared<FHoamatLoading>();
+		Loading->bStill = IsStill();
+		Loading->Tip = T(FString::Printf(TEXT("tip.%d"), FMath::RandRange(1, 4)));
+		if (const FHoamatMapPlace* Place = FHoamatMap::Get().FindPlace(LoadPlace))
+		{
+			FHoamatMap::Get().PlaceNames(*Place, true, Loading->First, Loading->Second);
+			const FText Above = HeightAboveSea(FHoamatMap::Get().HeightAt(Place->At));
+			Loading->Second = Loading->Second.IsEmpty() ? Above : FText::Format(INVTEXT("{0} · {1}"), Loading->Second, Above);
+		}
 		Open(EHoamatScreen::Loading, true);
 	}
-	Phase = To;
+	Loading->SetPhase(To);
 }
 
 TSharedRef<SWidget> SHoamatUiRoot::BuildLoading()
 {
-	const FHoamatMapPlace* Place = FHoamatMap::Get().FindPlace(LoadPlace);
-	FText First, Second;
-	if (Place)
+	if (!Loading)
 	{
-		FHoamatMap::Get().PlaceNames(*Place, true, First, Second);
-		const FText Above = HeightAboveSea(FHoamatMap::Get().HeightAt(Place->At));
-		Second = Second.IsEmpty() ? Above : FText::Format(INVTEXT("{0} · {1}"), Second, Above);
+		Loading = MakeShared<FHoamatLoading>();
 	}
-	return SNew(SOverlay)
-		+ SOverlay::Slot()[SNew(SHoamatPaint).OnDraw_Lambda([](FHoamatPainter& P)
-		{
-			HoamatPictures::Sky(P, 1, false, 0, 0);
-			P.Box(FVector2f(0), P.Size, Hex(TEXT("0E0D0C"), 0.84f), false);
-		})]
-		+ SOverlay::Slot().VAlign(VAlign_Center).Padding(160, 0)
-		[
-			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight()
-			[
-				SNew(STextBlock).Font(Font(Size::Body)).ColorAndOpacity(C().Muted).Text_Lambda([this]
-				{
-					const FString Key = TEXT("load.loading_phase.") + StaticEnum<EHoamatLoadPhase>()->GetNameStringByValue(int64(Phase));
-					return T(HasText(Key) ? Key : TEXT("loading.title"));
-				})
-			]
-			+ SVerticalBox::Slot().AutoHeight()[Words(First, 54, C().Text, "Light")]
-			+ SVerticalBox::Slot().AutoHeight()[Words(Second, Size::Body, C().Muted)]
-			+ SVerticalBox::Slot().AutoHeight().Padding(0, 46, 0, 40)
-			[
-				SNew(SHoamatPaint).Live(true).Size(FVector2D(100, 190)).OnDraw_Lambda([this](FHoamatPainter& P) { HoamatPictures::Ridge(P, LoadPart, 2.5f); })
-			]
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[SNew(SBox).WidthOverride(1000)[Words(T(FString::Printf(TEXT("tip.%d"), FMath::Max(1, Tip))), Size::Body, C().Text, "Regular", true)]]
-		];
+	return LoadingView(Loading.ToSharedRef());
+}
+
+TSharedPtr<SWidget> SHoamatUiRoot::LoadingForMovie() const
+{
+	if (Screen != EHoamatScreen::Loading || !Loading)
+	{
+		return nullptr;
+	}
+	return SNew(SDPIScaler).DPIScale(Scale())[LoadingView(Loading.ToSharedRef())];
 }
 
 // --- after an arrest or an accident

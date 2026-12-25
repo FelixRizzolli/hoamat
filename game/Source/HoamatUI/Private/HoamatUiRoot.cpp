@@ -157,12 +157,6 @@ void SHoamatUiRoot::Tick(const FGeometry& Geometry, const double InNow, const fl
 	{
 		MovePhoto(Step);
 	}
-	if (Screen == EHoamatScreen::Loading)
-	{
-		// every phase draws its part of the ridge, without standing still
-		const float Goal = 0.25f * float(Phase);
-		LoadPart = bStill ? Goal : FMath::Min(Goal, FMath::Max(LoadPart, Goal - 0.25f) + Step * 0.12f);
-	}
 	if (ScrollAgain > 0)
 	{
 		// texts that wrap get their height only when they are seen for the first time

@@ -96,7 +96,10 @@ German, Italian and English; no words in the code. Buttons say what happens ("De
 ## Motion
 
 A new screen appears in 0.14 seconds; nothing slides or bounces. The light on the peaks of the title takes seven seconds.
-The line of the ridge follows the real steps of loading. With "less motion" everything is there at once.
+The solid line of the ridge counts the steps of loading that are done. The light that runs along it only says that the
+game is at work. While a map opens the game stands still, so the movie player of the engine draws the same screen from its own
+thread (`HoamatUiLoading`); that screen must not use objects of the game. The editor has no movie player. With "less motion"
+there is no light and everything is there at once.
 
 ## Sound
 

@@ -25,6 +25,7 @@
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/PackageName.h"
+#include "MoviePlayer.h"
 
 
 namespace
@@ -71,6 +72,20 @@ void UHoamatUiSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 			Root->PadLost();
 		}
 	});
+	// opening a map stops the game; the movie player goes on drawing the loading screen. The editor has none.
+	if (IsMoviePlayerEnabled())
+	{
+		MovieHandle = GetMoviePlayer()->OnPrepareLoadingScreen().AddWeakLambda(this, [this]
+		{
+			FLoadingScreenAttributes Movie;
+			Movie.WidgetLoadingScreen = Root ? Root->LoadingForMovie() : nullptr;
+			if (Movie.WidgetLoadingScreen)
+			{
+				GetMoviePlayer()->SetViewportDPIScale(1);
+				GetMoviePlayer()->SetupLoadingScreen(Movie);
+			}
+		});
+	}
 	bReady = true;
 	OnSettingChanged(NAME_None);
 	Test = FHoamatUiTest::FromCommandLine(this);
@@ -91,6 +106,10 @@ void UHoamatUiSubsystem::Deinitialize()
 	bReady = false;
 	IPlatformInputDeviceMapper::Get().GetOnInputDeviceConnectionChange().Remove(PadHandle);
 	Test.Reset();
+	if (MovieHandle.IsValid() && IsMoviePlayerEnabled())
+	{
+		GetMoviePlayer()->OnPrepareLoadingScreen().Remove(MovieHandle);
+	}
 	if (Input && FSlateApplication::IsInitialized())
 	{
 		FSlateApplication::Get().UnregisterInputPreProcessor(Input);
@@ -427,9 +446,20 @@ void UHoamatUiSubsystem::OnLoadFinished(const FString& Slot, EHoamatSaveResult R
 		return;
 	}
 	const bool bOk = Result == EHoamatSaveResult::Ok || Result == EHoamatSaveResult::OkFromBackup;
+	WelcomePlace = NAME_None;
+	if (bOk)
+	{
+		// what was said before belongs to another game or to a time that has not happened
+		Messages.Reset();
+		Root->ClearToasts();
+		if (Slot.IsEmpty())
+		{
+			Welcome();
+		}
+	}
 	if (Result != EHoamatSaveResult::Ok)
 	{
-		ShowMessage(HoamatUi::T(Slot == TEXT("quick") && Result == EHoamatSaveResult::NotFound ? FString(TEXT("save.quick_none"))
+		ShowMessage(HoamatUi::T(Slot.StartsWith(TEXT("quick")) && Result == EHoamatSaveResult::NotFound ? FString(TEXT("save.quick_none"))
 			: TEXT("save.result.") + StaticEnum<EHoamatSaveResult>()->GetNameStringByValue(int64(Result))), FText());
 	}
 	if (Root->GetScreen() == EHoamatScreen::Loading)
@@ -443,8 +473,24 @@ void UHoamatUiSubsystem::OnLoadFinished(const FString& Slot, EHoamatSaveResult R
 	}
 }
 
+void UHoamatUiSubsystem::Welcome()
+{
+	const APawn* Pawn = Player() ? Player()->GetPawn() : nullptr;
+	const UHoamatProgressSubsystem* Progress = UHoamatProgressSubsystem::Get(this);
+	WelcomePlace = Pawn && Progress ? Progress->NearestPlace(Pawn->GetActorLocation()) : NAME_None;
+	const FText Name = FHoamatMap::Get().PlaceName(WelcomePlace);
+	const FString Own = TEXT("msg.welcome_text.") + WelcomePlace.ToString();
+	ShowMessage(Name.IsEmpty() ? HoamatUi::T(TEXT("msg.welcome_nowhere")) : HoamatUi::T(TEXT("msg.welcome"), Name),
+		HoamatUi::T(HoamatUi::HasText(Own) ? Own : TEXT("msg.welcome_text")));
+}
+
 void UHoamatUiSubsystem::OnPlaceDiscovered(FName Place)
 {
+	// the welcome has said it already
+	if (Place == WelcomePlace)
+	{
+		return;
+	}
 	ShowMessage(HoamatUi::T(TEXT("msg.place"), FHoamatMap::Get().PlaceName(Place)), FText());
 }
 

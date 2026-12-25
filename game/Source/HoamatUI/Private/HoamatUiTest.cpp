@@ -456,7 +456,7 @@ void FHoamatUiTest::BuildShots()
 	ToGame();
 	Then(TEXT("10-hud"), [this]
 	{
-		Ui->ShowMessage(HoamatUi::T(TEXT("msg.welcome")), HoamatUi::T(TEXT("msg.welcome_text")));
+		Ui->ShowMessage(HoamatUi::T(TEXT("msg.welcome"), FHoamatMap::Get().PlaceName(TEXT("auer"))), HoamatUi::T(TEXT("msg.welcome_text.auer")));
 		Root().ShowSaving(true, true);
 	});
 	Then(TEXT("11-hud-police"), [this]
@@ -554,7 +554,20 @@ void FHoamatUiTest::BuildPlay()
 	Click(TEXT("title.new"));
 	Click(TEXT("new.go"));
 	WaitFor(TEXT("a new game starts"), InWorld);
-	Add([] {}, 300);
+	Add([this]
+	{
+		const FHoamatLoading* Loading = Root().GetLoading();
+		const int32 Drawn = Loading ? Loading->DrawnAlone.load() : 0;
+		Check(Drawn > 5, FString::Printf(TEXT("the loading screen moves while the map opens: %d pictures"), Drawn));
+	});
+	Add([] {}, 200);
+	Add([this]
+	{
+		// one welcome, and nothing from before
+		const FText Welcome = HoamatUi::T(TEXT("msg.welcome"), FHoamatMap::Get().PlaceName(TEXT("auer")));
+		Check(Ui->GetMessages().Num() == 1 && Ui->GetMessages()[0].Title.EqualTo(Welcome) && Root().ToastCount() <= 1,
+			FString::Printf(TEXT("one welcome at the start: %d messages"), Ui->GetMessages().Num()));
+	});
 	Then(TEXT("60-play"), [this]
 	{
 		Place = Ui->GetDrive().Location;

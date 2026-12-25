@@ -153,6 +153,14 @@ void HoamatPictures::Sky(FHoamatPainter& P, float Dusk, bool bPeakNames, float M
 	}
 }
 
+namespace
+{
+	FVector2f OnRidge(const FHoamatPainter& P, const TArray<float>& Ridge, int32 Index)
+	{
+		return FVector2f(Index * P.Size.X / (Ridge.Num() - 1), P.Size.Y - 4 - Ridge[Index] * (P.Size.Y - 10));
+	}
+}
+
 void HoamatPictures::Ridge(FHoamatPainter& P, float Part, float Width)
 {
 	const TArray<float>& Ridge = FSkyline::Get().Ridge;
@@ -161,12 +169,27 @@ void HoamatPictures::Ridge(FHoamatPainter& P, float Part, float Width)
 		TArray<FVector2f> Line;
 		for (int32 Index = 0; Index < FMath::RoundToInt32(Ridge.Num() * To); ++Index)
 		{
-			Line.Emplace(Index * P.Size.X / (Ridge.Num() - 1), P.Size.Y - 4 - Ridge[Index] * (P.Size.Y - 10));
+			Line.Add(OnRidge(P, Ridge, Index));
 		}
 		P.Lines(MoveTemp(Line), Colour, LineWidth);
 	};
 	Run(1, HoamatUi::Colours().Muted.CopyWithNewOpacity(0.45f), Width);
 	Run(FMath::Clamp(Part, 0.f, 1.f), HoamatUi::Colours().Accent, Width + 1.4f);
+}
+
+void HoamatPictures::RidgeLight(FHoamatPainter& P, float Way, float Width)
+{
+	constexpr float Half = 0.1f;
+	const TArray<float>& Ridge = FSkyline::Get().Ridge;
+	const float Middle = FMath::Lerp(-Half, 1 + Half, Way);
+	for (int32 Index = 0; Index + 1 < Ridge.Num(); ++Index)
+	{
+		const float Off = FMath::Abs((Index + 0.5f) / (Ridge.Num() - 1) - Middle) / Half;
+		if (Off < 1)
+		{
+			P.Lines({ OnRidge(P, Ridge, Index), OnRidge(P, Ridge, Index + 1) }, HoamatUi::Colours().Text.CopyWithNewOpacity(FMath::Square(1 - Off)), Width);
+		}
+	}
 }
 
 void HoamatPictures::Fires(FHoamatPainter& P, FVector2f At, FVector2f Size, int32 Step, bool bHidden)
