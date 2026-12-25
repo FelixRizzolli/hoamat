@@ -51,8 +51,14 @@ def patch(bare, G, holes, low, lines, portals, area, style):
     roads = dense([{k: v for k, v in l.items() if k != 'portal'} for l in lines if not l['tunnel'] and not l['bridge'] and l['cls'] != RIVER],
                   lambda l: l['w'] / 2)
     tree, open_tree = cKDTree(tubes[:, :2]), cKDTree(roads[:, :2])
-    d, i = tree.query(np.stack([X, Z], 2))
-    over, house = d < tubes[i, 3] + 1.2 * cell, low[R, C]
+    i = tree.query(np.stack([X, Z], 2))[1]
+    over, house = np.zeros(i.shape, bool), low[R, C]
+    for k in np.ndindex(i.shape):       # where tubes cross, the upper one counts
+        q = np.array([X[k], Z[k]])
+        near = np.array(tree.query_ball_point(q, tubes[:, 3].max() + 1.2 * cell), int)
+        near = near[np.hypot(*(tubes[near, :2] - q).T) < tubes[near, 3] + 1.2 * cell]
+        if len(near):
+            over[k], i[k] = True, near[tubes[near, 2].argmax()]
     down = np.where(over, np.minimum(bare[R, C], tubes[i, 2] - .3), G[R, C]) - SINK
     up = np.where(over & ~house, np.maximum(bare[R, C], tubes[i, 2] + st['roof'] + .5), G[R, C]) - SINK
     ground, fronts, squares = [], [], 0
@@ -68,7 +74,7 @@ def patch(bare, G, holes, low, lines, portals, area, style):
         if (over[k] & house[k]).any() and (over[k] & ~house[k]).any():
             continue        # between a house and the land on the roof there is only the side of the box
         mid = np.array([X[k].mean(), Z[k].mean()])
-        near = [p for p in portals if np.hypot(*(p['at'] - mid)) < 2.5 * cell + p['half'] and abs(p['y'] - tubes[i[k, 0], 2]) < 6]
+        near = [p for p in portals if np.hypot(*(p['at'] - mid)) < 2.5 * cell + p['half'] and abs(p['y'] - tubes[i[k], 2].max()) < 3]
         p = min(near, key=lambda p: np.hypot(*(p['at'] - mid)), default=None)
         squares += 1
         for tri in ((0, 1, 2), (0, 2, 3)):
@@ -113,8 +119,19 @@ def patch(bare, G, holes, low, lines, portals, area, style):
             if (top[:, 1] - bottom[:, 1]).max() < .02:
                 continue
             bottom[:, 1] = np.minimum(bottom[:, 1], top[:, 1])
-            out.append(finish(np.r_[top, bottom], np.array([-p['t'][0], 0, -p['t'][1]]), np.array([[0, 1, 2], [1, 3, 2]])))
+            piece = finish(np.r_[top, bottom], np.array([-p['t'][0], 0, -p['t'][1]]), np.array([[0, 1, 2], [1, 3, 2]]))
+            twin = any(o is not p and np.hypot(*(o['at'] - p['at'])) < 20 and np.hypot(*(top[:, [0, 2]].mean(0) - o['at'])) < 9 for o in portals)
+            out.append((('M_Concrete' if twin else 'M_Terrain'), *piece[1:]))
             count += 1
+    for p in portals:       # a floor below the edges of the road in the mouth
+        l = lines[p['line']]
+        across, half = np.array([-p['t'][1], p['t'][0]]), p['half'] + .35
+        s = min(5., l['s'][-1])
+        inner = float(np.interp(s if p['end'] == 0 else l['s'][-1] - s, l['s'], l['y']))
+        pos = np.array([[*(p['at'] + p['t'] * d + across * u)] for d in (-.7, s) for u in (-half, half)])
+        y = np.array([p['y'], p['y'], inner, inner]) + style['lift'] - .22
+        floor = finish(np.c_[pos[:, 0], y, pos[:, 1]], np.array([0., 1, 0]), np.array([[0, 1, 2], [1, 3, 2]]))
+        out.append(('M_Concrete', *floor[1:]))
     print('ground over tunnel portals:', squares, 'squares,', count, 'pieces at front walls')
     return out
 

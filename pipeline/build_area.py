@@ -350,6 +350,7 @@ def build(area, survey=None, distant=True):
                                                 (np.concatenate([l['p'] for l in on]), np.concatenate([l['w'] / 2 for l in on])))
         measured_walls.save(out, flat, walls, encode)
         builder.land = tubes.land = Land(G, area)
+        tubes.ground = -.4
         tubes.patch = strips + measured_portals.patch(bare, G, holes, low, lines, portals, area, style)
     tiles, origin, lamps, gaps = build_parallel(builder, sites, tubes)
     if survey:

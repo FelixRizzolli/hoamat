@@ -145,6 +145,7 @@ class Tubes:
         self.b, self.portals, self.style, self.land = builder, portals, style, land
         self.cell = builder.area['cell']
         self.lamps = []
+        self.ground = None  # split the walls here, metres above the road: what is below may stand in the way of a road below
         self.patch = []     # ground over the portals: material, points, normals, triangles
         self.shapes = {l['index']: self.outline(l) for l in builder.roads if l['tunnel']}
 
@@ -243,7 +244,11 @@ class Tubes:
         self.quad('M_Concrete', l['p'][two], edge, roof, roof, (0, 1, 0), v)
         if self.joined(l, edge.mean(0), l['y'][k]):
             return
-        self.quad('M_Concrete', edge, edge, h - 2.5, roof, (out[0], 0, out[1]), v)
+        if self.ground is None:
+            self.quad('M_Concrete', edge, edge, h - 2.5, roof, (out[0], 0, out[1]), v)
+            return
+        self.quad('M_Concrete', edge, edge, h - 2.5, h + self.ground, (out[0], 0, out[1]), v)
+        self.quad('M_Concrete', edge, edge, h + self.ground, roof, (out[0], 0, out[1]), v)
 
     def face(self, p):
         """The front wall of the box, with the opening in it."""
@@ -267,7 +272,10 @@ class Tubes:
                 if part.length > .1:
                     u = (np.asarray(part.coords) - p['at']) @ right_of
                     mouth = mouth.union(Polygon([(u.min(), -.02), (u.max(), -.02), (u.max(), b), (u.min(), b)]))
-        for depth, normal, shape in ((-.05, -p['t'], wall.difference(mouth)),
+        front = [wall.difference(mouth)]
+        if self.ground is not None:
+            front = [front[0].intersection(shapely.box(left - 1, a, right + 1, b)) for a, b in ((-9, self.ground), (self.ground, 99))]
+        for depth, normal, shape in (*((-.05, -p['t'], s) for s in front),
                                      (.35, p['t'], Polygon([(left, st['roof'] - .1), (right, st['roof'] - .1), (right, top), (left, top)]))):
             pts, tri = triangulate(shape)
             q = p['at'] + p['t'] * depth + pts[:, :1] * right_of
