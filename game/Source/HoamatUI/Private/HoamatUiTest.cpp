@@ -506,6 +506,16 @@ void FHoamatUiTest::BuildShots()
 		Settings().SetValue(TEXT("hud"), TEXT("reduced"));
 	});
 	Add([this] { Settings().SetValue(TEXT("hud"), TEXT("full")); });
+	Then(TEXT("15-hud-target"), [this]
+	{
+		// a second job behind the first, ahead and to the right
+		const FVector2D At(Place);
+		Ui->SetTarget(TEXT("other"), INVTEXT("Milch für die Alm"), FText(), { At + FVector2D(-30000, 20000) });
+		Ui->SetTarget(TEXT("job"), INVTEXT("Äpfel für den Törggele-Abend"), INVTEXT("Bring die sechs Kisten zum Hof oberhalb der Kirche, ohne eine zu verlieren"),
+			{ At + FVector2D(-90000, 90000), At + FVector2D(-2000, 25000) });
+	});
+	Show(EHoamatScreen::Map, TEXT("16-map-target"));
+	Add([this] { Ui->ClearTarget(NAME_None); Root().CloseAll(); });
 	Show(EHoamatScreen::Pause, TEXT("20-pause"));
 	Show(EHoamatScreen::Map, TEXT("21-map"));
 	Then(TEXT("22-map-route"), [this] { Root().FocusItem(TEXT("place.montan-an-der-weinstrasse")); Press(EKeys::Enter); });
@@ -1010,6 +1020,28 @@ void FHoamatUiTest::BuildTest()
 	});
 	WaitFor(TEXT("the route ends at its goal"), [this] { return !Root().GetRoute().IsSet(); });
 	Add([this] { Check(!Root().GetMapView().Marker.IsSet(), TEXT("the place on the map is forgotten there")); });
+
+	// --- where to go
+	Add([this]
+	{
+		const FVector2D At(Place);
+		const FVector2D Ahead(FRotator(0, Ui->GetDrive().Yaw, 0).Vector());
+		const FVector2D Right(-Ahead.Y, Ahead.X);
+		const auto Turn = [this] { return Root().TargetTurn().Get(-999); };
+		Ui->SetTarget(TEXT("a"), INVTEXT("A"), INVTEXT("Go"), { At + Ahead * 90000, At + Right * 5000 });
+		Check(FMath::IsNearlyEqual(Turn(), 90, 0.5f), FString::Printf(TEXT("the arrow points right, to the nearest place: %.1f"), Turn()));
+		Ui->SetTarget(TEXT("b"), INVTEXT("B"), FText(), { At - Right * 5000 });
+		Check(FMath::IsNearlyEqual(Turn(), -90, 0.5f), FString::Printf(TEXT("the target set last is shown, on the left: %.1f"), Turn()));
+		Check(Root().GetMapView().Targets.Num() == 3, TEXT("the map shows all places of both targets"));
+		Ui->SetTarget(TEXT("a"), INVTEXT("A"), INVTEXT("Go on"), { At + Ahead * 5000 });
+		Check(Ui->GetTargets().Num() == 2 && FMath::IsNearlyEqual(Turn(), 0, 0.5f), FString::Printf(TEXT("the same target again replaces the old one, ahead: %.1f"), Turn()));
+		Ui->ClearTarget(TEXT("a"));
+		Check(Ui->GetTargets().Num() == 1 && Ui->GetTargets()[0].Id == TEXT("b"), TEXT("one target is taken away"));
+		Ui->SetTarget(TEXT("c"), INVTEXT("C"), INVTEXT("Wait"), {});
+		Check(!Root().TargetTurn().IsSet(), TEXT("a target without a place has no arrow"));
+		Ui->ClearTarget(NAME_None);
+		Check(Ui->GetTargets().IsEmpty() && Root().GetMapView().Targets.IsEmpty(), TEXT("all targets are taken away"));
+	});
 
 	// --- garage, saving without a vehicle, photo, end
 	Add([this] { Root().Open(EHoamatScreen::Garage); });

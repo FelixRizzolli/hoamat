@@ -203,7 +203,9 @@ void UHoamatUiSubsystem::Tick(float DeltaSeconds)
 
 void UHoamatUiSubsystem::EnterWorld(UWorld* World)
 {
-	// what was said and offered belongs to the world before
+	// what was said and offered belongs to the world before; a target may have been set in the new one already
+	Targets.RemoveAll([World](const FHoamatUiTarget& Target) { return Target.World != World; });
+	Root->ShowTargets();
 	Root->SetPrompt(NAME_None, FText());
 	Root->ShowSubtitle(FText(), FText(), 0);
 	if (IsTitle())
@@ -353,6 +355,38 @@ void UHoamatUiSubsystem::SetPrompt(FName Control, const FText& What)
 	if (Root)
 	{
 		Root->SetPrompt(Control, What);
+	}
+}
+
+const FVector2D* FHoamatUiTarget::Nearest(const FVector2D& From) const
+{
+	const FVector2D* Out = nullptr;
+	for (const FVector2D& Place : Places)
+	{
+		if (!Out || FVector2D::DistSquared(From, Place) < FVector2D::DistSquared(From, *Out))
+		{
+			Out = &Place;
+		}
+	}
+	return Out;
+}
+
+void UHoamatUiSubsystem::SetTarget(FName Id, const FText& Title, const FText& Step, const TArray<FVector2D>& Places)
+{
+	Targets.RemoveAll([Id](const FHoamatUiTarget& Target) { return Target.Id == Id; });
+	Targets.Add({ Id, Title, Step, Places, GetWorld() });
+	if (Root)
+	{
+		Root->ShowTargets();
+	}
+}
+
+void UHoamatUiSubsystem::ClearTarget(FName Id)
+{
+	Targets.RemoveAll([Id](const FHoamatUiTarget& Target) { return Id.IsNone() || Target.Id == Id; });
+	if (Root)
+	{
+		Root->ShowTargets();
 	}
 }
 

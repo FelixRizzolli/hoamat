@@ -86,6 +86,21 @@ struct HOAMATUI_API FHoamatBill
 	TArray<FName> Taken;
 };
 
+/** Where the player should go, for example the next step of a job */
+struct FHoamatUiTarget
+{
+	FName Id;
+	FText Title;
+	FText Step;
+	/** Unreal units, x to the east, y to the south */
+	TArray<FVector2D> Places;
+	/** It is forgotten together with this world */
+	TWeakObjectPtr<UWorld> World;
+
+	/** The place next to a point, or null when it has none */
+	const FVector2D* Nearest(const FVector2D& From) const;
+};
+
 UENUM(BlueprintType)
 enum class EHoamatScreen : uint8
 {
@@ -180,6 +195,17 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Interface")
 	void SetPrompt(FName Control, const FText& What);
 
+	/**
+	 * Shows on both maps where to go. The target set last also stands in the display, with direction and distance to the
+	 * nearest of its places (Unreal units). The same Id replaces the old one. It is gone when another map opens.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Interface")
+	void SetTarget(FName Id, const FText& Title, const FText& Step, const TArray<FVector2D>& Places);
+
+	/** None takes all away */
+	UFUNCTION(BlueprintCallable, Category = "Interface")
+	void ClearTarget(FName Id);
+
 	UFUNCTION(BlueprintCallable, Category = "Interface")
 	void Open(EHoamatScreen Screen);
 
@@ -205,6 +231,8 @@ public:
 	};
 	const FTalk& GetTalk() const { return Talk; }
 	void Answer(int32 Index);
+	/** The one in the display is the last */
+	const TArray<FHoamatUiTarget>& GetTargets() const { return Targets; }
 	const UHoamatVehicleCatalog* GetCatalog();
 	void ChooseVehicle(int32 Index);
 	void ToTitle();
@@ -246,6 +274,7 @@ private:
 	TArray<FHoamatMessage> Messages;
 	FHoamatBill Bill;
 	FTalk Talk;
+	TArray<FHoamatUiTarget> Targets;
 	TSharedPtr<SHoamatUiRoot> Root;
 	TSharedPtr<class FHoamatUiInput> Input;
 	TSharedPtr<class FHoamatUiTest> Test;

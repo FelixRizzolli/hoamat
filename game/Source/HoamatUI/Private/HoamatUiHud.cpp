@@ -8,6 +8,7 @@
 #include "HoamatUiPictures.h"
 #include "HoamatUiText.h"
 #include "HoamatVehicleData.h"
+#include "GameFramework/PlayerController.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
@@ -67,6 +68,7 @@ void SHoamatUiRoot::AddHud()
 				// more of what lies ahead
 				View.Anchor = FVector2f(0.5f, View.Turn != 0 ? 0.68f : 0.5f);
 				View.bNorth = true;
+				View.bKeepTargets = true;
 				return View;
 			}, FVector2D(100, 100), true)
 		]
@@ -98,29 +100,126 @@ void SHoamatUiRoot::AddHud()
 		return FMargin(Edge.Left, Edge.Top, 0, 0);
 	}))
 	[
-		SNew(SBorder).BorderImage(Box()).BorderBackgroundColor_Lambda([this] { return C().Plate; }).Padding(22, 12)
-		.Visibility_Lambda([this]
-		{
-			return Screen == EHoamatScreen::None && SaveShown > 0 && (SaveEnded == 0 || Now < SaveEnded + SaveSignSeconds) ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
-		})
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
 		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+			SAssignNew(GoalBox, SBox).Visibility_Lambda([this]
+			{
+				return Screen == EHoamatScreen::None && Owner->GetDrive().bPlaying && HudKind() != TEXT("off") ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+			})
+		]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
+		[
+			SNew(SBorder).BorderImage(Box()).BorderBackgroundColor_Lambda([this] { return C().Plate; }).Padding(22, 12)
+			.Visibility_Lambda([this]
+			{
+				return Screen == EHoamatScreen::None && SaveShown > 0 && (SaveEnded == 0 || Now < SaveEnded + SaveSignSeconds) ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+			})
 			[
-				SNew(SHoamatPaint).Live(true).Size(FVector2D(120, 34)).OnDraw_Lambda([this](FHoamatPainter& P)
-				{
-					// waits just before the end until the file is written
-					const float Drawn = IsStill() ? 1 : float(Now - SaveShown) / SaveLineSeconds;
-					HoamatPictures::Ridge(P, SaveEnded > 0 || IsStill() ? Drawn : FMath::Min(Drawn, 0.9f), 2);
-				})
-			]
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(18, 0, 0, 0)
-			[
-				SNew(STextBlock).Font(Font(Size::Medium)).ColorAndOpacity_Lambda([this] { return FSlateColor(C().Text); })
-				.Text_Lambda([this] { return T(SaveEnded > 0 && Now >= SaveEnded ? TEXT("save.saved") : TEXT("save.saving")); })
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					SNew(SHoamatPaint).Live(true).Size(FVector2D(120, 34)).OnDraw_Lambda([this](FHoamatPainter& P)
+					{
+						// waits just before the end until the file is written
+						const float Drawn = IsStill() ? 1 : float(Now - SaveShown) / SaveLineSeconds;
+						HoamatPictures::Ridge(P, SaveEnded > 0 || IsStill() ? Drawn : FMath::Min(Drawn, 0.9f), 2);
+					})
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(18, 0, 0, 0)
+				[
+					SNew(STextBlock).Font(Font(Size::Medium)).ColorAndOpacity_Lambda([this] { return FSlateColor(C().Text); })
+					.Text_Lambda([this] { return T(SaveEnded > 0 && Now >= SaveEnded ? TEXT("save.saved") : TEXT("save.saving")); })
+				]
 			]
 		]
 	];
+}
+
+TArray<FMapPoint> SHoamatUiRoot::TargetPoints() const
+{
+	TArray<FMapPoint> Out;
+	for (const FHoamatUiTarget& Target : Owner->GetTargets())
+	{
+		for (const FVector2D& Place : Target.Places)
+		{
+			Out.Add(FHoamatMap::FromWorld(FVector(Place, 0)));
+		}
+	}
+	return Out;
+}
+
+TOptional<float> SHoamatUiRoot::TargetTurn() const
+{
+	const FHoamatDrive& Drive = Owner->GetDrive();
+	const FVector2D From(Drive.Location);
+	const FVector2D* Place = Owner->GetTargets().IsEmpty() ? nullptr : Owner->GetTargets().Last().Nearest(From);
+	if (!Place)
+	{
+		return {};
+	}
+	// on foot the player looks around without turning the body
+	const APlayerController* Player = Owner->Player();
+	const float Ahead = Drive.Vehicle || !Player ? Drive.Yaw : float(Player->GetControlRotation().Yaw);
+	const FVector2D Way = *Place - From;
+	return FMath::UnwindDegrees(float(FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X))) - Ahead);
+}
+
+void SHoamatUiRoot::ShowTargets()
+{
+	Map.Targets = TargetPoints();
+	if (!GoalBox)
+	{
+		return;
+	}
+	if (Owner->GetTargets().IsEmpty())
+	{
+		GoalBox->SetContent(SNullWidget::NullWidget);
+		return;
+	}
+	const FHoamatUiTarget& Target = Owner->GetTargets().Last();
+	const TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox);
+	if (!Target.Places.IsEmpty())
+	{
+		Row->AddSlot().AutoWidth().VAlign(VAlign_Top).Padding(0, 0, 20, 0)
+		[
+			SNew(SBox).WidthOverride(84)
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+				[
+					SNew(SHoamatPaint).Live(true).Size(FVector2D(44, 44)).OnDraw_Lambda([this](FHoamatPainter& P)
+					{
+						if (const TOptional<float> Turn = TargetTurn())
+						{
+							TArray<FVector2f> Arrow = { { 0, -19 }, { 14, 15 }, { 0, 8 }, { -14, 15 } };
+							for (FVector2f& Point : Arrow)
+							{
+								Point = P.Size / 2 + Point.GetRotated(*Turn);
+							}
+							P.Shape(Arrow, P.Size / 2, C().Accent);
+						}
+					})
+				]
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 4, 0, 0)
+				[
+					SNew(STextBlock).Font(Font(Size::Small, "Bold")).ColorAndOpacity(C().Text).Text_Lambda([this]
+					{
+						const FVector2D From(Owner->GetDrive().Location);
+						const FVector2D* Place = Owner->GetTargets().IsEmpty() ? nullptr : Owner->GetTargets().Last().Nearest(From);
+						return Place ? Distance(FVector2D::Distance(From, *Place) / 100) : FText();
+					})
+				]
+			]
+		];
+	}
+	const TSharedRef<SVerticalBox> Lines = SNew(SVerticalBox) + SVerticalBox::Slot().AutoHeight()[Words(Target.Title, Size::Small, C().Soft, "Regular", true)];
+	if (!Target.Step.IsEmpty())
+	{
+		Lines->AddSlot().AutoHeight().Padding(0, 2, 0, 0)[Words(Target.Step, Size::Body, C().Text, "Regular", true)];
+	}
+	Row->AddSlot().FillWidth(1).VAlign(VAlign_Center)[Lines];
+	GoalBox->SetContent(SNew(SBox).WidthOverride(460).Padding(0, 0, 0, 12)[SNew(SBorder).BorderImage(Box()).BorderBackgroundColor(C().Plate).Padding(20, 14)[Row]]);
 }
 
 void SHoamatUiRoot::SetPrompt(FName Control, const FText& What)

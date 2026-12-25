@@ -48,6 +48,10 @@ public:
 	void Toast(const FHoamatMessage& Message);
 	void ShowSubtitle(const FText& Speaker, const FText& Line, float Seconds);
 	void SetPrompt(FName Control, const FText& What);
+	/** Takes over the targets of the subsystem */
+	void ShowTargets();
+	/** Direction to the target in the display in degrees, 0 is ahead and 90 to the right. Nothing without a place. */
+	TOptional<float> TargetTurn() const;
 	/** No goal any more, on the map and beside the road */
 	void ForgetRoute();
 	void AskKeepDisplay(float SecondsLeft);
@@ -139,6 +143,9 @@ private:
 	TSharedPtr<SBox> AboutBox;
 	TSharedPtr<SBox> SlotBox;
 	TSharedPtr<SBox> TargetBox;
+	/** Where to go, in the display */
+	TSharedPtr<SBox> GoalBox;
+	TArray<FMapPoint> TargetPoints() const;
 	/** Control waiting for a key */
 	FName Listening;
 	bool bListenRefused = false;

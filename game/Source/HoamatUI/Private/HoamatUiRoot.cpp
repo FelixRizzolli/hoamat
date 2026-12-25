@@ -464,6 +464,7 @@ bool SHoamatUiRoot::KeyDown(const FKeyEvent& Event)
 	{
 		bPad = Key.IsGamepadKey();
 		SetPrompt(PromptControl, PromptText);
+	ShowTargets();
 		if (Screen != EHoamatScreen::None)
 		{
 			Refresh();
@@ -972,6 +973,7 @@ FHoamatMapView SHoamatUiRoot::AroundPlayer(double MetresPerUnit) const
 	// the world counts from east to south, the map from north to east
 	Out.PlayerYaw = FMath::DegreesToRadians(Drive.Yaw + 90);
 	Out.Route = Route.GetPtrOrNull();
+	Out.Targets = TargetPoints();
 	return Out;
 }
 

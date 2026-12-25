@@ -120,7 +120,8 @@ gear and warnings; "off" leaves the picture free, only saving still shows.
 The systems that own the numbers write them into `UHoamatUiSubsystem::Hud` (health, money, item, damage, fire). Attention
 comes from `UHoamatStandingSubsystem`. Messages: `ShowMessage`, end of a chase or an accident: `ShowEnd` with a bill. What a key does here:
 `SetPrompt`. Something said nearby: `ShowSubtitle`. A talk: `ShowTalk` for every step, the answer comes through `OnTalkAnswer`; the world
-goes on meanwhile, and Escape or B walks away.
+goes on meanwhile, and Escape or B walks away. Where to go: `SetTarget`, a red diamond on both maps; the one
+set last also stands at the top left with direction and distance.
 
 ## Adding something
 
