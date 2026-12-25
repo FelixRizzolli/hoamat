@@ -164,15 +164,22 @@ float3 colour = lerp(In, Pale.rgb * clamp(light, 0.65, 1.3), saturate(pigment.r)
 colour *= lerp(float3(1, 1, 1), Mark.rgb, saturate(pigment.g));
 colour = lerp(colour, colour * ink.a + ink.rgb, On * shown);
 // body hair lies over everything: blue says how much, the three sets of strands come one after the other
-float3 sets = Texture2DSample(Hair, HairSampler, UV * Tiles).rgb * saturate(pigment.b * 3 - float3(0, 1, 2));
+float2 at = UV * Tiles;
+float3 sets = Texture2DSample(Hair, HairSampler, at).rgb * saturate(pigment.b * 3 - float3(0, 1, 2));
 float strand = max(sets.r, max(sets.g, sets.b));
-return lerp(colour * (1 - 0.06 * pigment.b), HairColour.rgb, strand * 0.88);
+// towards the maximum a second, shifted coat lies between the first
+float3 more = Texture2DSample(Hair, HairSampler, at * 1.31 + float2(0.37, 0.61)).rgb * saturate(pigment.b * 2.5 - 1.5);
+strand = max(strand, max(more.r, max(more.g, more.b)));
+// from further away single hairs vanish in the small mips, what is left of them is a darker coat
+float far = saturate((length(fwidth(at)) - 0.004) * 45);
+colour = lerp(colour, HairColour.rgb, saturate(pigment.b) * lerp(0.07, 0.34, far));
+return lerp(colour, HairColour.rgb, saturate(strand * 1.15));
 )");
 
 	const TCHAR* RoughnessCode = TEXT(R"(
 float height = (Texture2DSample(Map, MapSampler, UV).r - 128.0 / 255.0) * On;
 float hair = Texture2DSample(Pigment, PigmentSampler, UV).b * PigmentOn;
-return saturate(In - abs(height) * 0.3 + hair * 0.06);
+return saturate(In - abs(height) * 0.3 + hair * 0.14);
 )");
 
 	const TCHAR* NormalCode = TEXT(R"(
@@ -379,16 +386,28 @@ return move * crown;
 	// steel of the braces and the gold tooth: red says gold, green steel
 	const TCHAR* ToothMetalCode = TEXT(R"(
 float gold = Gold > 0.5 && top && tooth == 9 ? smoothstep(0.076, 0.083, UV.y) : 0;
-float steel = 0;
+float steel = 0, shine = 0, shadow = 0;
 if (Braces > 0.5 && crown > 0 && tooth >= 2 && tooth <= 11)
 {
 	float middle = top ? 0.086 : 0.282;
 	float2 from = float2(UV.x - centre, UV.y - middle);
-	float bracket = step(abs(from.x), 0.0048) * step(abs(from.y), 0.0055) * (1 - 0.6 * step(abs(from.y), 0.0012));
-	float wire = step(abs(from.y), 0.0009);
-	steel = saturate(bracket + wire);
+	// the bracket: a dark rim round a raised face with a slot for the wire
+	float2 box = abs(from) / float2(0.0052, 0.0062);
+	float edge = max(box.x, box.y);
+	float bracket = 1 - smoothstep(0.9, 1.05, edge);
+	float raised = edge < 0.62 ? 0.75 + 0.25 * saturate(-from.y / 0.004) : 0.25;
+	raised *= 1 - 0.7 * step(abs(from.y), 0.0016);
+	// the wire is round: bright along its upper side
+	float across = from.y / 0.0011;
+	float wire = 1 - smoothstep(0.85, 1.15, abs(across));
+	float roundness = saturate(1 - (across + 0.3) * (across + 0.3));
+	steel = max(bracket, wire);
+	shine = wire > 0.5 ? 0.1 + 0.9 * roundness : raised;
+	// both stand off the tooth and darken it just below
+	float2 low = abs(from - float2(0.0008, 0.0022)) / float2(0.0056, 0.0062);
+	shadow = max(1 - smoothstep(0.8, 1.25, max(low.x, low.y)), 1 - smoothstep(0.8, 1.6, abs(from.y - 0.0022) / 0.0011)) * (1 - steel);
 }
-return float2(gold, steel);
+return float4(gold, steel, shine, shadow);
 )");
 
 	void AddTeethNodes(UMaterial* Material)
@@ -445,13 +464,14 @@ return float2(gold, steel);
 			Input.Input.Connect(Output, From);
 		};
 
-		UMaterialExpressionCustom* Metal = Custom(FString(ToothCode) + ToothMetalCode, CMOT_Float2, { TEXT("Gold"), TEXT("Braces") });
+		UMaterialExpressionCustom* Metal = Custom(FString(ToothCode) + ToothMetalCode, CMOT_Float4, { TEXT("Gold"), TEXT("Braces") });
 		const TPair<EMaterialProperty, const TCHAR*> Changes[] = {
 			{ MP_BaseColor, TEXT("float light = saturate(dot(In, float3(0.3, 0.59, 0.11)) * 2);\n"
 				"float3 colour = lerp(In, float3(0.86, 0.68, 0.34) * (0.6 + 0.4 * light), Metal.x);\n"
-				"return lerp(colour, float3(0.3, 0.31, 0.33), Metal.y);") },
+				"colour *= 1 - 0.55 * Metal.w;\n"
+				"return lerp(colour, float3(0.5, 0.52, 0.55) * (0.12 + 0.88 * Metal.z * Metal.z), Metal.y);") },
 			{ MP_Metallic, TEXT("return max(In, max(Metal.x, Metal.y));") },
-			{ MP_Roughness, TEXT("return lerp(lerp(In, 0.27, Metal.x), 0.34, Metal.y);") } };
+			{ MP_Roughness, TEXT("return lerp(lerp(In, 0.27, Metal.x), 0.24, Metal.y);") } };
 		for (const TPair<EMaterialProperty, const TCHAR*>& Change : Changes)
 		{
 			UMaterialExpressionCustom* Node = Custom(Change.Value, Change.Key == MP_BaseColor ? CMOT_Float3 : CMOT_Float1, {});

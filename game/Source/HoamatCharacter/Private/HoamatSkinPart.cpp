@@ -606,9 +606,9 @@ void UHoamatSkinPart::Surface(AHoamatCharacter& Character)
 	Region({ TEXT("Body Neck Main"), TEXT("Body Chest") }, Towards(Burnt, Burn * 0.45f));
 	Region({ TEXT("Face Orbital Eyebags") }, Towards(FLinearColor(0.72f, 0.66f, 0.74f), Circles));
 	const auto Both = [&](const FLinearColor& OnLight, const FLinearColor& OnDark) { return Towards(OnLight, Light) * Towards(OnDark, Dark); };
-	Region({ TEXT("Face Oral Lip Upper") }, Both(FLinearColor(1.0f, 0.9f, 0.93f), FLinearColor(0.72f, 0.66f, 0.72f)));
-	Region({ TEXT("Face Oral Lip Lower") }, Both(FLinearColor(1.0f, 0.9f, 0.92f), FLinearColor(1.12f, 0.98f, 1.02f)));
-	Region({ TEXT("Face Oral Lip Corners") }, Both(FLinearColor::White, FLinearColor(0.75f, 0.68f, 0.7f)));
+	Region({ TEXT("Face Oral Lip Upper") }, Both(FLinearColor(1.0f, 0.9f, 0.93f), FLinearColor(0.64f, 0.57f, 0.65f)));
+	Region({ TEXT("Face Oral Lip Lower") }, Both(FLinearColor(1.0f, 0.9f, 0.92f), FLinearColor(1.26f, 0.98f, 1.04f)));
+	Region({ TEXT("Face Oral Lip Corners") }, Both(FLinearColor::White, FLinearColor(0.66f, 0.58f, 0.61f)));
 	Region({ TEXT("Face Auricular Main"), TEXT("Face Auricular Inner"), TEXT("Face Auricular Outer") },
 		Both(FLinearColor(1.02f, 0.88f, 0.87f), FLinearColor(0.82f, 0.78f, 0.8f)));
 
@@ -803,8 +803,8 @@ void UHoamatSkinPart::Joints(AHoamatCharacter& Character, TArray<FHoamatSkinMark
 	const float Light = FMath::Clamp((0.45f - Tone) / 0.45f, 0.f, 1.f);
 	const FLinearColor Skin = SkinColour(Character);
 	const FLinearColor Ink = Skin * FMath::Lerp(FMath::Lerp(FLinearColor(0.9f, 0.82f, 0.8f), FLinearColor(1.05f, 0.62f, 0.6f), Light),
-		FLinearColor(0.42f, 0.36f, 0.36f), Dark);
-	const float Strength = 0.32f + 0.3f * Light + 0.48f * Dark;
+		FLinearColor(0.34f, 0.28f, 0.29f), Dark);
+	const float Strength = 0.32f + 0.3f * Light + 0.66f * Dark;
 	const auto Shade = [&](const TCHAR* Picture, const FHoamatProjection& Where, float Amount)
 	{
 		FHoamatSkinMark Mark;
@@ -861,7 +861,7 @@ void UHoamatSkinPart::BodyHair(AHoamatCharacter& Character, const FHoamatLook& L
 	Colour = FMath::Lerp(Colour, FLinearColor(0.2f, 0.048f, 0.012f), FMath::Clamp(Look.HairRedness - 0.3f, 0.f, 0.7f) * (1 - Look.HairMelanin * 0.6f));
 	Colour = Colour * Look.HairDye;
 	// with dark skin the body hair is as good as black, a lighter brown would not be seen on it
-	Colour = Colour * FMath::Clamp(SkinColour(Character).GetLuminance() * 4.f, 0.15f, 1.f);
+	Colour = Colour * 0.7f * FMath::Clamp(SkinColour(Character).GetLuminance() * 4.f, 0.12f, 1.f);
 	if (const FLinearColor* Chosen = Look.Colours.Find(TEXT("skin_hair_colour")))
 	{
 		Colour = *Chosen;
