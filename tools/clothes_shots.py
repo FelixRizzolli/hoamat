@@ -10,7 +10,7 @@ from pathlib import Path
 
 from character_shots import shot
 
-SLIDERS = ['weight', 'height', 'jaw']
+SLIDERS = ['body_weight', 'body_height', 'face_jaw_width']
 OUTFITS = {
     'basic': {'legs': 'jeans', 'top': 'tshirt', 'socks': 'socks', 'shoes': 'trainers'},
     'shirt': {'legs': 'jeans', 'top': 'none', 'shirt': 'shirt', 'socks': 'socks', 'shoes': 'boots'},
