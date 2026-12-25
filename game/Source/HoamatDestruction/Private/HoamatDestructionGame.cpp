@@ -1,11 +1,16 @@
 #include "HoamatDestructionGame.h"
 
+#include "Hash/xxhash.h"
+
 int64 IHoamatDestructionGame::MakeId(FName Kind, const FVector& BuiltAt) const
 {
-	// to 10 cm, like the damage list of HoamatSave
-	const FString Text = Kind.ToString().ToLower();
-	const uint32 Place = HashCombine(HashCombine(GetTypeHash(FMath::RoundToInt64(BuiltAt.X / 10)), GetTypeHash(FMath::RoundToInt64(BuiltAt.Y / 10))), GetTypeHash(FMath::RoundToInt64(BuiltAt.Z / 10)));
-	return int64((uint64(FCrc::StrCrc32(*Text)) << 32) | Place);
+	// the same number as UHoamatDamageSubsystem::MakeId: things may be added before the saved game is connected
+	const FTCHARToUTF8 Name(*Kind.ToString().ToLower());
+	const int64 Place[] = { FMath::RoundToInt64(BuiltAt.X / 10), FMath::RoundToInt64(BuiltAt.Y / 10), FMath::RoundToInt64(BuiltAt.Z / 10) };
+	FXxHash64Builder Hash;
+	Hash.Update(Name.Get(), Name.Length());
+	Hash.Update(Place, sizeof(Place));
+	return int64(Hash.Finalize().Hash);
 }
 
 void IHoamatDestructionGame::Remember(int64 Id, const FVector& Place, uint8 Stage, float Yaw, bool bCrew)
