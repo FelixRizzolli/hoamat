@@ -34,7 +34,9 @@ if ($HairOnly) {
     }
 }
 $arguments = @("`"$root\game\Hoamat.uproject`"", '/Engine/Maps/Entry', '-ExecCmds="py bake_character.py"',
-    '-RenderOffscreen', '-unattended', '-nosplash', "-abslog=`"$log`"")
+    '-RenderOffscreen', '-unattended', '-nosplash', "-abslog=`"$log`"",
+    # reads the braids that tools/hair/braids.py writes
+    '-EnablePlugins=AlembicHairImporter')
 if ($LevelOnly) { $arguments += '-LevelOnly' }
 if ($HairOnly) { $arguments += '-HairOnly' }
 Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -Wait -ArgumentList $arguments
