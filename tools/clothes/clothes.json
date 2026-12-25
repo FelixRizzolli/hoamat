@@ -188,7 +188,7 @@
     },
     {
       "slot": "jacket", "id": "knit", "layer": 7, "kind": "upper",
-      "shape": {"sleeve": 0.98, "hem": -7, "collar": "band", "collar_width": 2.6, "placket": 3.6, "pockets": ["side"], "cuff": 6, "band": 6, "thick": 0.45, "loose": 0.3, "gap": 0.75, "neck": [7.8, 7.2, 5.8], "v": 19, "bunch": 0.6, "edge": 0.45, "hug": 0.55, "first_button": 1.5, "button_size": 0.9, "button_step": 10, "creases": 0.8},
+      "shape": {"sleeve": 0.98, "hem": -7, "collar": "band", "collar_width": 2.6, "placket": 3.6, "pockets": ["side"], "cuff": 6, "band": 6, "thick": 0.45, "loose": 0.3, "gap": 0.75, "neck": [9.4, 8.0, 6.0], "v": 19, "bunch": 0.6, "edge": 0.45, "hug": 0.55, "first_button": 1.5, "button_size": 0.9, "button_step": 10, "creases": 0.8},
       "people": {"Woman": {"hang": 0.4, "loose": 0.2}},
       "stitch": {"seam": [0.4], "hem": [0.7], "patch": [0.3]},
       "materials": {
@@ -242,8 +242,8 @@
     {"like": "shirt_checked", "slot": "shirt", "id": "checked_long", "shape": {"sleeve": 0.97, "cuff": 5.5, "bunch": 0.45}},
     {
       "slot": "shirt", "id": "summer", "layer": 6, "kind": "dress", "for": ["Woman"],
-      "shape": {"bodice": {"sleeve": 0.05, "hem": 10, "neck": [8.6, 9.0, 6.6], "loose": 0.0, "hang": 0.1, "gap": 0.35, "hug": 0.3, "creases": 0.5, "edge": 0.2},
-                "skirt": {"rise": 12.5, "hem": 1, "flare": 0.26, "pleats": 13, "depth": 1.5, "gap": 1.2, "band": 3.0}},
+      "shape": {"bodice": {"sleeve": 0.14, "hem": 10, "neck": [8.6, 9.0, 6.6], "loose": 0.0, "hang": 0.1, "gap": 0.35, "hug": 0.3, "creases": 0.5, "edge": 0.2},
+                "skirt": {"rise": 12.5, "hem": 1, "flare": 0.26, "pleats": 13, "depth": 1.5, "gap": 1.5, "waist": 1.1, "band": 3.0}},
       "stitch": {"seam": [0.25], "hem": [0.7], "patch": [0.2]},
       "materials": {"main": {"fabric": "poplin", "colour": [0.45, 0.14, 0.1], "pattern_colour": [0.75, 0.66, 0.52], "rough": 0.82, "cloth": 0.6, "stitch": [0.55, 0.25, 0.18], "wear": 0.05, "pattern_size": 4}}
     }

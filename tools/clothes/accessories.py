@@ -202,13 +202,15 @@ def scarf(body, spec):
     """A knitted scarf twice around the neck, one end hanging in front and one shorter"""
     g = Garment(body)
     neck = body.bone['neck_01']
-    for k, (drop, lift, thick) in enumerate(((2.0, 2.8, 2.2), (6.0, 2.4, 2.0))):
-        path = neck_path(body, drop, lift + 0.4 * k, 60)
-        path[:, 2] += 1.2 - 2.4 * k + 0.6 * np.sin(np.linspace(0, 6 * np.pi, len(path)) + k)
-        normals = unit((path - (0, neck[1], 0)) * (1, 1, 0.1))
-        piece_ = g.add(tube(body, path, thick, [near_anchor(body, p) for p in path], 'main', f'wrap{k}', 14, normals, 0.6, True))
+    for k, (drop, lift, thick) in enumerate(((3.0, 1.7, 2.7), (7.0, 1.9, 2.5))):
+        path = neck_path(body, drop, lift, 72)
+        turn = np.linspace(0, 2 * np.pi, len(path), endpoint=False)
+        # one side of each wrap rides higher, as cloth slung around does
+        path[:, 2] += 1.4 - 2.6 * k + 1.1 * np.sin(turn + 2.5 * k) + 0.4 * np.sin(3 * turn + k)
+        normals = unit((path - (0, neck[1], 0)) * (1, 1, 0.1) + (0, 0, 2.5))
+        piece_ = g.add(tube(body, path, thick, [near_anchor(body, p) for p in path], 'main', f'wrap{k}', 16, normals, 0.42, True))
         p = piece_.cloth.points
-        p += (noise(p, 2.5, 71 + k) * 0.35)[:, None] * unit(p - (0, neck[1], neck[2]))
+        p += (noise(p, 3.0, 71 + k) * 0.6 + noise(p, 1.2, 75) * 0.2)[:, None] * unit(p - (0, neck[1], neck[2]))
     start = neck[2] - 4
     for k, (x, length) in enumerate(((5.0, 30.0), (-4.0, 20.0))):
         path = []
@@ -219,7 +221,9 @@ def scarf(body, spec):
         for _ in range(12):
             path[1:-1, 1] = np.maximum(path[1:-1, 1], (path[:-2, 1] + path[2:, 1]) / 2)
         anchors = [near_anchor(body, p - (0, 3, 0)) for p in path]
-        g.add(tube(body, path, 3.6, anchors, 'main', f'end{k}', 16, [(0, 1, 0)] * 30, 0.16))
+        end = g.add(tube(body, path, 3.8, anchors, 'main', f'end{k}', 18, [(0, 1, 0)] * 30, 0.17))
+        p = end.cloth.points
+        p[:, 1] += 0.55 * np.sin(p[:, 0] * 1.9 + noise(p, 6, 73) * 2) + 0.4 * noise(p, 4, 74)
         for i in range(-3, 4):
             tip = path[-1] + (i * 1.0, 0, 0)
             g.add(tube(body, [tip, tip + (0.15 * i, 0, -3.0)], 0.18, [anchors[-1]] * 2, 'main', f'fringe{k}{i}', 5))
@@ -262,11 +266,11 @@ def watch(body, spec):
         k = int((out @ unit(outer)).argmax())
         at, normal = path[k], out[k]
         anchor = anchors[k]
-        hard(g.add(disc(body, at, normal, 1.9, 0.7, anchor, 'main', 'case', 28)), 0)
-        hard(g.add(disc(body, at + normal * 0.62, normal, 1.6, 0.12, anchor, 'face', 'dial', 28)), 0)
+        hard(g.add(disc(body, at, normal, 1.7, 0.65, anchor, 'main', 'case', 28)), 0)
+        hard(g.add(disc(body, at + normal * 0.57, normal, 1.42, 0.12, anchor, 'face', 'dial', 28)), 0)
         for name, angle, length in (('hour', 2.2, 0.8), ('minute', 0.4, 1.25)):
             direction = unit(axis * np.cos(angle) + np.cross(normal, axis) * np.sin(angle))
-            tip = at + normal * 0.8
+            tip = at + normal * 0.74
             hard(g.add(tube(body, [tip, tip + direction * length], 0.07, [anchor] * 2, 'second', name, 5)), 0)
         crown = at + unit(np.cross(normal, axis)) * 1.95 + normal * 0.3
         hard(g.add(disc(body, crown, np.cross(normal, axis), 0.28, 0.35, anchor, 'main', 'crown')), 0)

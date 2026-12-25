@@ -219,7 +219,9 @@ def main(body_file, out_file, *only):
             # seen from the body, so that cords and loops count too
             outward = body.heights(p)[1]
             mask = erode(covered(p, outward, tree, below=3.0), t, 1)
-            chosen = np.where(mask)[0]
+            # a collar stays whole: half of it drawn in would leave a saw edge
+            names = np.concatenate([np.full(len(piece.cloth.points), piece.panel[0] == 'collar') for piece in inner.pieces])
+            chosen = np.where(mask & ~names)[0]
             if not len(chosen):
                 continue
             height, outward = body.heights(p[chosen])

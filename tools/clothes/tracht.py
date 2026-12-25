@@ -40,9 +40,9 @@ def braces(body, spec):
         return best
 
     for sign in (1, -1):
-        front = [p for p in (on(sign * 8.0 * small, z, True) for z in np.linspace(waist - 2.6, neck[2] - 9, 48)) if p is not None]
+        front = [p for p in (on(sign * 8.0 * small, z, True) for z in np.linspace(waist - 2.6, neck[2] - 4.5, 56)) if p is not None]
         back = [p for p in (on(sign * np.interp(z, [waist, neck[2] - 9], [5.0, 8.0]) * small, z, False)
-                            for z in np.linspace(neck[2] - 9, waist - 2.6, 48)) if p is not None]
+                            for z in np.linspace(neck[2] - 4.5, waist - 2.6, 56)) if p is not None]
         over = []
         x = sign * 8.0 * small
         for y in np.linspace(front[-1][1], back[0][1], 12)[1:-1]:
@@ -123,7 +123,7 @@ def skirt(body, spec):
             if hit:
                 radius[j, i] = max(0, (hit[0] - (0, centre_y, z)) @ direction)
     # the band sits on the skin, further down the cloth stands off
-    radius += np.interp(waist - heights, [0, 4, 10], [0.35, 0.5, spec.get('gap', 1.6)])[:, None]
+    radius += np.interp(waist - heights, [0, 4, 10], [spec.get('waist', 0.35), spec.get('waist', 0.35) + 0.15, spec.get('gap', 1.6)])[:, None]
     radius = np.maximum(radius, 9)
 
     def smoothed(r, times):

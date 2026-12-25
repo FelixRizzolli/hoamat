@@ -19,7 +19,7 @@ class Garment:
         self.pieces = []
         # (points on the surface, kind): kind 'seam', 'stitch', 'double'
         self.lines = []
-        self.folds = lambda p: np.zeros(len(p))
+        self.folds = lambda p, fine=True: np.zeros(len(p))
         self.wear = lambda p: np.zeros(len(p))
         self.lift = 0
         self.hat = None
