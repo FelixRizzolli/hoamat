@@ -25,14 +25,7 @@
       "topUnderwear": true,
       "garmentShape": "B",
       "sliders": {
-        "height": {
-          "low": {
-            "body": { "Height": 154 }
-          },
-          "high": {
-            "body": { "Height": 184 }
-          }
-        }
+        "body_height": { "low": { "body": { "Height": -13 } }, "high": { "body": { "Height": 15 } } }
       },
       "hair": [ "Hair_S_Pixie", "Hair_M_BobStraight", "Hair_L_Straight" ],
       "brows": "Eyebrows_M_Fine",
@@ -40,94 +33,6 @@
     }
   ],
   "sliders": [
-    {
-      "id": "weight",
-      "label": "Body weight",
-      "min": -1,
-      "max": 1,
-      "default": 0,
-      "low": {
-        "body": { "Fat": -2.0, "Muscularity": -0.6 }
-      },
-      "high": {
-        "body": { "Fat": 2.6 }
-      }
-    },
-    {
-      "id": "height",
-      "label": "Height",
-      "min": -1,
-      "max": 1,
-      "default": 0,
-      "low": {
-        "body": { "Height": 160 }
-      },
-      "high": {
-        "body": { "Height": 194 }
-      }
-    },
-    {
-      "id": "nose",
-      "label": "Nose width",
-      "min": -1,
-      "max": 1,
-      "default": 0,
-      "low": {
-        "face": [
-          {
-            "landmarks": [ 45, 67 ],
-            "widen": -0.8
-          },
-          {
-            "landmarks": [ 40, 57 ],
-            "widen": -0.3
-          }
-        ]
-      },
-      "high": {
-        "face": [
-          {
-            "landmarks": [ 45, 67 ],
-            "widen": 0.9
-          },
-          {
-            "landmarks": [ 40, 57 ],
-            "widen": 0.33
-          }
-        ]
-      }
-    },
-    {
-      "id": "jaw",
-      "label": "Jaw width",
-      "min": -1,
-      "max": 1,
-      "default": 0,
-      "low": {
-        "face": [
-          {
-            "landmarks": [ 1, 28, 46, 68 ],
-            "widen": -2.6
-          },
-          {
-            "landmarks": [ 43, 63 ],
-            "widen": -1.56
-          }
-        ]
-      },
-      "high": {
-        "face": [
-          {
-            "landmarks": [ 1, 28, 46, 68 ],
-            "widen": 2.86
-          },
-          {
-            "landmarks": [ 43, 63 ],
-            "widen": 1.82
-          }
-        ]
-      }
-    }
   ],
   "garments": [],
   "animations": {

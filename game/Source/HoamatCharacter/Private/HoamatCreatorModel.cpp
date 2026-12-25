@@ -469,23 +469,35 @@ void FHoamatCreatorModel::ApplyPreset(int32 Index)
 	const TSharedPtr<FJsonObject> Preset = List[Index]->AsObject();
 	FHoamatLook New;
 	New.Person = Current.Person;
-	if (const TSharedPtr<FJsonObject> Values = Child(Preset, TEXT("sliders")))
+	const auto Take = [&New](const TSharedPtr<FJsonObject>& From)
 	{
-		for (const auto& Value : Values->Values) { New.Sliders.Add(FName(*Value.Key), Value.Value->AsNumber()); }
-	}
-	if (const TSharedPtr<FJsonObject> Values = Child(Preset, TEXT("choices")))
-	{
-		for (const auto& Value : Values->Values) { New.Choices.Add(FName(*Value.Key), FName(*Value.Value->AsString())); }
-	}
-	if (const TSharedPtr<FJsonObject> Values = Child(Preset, TEXT("colours")))
-	{
-		for (const auto& Value : Values->Values)
+		if (const TSharedPtr<FJsonObject> Values = Child(From, TEXT("sliders")))
 		{
-			const TArray<TSharedPtr<FJsonValue>>& Parts = Value.Value->AsArray();
-			if (Parts.Num() >= 3)
+			for (const auto& Value : Values->Values) { New.Sliders.Add(FName(*Value.Key), Value.Value->AsNumber()); }
+		}
+		if (const TSharedPtr<FJsonObject> Values = Child(From, TEXT("choices")))
+		{
+			for (const auto& Value : Values->Values) { New.Choices.Add(FName(*Value.Key), FName(*Value.Value->AsString())); }
+		}
+		if (const TSharedPtr<FJsonObject> Values = Child(From, TEXT("colours")))
+		{
+			for (const auto& Value : Values->Values)
 			{
-				New.Colours.Add(FName(*Value.Key), FLinearColor(Parts[0]->AsNumber(), Parts[1]->AsNumber(), Parts[2]->AsNumber()));
+				const TArray<TSharedPtr<FJsonValue>>& Parts = Value.Value->AsArray();
+				if (Parts.Num() >= 3)
+				{
+					New.Colours.Add(FName(*Value.Key), FLinearColor(Parts[0]->AsNumber(), Parts[1]->AsNumber(), Parts[2]->AsNumber()));
+				}
 			}
+		}
+	};
+	Take(Preset);
+	// what differs between the people, such as Lederhosen and Dirndl
+	if (const TSharedPtr<FJsonObject> ByPerson = Child(Preset, TEXT("byPerson")))
+	{
+		if (const TSharedPtr<FJsonObject> Own = Child(ByPerson, *PersonId().ToString()))
+		{
+			Take(Own);
 		}
 	}
 	Sanitise(New);

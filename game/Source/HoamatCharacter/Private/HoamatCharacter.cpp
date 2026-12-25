@@ -220,6 +220,14 @@ void AHoamatCharacter::SetLook(const FHoamatLook& NewLook)
 	};
 
 	Shape.Reset();
+	TMap<FName, float> Sum;
+	for (const FHoamatSlider& Slider : Data->Sliders)
+	{
+		if (!Slider.Shared.IsNone())
+		{
+			Sum.FindOrAdd(Slider.Shared) += EndWeight(Slider, false) + EndWeight(Slider, true);
+		}
+	}
 	for (const FHoamatSlider& Slider : Data->Sliders)
 	{
 		if (Slider.Id == Data->SkinSlider)
@@ -242,7 +250,11 @@ void AHoamatCharacter::SetLook(const FHoamatLook& NewLook)
 			{
 				continue;
 			}
-			const float Weight = EndWeight(Slider, bHigh);
+			float Weight = EndWeight(Slider, bHigh);
+			if (const float* Total = Sum.Find(Slider.Shared))
+			{
+				Weight *= FMath::Min(1.0f, Slider.SharedLimit / FMath::Max(*Total, UE_SMALL_NUMBER));
+			}
 			Shape.Add(End.Morph, Weight);
 			if (Weight > 0)
 			{
@@ -317,6 +329,11 @@ void AHoamatCharacter::SetLook(const FHoamatLook& NewLook)
 float AHoamatCharacter::EndWeight(const FHoamatSlider& Slider, bool bHigh) const
 {
 	float Value = FMath::Clamp(GetSlider(Slider.Id), Slider.Min, Slider.Max);
+	// age is one slider for the player, the one of the skin: its folds come with slacker shapes
+	if (Slider.Id == TEXT("face_age"))
+	{
+		Value = FMath::Clamp(GetSlider(TEXT("skin_age")), 0.0f, 1.0f);
+	}
 	// a face preset is no slider of its own: the two chosen ones share it by the mix
 	const FString Id = Slider.Id.ToString();
 	if (Id.StartsWith(TEXT("face_preset_")))

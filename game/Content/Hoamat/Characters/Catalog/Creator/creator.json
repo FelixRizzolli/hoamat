@@ -477,6 +477,116 @@
       "en": "Underwear",
       "de": "Unterwäsche",
       "it": "Biancheria"
+    },
+    "apron": {
+      "en": "Apron",
+      "de": "Schurz",
+      "it": "Grembiule"
+    },
+    "belt": {
+      "en": "Braces",
+      "de": "Hosenträger",
+      "it": "Bretelle"
+    },
+    "character": {
+      "en": "Character",
+      "de": "Charakter",
+      "it": "Carattere"
+    },
+    "eyeliner": {
+      "en": "Eyeliner",
+      "de": "Lidstrich",
+      "it": "Eyeliner"
+    },
+    "eyeshadow": {
+      "en": "Eyeshadow",
+      "de": "Lidschatten",
+      "it": "Ombretto"
+    },
+    "hat": {
+      "en": "Hat",
+      "de": "Hut",
+      "it": "Cappello"
+    },
+    "jacket": {
+      "en": "Jacket",
+      "de": "Jacke",
+      "it": "Giacca"
+    },
+    "nails": {
+      "en": "Nails",
+      "de": "Nägel",
+      "it": "Unghie"
+    },
+    "paint": {
+      "en": "Face paint",
+      "de": "Gesichtsbemalung",
+      "it": "Pittura sul viso"
+    },
+    "preset": {
+      "en": "Face shape",
+      "de": "Gesichtsform",
+      "it": "Forma del viso"
+    },
+    "scars": {
+      "en": "Scars",
+      "de": "Narben",
+      "it": "Cicatrici"
+    },
+    "shirt": {
+      "en": "Shirt",
+      "de": "Hemd",
+      "it": "Camicia"
+    },
+    "socks": {
+      "en": "Socks",
+      "de": "Socken",
+      "it": "Calze"
+    },
+    "stubble": {
+      "en": "Stubble",
+      "de": "Bartstoppeln",
+      "it": "Barba corta"
+    },
+    "teeth": {
+      "en": "Teeth",
+      "de": "Zähne",
+      "it": "Denti"
+    },
+    "top": {
+      "en": "T-shirt",
+      "de": "T-Shirt",
+      "it": "Maglietta"
+    },
+    "tattoo1": {
+      "en": "Tattoo 1",
+      "de": "Tattoo 1",
+      "it": "Tatuaggio 1"
+    },
+    "tattoo2": {
+      "en": "Tattoo 2",
+      "de": "Tattoo 2",
+      "it": "Tatuaggio 2"
+    },
+    "tattoo3": {
+      "en": "Tattoo 3",
+      "de": "Tattoo 3",
+      "it": "Tatuaggio 3"
+    },
+    "tattoo4": {
+      "en": "Tattoo 4",
+      "de": "Tattoo 4",
+      "it": "Tatuaggio 4"
+    },
+    "tattoo5": {
+      "en": "Tattoo 5",
+      "de": "Tattoo 5",
+      "it": "Tatuaggio 5"
+    },
+    "tattoo6": {
+      "en": "Tattoo 6",
+      "de": "Tattoo 6",
+      "it": "Tatuaggio 6"
     }
   },
   "people": {
@@ -511,11 +621,20 @@
         "it": "Guida alpina"
       },
       "sliders": {
-        "weight": -0.25,
-        "height": 0.35,
-        "jaw": 0.35
+        "body_weight": -0.2,
+        "body_muscles": 0.4,
+        "body_height": 0.25,
+        "face_jaw_width": 0.3,
+        "face_cheekbone_width": 0.3,
+        "skin_sunburn": 0.25,
+        "skin_age": 0.35
       },
-      "choices": {},
+      "choices": {
+        "clothes_legs": "chino",
+        "clothes_jacket": "fleece",
+        "clothes_hat": "beanie",
+        "clothes_shoes": "boots"
+      },
       "colours": {}
     },
     {
@@ -526,12 +645,24 @@
         "it": "Contadino"
       },
       "sliders": {
-        "weight": 0.45,
-        "height": 0.1,
-        "jaw": 0.5,
-        "nose": 0.3
+        "body_weight": 0.3,
+        "body_muscles": 0.35,
+        "body_belly": 0.3,
+        "body_forearms": 0.4,
+        "body_hands": 0.4,
+        "face_jaw_width": 0.4,
+        "face_nose_width": 0.25,
+        "skin_age": 0.55,
+        "skin_redness": 0.3
       },
-      "choices": {},
+      "choices": {
+        "clothes_legs": "jeans",
+        "clothes_top": "none",
+        "clothes_shirt": "checked",
+        "clothes_apron": "blue",
+        "clothes_shoes": "hay",
+        "clothes_hat": "felt"
+      },
       "colours": {}
     },
     {
@@ -542,26 +673,94 @@
         "it": "Studente"
       },
       "sliders": {
-        "weight": -0.35,
-        "height": -0.05,
-        "jaw": -0.35,
-        "nose": -0.2
+        "body_weight": -0.3,
+        "body_muscles": -0.3,
+        "face_jaw_width": -0.3,
+        "face_nose_width": -0.15,
+        "skin_age": 0
+      },
+      "choices": {
+        "clothes_legs": "jeans",
+        "clothes_jacket": "hoodie",
+        "clothes_shoes": "trainers"
+      },
+      "colours": {}
+    },
+    {
+      "id": "tracht",
+      "label": {
+        "en": "Traditional dress",
+        "de": "Tracht",
+        "it": "Costume tradizionale"
+      },
+      "sliders": {
+        "body_muscles": 0.15,
+        "skin_age": 0.2
       },
       "choices": {},
+      "colours": {},
+      "byPerson": {
+        "Man": {
+          "choices": {
+            "clothes_legs": "leather",
+            "clothes_top": "none",
+            "clothes_shirt": "checked",
+            "clothes_belt": "braces",
+            "clothes_hat": "felt",
+            "clothes_shoes": "hay"
+          }
+        },
+        "Woman": {
+          "choices": {
+            "clothes_legs": "skirt",
+            "clothes_top": "none",
+            "clothes_shirt": "dirndl",
+            "clothes_apron": "dirndl",
+            "clothes_shoes": "hay"
+          }
+        }
+      }
+    },
+    {
+      "id": "mechanic",
+      "label": {
+        "en": "Mechanic",
+        "de": "Mechaniker",
+        "it": "Meccanico"
+      },
+      "sliders": {
+        "body_muscles": 0.3,
+        "body_shoulders": 0.3,
+        "body_weight": 0.1,
+        "skin_age": 0.3,
+        "skin_stubble": 0.3
+      },
+      "choices": {
+        "clothes_legs": "chino",
+        "clothes_jacket": "work",
+        "clothes_hat": "cap",
+        "clothes_shoes": "boots"
+      },
       "colours": {}
     },
     {
       "id": "tall",
       "label": {
-        "en": "Tall",
-        "de": "Groß",
-        "it": "Alto"
+        "en": "Tall and slim",
+        "de": "Groß und schlank",
+        "it": "Alto e snello"
       },
       "sliders": {
-        "height": 0.75,
-        "weight": -0.1
+        "body_height": 0.75,
+        "body_weight": -0.3,
+        "face_length": 0.3
       },
-      "choices": {},
+      "choices": {
+        "clothes_legs": "chino",
+        "clothes_top": "none",
+        "clothes_shirt": "shirt",
+        "clothes_shoes": "trainers"
+      },
       "colours": {}
     },
     {
@@ -572,18 +771,22 @@
         "it": "Basso e robusto"
       },
       "sliders": {
-        "height": -0.6,
-        "weight": 0.4
+        "body_height": -0.6,
+        "body_weight": 0.4,
+        "body_shoulders": 0.3
       },
-      "choices": {},
+      "choices": {
+        "clothes_legs": "shorts",
+        "clothes_shoes": "trainers"
+      },
       "colours": {}
     }
   ],
   "random": {
     "spread": 0.55,
     "spreadById": {
-      "height": 0.7,
-      "weight": 0.6
+      "body_height": 0.7,
+      "body_weight": 0.6
     },
     "chanceByPage": {
       "body": 1,

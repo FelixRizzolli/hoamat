@@ -28,6 +28,7 @@
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScrollBox.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/SOverlay.h"
@@ -176,6 +177,11 @@ void AHoamatCharacterTestMode::ShowPanel()
 	for (const FHoamatSlider& Slider : Character->GetData()->Sliders)
 	{
 		const FName Id = Slider.Id;
+		// the face presets are chosen through the catalog, not one by one
+		if (Id.ToString().StartsWith(TEXT("face_preset_")))
+		{
+			continue;
+		}
 		Row(Slider.Label, SNew(SSlider)
 			.MinValue(Slider.Min).MaxValue(Slider.Max).Value(Slider.Default)
 			.Value_Lambda([Self, Id] { return Self.IsValid() ? Self->Character->GetSlider(Id) : 0; })
@@ -272,7 +278,7 @@ void AHoamatCharacterTestMode::ShowPanel()
 		return FReply::Handled();
 	}));
 
-	Panel = SNew(SOverlay) + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(16)[SNew(SBorder).Padding(8).BorderImage(FCoreStyle::Get().GetBrush("GenericWhiteBox")).BorderBackgroundColor(FLinearColor(0, 0, 0, 0.75f))[Rows]];
+	Panel = SNew(SOverlay) + SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(16)[SNew(SBorder).Padding(8).BorderImage(FCoreStyle::Get().GetBrush("GenericWhiteBox")).BorderBackgroundColor(FLinearColor(0, 0, 0, 0.75f))[SNew(SBox).MaxDesiredHeight(850)[SNew(SScrollBox) + SScrollBox::Slot()[Rows]]]];
 	GEngine->GameViewport->AddViewportWidgetContent(Panel.ToSharedRef());
 	if (APlayerController* Player = UGameplayStatics::GetPlayerController(this, 0))
 	{

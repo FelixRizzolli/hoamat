@@ -56,7 +56,7 @@ struct UHoamatCharacterBaker::FState
 	FShape Base;
 	TMap<FName, FEndShape> Variants;
 	/** Further levels of detail get the joints only, their vertices are too far away to matter */
-	int32 FaceMorphLods = 4;
+	int32 FaceMorphLods = 3;
 	int32 BodyMorphLods = 3;
 };
 
@@ -999,6 +999,127 @@ bool UHoamatCharacterBaker::Capture(FName Name)
 	return true;
 }
 
+bool UHoamatCharacterBaker::Grow(FName Name, const TArray<FName>& Bones, float Factor)
+{
+	if (!State || !Face || !Body)
+	{
+		return false;
+	}
+	const FShape& Base = State->Base;
+	const FReferenceSkeleton& Skeleton = Body->GetRefSkeleton();
+	const TArray<FTransform> Rest = ComponentPose(Skeleton, Base.BodyBones);
+
+	FEndShape Shape;
+	Shape.FaceBones = Base.FaceBones;
+	Shape.BodyBones = Base.BodyBones;
+	// the bone each one grows around, none for the rest of the body
+	TArray<int32> Around;
+	Around.Init(INDEX_NONE, Skeleton.GetNum());
+	for (int32 Bone = 0; Bone < Skeleton.GetNum(); ++Bone)
+	{
+		const int32 Parent = Skeleton.GetParentIndex(Bone);
+		if (Bones.Contains(Skeleton.GetBoneName(Bone)))
+		{
+			Around[Bone] = Bone;
+		}
+		else if (Parent != INDEX_NONE && Around[Parent] != INDEX_NONE)
+		{
+			Around[Bone] = Around[Parent];
+			Shape.BodyBones[Bone].ScaleTranslation(Factor);
+		}
+	}
+	for (int32 Lod = 0; Lod < FMath::Min(Base.FaceLods.Num(), State->FaceMorphLods); ++Lod)
+	{
+		Shape.Face.Add(LodOf(Base.FaceLods[Lod]));
+	}
+	for (int32 Lod = 0; Lod < FMath::Min(Base.BodyLods.Num(), State->BodyMorphLods); ++Lod)
+	{
+		Shape.Body.Add(LodOf(Base.BodyLods[Lod]));
+		FMeshDescription& Mesh = const_cast<FMeshDescription&>(Base.BodyLods[Lod]);
+		const FSkinWeightsVertexAttributesRef Weights = FSkeletalMeshAttributes(Mesh).GetVertexSkinWeights();
+		for (const FVertexID Vertex : Mesh.Vertices().GetElementIDs())
+		{
+			const FVector3f Point = Mesh.GetVertexPositions()[Vertex];
+			FVector3f Move = FVector3f::ZeroVector;
+			for (const UE::AnimationCore::FBoneWeight Weight : Weights.Get(Vertex))
+			{
+				const int32 Pivot = Around[Weight.GetBoneIndex()];
+				if (Pivot != INDEX_NONE)
+				{
+					Move += (Point - FVector3f(Rest[Pivot].GetTranslation())) * (Factor - 1) * Weight.GetWeight();
+				}
+			}
+			Shape.Body.Last().Points[Vertex.GetValue()] += Move;
+		}
+	}
+	State->Variants.Add(Name, MoveTemp(Shape));
+	return true;
+}
+
+bool UHoamatCharacterBaker::Crease(FName Name, const TArray<FVector>& Line, float Depth, float Width)
+{
+	FEndShape* Shape = State ? State->Variants.Find(Name) : nullptr;
+	if (!Shape || Line.Num() < 2 || Width <= 0)
+	{
+		return false;
+	}
+	for (int32 Lod = 0; Lod < Shape->Face.Num(); ++Lod)
+	{
+		const FMeshDescription Before = Shaped(State->Base.FaceLods[Lod], Shape->Face[Lod]);
+		FMeshDescription After = Before;
+		FMeshDescription& Mesh = const_cast<FMeshDescription&>(Before);
+		const TPolygonGroupAttributesConstRef<FName> Slots = FSkeletalMeshAttributes(Mesh).GetPolygonGroupMaterialSlotNames();
+		TSet<FVertexID> Skin;
+		for (const FTriangleID Triangle : Before.Triangles().GetElementIDs())
+		{
+			if (Slots[Before.GetTrianglePolygonGroup(Triangle)].ToString().StartsWith(TEXT("head")))
+			{
+				for (const FVertexID Vertex : Before.GetTriangleVertices(Triangle))
+				{
+					Skin.Add(Vertex);
+				}
+			}
+		}
+		TVertexAttributesRef<FVector3f> Points = After.GetVertexPositions();
+		for (const FVertexID Vertex : Skin)
+		{
+			const FVector3f Point = Before.GetVertexPositions()[Vertex];
+			const FVector3f Normal = VertexNormal(Before, Vertex);
+			// only what looks to the front, so that nothing inside the mouth or behind the head moves
+			if (Normal.Y < 0.25f)
+			{
+				continue;
+			}
+			const FVector2D At(FMath::Abs(Point.X), Point.Z);
+			double Distance = MAX_dbl;
+			for (int32 Index = 1; Index < Line.Num(); ++Index)
+			{
+				const FVector2D From(FMath::Abs(Line[Index - 1].X), Line[Index - 1].Z);
+				const FVector2D To(FMath::Abs(Line[Index].X), Line[Index].Z);
+				Distance = FMath::Min(Distance, FVector2D::Distance(At, FMath::ClosestPointOnSegment2D(At, From, To)));
+			}
+			if (Distance < Width * 2.5f)
+			{
+				Points[Vertex] = Point - Normal * (Depth * float(FMath::Exp(-FMath::Square(Distance / Width))));
+			}
+		}
+		// the normals of the head are made by the face model, so only their change is taken over
+		FMeshDescription Smooth = Before;
+		ComputeNormals(Smooth);
+		FMeshDescription Creased = After;
+		ComputeNormals(Creased);
+		const TArray<FVector3f> Old = InstanceNormals(Smooth);
+		const TArray<FVector3f> New = InstanceNormals(Creased);
+		for (const FVertexInstanceID Instance : Before.VertexInstances().GetElementIDs())
+		{
+			const int32 Index = Instance.GetValue();
+			Shape->Face[Lod].Normals[Index] = (Shape->Face[Lod].Normals[Index] + New[Index] - Old[Index]).GetSafeNormal();
+		}
+		Shape->Face[Lod].Points = Positions(After);
+	}
+	return true;
+}
+
 TArray<FName> UHoamatCharacterBaker::GetEnds() const
 {
 	TArray<FName> Out;
@@ -1366,6 +1487,12 @@ UHoamatCharacterData* UHoamatCharacterBaker::Build(const FString& SettingsJson)
 		Slider.Min = Wanted.GetNumberField(TEXT("min"));
 		Slider.Max = Wanted.GetNumberField(TEXT("max"));
 		Slider.Default = Wanted.GetNumberField(TEXT("default"));
+		FString Shared;
+		if (Wanted.TryGetStringField(TEXT("shared"), Shared))
+		{
+			Slider.Shared = *Shared;
+			Slider.SharedLimit = Wanted.GetNumberField(TEXT("sharedLimit"));
+		}
 		// joints turned by hand, for what no body shape gives, such as posture
 		const auto Turns = [&](FHoamatSliderEnd& End, const TCHAR* Side)
 		{
@@ -1386,8 +1513,8 @@ UHoamatCharacterData* UHoamatCharacterBaker::Build(const FString& SettingsJson)
 					const int32 Index = Skeleton.FindBoneIndex(Bone);
 					if (Index != INDEX_NONE)
 					{
-						const FQuat Parent = ComponentPose(Skeleton, Rest)[Index].GetRotation();
-						const FVector Own = Parent.UnrotateVector(About * (UE_PI / 180));
+						const FQuat World = ComponentPose(Skeleton, Rest)[Index].GetRotation();
+						const FVector Own = World.UnrotateVector(About * (UE_PI / 180));
 						Into.Bones.Add(uint16(Index));
 						Into.Moves.Add(FVector3f::ZeroVector);
 						Into.Turns.Add(FVector3f(Own));

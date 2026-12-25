@@ -34,6 +34,21 @@ public:
 	bool Capture(FName Name);
 
 	/**
+	 * Stores a slider end without sculpting: what hangs on these bones of the body grows by the factor,
+	 * for hands and feet, which no body measurement changes.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Hoamat")
+	bool Grow(FName Name, const TArray<FName>& Bones, float Factor);
+
+	/**
+	 * Presses a groove into the skin of the face of a captured end, or raises a ridge with a negative depth:
+	 * for folds no handle of the face model can make. The line is followed as seen from the front, in cm,
+	 * and is repeated on the other side of the face.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Hoamat")
+	bool Crease(FName Name, const TArray<FVector>& Line, float Depth, float Width);
+
+	/**
 	 * Adds morph targets, moves the garments onto the body and writes the data asset.
 	 * The settings are the text of character.json for one person.
 	 */

@@ -68,6 +68,13 @@ struct FHoamatSlider
 	UPROPERTY(EditAnywhere, Category = "Character")
 	float Default = 0;
 
+	/** Sliders with the same name here pull at the same place. Their weights are scaled so that the sum stays below the limit. */
+	UPROPERTY(VisibleAnywhere, Category = "Character")
+	FName Shared;
+
+	UPROPERTY(VisibleAnywhere, Category = "Character")
+	float SharedLimit = 0;
+
 	/** Used fully at Min */
 	UPROPERTY(VisibleAnywhere, Category = "Character")
 	FHoamatSliderEnd Low;
