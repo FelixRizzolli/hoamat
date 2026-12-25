@@ -55,6 +55,32 @@ described in `game/Content/Hoamat/Sound/*.json`. `tools\test-sound.ps1` checks t
 writes every sound to `build\sound-test` for listening. The vehicle radio plays the scores in `music.json` and
 shows the spoken items of `radio.json` as subtitles.
 
+## Walk
+
+Press F to get out of the vehicle and again to get in. In a parked vehicle you take the wheel; from a
+standing one with a driver you pull the driver out. Out of a fast one you jump and roll.
+
+| Action | Keyboard | Gamepad |
+|---|---|---|
+| Walk, look | W A S D, mouse | left stick, right stick |
+| Sprint | Left Shift | press left stick |
+| Stroll on and off | Caps Lock | D-pad down |
+| Jump, climb over or onto something | Space | A |
+| Crouch | Left Ctrl | B |
+| Use, pick up, put down, stand up | E | X |
+| Get into a vehicle | F | Y |
+| Get out | F | B |
+| Punch; throw what you carry (hold for more) | left mouse button | right trigger |
+| Shove | right mouse button | left trigger |
+| First person | C | right shoulder |
+| Other shoulder | Q | press right stick |
+
+The module `HoamatPlayer` reads `game/Content/Hoamat/Player/`: `player.json` (speeds, ground, health,
+camera, poses), `rides.json` (seats and ways of getting in), `interactions.json` (kinds of things to
+use) and `texts.csv`. The body is the mannequin of the engine; `tools\get-mannequin.ps1` copies it from the installed engine, run it once. Most of it is not in the repo because of its licence.
+Another body goes to `AHoamatPerson::SetBody`, see `HoamatPersonBody.h`.
+`tools\test-walking.ps1` walks a test course without a window, `-Look` adds screenshots.
+
 ## Rebuild a detailed area
 
 Road widths, smoothing, pavements and bridges are tuned in `pipeline/road_style.json`.

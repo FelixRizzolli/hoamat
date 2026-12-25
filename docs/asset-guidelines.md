@@ -15,7 +15,8 @@ Every asset follows these rules, so that work done in parallel fits together.
 | `HoamatWorld` | Terrain, roads, streaming | Engine only |
 | `HoamatVehicles` | Vehicle physics | Engine only |
 | `HoamatSound` | Generated sound: engines, tyres, steps, breaking, animals, bells, volume groups | Engine only |
-| `Hoamat` | Game rules, player | `HoamatWorld`, `HoamatVehicles` |
+| `HoamatPlayer` | Persons on foot: movement, camera, hands, getting into vehicles, using things | Engine only |
+| `Hoamat` | Game rules, player | `HoamatWorld`, `HoamatVehicles`, `HoamatPlayer` |
 | `HoamatEditor` | Import tools, never shipped | `HoamatWorld` |
 
 ## Folders
@@ -23,6 +24,7 @@ Every asset follows these rules, so that work done in parallel fits together.
 ```
 game/Content/Hoamat/
   Maps/
+  Player/          (JSON and texts of HoamatPlayer)
   Materials/
   World/Roads/  World/Rail/  World/Props/
   Vehicles/<VehicleName>/
