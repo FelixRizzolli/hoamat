@@ -72,8 +72,10 @@ def find_portals(lines, nodes, cell, style):
     return portals
 
 
-def shape_terrain(G, lines, area, style, sink):
-    """Cuts the mouths free and covers the tubes with land. Returns the terrain and the mask of the holes."""
+def shape_terrain(G, lines, area, style, sink, feet=None, kept=None):
+    """Cuts the mouths free and covers the tubes with land. Returns the terrain and the mask of the holes.
+
+    Beside a house (`feet`: x, z, y along its walls) the land stays down and the side of the tube shows; `kept` marks these points."""
     tubes = [l for l in lines if l['tunnel']]
     hole = np.zeros(G.shape, bool)
     if not tubes:
@@ -120,7 +122,15 @@ def shape_terrain(G, lines, area, style, sink):
     g = np.where(covered, np.maximum(g, roof), g)
     # beside an open road the box goes on, and the ground stays below the tube
     along = inside & ~front & ~cut & beside & (g < roof)
-    G[r, c] = np.where(along, np.minimum(g, y - sink - .2), g)
+    g = np.where(along, np.minimum(g, y - sink - .2), g)
+    if feet is not None and len(feet):
+        for k, v in enumerate(cKDTree(feet[:, :2]).query_ball_point(q, 1.42 * cell)):
+            want = feet[v, 2].min() - .05 if v else 1e9
+            if want < roof[k] and g[k] > want:
+                g[k] = min(want, y[k] - sink - .2) if inside[k] else want
+                kept[r[k], c[k]] = True
+        print('tunnel terrain: kept down for houses at', int(kept.sum()), 'points')
+    G[r, c] = g
     hole[r[cut | along], c[cut | along]] = True
     # no slope may run through the inside of a tube, from land on its roof down to an open road beside it
     around = np.stack([G[r + a, c + b] for a in (-1, 0, 1) for b in (-1, 0, 1)])
@@ -135,6 +145,7 @@ class Tubes:
         self.b, self.portals, self.style, self.land = builder, portals, style, land
         self.cell = builder.area['cell']
         self.lamps = []
+        self.patch = []     # ground over the portals: material, points, normals, triangles
         self.shapes = {l['index']: self.outline(l) for l in builder.roads if l['tunnel']}
 
     def outline(self, l):
@@ -172,6 +183,8 @@ class Tubes:
                 self.tube(l)
         for p in self.portals:
             self.face(p)
+        for material, pos, nor, tri in self.patch:
+            self.b.emit('Tunnel', material, pos, nor, [pos[:, [0, 2]] / 100], tri)
         return self.lamps
 
     def tube(self, l):

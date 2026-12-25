@@ -4,11 +4,12 @@
     python pipeline/fetch_osm.py      once, downloads the roads
     python pipeline/build_area.py     writes build/<area>/
 
-    build_area.py [area ...] [--plain] [--no-far] [--rock]
+    build_area.py [area ...] [--plain] [--no-far] [--rock] [--leave-rock]
 
 Where measured/roads/*.json has a survey of a road, its line, height, width and cross slope are used instead of the map
 (measured.py). --plain leaves the surveys out, into build/<area>-plain. Areas come from areas.json, small ones for trying
-things out from measured/areas.json. --no-far leaves out the distant land, --rock adds fine meshes for steep rock.
+things out from measured/areas.json. --no-far leaves out the distant land, --rock adds fine meshes for steep rock,
+--leave-rock builds no walls on measured steep sides, for a later stage that builds the rock there.
 
 Output: heightmap.png (16 bit), holes.png (tunnel mouths), area.json (what the Unreal import needs), roads.json (centre lines
 for placing props), meshes/*.glb and textures/*.png. Road settings are in road_style.json. Coordinates as in build.py: metres, x east, y up, z south.
@@ -22,7 +23,7 @@ from scipy import ndimage as nd
 from scipy.spatial import cKDTree
 
 from glb import Mesh
-import check_lanes, far, osm_roads, places, road_textures, roadheights, roadmesh, roadnet, tunnels
+import check_lanes, far, measured_portals, osm_roads, places, road_textures, roadheights, roadmesh, roadnet, tunnels
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW, DATA, BUILD = HERE + '/../raw', HERE + '/../web/data', HERE + '/../build'
@@ -326,9 +327,30 @@ def build(area, survey=None, distant=True):
         G = survey.shape_land(G, bed, lines, area, extra, style['pavement'], builder)
     builder.keep_free = shapely.union_all([k['shape'] for k in sites.parks]).buffer(9)
     portals = tunnels.find_portals(lines, nodes, area['cell'], style['tunnel'])
-    G, holes = tunnels.shape_terrain(G, lines, area, style['tunnel'], SINK)
+    bare, low = G, np.zeros(G.shape, bool)
+    G, holes = tunnels.shape_terrain(G, lines, area, style['tunnel'], SINK, survey.house_feet if survey else None, low)
     builder.land = Land(G, area)
     tubes = tunnels.Tubes(builder, portals, style['tunnel'], Land(G, area))
+    if survey:
+        encode = lambda G: np.round(32768 + (G - CENTRE) * 100 * 128 / ZSCALE).astype(np.uint16)
+        for name in ('ground.png', 'walls.json'):
+            if os.path.exists(f'{out}/{name}'):
+                os.remove(f'{out}/{name}')
+        Image.fromarray(encode(G)).save(out + '/heightmap.png')
+        with open(out + '/area.json', 'w') as f:
+            json.dump(dict(area, blocked=sites.outlines(), zCentre=CENTRE, zScale=ZSCALE), f)
+        with open(out + '/roads.json', 'w', encoding='utf-8') as f:
+            json.dump([road_entry(l, style, survey) for l in lines], f, ensure_ascii=False)
+        with open(HERE + '/props.json', encoding='utf-8') as f:
+            settings = json.load(f)
+        on = [l for l in lines if l['cls'] != roadnet.RIVER and not l['bridge'] and not l['tunnel']]
+        import measured, measured_walls      # they need this module themselves
+        flat = G
+        G, strips, walls = measured_walls.lower(G, area, out, measured.load(rock=survey.rock or survey.leave_rock), settings,
+                                                (np.concatenate([l['p'] for l in on]), np.concatenate([l['w'] / 2 for l in on])))
+        measured_walls.save(out, flat, walls, encode)
+        builder.land = tubes.land = Land(G, area)
+        tubes.patch = strips + measured_portals.patch(bare, G, holes, low, lines, portals, area, style)
     tiles, origin, lamps, gaps = build_parallel(builder, sites, tubes)
     if survey:
         survey.finish(tiles, origin)
@@ -366,6 +388,8 @@ def chosen(args):
         areas += json.load(open(small))
     plain = '--plain' in args
     survey = None if plain else measured.load(rock='--rock' in args)
+    if survey:
+        survey.leave_rock = '--leave-rock' in args      # a later stage builds the steep sides: no walls there
     for a in areas:
         if a['id'] in names:
             yield dict(a, id=a['id'] + '-plain', data=a.get('data', a['id'])) if plain else a, survey, '--no-far' not in args

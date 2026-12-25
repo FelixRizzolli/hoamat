@@ -5,7 +5,11 @@ is built from the same separate 2 m modules (beam, post, end). props/barriers.js
 its fixing and what it stands up to, so that the game can bend or tear out single ones (measured/barriers.json).
 """
 import json
+import os
 import numpy as np
+from PIL import Image
+from scipy import ndimage as nd
+from scipy.spatial import cKDTree
 
 import measured, prop_models, prop_place, prop_world
 from build_area import HERE
@@ -36,21 +40,37 @@ def built(source, survey):
 
 
 class World(prop_world.World):
-    sides = None
+    sides = walls = None
 
     def __init__(self, source, cfg, survey):
         super().__init__(source, cfg)
         lines = built(source, survey)
+        if os.path.exists(source + '/ground.png'):      # measured_walls.py
+            self.new, a = self.height, json.load(open(source + '/area.json'))
+            self.height = a['zCentre'] + (np.asarray(Image.open(source + '/ground.png')).astype(float) - 32768) * a['zScale'] / 12800
+            self.face = np.array(json.load(open(source + '/walls.json')), float).reshape(-1, 4)
+            self.walls = cKDTree(self.face[:, :2]) if len(self.face) else None
         if survey.rock:
             self.sides = measured.Faces(survey, lines, self.cell)
 
     def ground(self, q):
-        """The fine meshes of steep sides count as ground too."""
-        if self.sides is None:
-            return super().ground(q)
+        """The fine meshes of steep sides count as ground too. In front of a wall the terrain lies lower than the old ground."""
         q = np.atleast_2d(q)
-        h = self.sides.height(q[:, 0], q[:, 1], np.atleast_1d(super().ground(q)))
+        h = np.atleast_1d(super().ground(q)).copy()
+        if self.walls is not None:
+            d, i = self.walls.query(q, distance_upper_bound=5.)
+            near = np.flatnonzero(np.isfinite(d))
+            off = q[near] - self.face[i[near], :2]
+            near = near[(off * self.face[i[near], 2:]).sum(1) > .3]
+            if len(near):
+                h[near] = np.minimum(h[near], self.cut(q[near]))
+        if self.sides is not None:
+            h = self.sides.height(q[:, 0], q[:, 1], h)
         return float(h[0]) if len(h) == 1 else h
+
+    def cut(self, q):
+        """The terrain as it was built."""
+        return nd.map_coordinates(self.new, [(q[:, 1] - self.z0) / self.cell, (q[:, 0] - self.x0) / self.cell], order=1, mode='nearest')
 
     def clearance_each(self, q):
         out = np.full(len(q), 99.)
@@ -75,6 +95,19 @@ class Placer(prop_place.Placer):
                 for b in r.barriers:
                     if b['type'] == 'guard_rail':
                         self.measured_rail(r, b)
+
+    def wall_module(self, side, a, b, ya, yb):
+        """The terrain below a planned wall is lower now: take a deeper wall where that is needed."""
+        found = super().wall_module(side, a, b, ya, yb)
+        if found is None or self.w.walls is None:
+            return found
+        f, along, stretch, index = found
+        depths = self.cfg['wall']['depths']
+        low = self.w.cut(np.linspace(a, b, 9) + f * .05).min()
+        while index + 1 < len(depths) and (ya + yb) / 2 - depths[index] > low - self.cfg['wall']['footing']:
+            index += 1
+        self.gap = max(getattr(self, 'gap', -9.), (ya + yb) / 2 - depths[index] - low)
+        return f, along, stretch, index
 
     def wall_stretch(self, side, q, height):
         """The rule builds no wall on or in front of a side whose shape was measured."""

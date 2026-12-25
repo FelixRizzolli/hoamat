@@ -133,6 +133,7 @@ def build(area, cfg, survey=None):
     os.makedirs(out + '/textures')
     if survey:
         import measured_props
+        survey.rock = survey.rock or survey.leave_rock
         world = measured_props.World(source, cfg, survey)
         placer = measured_props.Placer(world, survey)
     else:
