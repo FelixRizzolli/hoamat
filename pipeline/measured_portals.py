@@ -5,6 +5,7 @@ past its roof into the open. Here pieces of ground close them: behind the front 
 of the box, before it they follow the low ground beside the road.
 """
 import numpy as np
+from scipy import ndimage as nd
 from scipy.spatial import cKDTree
 
 from roadnet import RIVER
@@ -39,8 +40,87 @@ def clip(poly, at, t):
     return np.array(out).reshape(-1, 3), np.array(edge).reshape(-1, 3)
 
 
-def patch(bare, G, holes, low, lines, portals, area, style):
-    """Pieces of ground for tunnels.Tubes: material, points, normals, triangles. `low`: terrain points kept down for a house."""
+def lie(F, area, q):
+    """Normals of the land as the landscape shades it: from the neighbours of the terrain points."""
+    cell = area['cell']
+    c, r = (q[:, 0] - area['x0']) / cell, (q[:, 1] - area['z0']) / cell
+    i, j = np.clip(r.astype(int), 1, F.shape[0] - 3), np.clip(c.astype(int), 1, F.shape[1] - 3)
+    u, v = np.clip(c - j, 0, 1), np.clip(r - i, 0, 1)
+    out = np.zeros((len(q), 3))
+    for a, b, w in ((0, 0, (1 - u) * (1 - v)), (0, 1, u * (1 - v)), (1, 0, (1 - u) * v), (1, 1, u * v)):
+        y, x = i + a, j + b
+        n = np.c_[F[y, x - 1] - F[y, x + 1], np.full(len(q), 2 * cell), F[y - 1, x] - F[y + 1, x]]
+        out += w[:, None] * n / np.linalg.norm(n, axis=1)[:, None]
+    return out / np.linalg.norm(out, axis=1)[:, None]
+
+
+def pierced(G, holes, lines, area, style):
+    """The holes and all terrain points that would stand inside a tube."""
+    tubes = [l for l in lines if l['tunnel']]
+    if not tubes:
+        return holes
+    st, holes = style['tunnel'], holes.copy()
+    T = dense(tubes, lambda l: walk_width(l, st))
+    near = np.argwhere(nd.binary_dilation(holes, iterations=3) & ~holes)
+    q = np.c_[area['x0'] + near[:, 1] * area['cell'], area['z0'] + near[:, 0] * area['cell']]
+    count = 0
+    for (r, c), at, found in zip(near, q, cKDTree(T[:, :2]).query_ball_point(q, T[:, 3].max() + .6)):
+        t = T[found]
+        t = t[np.hypot(*(t[:, :2] - at).T) < t[:, 3] + .5]
+        if ((t[:, 2] - .1 < G[r, c]) & (G[r, c] < t[:, 2] + st['height'])).any():
+            holes[r, c], count = True, count + 1
+    print('terrain points inside a tube:', count)
+    return holes
+
+
+def banks(bare, G, holes, kept, lines, portals, area, style, fall=1.6):
+    """Natural banks at the ends of the front walls instead of single high terrain points: they fall 1 : 1.6 and leave
+    the verges of all open roads free. Before the wall they start lower: a point as high as the wall would be a sharp
+    pyramid beside the road, so points that were raised above the `bare` land for the tube come down too. Nothing is raised beside a house (`kept`)."""
+    if not portals:
+        return G
+    st, cell = style['tunnel'], area['cell']
+    roads = dense([{k: v for k, v in l.items() if k != 'portal'} for l in lines if not l['tunnel'] and not l['bridge'] and l['cls'] != RIVER],
+                  lambda l: l['w'] / 2)
+    tree, G, count, less = cKDTree(roads[:, :2]), G.copy(), 0, 0
+    filled = G > bare + .05
+    near_house = nd.binary_dilation(kept, iterations=2)
+    for p in portals:
+        across = np.array([-p['t'][1], p['t'][0]])
+        for side in (-1, 1):
+            end = p['at'] + across * side * p['side'][side] + p['t'] * DEPTH
+            top = p['y'] + st['roof'] + .3
+            reach = (st['roof'] + 1) * fall
+            c0, r0 = np.floor((end - reach - [area['x0'], area['z0']]) / cell).astype(int)
+            n = int(2 * reach / cell) + 2
+            for r in range(max(r0, 1), min(r0 + n, G.shape[0] - 1)):
+                for c in range(max(c0, 1), min(c0 + n, G.shape[1] - 1)):
+                    q = np.array([area['x0'] + c * cell, area['z0'] + r * cell])
+                    if holes[r, c] or near_house[r, c] or (q - end) @ (across * side) < -.5 * cell:
+                        continue
+                    want = top - np.hypot(*(q - end)) / fall - 2.5 * np.clip(1 - (q - end) @ p['t'] / (1.5 * cell), 0, 1)
+                    for k in tree.query_ball_point(q, 14.):
+                        free = np.hypot(*(roads[k, :2] - q)) - roads[k, 3] - 1.2 - .7 * cell
+                        want = min(want, roads[k, 2] - .3 + max(free, 0) / 1.4)
+                    if want > G[r, c]:
+                        G[r, c], count, filled[r, c] = want, count + 1, False
+                    elif filled[r, c] and (q - end) @ p['t'] < 1.5 * cell and np.hypot(*(q - end)) < reach:
+                        G[r, c], less = max(want, bare[r, c]), less + 1
+    print('banks at tunnel portals:', count, 'terrain points raised,', less, 'lowered')
+    return G
+
+
+def under_cover(G, holes, cover, most=.8):
+    """Heights in the holes behind the front walls: they bend the light on the land around the hole. A hole point beside low
+    land stays low, because Unreal still shows a part of the squares at the edge of a hole: it would stand in the mouth."""
+    beside = np.where(holes, np.inf, G)
+    lowest = nd.minimum_filter(beside, 3)
+    return np.where(holes & (cover - lowest < most), cover, G)
+
+
+def patch(bare, G, holes, low, lines, portals, area, style, cover=None):
+    """Pieces of ground for tunnels.Tubes: material, points, normals, triangles. `low`: terrain points kept down for a house.
+    `cover` becomes the land with the ground over the tubes, also in the holes."""
     if not holes.any():
         return []
     st, cell = style['tunnel'], area['cell']
@@ -61,12 +141,20 @@ def patch(bare, G, holes, low, lines, portals, area, style):
             over[k], i[k] = True, near[tubes[near, 2].argmax()]
     down = np.where(over, np.minimum(bare[R, C], tubes[i, 2] - .3), G[R, C]) - SINK
     up = np.where(over & ~house, np.maximum(bare[R, C], tubes[i, 2] + st['roof'] + .5), G[R, C]) - SINK
+    F = G.copy()
+    F[R, C] = np.maximum(up + SINK, G[R, C] - 1e6 * (over & ~house))
+    if cover is not None:
+        cover[...] = F
     ground, fronts, squares = [], [], 0
 
-    def under(q, height):
-        """Is there a road or a tube below or in this point, so that nothing may close it?"""
+    def under(q, height, p=None):
+        """Is there a road or a tube below or in this point, so that nothing may close it? The road before the portal `p`
+        does not count behind its front wall."""
+        behind = p is not None and (q - p['at']) @ p['t'] > 0
         for points, t in ((roads, open_tree), (tubes, tree)):
             for k in t.query_ball_point(q, 9.):
+                if behind and points is roads and (points[k, :2] - p['at']) @ p['t'] < .5:
+                    continue
                 if np.hypot(*(points[k, :2] - q)) < points[k, 3] + .3 and points[k, 2] - 1 < height < points[k, 2] + (1e3 if points is roads else st['roof']):
                     return True
         return False
@@ -89,15 +177,17 @@ def patch(bare, G, holes, low, lines, portals, area, style):
                 if len(edge) == 2:
                     fronts.append((p, edge, clip(deep, at, p['t'])[1]))
             for piece, sky in pieces:
-                if len(piece) > 2 and not (sky and under(piece[:, [0, 2]].mean(0), piece[:, 1].mean())):
-                    ground.append(piece)
+                if len(piece) > 2 and not (sky and under(piece[:, [0, 2]].mean(0), piece[:, 1].mean(), p)):
+                    ground.append((piece, sky))
     out = []
-    for piece in ground:
+    for piece, sky in ground:
         n = np.cross(piece[1] - piece[0], piece[2] - piece[0])
         if np.linalg.norm(n) < 1e-4:
             continue
         n *= (1 if n[1] > 0 else -1) / np.linalg.norm(n)
         out.append(finish(piece, n, np.array([[0, j, j + 1] for j in range(1, len(piece) - 1)])))
+        if sky:
+            out[-1] = (*out[-1][:2], lie(F, area, piece[:, [0, 2]]), out[-1][3])
     count = 0
     for p, edge, foot in fronts:
         if len(foot) < 2:

@@ -329,6 +329,9 @@ def build(area, survey=None, distant=True):
     portals = tunnels.find_portals(lines, nodes, area['cell'], style['tunnel'])
     bare, low = G, np.zeros(G.shape, bool)
     G, holes = tunnels.shape_terrain(G, lines, area, style['tunnel'], SINK, survey.house_feet if survey else None, low)
+    if survey:
+        holes = measured_portals.pierced(G, holes, lines, area, style)
+        G = measured_portals.banks(bare, G, holes, low, lines, portals, area, style)
     builder.land = Land(G, area)
     tubes = tunnels.Tubes(builder, portals, style['tunnel'], Land(G, area))
     if survey:
@@ -345,16 +348,17 @@ def build(area, survey=None, distant=True):
             settings = json.load(f)
         on = [l for l in lines if l['cls'] != roadnet.RIVER and not l['bridge'] and not l['tunnel']]
         import measured, measured_walls      # they need this module themselves
-        flat = G
+        flat, cover = G, G.copy()
         G, strips, walls = measured_walls.lower(G, area, out, measured.load(rock=survey.rock or survey.leave_rock), settings,
                                                 (np.concatenate([l['p'] for l in on]), np.concatenate([l['w'] / 2 for l in on])))
         measured_walls.save(out, flat, walls, encode)
         builder.land = tubes.land = Land(G, area)
         tubes.ground = -.4
-        tubes.patch = strips + measured_portals.patch(bare, G, holes, low, lines, portals, area, style)
+        tubes.patch = strips + measured_portals.patch(bare, G, holes, low, lines, portals, area, style, cover)
     tiles, origin, lamps, gaps = build_parallel(builder, sites, tubes)
     if survey:
         survey.finish(tiles, origin)
+        G = measured_portals.under_cover(G, holes, cover)
     if distant:
         far.build(tiles, origin, area, base_heights, G)
     check(G, lines, area, gaps)

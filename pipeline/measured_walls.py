@@ -12,7 +12,7 @@ from scipy import ndimage as nd
 from scipy.spatial import cKDTree
 
 import measured_props
-from measured_portals import finish
+from measured_portals import finish, lie
 
 BACK = [.3, 1.2, 2.4, 3.6, 5., 6.5, 8.]     # cross line of the strip, metres behind the face
 SINK = .03
@@ -95,6 +95,13 @@ def lower(G, area, source, survey, cfg, lines_on):
     G[at[:, 0], at[:, 1]] -= cut
     pieces, changed = [], G < old - .02
     for cross, y, n, raised in strips:
+        # shaded like the land around it, only the filled part has its own slope
+        S = np.dstack([cross[..., 0], y, cross[..., 1]])
+        own = np.cross(np.gradient(S, axis=0), np.gradient(S, axis=1))
+        own *= np.sign(own[..., 1:2]) / np.maximum(np.linalg.norm(own, axis=2, keepdims=True), 1e-9)
+        w = nd.gaussian_filter(raised.astype(float), .7, mode='nearest')[..., None]
+        normals = w * own + (1 - w) * lie(old, area, cross.reshape(-1, 2)).reshape(S.shape)
+        normals /= np.maximum(np.linalg.norm(normals, axis=2, keepdims=True), 1e-9)
         for k in range(len(cross) - 1):
             c, r = np.floor((cross[k:k + 2].reshape(-1, 2) - corner) / cell).astype(int).T
             if not raised[k:k + 2].any() and not any(changed[r + a, c + b].any() for a in (0, 1) for b in (0, 1)):
@@ -106,6 +113,7 @@ def lower(G, area, source, survey, cfg, lines_on):
             normal *= np.sign(normal[1]) / np.linalg.norm(normal)
             up = np.array([0, 1, 0]) if not np.isfinite(normal).all() else normal
             material, pos_, nor, _ = finish(pos, up, tri)
+            nor = np.concatenate([normals[j] for j in (k, k + 1)])
             order = np.cross(pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]])[:, 1] > 0
             pieces.append((material, pos_, nor, np.where(order[:, None], tri[:, ::-1], tri)))
             front = pos[[0, m]]
