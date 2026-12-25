@@ -4,7 +4,6 @@
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerStart.h"
-#include "HoamatHud.h"
 #include "HoamatPlayerController.h"
 #include "HoamatProgress.h"
 #include "HoamatVehicle.h"
@@ -90,7 +89,6 @@ AHoamatGameMode::AHoamatGameMode()
 {
 	DefaultPawnClass = nullptr;
 	PlayerControllerClass = AHoamatPlayerController::StaticClass();
-	HUDClass = AHoamatHud::StaticClass();
 
 	// optional, so that the vehicle assets can be generated while it does not exist yet
 	static ConstructorHelpers::FObjectFinderOptional<UHoamatVehicleCatalog> Found(TEXT("/Game/Hoamat/Vehicles/DA_VehicleCatalog.DA_VehicleCatalog"));
@@ -177,6 +175,14 @@ void AHoamatGameMode::NextVehicle(AController* Player)
 	if (Catalog && Catalog->Vehicles.Num() > 0)
 	{
 		UseVehicle(Player, (Current + 1) % Catalog->Vehicles.Num());
+	}
+}
+
+void AHoamatGameMode::ChooseVehicle(int32 Index)
+{
+	if (Index != Current)
+	{
+		UseVehicle(GetWorld()->GetFirstPlayerController(), Index);
 	}
 }
 

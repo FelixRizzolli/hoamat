@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "HoamatSaveWorld.h"
+#include "HoamatUiGame.h"
 #include "HoamatGameMode.generated.h"
 
 class AHoamatVehicle;
@@ -10,7 +11,7 @@ class UHoamatVehicleCatalog;
 
 /** Puts the player into a vehicle on the road at the PlayerStart and switches between vehicles. */
 UCLASS()
-class HOAMAT_API AHoamatGameMode : public AGameModeBase, public IHoamatSaveWorld
+class HOAMAT_API AHoamatGameMode : public AGameModeBase, public IHoamatSaveWorld, public IHoamatUiGame
 {
 	GENERATED_BODY()
 
@@ -31,6 +32,9 @@ public:
 	virtual bool RestoreWorld(const FHoamatWorldState& State) override;
 	virtual bool StartAt(FName Vehicle, const FVector2D* Place) override;
 	virtual bool IsOnGround() const override;
+
+	// IHoamatUiGame
+	virtual void ChooseVehicle(int32 Index) override;
 
 private:
 	UPROPERTY()

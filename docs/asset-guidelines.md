@@ -19,7 +19,8 @@ Every asset follows these rules, so that work done in parallel fits together.
 | `Hoamat` | Game rules, player | `HoamatWorld`, `HoamatVehicles`, `HoamatPlayer` |
 | `Hoamat` | Game rules, player | `HoamatWorld`, `HoamatVehicles` |
 | `HoamatSave` | Saved games, settings, keys, playtime, what is broken, police attention | Engine only |
-| `Hoamat` | Game rules, player | `HoamatWorld`, `HoamatVehicles`, `HoamatSave` |
+| `HoamatUI` | All screens, driving display, map, photo mode | `HoamatVehicles`, `HoamatSave` |
+| `Hoamat` | Game rules, player | `HoamatWorld`, `HoamatVehicles`, `HoamatSave`, `HoamatUI` |
 | `HoamatEditor` | Import tools, never shipped | `HoamatWorld` |
 
 ## Folders
