@@ -926,6 +926,10 @@ def close_holes(tiles, origin, largest=6., cell=60., margin=8.):
             y = heights[k]
             if not len(idx) or d[:, 0].max() > 2.5 or np.ptp(y[:, 0]) > 1.5:      # not at the edge of asphalt, or two levels
                 continue
+            t = np.c_[pts[:, 0], y[:, 0], pts[:, 1]][idx]
+            n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+            if np.ptp(y[:, 0]) > .2 and (np.hypot(n[:, 0], n[:, 2]) > np.maximum(.35 * np.abs(n[:, 1]), .02)).any():
+                continue        # a ramp steeper than any street: between two roads that lie at different heights
             key = min((q for q in tiles if q[0] == 'Road'), key=lambda q: np.hypot(origin[q][0] - x, origin[q][2] - z))
             uv = [np.c_[np.full(len(pts), 4.), pts[:, 1] % roadmesh.WRAP], np.tile([8., roadmesh.STYLE_JUNCTION], (len(pts), 1)),
                   np.tile([100., 0.], (len(pts), 1)), np.tile([0., .6], (len(pts), 1))]
