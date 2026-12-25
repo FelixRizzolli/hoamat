@@ -1,0 +1,269 @@
+{
+	"width": 1600,
+	"height": 900,
+	"views": {
+		"valley": {
+			"eye": [
+				-3750,
+				18500,
+				30
+			],
+			"target": [
+				-9000,
+				15500,
+				300
+			],
+			"fov": 70
+		},
+		"south": {
+			"eye": [
+				-3750,
+				18450,
+				45
+			],
+			"target": [
+				-6500,
+				25000,
+				100
+			],
+			"fov": 65
+		},
+		"village": {
+			"eye": [
+				-3560,
+				18560,
+				2.5
+			],
+			"target": [
+				-3521,
+				18750,
+				8
+			],
+			"fov": 65
+		},
+		"road": {
+			"eye": [
+				-4060,
+				16956,
+				1.7
+			],
+			"target": [
+				-3900,
+				17120,
+				2
+			],
+			"fov": 65
+		},
+		"high": {
+			"eye": [
+				-1800,
+				18200,
+				60
+			],
+			"target": [
+				-9000,
+				16500,
+				100
+			],
+			"fov": 70
+		},
+		"roof": {
+			"eye": [
+				-4060,
+				16975,
+				1.7
+			],
+			"target": [
+				-4056,
+				16956,
+				1.2
+			],
+			"fov": 70
+		}
+	},
+	"boxes": [
+		{
+			"at": [
+				-4056,
+				16956,
+				3.2
+			],
+			"size": [
+				7,
+				9,
+				0.3
+			]
+		}
+	],
+	"shots": [
+		{
+			"name": "v1_morning",
+			"view": "valley",
+			"preset": "MorningShade"
+		},
+		{
+			"name": "v2_noon",
+			"view": "valley",
+			"preset": "SummerNoon"
+		},
+		{
+			"name": "v3_golden",
+			"view": "valley",
+			"preset": "GoldenHour"
+		},
+		{
+			"name": "v4_blue",
+			"view": "valley",
+			"preset": "BlueHour",
+			"settle": 300
+		},
+		{
+			"name": "v5_rain",
+			"view": "valley",
+			"preset": "SteadyRain"
+		},
+		{
+			"name": "v6_storm",
+			"view": "valley",
+			"preset": "SummerStorm",
+			"strike": [
+				-3039,
+				-1736
+			]
+		},
+		{
+			"name": "v7_fog",
+			"view": "high",
+			"preset": "SeaOfFog"
+		},
+		{
+			"name": "v8_snow",
+			"view": "valley",
+			"preset": "FirstSnow"
+		},
+		{
+			"name": "v9_night",
+			"view": "valley",
+			"preset": "FullMoon",
+			"settle": 300
+		},
+		{
+			"name": "v10_haze",
+			"view": "south",
+			"preset": "AutumnHaze"
+		},
+		{
+			"name": "v11_winter",
+			"view": "valley",
+			"preset": "WinterSun"
+		},
+		{
+			"name": "r1_rain",
+			"view": "road",
+			"preset": "SteadyRain"
+		},
+		{
+			"name": "r2_after",
+			"view": "road",
+			"preset": "AfterRain"
+		},
+		{
+			"name": "r3_snow",
+			"view": "road",
+			"preset": "FirstSnow"
+		},
+		{
+			"name": "r4_night",
+			"view": "road",
+			"preset": "SteadyRain",
+			"time": "2026-05-11T22:30",
+			"settle": 300
+		},
+		{
+			"name": "r5_roof",
+			"view": "roof",
+			"preset": "SteadyRain"
+		},
+		{
+			"name": "r6_noon",
+			"view": "road",
+			"preset": "SummerNoon"
+		},
+		{
+			"name": "clock4",
+			"view": "road",
+			"preset": "SteadyRain",
+			"scale": 4,
+			"settle": 240,
+			"nopicture": true
+		},
+		{
+			"name": "clock10",
+			"view": "road",
+			"preset": "SteadyRain",
+			"scale": 10,
+			"settle": 240,
+			"nopicture": true
+		},
+		{
+			"name": "clock20",
+			"view": "road",
+			"preset": "SteadyRain",
+			"scale": 20,
+			"settle": 240,
+			"nopicture": true
+		},
+		{
+			"name": "q1_low_low",
+			"view": "valley",
+			"preset": "SteadyRain",
+			"quality": 0,
+			"shadows": 0,
+			"settle": 40,
+			"follows": [
+				0.35,
+				2,
+				false
+			]
+		},
+		{
+			"name": "q2_low_epic",
+			"view": "valley",
+			"preset": "SteadyRain",
+			"quality": 0,
+			"shadows": 3,
+			"settle": 40,
+			"follows": [
+				0.35,
+				2,
+				true
+			]
+		},
+		{
+			"name": "q3_epic_low",
+			"view": "valley",
+			"preset": "SteadyRain",
+			"quality": 3,
+			"shadows": 0,
+			"settle": 40,
+			"follows": [
+				1.4,
+				4,
+				false
+			]
+		},
+		{
+			"name": "q4_high_high",
+			"view": "valley",
+			"preset": "SteadyRain",
+			"quality": 2,
+			"shadows": 2,
+			"settle": 40,
+			"follows": [
+				0.85,
+				4,
+				true
+			]
+		}
+	]
+}
