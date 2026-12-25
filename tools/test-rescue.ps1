@@ -13,10 +13,11 @@ $out = "$root\build\rescue"
 New-Item -ItemType Directory -Force $out | Out-Null
 $log = "$out\test.log"
 $run = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" -PassThru -ArgumentList @(
-    "`"$root\game\Hoamat.uproject`"", "`"-ExecCmds=Automation RunTests Hoamat.Rescue.$Only; Quit`"", '-unattended', '-nopause', '-nosplash', '-nullrhi', '-nosound', '-multiprocess',
+    "`"$root\game\Hoamat.uproject`"", "`"-ExecCmds=Automation RunTests Hoamat.Rescue.$Only; Quit`"", '-unattended', '-nopause', '-nosplash', '-nullrhi', '-nosound', '-multiprocess', '-HoamatAlone',
     '-TestExit="Automation Test Queue Empty"', "-abslog=`"$log`"")
 $run.PriorityClass = 'BelowNormal'
 if (-not $run.WaitForExit(560000)) { $run.Kill(); throw "Stopped after nine minutes, see $log" }
 Select-String -Path $log -Pattern 'HOAMAT |Test Completed|LogAutomationController: Error|LogHoamat\w+: (Warning|Error)|Fatal error|Assertion|Ensure' |
     ForEach-Object { $_.Line -replace '^\[[^\]]*\]\[[^\]]*\]', '' }
+if (Select-String -Path $log -Pattern 'Fatal error|Critical error|Assertion failed' -Quiet) { throw "Unreal crashed, see $log" }
 if ((Select-String -Path $log -Pattern 'Result=\{Fail' -Quiet) -or -not (Select-String -Path $log -Pattern 'Result=\{Success' -Quiet)) { throw "Tests failed, see $log" }
