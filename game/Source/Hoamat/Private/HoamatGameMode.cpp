@@ -3,8 +3,11 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerStart.h"
 #include "HoamatPlayerController.h"
+#include "HoamatPlayerControls.h"
 #include "HoamatProgress.h"
 #include "HoamatVehicle.h"
 #include "HoamatVehicleData.h"
@@ -268,7 +271,18 @@ bool AHoamatGameMode::RestoreWorld(const FHoamatWorldState& State)
 	}
 	if (!Player->GetPawn())
 	{
-		RestartPlayer(Player);
+		// saved on foot
+		FVector Ground = State.PlayerLocation;
+		UHoamatPlayerControls* Legs = Player->FindComponentByClass<UHoamatPlayerControls>();
+		if (Legs && !State.Driven() && FindGround(GetWorld(), State.PlayerLocation, Ground))
+		{
+			Legs->StartOnFoot(Ground, State.ViewRotation.Yaw);
+			Player->SetControlRotation(State.ViewRotation);
+		}
+		else
+		{
+			RestartPlayer(Player);
+		}
 	}
 	return Player->GetPawn() != nullptr;
 }
@@ -324,6 +338,10 @@ bool AHoamatGameMode::StartAt(FName Vehicle, const FVector2D* Place)
 bool AHoamatGameMode::IsOnGround() const
 {
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (const ACharacter* Person = Player ? Cast<ACharacter>(Player->GetPawn()) : nullptr)
+	{
+		return Person->GetCharacterMovement()->IsMovingOnGround();
+	}
 	const AHoamatVehicle* Vehicle = Player ? Cast<AHoamatVehicle>(Player->GetPawn()) : nullptr;
 	return Vehicle && Vehicle->GetWheelsOnGround() >= 3 && Vehicle->GetActorUpVector().Z > 0.5f;
 }
