@@ -319,7 +319,11 @@ void UHoamatJobTest::Talk()
 	Do([this] { bPlaced = false; });
 	Until(TEXT("is 70 m from the giver"), 90, [this, People] { return Put(FVector2D(People()->GetPersonLocation(Giver)) + FVector2D(7000, 0), 0); });
 	Do([this, People] { Look(Pawn()->GetActorLocation() * 2 - People()->GetPersonLocation(Giver)); });
-	Wait(4);
+	// after the jump to the autumn the days of all persons are planned first
+	Until(TEXT("the giver has appeared behind the back of the player"), 120, [People]
+	{
+		return People()->FindTalkPartner(People()->GetPersonLocation(Giver) - FVector(100, 0, 0), FVector::ForwardVector) == Giver;
+	});
 	Do([this] { bPlaced = false; });
 	Until(TEXT("is 5 m from the giver"), 90, [this, People] { return Put(FVector2D(People()->GetPersonLocation(Giver)), 500); });
 	Wait(1);

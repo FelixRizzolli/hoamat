@@ -18,6 +18,10 @@
 #include "ProfilingDebugging/MiscTrace.h"
 #include "RenderTimer.h"
 #include "TogetherLink.h"
+#if WITH_HOAMAT_PEOPLE
+#include "HoamatPeopleData.h"
+#include "HoamatPeopleSubsystem.h"
+#endif
 #if WITH_HOAMAT_SAVE
 #include "GameFramework/GameModeBase.h"
 #include "HoamatSaveSubsystem.h"
@@ -287,12 +291,15 @@ void UHoamatMainTest::LookOnFoot()
 	Check(false, TEXT("there is no HoamatAnimals"));
 #endif
 #if WITH_HOAMAT_PEOPLE
-	int32 Others = 0;
-	for (TActorIterator<APawn> It(World); It; ++It)
+	// only those who have something for the player get a body, and not here; whether they appear is a matter of test-jobs.ps1
+	const UHoamatPeopleSubsystem* People = UHoamatPeopleSubsystem::Get(World);
+	int32 Villagers = 0, Awake = 0;
+	for (int32 i = 0; People && People->GetData() && i < People->GetData()->Persons.Num(); ++i)
 	{
-		Others += !It->IsPlayerControlled() && !It->IsA<AHoamatVehicle>() ? 1 : 0;
+		++Villagers;
+		Awake += People->CanMeet(People->GetData()->Persons[i].Id) ? 1 : 0;
 	}
-	Check(Others > 0, FString::Printf(TEXT("%d villagers are near"), Others));
+	Check(Awake > 0, FString::Printf(TEXT("%d villagers are known, %d can be met now"), Villagers, Awake));
 #else
 	Report.Add(TEXT("     no HoamatPeople yet, so nobody else is there"));
 #endif
