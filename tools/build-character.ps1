@@ -52,7 +52,7 @@ foreach ($step in $steps) {
     Remove-Item $log -ErrorAction SilentlyContinue
     $env:HOAMAT_BAKE = $step
     $run = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -ArgumentList ($arguments + "-abslog=`"$log`"")
-    $peak = 0
+    $peak = [long]0
     while (-not $run.HasExited) {
         $run.Refresh()
         $peak = [Math]::Max($peak, $run.PrivateMemorySize64)
