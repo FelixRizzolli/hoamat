@@ -238,7 +238,7 @@ def finish(data, state, settings, folder):
             library.set_material_instance_static_switch_parameter_value(material, 'Basecolor Region Adjustments', True)
             library.update_material_instance(material)
         if name.startswith('teeth'):
-            unreal.HoamatSkinBaker.add_teeth(material, shared)
+            unreal.HoamatSkinBaker.add_teeth(material, data.get_editor_property('face'), shared)
         if name == 'body':
             body = material
         else:

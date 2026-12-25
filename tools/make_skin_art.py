@@ -1133,8 +1133,10 @@ def hair_region(kind, seed):
         value *= 1 - 0.75 * (blob(-0.46, 0.14, 0.11, 0.11) + blob(0.46, 0.14, 0.11, 0.11))
     elif kind == 'belly':
         # a line up from the waistband with a thinner field round it
-        line = blob(0, 0.25, 0.1, 0.75, 0.9)
-        value = np.maximum.reduce([line * 1.2, blob(0, 0.3, 0.45, 0.55, 0.8) * 0.6, blob(0, 0.75, 0.3, 0.35)])
+        # the line stays whole, only the field round it is patchy
+        line = blob(0, 0.2, 0.085, 0.8, 0.7) * 1.3
+        field = np.maximum(blob(0, 0.3, 0.45, 0.55, 0.8) * 0.45, blob(0, 0.78, 0.28, 0.32))
+        value = np.maximum(line / np.clip(patchy, 0.35, 1.15), field)
     else:  # a limb, all the way round: x goes round it, y along it
         value = smooth(1.0, 0.6, np.abs(y)) * (0.72 + 0.28 * np.cos(x * math.pi))
     return grey(value * np.clip(patchy, 0.35, 1.15))

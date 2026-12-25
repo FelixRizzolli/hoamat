@@ -164,15 +164,22 @@ float3 colour = lerp(In, Pale.rgb * clamp(light, 0.65, 1.3), saturate(pigment.r)
 colour *= lerp(float3(1, 1, 1), Mark.rgb, saturate(pigment.g));
 colour = lerp(colour, colour * ink.a + ink.rgb, On * shown);
 // body hair lies over everything: blue says how much, the three sets of strands come one after the other
-float3 sets = Texture2DSample(Hair, HairSampler, UV * Tiles).rgb * saturate(pigment.b * 3 - float3(0, 1, 2));
+float2 at = UV * Tiles;
+float3 sets = Texture2DSample(Hair, HairSampler, at).rgb * saturate(pigment.b * 3 - float3(0, 1, 2));
 float strand = max(sets.r, max(sets.g, sets.b));
-return lerp(colour * (1 - 0.06 * pigment.b), HairColour.rgb, strand * 0.88);
+// towards the maximum a second, shifted coat lies between the first
+float3 more = Texture2DSample(Hair, HairSampler, at * 1.31 + float2(0.37, 0.61)).rgb * saturate(pigment.b * 2.5 - 1.5);
+strand = max(strand, max(more.r, max(more.g, more.b)));
+// from further away single hairs vanish in the small mips, what is left of them is a darker coat
+float far = saturate((length(fwidth(at)) - 0.004) * 45);
+colour = lerp(colour, HairColour.rgb, saturate(pigment.b) * lerp(0.07, 0.34, far));
+return lerp(colour, HairColour.rgb, saturate(strand * 1.15));
 )");
 
 	const TCHAR* RoughnessCode = TEXT(R"(
 float height = (Texture2DSample(Map, MapSampler, UV).r - 128.0 / 255.0) * On;
 float hair = Texture2DSample(Pigment, PigmentSampler, UV).b * PigmentOn;
-return saturate(In - abs(height) * 0.3 + hair * 0.06);
+return saturate(In - abs(height) * 0.3 + hair * 0.14);
 )");
 
 	const TCHAR* NormalCode = TEXT(R"(
@@ -349,6 +356,8 @@ for (int i = 0; i < 14; ++i)
 }
 // 0 in the gums, 1 on the crown
 float crown = UV.y > 0.39 || tooth < 0 ? 0 : top ? smoothstep(0.058, 0.074, UV.y) : 1 - smoothstep(0.29, 0.31, UV.y);
+float4 exact = UV.y < 0.24 ? Texture2DSampleLevel(Mask, MaskSampler, float2(UV.x, UV.y * 4), 0) : float4(0, 0, 0, 0);
+float gone = Missing > 0.5 ? smoothstep(0.4, 0.6, exact.a) : 0;
 )");
 
 	// moves teeth in the space of the mesh, centimetres: x to the own left, y out of the mouth, z up
@@ -365,31 +374,227 @@ if (crown > 0)
 	float3 chance = frac(sin(seed * float3(12.9898, 78.233, 39.425)) * 43758.5453) - 0.5;
 	// each tooth a little off its place and turned on its own axis
 	move += float3(chance.x * 0.12, chance.y * 0.42 + (frac(chance.z * 7.3) - 0.5) * 0.65 * clamp((UV.x - centre) / half_, -1, 1), chance.z * 0.22) * Crooked;
-	// a missing tooth goes up into the gum
-	if (Missing > 0.5 && top && tooth == 8)
-	{
-		// the gum keeps its place, only the crown goes up into it
-		float deep = saturate((UV.y - 0.081) / 0.012);
-		move += float3(0, -0.3, 0.75) * deep;
-	}
 }
-return move * crown;
+// a missing tooth: its crown lies flat over the hole inside its gum line
+return move * crown * (1 - gone) + exact.rgb * gone;
 )");
 
 	// steel of the braces and the gold tooth: red says gold, green steel
 	const TCHAR* ToothMetalCode = TEXT(R"(
-float gold = Gold > 0.5 && top && tooth == 9 ? smoothstep(0.076, 0.083, UV.y) : 0;
-float steel = 0;
+// gold is positive, gum in the place of a missing tooth negative
+float gold = Gold > 0.5 ? smoothstep(0.4, 0.6, -exact.a) : 0;
+float steel = 0, shine = 0, shadow = 0;
 if (Braces > 0.5 && crown > 0 && tooth >= 2 && tooth <= 11)
 {
 	float middle = top ? 0.086 : 0.282;
 	float2 from = float2(UV.x - centre, UV.y - middle);
-	float bracket = step(abs(from.x), 0.0048) * step(abs(from.y), 0.0055) * (1 - 0.6 * step(abs(from.y), 0.0012));
-	float wire = step(abs(from.y), 0.0009);
-	steel = saturate(bracket + wire);
+	// the bracket: a dark rim round a raised face with a slot for the wire
+	float2 box = abs(from) / float2(0.0052, 0.0062);
+	float edge = max(box.x, box.y);
+	float bracket = 1 - smoothstep(0.9, 1.05, edge);
+	float raised = edge < 0.62 ? 0.75 + 0.25 * saturate(-from.y / 0.004) : 0.25;
+	raised *= 1 - 0.7 * step(abs(from.y), 0.0016);
+	// the wire is round: bright along its upper side
+	float across = from.y / 0.0011;
+	float wire = 1 - smoothstep(0.85, 1.15, abs(across));
+	float roundness = saturate(1 - (across + 0.3) * (across + 0.3));
+	steel = max(bracket, wire);
+	shine = wire > 0.5 ? 0.1 + 0.9 * roundness : raised;
+	// both stand off the tooth and darken it just below
+	float2 low = abs(from - float2(0.0008, 0.0022)) / float2(0.0056, 0.0062);
+	shadow = max(1 - smoothstep(0.8, 1.25, max(low.x, low.y)), 1 - smoothstep(0.8, 1.6, abs(from.y - 0.0022) / 0.0011)) * (1 - steel);
 }
-return float2(gold, steel);
+return float4(gold - gone, steel * (1 - gone), shine, shadow * (1 - gone));
 )");
+
+	void ReadSurface(const USkeletalMesh* Mesh, const TCHAR* SlotStart, FHoamatSkinSurface& Out);
+
+	/** The mask the teeth material that is being made reads, see MakeTeethMask */
+	UTexture2D* TeethMask = nullptr;
+
+	/**
+	 * Each row of teeth is one surface with its gums, but the gum line is a sharp hollow edge all round a
+	 * tooth: the crown is what can be reached from its tip without crossing that edge. The mask covers the
+	 * upper quarter of the texture space. Alpha is 1 on the crown of the tooth that can be missing, -1 on
+	 * the one that can be gold. Colour is the way that takes each point of the missing crown onto a smooth
+	 * surface spanning its gum line, in the space of the mesh.
+	 */
+	UTexture2D* MakeTeethMask(const USkeletalMesh* Face, const FString& Folder)
+	{
+		FHoamatSkinSurface Teeth;
+		ReadSurface(Face, TEXT("teeth"), Teeth);
+		// points at the same place are one point
+		TArray<int32> Point;
+		TArray<FVector3f> Places;
+		TMap<FIntVector, int32> Known;
+		for (const FVector3f& Position : Teeth.Positions)
+		{
+			const FIntVector Key(FMath::RoundToInt(Position.X * 1000), FMath::RoundToInt(Position.Y * 1000), FMath::RoundToInt(Position.Z * 1000));
+			const int32* Found = Known.Find(Key);
+			Point.Add(Found ? *Found : Known.Add(Key, Places.Add(Position)));
+		}
+		const int32 Count = Teeth.Triangles.Num() / 3;
+		TArray<FVector3f> Normals, Centres;
+		TArray<FVector2f> Middles;
+		TMap<uint64, TArray<int32>> Edges;
+		const auto Edge = [](int32 A, int32 B) { return (uint64(FMath::Min(A, B)) << 32) | uint32(FMath::Max(A, B)); };
+		double Outward = 0;
+		for (int32 T = 0; T < Count; ++T)
+		{
+			const int32* V = &Teeth.Triangles[T * 3];
+			const FVector3f Normal = FVector3f::CrossProduct(Teeth.Positions[V[1]] - Teeth.Positions[V[0]], Teeth.Positions[V[2]] - Teeth.Positions[V[0]]).GetSafeNormal();
+			Normals.Add(Normal);
+			Outward += FVector3f::DotProduct(Normal, Teeth.Normals[V[0]] + Teeth.Normals[V[1]] + Teeth.Normals[V[2]]);
+			Centres.Add((Teeth.Positions[V[0]] + Teeth.Positions[V[1]] + Teeth.Positions[V[2]]) / 3);
+			Middles.Add((Teeth.Uvs[V[0]] + Teeth.Uvs[V[1]] + Teeth.Uvs[V[2]]) / 3);
+			for (int32 Side = 0; Side < 3; ++Side)
+			{
+				Edges.FindOrAdd(Edge(Point[V[Side]], Point[V[(Side + 1) % 3]])).Add(T);
+			}
+		}
+		if (Outward < 0)
+		{
+			for (FVector3f& Normal : Normals) { Normal = -Normal; }
+		}
+
+		constexpr int32 Width = 1024, Height = 256;
+		TArray<FLinearColor> Texels;
+		Texels.Init(FLinearColor(0, 0, 0, 0), Width * Height);
+		// the upper lateral incisor and canine of the own left, by their place in the texture
+		const struct { float From, To, Code; } Wanted[] = { { 0.561f, 0.613f, 1.f }, { 0.613f, 0.671f, -1.f } };
+		for (const auto& Tooth : Wanted)
+		{
+			int32 Tip = INDEX_NONE;
+			for (int32 T = 0; T < Count; ++T)
+			{
+				if (Middles[T].X > Tooth.From + 0.008f && Middles[T].X < Tooth.To - 0.008f && Middles[T].Y < 0.13f
+					&& (Tip == INDEX_NONE || Centres[T].Z < Centres[Tip].Z))
+				{
+					Tip = T;
+				}
+			}
+			if (Tip == INDEX_NONE)
+			{
+				UE_LOG(LogTemp, Error, TEXT("CHARACTER teeth: no tooth found at %.3f"), Tooth.From);
+				continue;
+			}
+			TSet<int32> Crown = { Tip };
+			TArray<int32> Open = { Tip };
+			while (Open.Num())
+			{
+				const int32 T = Open.Pop();
+				for (int32 Side = 0; Side < 3; ++Side)
+				{
+					for (const int32 Next : Edges[Edge(Point[Teeth.Triangles[T * 3 + Side]], Point[Teeth.Triangles[T * 3 + (Side + 1) % 3]])])
+					{
+						const bool bHollow = FVector3f::DotProduct(Centres[Next] - Centres[T], Normals[T]) > 0
+							&& FVector3f::DotProduct(Normals[T], Normals[Next]) < FMath::Cos(FMath::DegreesToRadians(22.f));
+						if (!bHollow && !Crown.Contains(Next))
+						{
+							Crown.Add(Next);
+							Open.Add(Next);
+						}
+					}
+				}
+			}
+			UE_LOG(LogTemp, Display, TEXT("CHARACTER teeth: crown at %.3f has %d triangles"), Tooth.From, Crown.Num());
+			if (Crown.Num() > 500)
+			{
+				UE_LOG(LogTemp, Error, TEXT("CHARACTER teeth: the crown at %.3f ran past its gum line"), Tooth.From);
+				continue;
+			}
+
+			// the points of the crown that are not on its gum line settle between their neighbours
+			TSet<int32> Ring;
+			for (int32 T = 0; T < Count; ++T)
+			{
+				if (!Crown.Contains(T))
+				{
+					for (int32 Side = 0; Side < 3; ++Side) { Ring.Add(Point[Teeth.Triangles[T * 3 + Side]]); }
+				}
+			}
+			TMap<int32, TSet<int32>> Neighbours;
+			for (const int32 T : Crown)
+			{
+				for (int32 Side = 0; Side < 3; ++Side)
+				{
+					const int32 A = Point[Teeth.Triangles[T * 3 + Side]], B = Point[Teeth.Triangles[T * 3 + (Side + 1) % 3]];
+					Neighbours.FindOrAdd(A).Add(B);
+					Neighbours.FindOrAdd(B).Add(A);
+				}
+			}
+			TArray<FVector3f> Settled = Places;
+			for (int32 Round = 0; Round < 600; ++Round)
+			{
+				for (const TPair<int32, TSet<int32>>& One : Neighbours)
+				{
+					if (!Ring.Contains(One.Key))
+					{
+						FVector3f Sum = FVector3f::ZeroVector;
+						for (const int32 Other : One.Value) { Sum += Settled[Other]; }
+						Settled[One.Key] = Sum / One.Value.Num();
+					}
+				}
+			}
+
+			for (const int32 T : Crown)
+			{
+				const int32* V = &Teeth.Triangles[T * 3];
+				FVector2f P[3];
+				FVector3f Move[3];
+				for (int32 K = 0; K < 3; ++K)
+				{
+					P[K] = FVector2f(Teeth.Uvs[V[K]].X * Width, Teeth.Uvs[V[K]].Y * 4 * Height) - FVector2f(0.5f, 0.5f);
+					Move[K] = Tooth.Code > 0 ? Settled[Point[V[K]]] - Places[Point[V[K]]] : FVector3f::ZeroVector;
+				}
+				const float Area = FVector2f::CrossProduct(P[1] - P[0], P[2] - P[0]);
+				if (FMath::Abs(Area) < 1e-6f)
+				{
+					continue;
+				}
+				const FVector2f Low = FVector2f::Min(FVector2f::Min(P[0], P[1]), P[2]), High = FVector2f::Max(FVector2f::Max(P[0], P[1]), P[2]);
+				for (int32 Y = FMath::Max(FMath::FloorToInt(Low.Y), 0); Y <= FMath::Min(FMath::CeilToInt(High.Y), Height - 1); ++Y)
+				{
+					for (int32 X = FMath::Max(FMath::FloorToInt(Low.X), 0); X <= FMath::Min(FMath::CeilToInt(High.X), Width - 1); ++X)
+					{
+						const FVector2f At(X, Y);
+						const float A = FVector2f::CrossProduct(P[1] - At, P[2] - At) / Area;
+						const float B = FVector2f::CrossProduct(P[2] - At, P[0] - At) / Area;
+						if (A >= -0.02f && B >= -0.02f && A + B <= 1.02f)
+						{
+							const FVector3f Way = Move[0] * A + Move[1] * B + Move[2] * (1 - A - B);
+							Texels[Y * Width + X] = FLinearColor(Way.X, Way.Y, Way.Z, Tooth.Code);
+						}
+					}
+				}
+			}
+		}
+		// one texel wider, so that sampling at the rim does not mix in nothing
+		const TArray<FLinearColor> Drawn = Texels;
+		for (int32 Y = 1; Y < Height - 1; ++Y)
+		{
+			for (int32 X = 1; X < Width - 1; ++X)
+			{
+				const int32 Here = Y * Width + X;
+				for (const int32 Step : { -1, 1, -Width, Width })
+				{
+					if (Drawn[Here].A == 0 && Drawn[Here + Step].A != 0) { Texels[Here] = Drawn[Here + Step]; }
+				}
+			}
+		}
+
+		TArray<FFloat16Color> Pixels;
+		for (const FLinearColor& Texel : Texels) { Pixels.Add(FFloat16Color(Texel)); }
+		UTexture2D* Mask = NewSkinAsset<UTexture2D>(Folder, TEXT("T_TeethMask"));
+		Mask->Source.Init(Width, Height, 1, 1, TSF_RGBA16F, reinterpret_cast<const uint8*>(Pixels.GetData()));
+		Mask->SRGB = false;
+		Mask->CompressionSettings = TC_HDR;
+		Mask->MipGenSettings = TMGS_NoMipmaps;
+		Mask->AddressX = TA_Clamp;
+		Mask->AddressY = TA_Clamp;
+		Mask->PostEditChange();
+		return Mask;
+	}
 
 	void AddTeethNodes(UMaterial* Material)
 	{
@@ -427,6 +632,11 @@ return float2(gold, steel);
 			}
 			return Out;
 		};
+		// the code of a tooth reads the mask
+		auto* Mask = CastChecked<UMaterialExpressionTextureObjectParameter>(Make(UMaterialExpressionTextureObjectParameter::StaticClass()));
+		Mask->ParameterName = TEXT("HoamatTeethMask");
+		Mask->Texture = TeethMask;
+		Mask->SamplerType = SAMPLERTYPE_LinearColor;
 		const auto Read = [Material, Get](EMaterialProperty Property)
 		{
 			Get->AttributeGetTypes.Add(FMaterialAttributeDefinitionMap::GetID(Property));
@@ -445,13 +655,17 @@ return float2(gold, steel);
 			Input.Input.Connect(Output, From);
 		};
 
-		UMaterialExpressionCustom* Metal = Custom(FString(ToothCode) + ToothMetalCode, CMOT_Float2, { TEXT("Gold"), TEXT("Braces") });
+		UMaterialExpressionCustom* Metal = Custom(FString(ToothCode) + ToothMetalCode, CMOT_Float4, { TEXT("Gold"), TEXT("Braces"), TEXT("Missing") });
 		const TPair<EMaterialProperty, const TCHAR*> Changes[] = {
 			{ MP_BaseColor, TEXT("float light = saturate(dot(In, float3(0.3, 0.59, 0.11)) * 2);\n"
-				"float3 colour = lerp(In, float3(0.86, 0.68, 0.34) * (0.6 + 0.4 * light), Metal.x);\n"
-				"return lerp(colour, float3(0.3, 0.31, 0.33), Metal.y);") },
+				"float3 colour = lerp(In, float3(0.86, 0.68, 0.34) * (0.6 + 0.4 * light), saturate(Metal.x));\n"
+				"colour = lerp(colour, float3(0.36, 0.11, 0.11), saturate(-Metal.x));\n"
+				"colour *= 1 - 0.55 * Metal.w;\n"
+				"return lerp(colour, float3(0.5, 0.52, 0.55) * (0.12 + 0.88 * Metal.z * Metal.z), Metal.y);") },
 			{ MP_Metallic, TEXT("return max(In, max(Metal.x, Metal.y));") },
-			{ MP_Roughness, TEXT("return lerp(lerp(In, 0.27, Metal.x), 0.34, Metal.y);") } };
+			{ MP_Roughness, TEXT("return lerp(lerp(lerp(In, 0.27, saturate(Metal.x)), 0.33, saturate(-Metal.x)), 0.24, Metal.y);") },
+			// no light shines through gold
+			{ MP_Opacity, TEXT("return In * (1 - saturate(Metal.x));") } };
 		for (const TPair<EMaterialProperty, const TCHAR*>& Change : Changes)
 		{
 			UMaterialExpressionCustom* Node = Custom(Change.Value, Change.Key == MP_BaseColor ? CMOT_Float3 : CMOT_Float1, {});
@@ -460,8 +674,10 @@ return float2(gold, steel);
 			Write(Change.Key, Node);
 		}
 
+		Add(Metal, TEXT("Mask"), Mask, 0);
 		UMaterialExpressionCustom* Shape = Custom(FString(ToothCode) + ToothShapeCode, CMOT_Float3,
 			{ TEXT("Gap"), TEXT("Crooked"), TEXT("Missing") });
+		Add(Shape, TEXT("Mask"), Mask, 0);
 		auto* World = CastChecked<UMaterialExpressionTransform>(Make(UMaterialExpressionTransform::StaticClass()));
 		World->TransformSourceType = TRANSFORMSOURCE_Local;
 		World->TransformType = TRANSFORM_World;
@@ -672,8 +888,9 @@ void UHoamatSkinBaker::AddOverlay(UMaterialInstanceConstant* Material, const FSt
 	Material->MarkPackageDirty();
 }
 
-void UHoamatSkinBaker::AddTeeth(UMaterialInstanceConstant* Material, const FString& Folder)
+void UHoamatSkinBaker::AddTeeth(UMaterialInstanceConstant* Material, const USkeletalMesh* Face, const FString& Folder)
 {
+	TeethMask = MakeTeethMask(Face, Folder);
 	Material->SetParentEditorOnly(Overlaid(Material->Parent, Folder, AddTeethNodes));
 	Material->PostEditChange();
 	Material->MarkPackageDirty();
