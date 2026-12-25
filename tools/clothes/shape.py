@@ -174,6 +174,17 @@ def cylinder_uv(angle, radius, v, triangles, centre):
     return np.stack([a * radius, v[triangles]], axis=2)
 
 
+def beyond_armscye(cloth, centroid, side):
+    """
+    The triangles of a sleeve: those outside the seam that runs from the top of the shoulder to the armpit.
+    Cut by where they are, because a cut by skin weights leaves islands and loops on narrow shoulders.
+    """
+    joint = cloth.body.bone[f'upperarm_{side}']
+    near = cloth.weight(f'arm_{side}', f'hand_{side}')[cloth.triangles].mean(1) > 0.12
+    limit = abs(joint[0]) - np.interp(centroid[:, 2], [joint[2] - 9, joint[2] + 6], [3.5, 2.0])
+    return near & (centroid[:, 0] * np.sign(joint[0]) > limit)
+
+
 def unwrap(cloth, mode, name=None):
     """
     Cuts a garment into flat panels like a pattern. mode 'upper': front, back and sleeves. 'trousers': front
@@ -195,7 +206,10 @@ def unwrap(cloth, mode, name=None):
     torso_y = body.bone['spine_03'][1]
     around = np.arctan2(p[:, 0], p[:, 1] - torso_y)
     if mode in ('upper', 'band'):
-        arm = {s: cloth.weight(f'arm_{s}', f'hand_{s}')[triangles].mean(1) > 0.5 for s in 'lr'}
+        if mode == 'upper':
+            arm = {s: beyond_armscye(cloth, centroid, s) for s in 'lr'}
+        else:
+            arm = {s: cloth.weight(f'arm_{s}', f'hand_{s}')[triangles].mean(1) > 0.5 for s in 'lr'}
         torso = ~(arm['l'] | arm['r'])
         radius = max(8, float(np.median(np.hypot(p[:, 0], p[:, 1] - torso_y))))
         if mode == 'band':
