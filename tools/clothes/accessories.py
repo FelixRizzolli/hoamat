@@ -182,7 +182,7 @@ def neck_path(body, drop, above, count=90):
 
 def necklace(body, spec):
     g = Garment(body)
-    path = neck_path(body, spec.get('drop', 8), 0.25, 150 if spec.get('beads') else 90)
+    path = neck_path(body, spec.get('drop', 8), spec.get('above', 0.25), 150 if spec.get('beads') else 90)
     anchors = [near_anchor(body, p) for p in path]
     low = path[path[:, 1].argmax()]
     low = path[np.where(np.abs(path[:, 0]) < 1, path[:, 2], 1e9).argmin()]
@@ -212,20 +212,24 @@ def scarf(body, spec):
         p = piece_.cloth.points
         p += (noise(p, 3.0, 71 + k) * 0.6 + noise(p, 1.2, 75) * 0.2)[:, None] * unit(p - (0, neck[1], neck[2]))
     start = neck[2] - 4
-    for k, (x, length) in enumerate(((5.0, 30.0), (-4.0, 20.0))):
+    for k, (x, to, length) in enumerate(((4.5, 7.5, 31.0), (-1.5, -7.0, 21.0))):
         path = []
         for z in np.linspace(start, start - length, 30):
             hit = body.tree.ray_cast(Vector((x, 100, z)), Vector((0, -1, 0)), 200)
-            path.append(np.array([x * (1 + (start - z) / 100), hit[0][1] + 3.2 + 0.4 * k if hit[0] else neck[1] + 10, z]))
+            along = x + (to - x) * (start - z) / length
+            path.append(np.array([along, hit[0][1] + 3.2 + 0.9 * k if hit[0] else neck[1] + 10, z]))
         path = np.array(path)
         for _ in range(12):
             path[1:-1, 1] = np.maximum(path[1:-1, 1], (path[:-2, 1] + path[2:, 1]) / 2)
         anchors = [near_anchor(body, p - (0, 3, 0)) for p in path]
         end = g.add(tube(body, path, 4.2, anchors, 'main', f'end{k}', 18, [(0, 1, 0)] * 30, 0.26))
         p = end.cloth.points
-        p[:, 1] += 0.55 * np.sin(p[:, 0] * 1.9 + noise(p, 6, 73) * 2) + 0.4 * noise(p, 4, 74)
+        centre = x + (to - x) * np.clip((start - p[:, 2]) / length, 0, 1)
+        open_ = step(start, start - 16, p[:, 2])
+        p[:, 0] = centre + (p[:, 0] - centre) * (0.45 + 0.55 * open_)
+        p[:, 1] += (1.3 - 0.6 * open_) * np.sin((p[:, 0] - centre) * 1.9 + 1.3 * k + noise(p, 6, 73) * 2) + 0.4 * noise(p, 4, 74)
         for i in range(-3, 4):
-            tip = path[-1] + (i * 1.0, 0, 0)
+            tip = path[-1] + (i * 1.1, 0, 0)
             g.add(tube(body, [tip, tip + (0.15 * i, 0, -3.0)], 0.18, [anchors[-1]] * 2, 'main', f'fringe{k}{i}', 5))
     g.loose = lambda p: step(neck[2] - 6, neck[2] - 14, p[:, 2])
     return g

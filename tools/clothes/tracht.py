@@ -144,6 +144,8 @@ def skirt(body, spec):
     count = spec.get('pleats', 22)
     fall = step(0, 0.55, np.linspace(0, 1, rows))[:, None]
     gathers = 0.35 * (1 - step(0, 0.12, np.linspace(0, 1, rows)))[:, None] * np.sin(angles * count * 2)[None, :]
+    # smooth under the waistband, or its edges come out scalloped
+    gathers = gathers * step(spec.get('band', 3.5) - 0.5, spec.get('band', 3.5) + 1.0, waist - heights)[:, None]
     wave = np.sin(angles * count + 1.5 * np.sin(angles * 3))[None, :]
     shaped = radius + fall * spec.get('depth', 1.7) * (wave + 0.6) + gathers
 
