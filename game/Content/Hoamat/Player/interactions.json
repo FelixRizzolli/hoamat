@@ -1,0 +1,92 @@
+{
+ "kinds": {
+  "door": {
+   "use": "Door",
+   "verb": "use.open",
+   "verbBack": "use.close",
+   "holdSeconds": 0,
+   "reach": 170,
+   "openTurn": -95,
+   "seconds": 0.9
+  },
+  "swingDoor": {
+   "use": "Door",
+   "verb": "use.open",
+   "verbBack": "use.close",
+   "holdSeconds": 0,
+   "reach": 170,
+   "openTurn": 95,
+   "seconds": 0.8,
+   "bBothWays": true,
+   "closeAfter": 6
+  },
+  "gate": {
+   "use": "Door",
+   "verb": "use.open",
+   "verbBack": "use.close",
+   "holdSeconds": 0,
+   "reach": 190,
+   "openTurn": -100,
+   "seconds": 1.6
+  },
+  "slideDoor": {
+   "use": "Door",
+   "verb": "use.open",
+   "verbBack": "use.close",
+   "holdSeconds": 0,
+   "reach": 170,
+   "openSlide": 95,
+   "seconds": 1.2
+  },
+  "benchSeat": {
+   "use": "Sit",
+   "verb": "use.sit",
+   "verbBack": "",
+   "holdSeconds": 0,
+   "reach": 190,
+   "stance": "sitBench"
+  },
+  "sign": {
+   "use": "Read",
+   "verb": "use.read",
+   "verbBack": "",
+   "holdSeconds": 0,
+   "reach": 320
+  },
+  "item": {
+   "use": "Take",
+   "verb": "use.take",
+   "verbBack": "",
+   "holdSeconds": 0,
+   "reach": 190
+  },
+  "heavyItem": {
+   "use": "Take",
+   "verb": "use.take",
+   "verbBack": "",
+   "holdSeconds": 0.8,
+   "reach": 170
+  },
+  "person": {
+   "use": "Event",
+   "verb": "use.talk",
+   "verbBack": "",
+   "holdSeconds": 0,
+   "reach": 230
+  },
+  "button": {
+   "use": "Event",
+   "verb": "use.press",
+   "verbBack": "",
+   "holdSeconds": 0,
+   "reach": 140
+  },
+  "bell": {
+   "use": "Event",
+   "verb": "use.ring",
+   "verbBack": "",
+   "holdSeconds": 0,
+   "reach": 140
+  }
+ }
+}

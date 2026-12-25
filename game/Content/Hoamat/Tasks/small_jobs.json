@@ -1,0 +1,2623 @@
+{
+ "version": 1,
+ "_made_by": "tools/build.py from src/, do not edit",
+ "small_jobs": [
+  {
+   "id": "apple_run",
+   "giver": "erwin_mitterer",
+   "title": {
+    "de": "Vierzig Kisten Eile",
+    "it": "Quaranta casse di fretta",
+    "en": "Forty crates in a hurry"
+   },
+   "when": {
+    "season": [
+     "autumn"
+    ],
+    "time": [
+     "07:00",
+     "17:00"
+    ]
+   },
+   "vehicle": "fendt",
+   "goal": "Bring a loaded trailer to the fruit warehouse before the gate closes.",
+   "steps": [
+    {
+     "do": "load",
+     "what": "apple_crates",
+     "at": "m_orchard",
+     "count": 40
+    },
+    {
+     "do": "deliver",
+     "what": "apple_crates",
+     "at": "a_fruit",
+     "max_minutes": 14,
+     "max_damage": 8
+    }
+   ],
+   "fails_when": "the gate closes or more than 8 crates fall",
+   "reward": {
+    "euro": 80,
+    "rep": 5,
+    "town_rep": 1
+   },
+   "mischief": {
+    "option": "Sell half of the crates to tourists on the square on the way.",
+    "euro_factor": 1.5,
+    "town_rep": -2
+   },
+   "texts": {
+    "offer": {
+     "de": "Das Tor schließt um fünf. Der Fendt schafft dreißig. Rechne nicht, fahr.",
+     "it": "Il cancello chiude alle cinque. Il Fendt fa i trenta. Non contare, vai.",
+     "en": "The gate shuts at five. The Fendt does thirty. Don't do the sums, drive.",
+     "dialect": "Es Tor geat um finfe zua. Der Fendt geat dreißig. Rechn net, fohr."
+    },
+    "done": {
+     "de": "Alle da. Eine angebissen. Das warst du, das sehe ich am Zahn.",
+     "it": "Ci sono tutte. Una morsicata. Sei stato tu, lo vedo dal dente.",
+     "en": "All here. One bitten. That was you, I can tell by the tooth.",
+     "dialect": "Olle do. Oaner ungebissn. Sell bisch du gwesn, i kenn's un Zohn."
+    },
+    "done_mischief": {
+     "de": "Zwanzig Kisten, und in Auer essen alle Touristen Apfel. Zufall ist das keiner.",
+     "it": "Venti casse, e a Ora tutti i turisti mangiano mele. Non è un caso.",
+     "en": "Twenty crates, and every tourist in Auer's eating an apple. That's no coincidence.",
+     "dialect": "Zwanzig Kischtn, und in Auer essn olle Gäscht Epfl. Sell isch koa Zuafoll."
+    }
+   }
+  },
+  {
+   "id": "bread_round",
+   "giver": "simon_egger",
+   "title": {
+    "de": "Brot vor sechs",
+    "it": "Pane prima delle sei",
+    "en": "Bread before six"
+   },
+   "when": {
+    "time": [
+     "03:30",
+     "06:00"
+    ]
+   },
+   "vehicle": "fiat500",
+   "goal": "Deliver warm bread to seven doors before six without waking the dogs.",
+   "steps": [
+    {
+     "do": "load",
+     "what": "bread_bags",
+     "at": "m_bakery",
+     "count": 7
+    },
+    {
+     "do": "deliver",
+     "what": "bread_bags",
+     "at": "homes",
+     "max_minutes": 20
+    },
+    {
+     "do": "talk",
+     "at": "m_bakery",
+     "person": "simon_egger"
+    }
+   ],
+   "fails_when": "a bag gets cold or three dogs bark",
+   "reward": {
+    "euro": 45,
+    "rep": 5,
+    "town_rep": 2,
+    "extra": "free bread for a week"
+   },
+   "mischief": {
+    "option": "Swap the bags: rye for the sweet tooth, cake for the dieter.",
+    "euro_factor": 1.5,
+    "town_rep": -3
+   },
+   "texts": {
+    "offer": {
+     "de": "Sieben Türen. Leise bremsen. Der Dackel bei Nummer vier ist kein Morgenmensch.",
+     "it": "Sette porte. Frena piano. Il bassotto del quattro non è mattiniero.",
+     "en": "Seven doors. Brake quietly. The dachshund at number four isn't a morning person.",
+     "dialect": "Siebn Tirn. Stad bremsn. Der Dockl ba Nummer viere isch koa Morgnmensch."
+    },
+    "done": {
+     "de": "Alle warm. Einer hat danke gesagt, im Schlaf. Das zählt doppelt.",
+     "it": "Tutti caldi. Uno ha detto grazie nel sonno. Vale doppio.",
+     "en": "All warm. One person said thank you in their sleep. That counts double.",
+     "dialect": "Olle worm. Oaner hot donk gsogt, in Schlof. Sell zählt doppelt."
+    },
+    "done_mischief": {
+     "de": "Die Hildegard hat ein Früchtebrot bekommen und lächelt. Ich habe Angst.",
+     "it": "Hildegard ha ricevuto un pane dolce e sorride. Ho paura.",
+     "en": "Hildegard got a fruit loaf and she's smiling. I'm scared.",
+     "dialect": "Di Hildegard hot a Zeltn kriag und locht. I ferchtet mi."
+    }
+   }
+  },
+  {
+   "id": "harvest_day",
+   "giver": "ionut_munteanu",
+   "title": {
+    "de": "Ein Tag in der Reihe",
+    "it": "Un giorno tra i filari",
+    "en": "A day in the rows"
+   },
+   "when": {
+    "season": [
+     "autumn"
+    ],
+    "time": [
+     "06:30",
+     "16:00"
+    ],
+    "weather": [
+     "clear",
+     "cloudy"
+    ]
+   },
+   "goal": "Pick thirty buckets in rhythm with the team, without cutting leaves.",
+   "steps": [
+    {
+     "do": "pick",
+     "what": "grapes",
+     "at": "m_vineyard",
+     "count": 30
+    },
+    {
+     "do": "deliver",
+     "what": "grapes",
+     "at": "m_winery"
+    }
+   ],
+   "fails_when": "too many leaves in the bucket",
+   "reward": {
+    "euro": 70,
+    "rep": 6,
+    "town_rep": 1
+   },
+   "mischief": {
+    "option": "Start a grape fight between row four and row five.",
+    "euro_factor": 1.5,
+    "town_rep": -2
+   },
+   "texts": {
+    "offer": {
+     "de": "Du bist Reihe neun. Links von dir Elena, rechts die Sonne. Beide gewinnen.",
+     "it": "Tu sei il filare nove. A sinistra Elena, a destra il sole. Vincono tutti e due.",
+     "en": "You're row nine. Elena on your left, the sun on your right. They both win.",
+     "dialect": "Du bist Reihe neun. Links von dir Elena, rechts die Sonne. Beide gewinnen."
+    },
+    "done": {
+     "de": "Dreißig Eimer. Der Rücken meldet sich morgen. Sag ihm Grüße.",
+     "it": "Trenta secchi. La schiena si farà sentire domani. Salutamela.",
+     "en": "Thirty buckets. Your back will call tomorrow. Say hello from me.",
+     "dialect": "Dreißig Eimer. Der Rücken meldet sich morgen. Sag ihm Grüße."
+    },
+    "done_mischief": {
+     "de": "Konrad hat eine Traube am Hut. Er weiß es nicht. Niemand sagt etwas. Niemand.",
+     "it": "Konrad ha un grappolo sul cappello. Non lo sa. Nessuno dica niente. Nessuno.",
+     "en": "Konrad has a bunch of grapes on his hat. He doesn't know. Nobody says a word. Nobody.",
+     "dialect": "Konrad hat eine Traube am Hut. Er weiß es nicht. Niemand sagt etwas. Niemand."
+    }
+   }
+  },
+  {
+   "id": "stolen_ape",
+   "giver": "bruno_nardelli",
+   "title": {
+    "de": "Die Ape ist weg",
+    "it": "Hanno rubato l'Ape",
+    "en": "The Ape is gone"
+   },
+   "goal": "Find Bruno's stolen Ape by the trail of tomatoes and bring it back.",
+   "steps": [
+    {
+     "do": "find",
+     "what": "tomato_trail",
+     "at": "a_square"
+    },
+    {
+     "do": "chase",
+     "what": "ape_thief",
+     "at": "r_road",
+     "max_minutes": 8
+    },
+    {
+     "do": "deliver",
+     "what": "ape",
+     "at": "a_bocce",
+     "max_damage": 30
+    }
+   ],
+   "fails_when": "the Ape ends up in the ditch",
+   "reward": {
+    "euro": 60,
+    "rep": 8,
+    "town_rep": 2,
+    "extra": "Ape horn that plays three notes"
+   },
+   "mischief": {
+    "option": "Keep it one more day, repaint it and sell it back to him.",
+    "euro_factor": 1.5,
+    "town_rep": -3
+   },
+   "texts": {
+    "offer": {
+     "de": "Meine Ape! Weg! Der Schlüssel steckte, aber das tut er seit 1996!",
+     "it": "La mia Ape! Sparita! La chiave era dentro, ma c'è dal 1996!",
+     "en": "My Ape! Gone! The key was in it, but it's been in it since 1996!",
+     "dialect": "Mei Ape! Weck! Der Schlissl hot gsteckt, ober sell tuat er seit 1996!"
+    },
+    "done": {
+     "de": "Da ist sie! Sie hat eine Beule mehr. Nein, die ist von mir. Schön, sie wiederzusehen.",
+     "it": "Eccola! Ha un'ammaccatura in più. No, quella è mia. Che bello rivederla.",
+     "en": "There she is! One more dent. No, that one's mine. Lovely to see her again.",
+     "dialect": "Do isch sie! A Blessur mehr hot sie. Na, de isch fa mir. Schian, dass sie do isch."
+    },
+    "done_mischief": {
+     "de": "Komisch. Diese grüne Ape zieht auch nach links. Ich nehme sie. Sie erinnert mich an jemanden.",
+     "it": "Strano. Anche quest'Ape verde tira a sinistra. La prendo. Mi ricorda qualcuno.",
+     "en": "Funny. This green Ape pulls to the left as well. I'll take it. It reminds me of someone.",
+     "dialect": "Komisch. De griane Ape ziacht a noch links. I nimm sie. Sie erinnert mi un epper."
+    }
+   }
+  },
+  {
+   "id": "goat_taxi",
+   "giver": "zita_obexer",
+   "title": {
+    "de": "Ziegentaxi",
+    "it": "Taxi per capre",
+    "en": "Goat taxi"
+   },
+   "vehicle": "haflinger",
+   "goal": "Drive six goats to the upper meadow; brake softly, they vote with their horns.",
+   "steps": [
+    {
+     "do": "load",
+     "what": "goats",
+     "at": "k_farm",
+     "count": 6
+    },
+    {
+     "do": "deliver",
+     "what": "goats",
+     "at": "k_meadow",
+     "max_damage": 5
+    }
+   ],
+   "fails_when": "a goat gets off in a bend",
+   "reward": {
+    "euro": 50,
+    "rep": 6,
+    "town_rep": 1,
+    "extra": "a wheel of goat cheese"
+   },
+   "mischief": {
+    "option": "Take the route through the village fête.",
+    "euro_factor": 1.5,
+    "town_rep": -2
+   },
+   "texts": {
+    "offer": {
+     "de": "Sechs Stück. Die Mathilde sitzt vorne. Das ist nicht verhandelbar.",
+     "it": "Sei capre. La Mathilde sta davanti. Non si discute.",
+     "en": "Six of them. Mathilde sits in front. That's not negotiable.",
+     "dialect": "Sechs Stuck. Di Mathilde hockt vorn. Sell isch net verhondelbor."
+    },
+    "done": {
+     "de": "Keiner ist schlecht geworden. Dir schon, seh ich. Trink Milch.",
+     "it": "Nessuna ha vomitato. Tu quasi, vedo. Bevi il latte.",
+     "en": "None of them was sick. You nearly were, I see. Drink some milk.",
+     "dialect": "Koaner isch schlecht gwortn. Dir woll, sig i. Trink Milch."
+    },
+    "done_mischief": {
+     "de": "Der Bürgertisch hat keine Deko mehr. Die Mathilde hat Verdauung. Gut gemacht.",
+     "it": "Alla festa non c'è più una decorazione. La Mathilde digerisce. Ben fatto.",
+     "en": "There isn't a decoration left at the fête. Mathilde is digesting. Nicely done.",
+     "dialect": "Afn Fescht isch koa Deko mehr. Di Mathilde verdaut. Guat gmocht."
+    }
+   }
+  },
+  {
+   "id": "fire_drill",
+   "giver": "guenther_weger",
+   "title": {
+    "de": "Übung! Übung!",
+    "it": "Esercitazione! Esercitazione!",
+    "en": "Drill! Drill!"
+   },
+   "when": {
+    "weekday": [
+     "mon"
+    ],
+    "time": [
+     "18:30",
+     "21:30"
+    ]
+   },
+   "vehicle": "puch_g",
+   "goal": "Drive the hose to three burning barrels and put them out in time.",
+   "steps": [
+    {
+     "do": "goto",
+     "at": "m_fire"
+    },
+    {
+     "do": "put_out",
+     "what": "barrel_fire",
+     "at": "a_builder",
+     "count": 3,
+     "max_minutes": 6
+    },
+    {
+     "do": "talk",
+     "at": "m_fire",
+     "person": "guenther_weger"
+    }
+   ],
+   "fails_when": "a barrel burns out",
+   "reward": {
+    "euro": 40,
+    "rep": 6,
+    "town_rep": 3,
+    "extra": "helmet of the fire brigade"
+   },
+   "mischief": {
+    "option": "Turn the hose on the councillors in the front row.",
+    "euro_factor": 1.5,
+    "town_rep": -4
+   },
+   "texts": {
+    "offer": {
+     "de": "Drei Fässer brennen! Mit Absicht! Mit Absicht! Du hast den Schlauch!",
+     "it": "Tre barili in fiamme! Apposta! Apposta! Il tubo ce l'hai tu!",
+     "en": "Three barrels on fire! On purpose! On purpose! You've got the hose!",
+     "dialect": "Drei Fässer brennen! Mit Obsicht! Mit Obsicht! Du hosch in Schlauch!"
+    },
+    "done": {
+     "de": "Fünf Minuten fünfzig! Rekord! Rekord! Und nur ein Zuschauer nass!",
+     "it": "Cinque minuti e cinquanta! Record! Record! E un solo spettatore bagnato!",
+     "en": "Five minutes fifty! A record! A record! And only one spectator wet!",
+     "dialect": "Finf Minutn fuchzig! Rekord! Rekord! Und lei oa Zuaschauger noss!"
+    },
+    "done_mischief": {
+     "de": "Der Gemeinderat war noch nie so einig! Einig! Alle wollten ein Handtuch!",
+     "it": "Il consiglio non è mai stato così unito! Unito! Volevano tutti un asciugamano!",
+     "en": "The council's never been so united! United! They all wanted a towel!",
+     "dialect": "Der Gemeinderot isch no nia asou oanig gwesn! Oanig! Olle hobn a Hondtuach gwellt!"
+    }
+   }
+  },
+  {
+   "id": "bus_replacement",
+   "giver": "loredana_fontana",
+   "title": {
+    "de": "Schienenersatz ohne Schiene",
+    "it": "Servizio sostitutivo",
+    "en": "Replacement service"
+   },
+   "when": {
+    "time": [
+     "06:00",
+     "19:00"
+    ]
+   },
+   "vehicle": "vw_t3_syncro",
+   "goal": "The bus is in the garage. Drive nine passengers to their stops, on time.",
+   "steps": [
+    {
+     "do": "load",
+     "what": "passengers",
+     "at": "a_station",
+     "count": 9
+    },
+    {
+     "do": "deliver",
+     "what": "passengers",
+     "at": "m_busstop",
+     "max_minutes": 16,
+     "max_damage": 10
+    }
+   ],
+   "fails_when": "two passengers get out by themselves",
+   "reward": {
+    "euro": 65,
+    "rep": 5,
+    "town_rep": 3
+   },
+   "mischief": {
+    "option": "Offer a panorama tour through the vineyards for a surcharge.",
+    "euro_factor": 1.5,
+    "town_rep": -4
+   },
+   "texts": {
+    "offer": {
+     "de": "Der Bus hustet. Du fährst heute die Linie. Pünktlich. Ich fahre im Kopf mit.",
+     "it": "L'autobus tossisce. Oggi la linea la fai tu. Puntuale. Io viaggio con te col pensiero.",
+     "en": "The bus has a cough. You're driving the route today. On time. I'll be with you in spirit.",
+     "dialect": "Der Bus huaschtet. Du fohrsch heit di Linie. Pinktlich. I fohr in Kopf mit."
+    },
+    "done": {
+     "de": "Zwei Minuten Verspätung. Ich verzeihe dir eine.",
+     "it": "Due minuti di ritardo. Te ne perdono uno.",
+     "en": "Two minutes late. I'll forgive you one.",
+     "dialect": "Zwoa Minutn Verspätung. Oane verzeich i dir."
+    },
+    "done_mischief": {
+     "de": "Sechs Fahrgäste fragen, wann die Rundfahrt wieder geht. Ich habe einen Fahrplan. Ich hatte einen.",
+     "it": "Sei passeggeri chiedono quando si rifà il giro. Io ho un orario. L'avevo.",
+     "en": "Six passengers are asking when the tour runs again. I have a timetable. I had one.",
+     "dialect": "Sechs Fohrgäscht frogn, wenn di Rundfohrt wieder geat. I hon an Fohrplon. I hon oan ghobt."
+    }
+   }
+  },
+  {
+   "id": "wedding_car",
+   "giver": "monika_winkler",
+   "title": {
+    "de": "Das Brautauto",
+    "it": "L'auto della sposa",
+    "en": "The wedding car"
+   },
+   "when": {
+    "weekday": [
+     "sat"
+    ],
+    "time": [
+     "09:00",
+     "15:00"
+    ]
+   },
+   "vehicle": "fiat500",
+   "goal": "Fetch the bride, avoid every puddle and be at the church when the organ starts.",
+   "steps": [
+    {
+     "do": "goto",
+     "at": "a_hair"
+    },
+    {
+     "do": "load",
+     "what": "bride",
+     "at": "a_hair"
+    },
+    {
+     "do": "deliver",
+     "what": "bride",
+     "at": "m_church",
+     "max_minutes": 12,
+     "max_damage": 3
+    }
+   ],
+   "fails_when": "the dress gets wet or the organist reaches verse nine",
+   "reward": {
+    "euro": 90,
+    "rep": 8,
+    "town_rep": 3
+   },
+   "mischief": {
+    "option": "Tie eleven saucepans and a goat bell to the bumper.",
+    "euro_factor": 1.5,
+    "town_rep": -4
+   },
+   "texts": {
+    "offer": {
+     "de": "Die Frisur hält bis achtzig. Danach übernehme ich keine Verantwortung.",
+     "it": "L'acconciatura tiene fino agli ottanta. Oltre, non rispondo.",
+     "en": "The hair will hold up to eighty. After that I accept no responsibility.",
+     "dialect": "Di Frisur hebt bis ochtzig. Nocher ibernimm i koa Verontwortung."
+    },
+    "done": {
+     "de": "Sie hat Ja gesagt. Zur Frisur auch. Ich habe geweint, aber wasserfest.",
+     "it": "Ha detto sì. Anche all'acconciatura. Ho pianto, ma waterproof.",
+     "en": "She said yes. To the hair as well. I cried, but waterproof.",
+     "dialect": "Sie hot Jo gsogt. Zur Frisur a. I hon greart, ober wosserfescht."
+    },
+    "done_mischief": {
+     "de": "Man hat euch bis Kaltern gehört. Der Pfarrer hat den Takt mitgeklopft.",
+     "it": "Vi hanno sentiti fino a Caldaro. Il parroco batteva il tempo.",
+     "en": "They heard you as far as Kaltern. The priest was tapping along.",
+     "dialect": "Bis Koltern hot man enk ghert. Der Pforrer hot in Takt mitgeklopft."
+    }
+   }
+  },
+  {
+   "id": "frost_taxi",
+   "giver": "walter_telser",
+   "title": {
+    "de": "Weckdienst",
+    "it": "Servizio sveglia",
+    "en": "Wake-up service"
+   },
+   "when": {
+    "season": [
+     "spring"
+    ],
+    "time": [
+     "00:00",
+     "05:00"
+    ],
+    "temperature": [
+     -10,
+     2
+    ]
+   },
+   "vehicle": "suzuki_sj",
+   "goal": "Wake six farmers in the frost night before the temperature falls below zero.",
+   "steps": [
+    {
+     "do": "talk",
+     "what": "farmers",
+     "at": "homes",
+     "count": 6,
+     "max_minutes": 10
+    },
+    {
+     "do": "goto",
+     "at": "m_pump"
+    }
+   ],
+   "fails_when": "a farmer sleeps through it",
+   "reward": {
+    "euro": 60,
+    "rep": 7,
+    "town_rep": 3
+   },
+   "mischief": {
+    "option": "Wake everybody except the one who never greets.",
+    "euro_factor": 1.5,
+    "town_rep": -4
+   },
+   "texts": {
+    "offer": {
+     "de": "Sechs Türen, zehn Minuten. Wer schimpft, ist wach. Weiter.",
+     "it": "Sei porte, dieci minuti. Chi brontola è sveglio. Avanti.",
+     "en": "Six doors, ten minutes. If they swear, they're awake. Next.",
+     "dialect": "Sechs Tirn, zehn Minutn. Wer schimpft, isch wach. Weiter."
+    },
+    "done": {
+     "de": "Sechs wach, einer in Unterhosen. Null Komma eins. Danke.",
+     "it": "Sei svegli, uno in mutande. Zero virgola uno. Grazie.",
+     "en": "Six awake, one in his underpants. Zero point one. Thanks.",
+     "dialect": "Sechse wach, oaner in Unterhosn. Null Komma oans. Donk."
+    },
+    "done_mischief": {
+     "de": "Fünf wach. Der sechste grüßt seit heute. Sehr laut.",
+     "it": "Cinque svegli. Il sesto da oggi saluta. Molto forte.",
+     "en": "Five awake. The sixth says hello as of today. Very loudly.",
+     "dialect": "Finfe wach. Der sechste griaßt seit heit. Gonz laut."
+    }
+   }
+  },
+  {
+   "id": "tomato_guard",
+   "giver": "gemma_pedrotti",
+   "title": {
+    "de": "Die Schneckenwache",
+    "it": "La guardia delle lumache",
+    "en": "Snail watch"
+   },
+   "when": {
+    "season": [
+     "summer"
+    ],
+    "time": [
+     "20:00",
+     "23:59"
+    ]
+   },
+   "goal": "Guard the allotment for one night against snails and one two-legged suspect.",
+   "steps": [
+    {
+     "do": "guard",
+     "what": "garden",
+     "at": "a_garden",
+     "max_minutes": 8
+    },
+    {
+     "do": "find",
+     "what": "snails",
+     "at": "a_garden",
+     "count": 20
+    }
+   ],
+   "fails_when": "more than five tomatoes are lost",
+   "reward": {
+    "euro": 30,
+    "rep": 6,
+    "town_rep": 1,
+    "extra": "a crate of tomatoes"
+   },
+   "mischief": {
+    "option": "Move the snails to the neighbour with the shade.",
+    "euro_factor": 1.5,
+    "town_rep": -2
+   },
+   "texts": {
+    "offer": {
+     "de": "Schnecken kommen um neun. Der Nachbar um zehn. Der ist langsamer.",
+     "it": "Le lumache arrivano alle nove. Il vicino alle dieci. È più lento.",
+     "en": "The snails come at nine. The neighbour at ten. He's slower.",
+     "dialect": "Di Schneckn kemmen um neine. Der Nochber um zehne. Der isch longsamer."
+    },
+    "done": {
+     "de": "Zwanzig Stück! Und Nummer zwei ist wieder dabei. Ich kenne ihr Gesicht.",
+     "it": "Venti! E c'è di nuovo la numero due. La riconosco in faccia.",
+     "en": "Twenty! And number two's back again. I know her face.",
+     "dialect": "Zwanzg Stuck! Und di Nummer zwoa isch wieder derbei. I kenn ihr Gsicht."
+    },
+    "done_mischief": {
+     "de": "Er hat heute nichts zu ernten. Wie traurig. Reich mir das Basilikum.",
+     "it": "Oggi lui non ha niente da raccogliere. Che peccato. Passami il basilico.",
+     "en": "He's nothing to pick today. How sad. Pass me the basil.",
+     "dialect": "Er hot heit nix zi erntn. Wia traurig. Gib mer es Basilikum."
+    }
+   }
+  },
+  {
+   "id": "post_dogs",
+   "giver": "karin_aichner",
+   "title": {
+    "de": "Acht Briefe, neun Hunde",
+    "it": "Otto lettere, nove cani",
+    "en": "Eight letters, nine dogs"
+   },
+   "when": {
+    "weekday": [
+     "workday"
+    ],
+    "time": [
+     "08:00",
+     "12:00"
+    ]
+   },
+   "vehicle": "panda_4x4",
+   "goal": "Finish the post round; the dogs accept biscuits, not arguments.",
+   "steps": [
+    {
+     "do": "load",
+     "what": "letters",
+     "at": "a_post",
+     "count": 8
+    },
+    {
+     "do": "deliver",
+     "what": "letters",
+     "at": "homes",
+     "max_minutes": 18
+    }
+   ],
+   "fails_when": "a dog eats a letter",
+   "reward": {
+    "euro": 50,
+    "rep": 5,
+    "town_rep": 2
+   },
+   "mischief": {
+    "option": "Swap the bills and the postcards.",
+    "euro_factor": 1.5,
+    "town_rep": -3
+   },
+   "texts": {
+    "offer": {
+     "de": "Ich hab eine Zerrung und acht Briefe. Der blaue bringt Sorgen, den gibst du persönlich.",
+     "it": "Ho uno strappo e otto lettere. Quella blu porta pensieri, consegnala a mano.",
+     "en": "I've pulled a muscle and I've eight letters. The blue one brings worries, hand it over in person.",
+     "dialect": "I hon a Zerrung und ocht Briaf. Der blaue bringt Sorgn, den gibsch persenlich."
+    },
+    "done": {
+     "de": "Alle zugestellt. Und du hast nur eine Hose verloren. Guter Schnitt.",
+     "it": "Tutte consegnate. E hai perso solo un paio di pantaloni. Ottima media.",
+     "en": "All delivered. And you only lost one pair of trousers. Good average.",
+     "dialect": "Olle zuagstellt. Und lei oa Hos verlorn. Guater Schnitt."
+    },
+    "done_mischief": {
+     "de": "Die Bank hat eine Ansichtskarte aus Rimini bekommen. Sie haben sie abgelegt.",
+     "it": "La banca ha ricevuto una cartolina da Rimini. L'hanno archiviata.",
+     "en": "The bank got a postcard from Rimini. They filed it.",
+     "dialect": "Di Bonk hot a Ansichtskort aus Rimini kriag. Sie hobn sie oglegg."
+    }
+   }
+  },
+  {
+   "id": "delta_ride",
+   "giver": "renzo_tomasi",
+   "title": {
+    "de": "Sie braucht Auslauf",
+    "it": "Ha bisogno di correre",
+    "en": "She needs a run"
+   },
+   "when": {
+    "weather": [
+     "clear"
+    ],
+    "time": [
+     "07:00",
+     "20:00"
+    ]
+   },
+   "vehicle": "delta_integrale",
+   "goal": "Drive the Delta up the pass road, warm it up properly and bring it back without a scratch.",
+   "steps": [
+    {
+     "do": "goto",
+     "at": "a_garage"
+    },
+    {
+     "do": "race",
+     "what": "pass_road",
+     "at": "r_road",
+     "max_minutes": 9,
+     "max_damage": 2
+    },
+    {
+     "do": "deliver",
+     "what": "delta",
+     "at": "a_garage"
+    }
+   ],
+   "fails_when": "any scratch bigger than a coin",
+   "reward": {
+    "euro": 0,
+    "rep": 10,
+    "town_rep": 0,
+    "extra": "free repair"
+   },
+   "mischief": {
+    "option": "Let the RS 6 overtake, then take it back in the bends.",
+    "euro_factor": 1.5,
+    "town_rep": -1
+   },
+   "texts": {
+    "offer": {
+     "de": "Fünf Minuten warmfahren. Dann darfst du. Und rede mit ihr. Italienisch.",
+     "it": "Cinque minuti per scaldarla. Poi puoi. E parlale. In italiano.",
+     "en": "Five minutes to warm her up. Then you may. And talk to her. In Italian.",
+     "dialect": "Finf Minutn wormfohrn. Nor derfsch. Und red mit ihr. Italienisch."
+    },
+    "done": {
+     "de": "Kein Kratzer. Sie riecht glücklich. Ich auch, gib mir einen Moment.",
+     "it": "Nemmeno un graffio. Profuma di felicità. Anch'io, dammi un attimo.",
+     "en": "Not a scratch. She smells happy. So do I, give me a moment.",
+     "dialect": "Koa Kroza. Sie schmeckt glicklich. I a, gib mer an Moment."
+    },
+    "done_mischief": {
+     "de": "Du hast den Audi gedemütigt? In Kurve drei? Außen? Setz dich. Erzähl langsam.",
+     "it": "Hai umiliato l'Audi? Alla terza curva? All'esterno? Siediti. Racconta piano.",
+     "en": "You humiliated the Audi? In bend three? Round the outside? Sit down. Tell it slowly.",
+     "dialect": "Du hosch in Audi blamiert? In der drittn Kurv? Außn? Hock di nieder. Verzähl longsam."
+    }
+   }
+  },
+  {
+   "id": "tow_golf",
+   "giver": "chiara_tomasi",
+   "title": {
+    "de": "Abschleppdienst",
+    "it": "Soccorso stradale",
+    "en": "Tow service"
+   },
+   "vehicle": "golf_gti",
+   "goal": "Three cars are stranded; tow them to the garage without stretching the rope.",
+   "steps": [
+    {
+     "do": "tow",
+     "what": "car",
+     "at": "r_road",
+     "count": 3,
+     "max_damage": 10
+    },
+    {
+     "do": "goto",
+     "at": "a_garage"
+    }
+   ],
+   "fails_when": "the rope breaks twice",
+   "reward": {
+    "euro": 55,
+    "rep": 5,
+    "town_rep": 1
+   },
+   "mischief": {
+    "option": "Tow the Audi of the estate agent although it is not broken.",
+    "euro_factor": 1.5,
+    "town_rep": -2
+   },
+   "texts": {
+    "offer": {
+     "de": "Drei liegen geblieben. Zwei Batterien, eine Ausrede. Das Seil ist im Kofferraum.",
+     "it": "Tre in panne. Due batterie, una scusa. La corda è nel bagagliaio.",
+     "en": "Three breakdowns. Two batteries, one excuse. The rope's in the boot.",
+     "dialect": "Drei sein liegn bliebn. Zwoa Batterien, oa Ausred. Es Soal isch in Kofferraum."
+    },
+    "done": {
+     "de": "Sauber geschleppt. Der dritte hatte nur kein Benzin. Er hat trotzdem genickt, als wär's der Turbo.",
+     "it": "Bel traino. Al terzo mancava solo la benzina. Ma annuiva come se fosse il turbo.",
+     "en": "Nice towing. The third was just out of petrol. He nodded anyway, as if it was the turbo.",
+     "dialect": "Sauber gschleppt. Der dritte hot lei koa Benzin ghobt. Gnickt hot er, wia wenn's der Turbo war."
+    },
+    "done_mischief": {
+     "de": "Dem Audi fehlt nichts. Ich hab ihm trotzdem Winterreifen aufgezogen. Kleine.",
+     "it": "L'Audi non ha niente. Gli ho montato lo stesso le gomme da neve. Piccole.",
+     "en": "There's nothing wrong with the Audi. I fitted winter tyres anyway. Small ones.",
+     "dialect": "In Audi fahlt nix. I hon ihm decht Winterroafn augezogn. Kloane."
+    }
+   }
+  },
+  {
+   "id": "ice_run",
+   "giver": "evi_rainer",
+   "title": {
+    "de": "Eis für die Küche",
+    "it": "Ghiaccio per la cucina",
+    "en": "Ice for the kitchen"
+   },
+   "when": {
+    "season": [
+     "summer"
+    ],
+    "time": [
+     "10:00",
+     "18:00"
+    ]
+   },
+   "vehicle": "ape50",
+   "goal": "Bring ice blocks from Auer up to the inn before they are a soup.",
+   "steps": [
+    {
+     "do": "load",
+     "what": "ice_blocks",
+     "at": "a_market",
+     "count": 12
+    },
+    {
+     "do": "deliver",
+     "what": "ice_blocks",
+     "at": "m_inn",
+     "max_minutes": 11
+    }
+   ],
+   "fails_when": "less than half of the ice arrives",
+   "reward": {
+    "euro": 45,
+    "rep": 5,
+    "town_rep": 1,
+    "extra": "dinner for two"
+   },
+   "mischief": {
+    "option": "Cool your own feet in it on the way.",
+    "euro_factor": 1.5,
+    "town_rep": -2
+   },
+   "texts": {
+    "offer": {
+     "de": "Eis. Zwölf Blöcke. Wenn du mit Wasser kommst, kochst du damit ab.",
+     "it": "Ghiaccio. Dodici blocchi. Se arrivi con l'acqua, ci lavi i piatti.",
+     "en": "Ice. Twelve blocks. If you turn up with water, you're washing up with it.",
+     "dialect": "Eis. Zwelf Bleck. Wenn d' mit Wosser kimmsch, tuasch mit den ospialn."
+    },
+    "done": {
+     "de": "Zehneinhalb. Reicht. Iss etwas, du schwitzt ins Eis.",
+     "it": "Dieci e mezzo. Basta. Mangia qualcosa, stai sudando nel ghiaccio.",
+     "en": "Ten and a half. That'll do. Eat something, you're sweating into the ice.",
+     "dialect": "Zehnahalb. Glongt. Iss eppes, du schwitzt ins Eis."
+    },
+    "done_mischief": {
+     "de": "Warum schwimmt da eine Socke? Nein. Sag es mir nicht. Tisch neun lobt die Note.",
+     "it": "Perché galleggia un calzino? No. Non dirmelo. Il tavolo nove loda la nota.",
+     "en": "Why's there a sock floating in it? No. Don't tell me. Table nine is praising the flavour.",
+     "dialect": "Warum schwimmp do a Sock? Na. Sog mer's net. Tisch neine lobt di Note."
+    }
+   }
+  },
+  {
+   "id": "tuba_rescue",
+   "giver": "martin_leitner",
+   "title": {
+    "de": "Die Tuba im Bach",
+    "it": "La tuba nel ruscello",
+    "en": "The tuba in the stream"
+   },
+   "when": {
+    "time": [
+     "08:00",
+     "20:00"
+    ]
+   },
+   "vehicle": "vw_t3_syncro",
+   "goal": "Find the tuba that rolled off the roof and bring it to the rehearsal.",
+   "steps": [
+    {
+     "do": "find",
+     "what": "tuba",
+     "at": "m_trail"
+    },
+    {
+     "do": "deliver",
+     "what": "tuba",
+     "at": "m_band",
+     "max_minutes": 15
+    }
+   ],
+   "fails_when": "the rehearsal starts without it",
+   "reward": {
+    "euro": 40,
+    "rep": 5,
+    "town_rep": 2
+   },
+   "mischief": {
+    "option": "Let it play: drive with the tuba out of the window as a horn.",
+    "euro_factor": 1.5,
+    "town_rep": -3
+   },
+   "texts": {
+    "offer": {
+     "de": "Die Tuba ist vom Dach! In der Kurve! Auf eins! Hör auf ein tiefes Blubb!",
+     "it": "La tuba è caduta dal tetto! In curva! Sull'uno! Segui un blub profondo!",
+     "en": "The tuba's come off the roof! In the bend! On the first beat! Listen for a deep blub!",
+     "dialect": "Di Tuba isch fan Doch! In der Kurv! Af oans! Lus af a tiafes Blubb!"
+    },
+    "done": {
+     "de": "Sie lebt! Es kommt noch Wasser, aber in F!",
+     "it": "È viva! Esce ancora acqua, ma in fa!",
+     "en": "She's alive! There's still water coming out, but it's in F!",
+     "dialect": "Sie leb! Wosser kimmp no, ober in F!"
+    },
+    "done_mischief": {
+     "de": "Das ganze Dorf ist zur Seite gesprungen. In Dreiergruppen. Wunderschön.",
+     "it": "Tutto il paese si è scansato. A gruppi di tre. Meraviglioso.",
+     "en": "The whole village jumped aside. In groups of three. Beautiful.",
+     "dialect": "Es gonze Dorf isch af d'Seit gsprungen. In Dreiergruppn. Wunderschian."
+    }
+   }
+  },
+  {
+   "id": "library_raid",
+   "giver": "margit_lechner",
+   "title": {
+    "de": "Überfällig",
+    "it": "In ritardo",
+    "en": "Overdue"
+   },
+   "when": {
+    "weekday": [
+     "workday"
+    ],
+    "time": [
+     "14:30",
+     "18:30"
+    ]
+   },
+   "vehicle": "vespa",
+   "goal": "Collect five overdue books, politely, whatever it takes.",
+   "steps": [
+    {
+     "do": "talk",
+     "what": "borrowers",
+     "at": "homes",
+     "count": 5
+    },
+    {
+     "do": "deliver",
+     "what": "books",
+     "at": "m_library",
+     "count": 5
+    }
+   ],
+   "fails_when": "a borrower locks the door for good",
+   "reward": {
+    "euro": 35,
+    "rep": 5,
+    "town_rep": 1
+   },
+   "mischief": {
+    "option": "Exchange the last pages of two crime novels.",
+    "euro_factor": 1.5,
+    "town_rep": -2
+   },
+   "texts": {
+    "offer": {
+     "de": "Fünf Bücher. Seit 2019. Seien Sie höflich. Aber lesen Sie laut vor, falls nötig.",
+     "it": "Cinque libri. Dal 2019. Sia gentile. Ma se serve legga ad alta voce.",
+     "en": "Five books. Since 2019. Be polite. But read aloud, if necessary.",
+     "dialect": "Finf Biacher. Seit 2019. Sein Sie hoflich. Ober lesn Sie laut vor, wenn's sein muaß."
+    },
+    "done": {
+     "de": "Alle fünf. In einem liegt ein Schnitzel als Lesezeichen. Ich stelle es unter Heimat.",
+     "it": "Tutti e cinque. In uno c'è una cotoletta come segnalibro. Lo metto sotto Cucina.",
+     "en": "All five. One has a schnitzel as a bookmark. I'll shelve it under Cookery.",
+     "dialect": "Olle finfe. In oan liegg a Schnitzl als Lesezoachn. I stell's unter Heimat."
+    },
+    "done_mischief": {
+     "de": "Zwei Leserinnen streiten, wer der Mörder war. Der Lesekreis ist zum ersten Mal voll.",
+     "it": "Due lettrici litigano su chi era l'assassino. Il gruppo di lettura è pieno per la prima volta.",
+     "en": "Two readers are arguing about who the murderer was. The reading group is full for the first time.",
+     "dialect": "Zwoa Leserinnen streitn, wer der Mörder gwesn isch. Der Lesekroas isch es erschte Mol voll."
+    }
+   }
+  },
+  {
+   "id": "snow_plough",
+   "giver": "ernst_tappeiner",
+   "title": {
+    "de": "Erster im Schnee",
+    "it": "Primo sulla neve",
+    "en": "First in the snow"
+   },
+   "when": {
+    "season": [
+     "winter"
+    ],
+    "weather": [
+     "snow"
+    ]
+   },
+   "vehicle": "puch_g",
+   "goal": "Clear the road to Kalditsch before the bus leaves.",
+   "steps": [
+    {
+     "do": "goto",
+     "at": "m_townhall"
+    },
+    {
+     "do": "push",
+     "what": "snow",
+     "at": "r_road",
+     "max_minutes": 15,
+     "max_damage": 15
+    },
+    {
+     "do": "goto",
+     "at": "k_farm"
+    }
+   ],
+   "fails_when": "the bus gets stuck",
+   "reward": {
+    "euro": 75,
+    "rep": 6,
+    "town_rep": 4
+   },
+   "mischief": {
+    "option": "Build a jump out of the snow in front of the townhall.",
+    "euro_factor": 1.5,
+    "town_rep": -5
+   },
+   "texts": {
+    "offer": {
+     "de": "Die Kehre zuerst, dann die Kirche. Und der Philipp zuletzt, der hat Heizung im Sitz.",
+     "it": "Prima il tornante, poi la chiesa. E Philipp per ultimo, ha il sedile riscaldato.",
+     "en": "The hairpin first, then the church. And Philipp last, his seats are heated.",
+     "dialect": "Di Kehr z'erscht, nor di Kirch. Und der Philipp zletscht, der hot Hoazung in Sitz."
+    },
+    "done": {
+     "de": "Schwarz geräumt. So schön war die Straße seit April nicht.",
+     "it": "Pulita fino all'asfalto. La strada non era così bella da aprile.",
+     "en": "Cleared to the tarmac. That road hasn't looked so good since April.",
+     "dialect": "Schworz graump. Asou schian isch di Stroß seit April net gwesn."
+    },
+    "done_mischief": {
+     "de": "Vor dem Amt steht eine Schanze. Der Sekretär ist drübergefahren. Elf Meter. Er will noch einmal.",
+     "it": "Davanti al municipio c'è un trampolino. Il segretario l'ha preso. Undici metri. Vuole rifarlo.",
+     "en": "There's a ski jump outside the council. The clerk went over it. Eleven metres. He wants another go.",
+     "dialect": "Vor der Gemeinde steat a Schonz. Der Sekretär isch dribergfohrn. Elf Meter. Er will no amol."
+    }
+   }
+  },
+  {
+   "id": "bee_express",
+   "giver": "elisabeth_ploner",
+   "title": {
+    "de": "Vierzigtausend Fahrgäste",
+    "it": "Quarantamila passeggeri",
+    "en": "Forty thousand passengers"
+   },
+   "when": {
+    "season": [
+     "spring",
+     "summer"
+    ],
+    "time": [
+     "20:00",
+     "23:59"
+    ]
+   },
+   "vehicle": "panda_4x4",
+   "goal": "Move three beehives by night; no bumps, no music.",
+   "steps": [
+    {
+     "do": "load",
+     "what": "hives",
+     "at": "m_orchard",
+     "count": 3
+    },
+    {
+     "do": "deliver",
+     "what": "hives",
+     "at": "m_forest",
+     "max_damage": 2
+    }
+   ],
+   "fails_when": "a hive opens",
+   "reward": {
+    "euro": 60,
+    "rep": 7,
+    "town_rep": 1,
+    "extra": "honey"
+   },
+   "mischief": {
+    "option": "Park for a minute beside the open window of the estate agent.",
+    "euro_factor": 1.5,
+    "town_rep": -2
+   },
+   "texts": {
+    "offer": {
+     "de": "Fahr, als läge ein Baby im Auto. Eines mit vierzigtausend Stacheln.",
+     "it": "Guida come se avessi un neonato in macchina. Con quarantamila pungiglioni.",
+     "en": "Drive as if there's a baby in the car. One with forty thousand stings.",
+     "dialect": "Fohr, wia wenn a Poppele in Auto war. Oans mit vierzigtausnd Stochl."
+    },
+    "done": {
+     "de": "Sie brummen in Moll. Das ist zufrieden. Nimm ein Glas.",
+     "it": "Ronzano in minore. Vuol dire contente. Prendi un vasetto.",
+     "en": "They're humming in a minor key. That means content. Take a jar.",
+     "dialect": "Sie brummen in Moll. Sell hoaßt zfriedn. Nimm a Glasl."
+    },
+    "done_mischief": {
+     "de": "Der Philipp hat angerufen. Aus dem Teich. Die Damen sind unversehrt.",
+     "it": "Ha chiamato Philipp. Dallo stagno. Le signore stanno bene.",
+     "en": "Philipp rang. From the pond. The ladies are unharmed.",
+     "dialect": "Der Philipp hot ungruafn. Ausn Teich. Di Domen sein gonz."
+    }
+   }
+  },
+  {
+   "id": "sign_painter",
+   "giver": "sebastian_rizzi",
+   "title": {
+    "de": "Die weiße Linie",
+    "it": "La linea bianca",
+    "en": "The white line"
+   },
+   "when": {
+    "weather": [
+     "clear",
+     "cloudy"
+    ],
+    "time": [
+     "05:00",
+     "07:30"
+    ]
+   },
+   "vehicle": "ape50",
+   "goal": "Paint one hundred metres of white line, straight.",
+   "steps": [
+    {
+     "do": "paint",
+     "what": "line",
+     "at": "r_road",
+     "count": 100,
+     "max_damage": 5
+    }
+   ],
+   "fails_when": "the line has more bends than the road",
+   "reward": {
+    "euro": 50,
+    "rep": 4,
+    "town_rep": 2
+   },
+   "mischief": {
+    "option": "Lead the line into the village fountain.",
+    "euro_factor": 1.5,
+    "town_rep": -3
+   },
+   "texts": {
+    "offer": {
+     "de": "Hundert Meter. Gerade. Das Auge schaut weit voraus, die Hand träumt nicht.",
+     "it": "Cento metri. Dritti. L'occhio guarda lontano, la mano non sogna.",
+     "en": "A hundred metres. Straight. Look far ahead and don't let your hand daydream.",
+     "dialect": "Hundert Meter. Grod. Es Aug schaug weit viri, di Hond tramp net."
+    },
+    "done": {
+     "de": "Gerade. Fast zu gerade. Ich mach einen Tupfer dran, sonst glaubt es keiner.",
+     "it": "Dritta. Quasi troppo. Ci metto uno sbaffo, se no non ci crede nessuno.",
+     "en": "Straight. Almost too straight. I'll add a blob or nobody will believe it.",
+     "dialect": "Grod. Fost z' grod. I moch an Tupfer drun, sischt glabt's koaner."
+    },
+    "done_mischief": {
+     "de": "Seit sechs Uhr fahren alle in den Brunnen. Diszipliniert, muss ich sagen.",
+     "it": "Dalle sei finiscono tutti nella fontana. Con disciplina, devo dire.",
+     "en": "Since six o'clock everyone's been driving into the fountain. Very disciplined, I must say.",
+     "dialect": "Seit sechse fohrn olle in Brunnen. Diszipliniert, sell muaß man sogn."
+    }
+   }
+  },
+  {
+   "id": "pizza_storm",
+   "giver": "gianluca_conci",
+   "title": {
+    "de": "Heiß bergauf",
+    "it": "Calda in salita",
+    "en": "Hot and uphill"
+   },
+   "when": {
+    "time": [
+     "18:30",
+     "22:30"
+    ]
+   },
+   "vehicle": "vespa",
+   "goal": "Deliver five pizzas up to Montan before the cheese gets cold.",
+   "steps": [
+    {
+     "do": "load",
+     "what": "pizzas",
+     "at": "a_pizzeria",
+     "count": 5
+    },
+    {
+     "do": "deliver",
+     "what": "pizzas",
+     "at": "homes",
+     "max_minutes": 12,
+     "max_damage": 10
+    }
+   ],
+   "fails_when": "two pizzas are folded",
+   "reward": {
+    "euro": 40,
+    "rep": 4,
+    "town_rep": 1,
+    "extra": "free pizza"
+   },
+   "mischief": {
+    "option": "Eat one slice of each and close the boxes nicely.",
+    "euro_factor": 1.5,
+    "town_rep": -2
+   },
+   "texts": {
+    "offer": {
+     "de": "Die Pizza braucht zwei Tage. Du hast zwölf Minuten. Die Welt ist ungerecht.",
+     "it": "La pizza ci mette due giorni. Tu hai dodici minuti. Il mondo è ingiusto.",
+     "en": "The pizza takes two days. You've got twelve minutes. The world's unfair.",
+     "dialect": "Di Pizza braucht zwoa Tog. Du hosch zwelf Minutn. Di Welt isch ungerecht."
+    },
+    "done": {
+     "de": "Heiß angekommen. Einer hat geklatscht, mit vollem Mund. So klingt Glück.",
+     "it": "Arrivate calde. Uno ha applaudito a bocca piena. È così che suona la felicità.",
+     "en": "They arrived hot. One man clapped with his mouth full. That's what happiness sounds like.",
+     "dialect": "Hoaß unkemmen. Oaner hot gekloscht, mit volln Maul. Asou klingt Glick."
+    },
+    "done_mischief": {
+     "de": "Fünf Kunden loben die neue Siebenachtelpizza. Ich denke darüber nach.",
+     "it": "Cinque clienti lodano la nuova pizza da sette ottavi. Ci sto pensando.",
+     "en": "Five customers love the new seven-eighths pizza. I'm considering it.",
+     "dialect": "Finf Kundn lobn di nuie Siebnochtlpizza. I denk driber noch."
+    }
+   }
+  },
+  {
+   "id": "parking_quiet",
+   "giver": "stefano_carli",
+   "title": {
+    "de": "Der stille Zeuge",
+    "it": "Il testimone silenzioso",
+    "en": "The silent witness"
+   },
+   "when": {
+    "time": [
+     "08:00",
+     "18:00"
+    ]
+   },
+   "goal": "Follow a car that parks on every loading zone and note the times, unseen.",
+   "steps": [
+    {
+     "do": "tail",
+     "what": "golf2",
+     "at": "a_square",
+     "max_minutes": 6
+    },
+    {
+     "do": "goto",
+     "at": "a_police"
+    }
+   ],
+   "fails_when": "the driver notices you",
+   "reward": {
+    "euro": 50,
+    "rep": 5,
+    "town_rep": 3,
+    "extra": "one parking fine is forgotten"
+   },
+   "mischief": {
+    "option": "Warn the driver and split the fines.",
+    "euro_factor": 1.5,
+    "town_rep": -4
+   },
+   "texts": {
+    "offer": {
+     "de": "Dieser Wagen steht überall, nur nicht richtig. Beobachten Sie. Ohne Hut, bitte.",
+     "it": "Quest'auto sosta ovunque, mai dove dovrebbe. Osservi. Senza cappello, prego.",
+     "en": "This car parks everywhere except properly. Observe. No hat, please.",
+     "dialect": "Des Auto steat iberoll, lei net richtig. Schaugn Sie zua. Ohne Huat, bitte."
+    },
+    "done": {
+     "de": "Elf Ladezonen in sechs Minuten. Das ist kein Vergehen mehr, das ist Leistung.",
+     "it": "Undici zone di carico in sei minuti. Non è più un'infrazione, è una prestazione.",
+     "en": "Eleven loading bays in six minutes. That's no longer an offence, it's an achievement.",
+     "dialect": "Elf Lodezonen in sechs Minutn. Sell isch koa Vergehen mehr, sell isch a Leischtung."
+    },
+    "done_mischief": {
+     "de": "Der Fahrer parkt seit heute vorbildlich. Das macht mich misstrauischer als vorher.",
+     "it": "L'autista da oggi parcheggia in modo esemplare. Mi insospettisce più di prima.",
+     "en": "As of today the driver parks perfectly. That makes me more suspicious than before.",
+     "dialect": "Der Fohrer porkt seit heit vorbildlich. Sell mocht mi misstrauischer wia vorher."
+    }
+   }
+  },
+  {
+   "id": "hay_storm",
+   "giver": "lorenz_obkircher",
+   "title": {
+    "de": "Heu vor dem Gewitter",
+    "it": "Il fieno prima del temporale",
+    "en": "Hay before the storm"
+   },
+   "when": {
+    "season": [
+     "summer"
+    ],
+    "time": [
+     "11:00",
+     "19:00"
+    ]
+   },
+   "vehicle": "fendt",
+   "goal": "Bring in the bales before the first drop.",
+   "steps": [
+    {
+     "do": "load",
+     "what": "hay_bales",
+     "at": "k_meadow",
+     "count": 15
+    },
+    {
+     "do": "deliver",
+     "what": "hay_bales",
+     "at": "k_farm",
+     "max_minutes": 10
+    }
+   ],
+   "fails_when": "more than four bales get wet",
+   "reward": {
+    "euro": 70,
+    "rep": 7,
+    "town_rep": 2
+   },
+   "mischief": {
+    "option": "Race the bales down the slope instead of driving them.",
+    "euro_factor": 1.5,
+    "town_rep": -3
+   },
+   "texts": {
+    "offer": {
+     "de": "Siehst du die Wolke? Die hat es auch auf mein Heu abgesehen. Los.",
+     "it": "Vedi quella nuvola? Anche lei punta al mio fieno. Via.",
+     "en": "See that cloud? It's after my hay as well. Go.",
+     "dialect": "Sigsch di Wolk? De hot's a af mei Hei ogsegn. Gemmer."
+    },
+    "done": {
+     "de": "Der letzte Ballen und der erste Tropfen. Genau so gehört das.",
+     "it": "L'ultima balla e la prima goccia. È così che si fa.",
+     "en": "The last bale and the first drop. That's exactly how it's done.",
+     "dialect": "Der letschte Bolln und der erschte Tropfn. Genau asou gheart's."
+    },
+    "done_mischief": {
+     "de": "Fünfzehn Ballen, vier Sekunden bis ins Tal. Die Scheune hat jetzt zwei Eingänge.",
+     "it": "Quindici balle, quattro secondi fino a valle. Il fienile adesso ha due ingressi.",
+     "en": "Fifteen bales, four seconds down to the valley. The barn has two entrances now.",
+     "dialect": "Fuchzehn Bolln, vier Sekundn bis oi. Der Stodl hot iaz zwoa Eingäng."
+    }
+   }
+  },
+  {
+   "id": "timber_chute",
+   "giver": "anton_obexer",
+   "title": {
+    "de": "Der Baum auf dem Weg",
+    "it": "L'albero sul sentiero",
+    "en": "The tree on the path"
+   },
+   "vehicle": "fendt",
+   "goal": "Pull a fallen tree off the old railway track before the walkers arrive.",
+   "steps": [
+    {
+     "do": "goto",
+     "at": "m_trail"
+    },
+    {
+     "do": "tow",
+     "what": "tree",
+     "at": "m_trail",
+     "max_damage": 10
+    },
+    {
+     "do": "deliver",
+     "what": "tree",
+     "at": "m_carpentry"
+    }
+   ],
+   "fails_when": "the rope hits the viaduct",
+   "reward": {
+    "euro": 65,
+    "rep": 6,
+    "town_rep": 3
+   },
+   "mischief": {
+    "option": "Leave it and sell tickets for the climb.",
+    "euro_factor": 1.5,
+    "town_rep": -4
+   },
+   "texts": {
+    "offer": {
+     "de": "Baum. Liegt. Mhm. Zieh von der dünnen Seite. Langsam.",
+     "it": "Albero. Giù. Mhm. Tira dalla parte sottile. Piano.",
+     "en": "Tree. Down. Mhm. Pull from the thin end. Slowly.",
+     "dialect": "Bam. Liegg. Mhm. Ziach fa der dinnen Seit. Longsam."
+    },
+    "done": {
+     "de": "Gut. Der wird ein Tisch.",
+     "it": "Bene. Diventa un tavolo.",
+     "en": "Good. That'll be a table.",
+     "dialect": "Guat. Der werd a Tisch."
+    },
+    "done_mischief": {
+     "de": "Zwei Euro fürs Drüberklettern. Hm. Der Jürgen ist viermal.",
+     "it": "Due euro per scavalcarlo. Hm. Jürgen l'ha fatto quattro volte.",
+     "en": "Two euros to climb over it. Hm. Jürgen's done it four times.",
+     "dialect": "Zwoa Euro firs Driberkraxln. Hm. Der Jürgen isch viermol."
+    }
+   }
+  },
+  {
+   "id": "time_capsule",
+   "giver": "arben_leka",
+   "title": {
+    "de": "Nummer fünfunddreißig",
+    "it": "La numero trentacinque",
+    "en": "Number thirty-five"
+   },
+   "when": {
+    "weekday": [
+     "workday"
+    ],
+    "time": [
+     "07:00",
+     "17:00"
+    ]
+   },
+   "vehicle": "vw_t3_syncro",
+   "goal": "Bring cement and one closed tin to the building site; do not open the tin.",
+   "steps": [
+    {
+     "do": "load",
+     "what": "cement",
+     "at": "a_builder",
+     "count": 10
+    },
+    {
+     "do": "deliver",
+     "what": "cement",
+     "at": "r_road",
+     "max_minutes": 12
+    },
+    {
+     "do": "deliver",
+     "what": "tin",
+     "at": "r_road"
+    }
+   ],
+   "fails_when": "the cement hardens in the van",
+   "reward": {
+    "euro": 80,
+    "rep": 6,
+    "town_rep": 1
+   },
+   "mischief": {
+    "option": "Add a message of your own to the tin.",
+    "euro_factor": 1.5,
+    "town_rep": -2
+   },
+   "texts": {
+    "offer": {
+     "de": "Zehn Säcke. Ein Kübel. Eine Blechdose. Die Dose steht nicht auf dem Lieferschein.",
+     "it": "Dieci sacchi. Un secchio. Una scatola di latta. La scatola non è in bolla.",
+     "en": "Ten bags. One bucket. One tin. The tin isn't on the delivery note.",
+     "dialect": "Zehn Säck. Oa Kibl. Oa Blechdos. Di Dos steat net afn Lieferschein."
+    },
+    "done": {
+     "de": "Mauer steht. Dose schläft. In hundert Jahren sagt jemand danke.",
+     "it": "Il muro c'è. La scatola dorme. Tra cent'anni qualcuno dirà grazie.",
+     "en": "Wall's up. Tin's asleep. In a hundred years someone will say thank you.",
+     "dialect": "Mauer steat. Dos schloft. In hundert Johr sogt epper donk."
+    },
+    "done_mischief": {
+     "de": "Was hast du hineingelegt? Einen Strafzettel? Gut. Die Zukunft soll zahlen.",
+     "it": "Cosa ci hai messo? Una multa? Bene. Che paghi il futuro.",
+     "en": "What did you put in? A parking fine? Good. Let the future pay it.",
+     "dialect": "Wos hosch einiton? An Strofzettl? Guat. Zohln soll di Zuakunft."
+    }
+   }
+  },
+  {
+   "id": "fashion_express",
+   "giver": "sana_iqbal",
+   "title": {
+    "de": "Das Kleid um drei",
+    "it": "Il vestito delle tre",
+    "en": "The dress at three"
+   },
+   "when": {
+    "time": [
+     "10:00",
+     "15:00"
+    ]
+   },
+   "vehicle": "vespa",
+   "goal": "Deliver a wedding dress on a scooter without a crease.",
+   "steps": [
+    {
+     "do": "load",
+     "what": "dress",
+     "at": "a_tailor"
+    },
+    {
+     "do": "deliver",
+     "what": "dress",
+     "at": "m_pension",
+     "max_minutes": 10,
+     "max_damage": 2
+    }
+   ],
+   "fails_when": "the dress touches the road",
+   "reward": {
+    "euro": 50,
+    "rep": 5,
+    "town_rep": 1,
+    "extra": "a jacket made to measure"
+   },
+   "mischief": {
+    "option": "Wear it. It is the safest way to keep it flat.",
+    "euro_factor": 1.5,
+    "town_rep": -2
+   },
+   "texts": {
+    "offer": {
+     "de": "Das Kleid hat acht Wochen gebraucht. Sie haben zehn Minuten. Atmen Sie daneben.",
+     "it": "Il vestito ha richiesto otto settimane. Lei ha dieci minuti. Respiri di lato.",
+     "en": "The dress took eight weeks. You have ten minutes. Breathe to one side.",
+     "dialect": "Es Kload hot ocht Wochn braucht. Sie hobn zehn Minutn. Schnaufn Sie danebn."
+    },
+    "done": {
+     "de": "Keine Falte. Ich hatte mit zwei gerechnet. Sie bekommen den Rest zurück.",
+     "it": "Nemmeno una piega. Ne avevo calcolate due. Le restituisco la differenza.",
+     "en": "Not a crease. I'd allowed for two. You get the difference back.",
+     "dialect": "Koa Folt. I hon mit zwoa gerechnet. In Rescht kriagn Sie zrugg."
+    },
+    "done_mischief": {
+     "de": "Sie haben es angezogen. Auf der Vespa. Drei Bestellungen seit Mittag. Haben Sie morgen Zeit?",
+     "it": "L'ha indossato. In Vespa. Tre ordini da mezzogiorno. È libero domani?",
+     "en": "You wore it. On the Vespa. Three orders since noon. Are you free tomorrow?",
+     "dialect": "Unglegg hobn Sie's. Af der Vespa. Drei Bstellungen seit Mittog. Hobn Sie morgn Zeit?"
+    }
+   }
+  },
+  {
+   "id": "medicine_run",
+   "giver": "francesca_marchetti",
+   "title": {
+    "de": "Die Tasche der Ärztin",
+    "it": "La borsa della dottoressa",
+    "en": "The doctor's bag"
+   },
+   "vehicle": "panda_4x4",
+   "goal": "Bring a forgotten medicine to a farm above the village quickly and safely.",
+   "steps": [
+    {
+     "do": "load",
+     "what": "medicine",
+     "at": "a_pharmacy"
+    },
+    {
+     "do": "deliver",
+     "what": "medicine",
+     "at": "k_farm",
+     "max_minutes": 9
+    }
+   ],
+   "fails_when": "the time runs out",
+   "reward": {
+    "euro": 0,
+    "rep": 10,
+    "town_rep": 4
+   },
+   "texts": {
+    "offer": {
+     "de": "Es ist dringend, nicht gefährlich. Fahren Sie so, dass es so bleibt.",
+     "it": "È urgente, non pericoloso. Guidi in modo che resti così.",
+     "en": "It's urgent, not dangerous. Drive so that it stays that way.",
+     "dialect": "Es pressiert, gfährlich isch's net. Fohrn Sie asou, dass es asou bleib."
+    },
+    "done": {
+     "de": "Danke. Angekommen, beide. Das Medikament und Sie.",
+     "it": "Grazie. Arrivati tutti e due. La medicina e Lei.",
+     "en": "Thank you. You both arrived. The medicine and you.",
+     "dialect": "Donk. Unkemmen, olle zwoa. Di Medizin und Sie."
+    }
+   }
+  },
+  {
+   "id": "podcast_noise",
+   "giver": "samira_bennani",
+   "title": {
+    "de": "Geräuschjäger",
+    "it": "Cacciatori di rumori",
+    "en": "Sound hunters"
+   },
+   "when": {
+    "time": [
+     "14:00",
+     "20:00"
+    ]
+   },
+   "goal": "Record five sounds: bell, bus door, frog, espresso machine and a very angry pensioner.",
+   "steps": [
+    {
+     "do": "find",
+     "what": "sound_bell",
+     "at": "m_church"
+    },
+    {
+     "do": "find",
+     "what": "sound_bus",
+     "at": "a_station"
+    },
+    {
+     "do": "find",
+     "what": "sound_frog",
+     "at": "c_hill"
+    },
+    {
+     "do": "find",
+     "what": "sound_coffee",
+     "at": "a_stationbar"
+    },
+    {
+     "do": "talk",
+     "at": "m_forest",
+     "person": "alois_gasser"
+    }
+   ],
+   "fails_when": "the recorder gets wet",
+   "reward": {
+    "euro": 25,
+    "rep": 5,
+    "town_rep": 0
+   },
+   "mischief": {
+    "option": "Create the angry pensioner yourself.",
+    "euro_factor": 1.5,
+    "town_rep": -1
+   },
+   "texts": {
+    "offer": {
+     "de": "Fünf Geräusche. Das letzte ist ein wütender Rentner. Nicht machen, finden! Ehrenwort?",
+     "it": "Cinque suoni. L'ultimo è un pensionato arrabbiato. Da trovare, non da creare! Parola?",
+     "en": "Five sounds. The last one's an angry pensioner. Find one, don't make one! Promise?",
+     "dialect": "Finf Gereisch. Es letschte isch a zorniger Rentner. Net mochn, findn! Ehrenwort?"
+    },
+    "done": {
+     "de": "Der Frosch ist ein Star. Der Luis sagt auf Band nur \"Mhm\". Aber wütend!",
+     "it": "La rana è una star. Il Luis dice solo \"Mhm\". Ma con rabbia!",
+     "en": "The frog's a star. Luis only says \"Mhm\" on tape. But angrily!",
+     "dialect": "Der Frosch isch a Star. Der Luis sogt afn Band lei \"Mhm\". Ober zornig!"
+    },
+    "done_mischief": {
+     "de": "Du hast gehupt, bis er kam. Ich verurteile das. In voller Länge, in Folge neun.",
+     "it": "Hai suonato finché è uscito. Io lo condanno. Integralmente, nella puntata nove.",
+     "en": "You honked until he came out. I condemn that. At full length, in episode nine.",
+     "dialect": "Ghupt hosch, bis er kemmen isch. I verurteil sell. In voller Läng, in Folge neine."
+    }
+   }
+  },
+  {
+   "id": "skyline_photo",
+   "giver": "manuel_moser",
+   "title": {
+    "de": "Ein Foto ohne Leute",
+    "it": "Una foto senza nessuno",
+    "en": "A photo without people"
+   },
+   "when": {
+    "time": [
+     "21:00",
+     "04:00"
+    ],
+    "weather": [
+     "clear"
+    ]
+   },
+   "vehicle": "skyline_r33",
+   "goal": "Clear the hairpin of onlookers and light the Skyline with two torches.",
+   "steps": [
+    {
+     "do": "goto",
+     "at": "r_road"
+    },
+    {
+     "do": "guard",
+     "what": "hairpin",
+     "at": "r_road",
+     "max_minutes": 4
+    },
+    {
+     "do": "find",
+     "what": "light",
+     "at": "m_trail",
+     "count": 2
+    }
+   ],
+   "fails_when": "somebody asks what it costs",
+   "reward": {
+    "euro": 30,
+    "rep": 8,
+    "town_rep": 0
+   },
+   "mischief": {
+    "option": "Drive one lap with the doors open for the picture.",
+    "euro_factor": 1.5,
+    "town_rep": -1
+   },
+   "texts": {
+    "offer": {
+     "de": "Nur ein Foto. Ohne Leute. Leute fragen immer, warum das Lenkrad rechts ist.",
+     "it": "Solo una foto. Senza gente. La gente chiede sempre perché il volante è a destra.",
+     "en": "Just one photo. No people. People always ask why the steering wheel's on the right.",
+     "dialect": "Lei a Foto. Ohne Leit. Di Leit frogn olm, warum es Lenkrod rechts isch."
+    },
+    "done": {
+     "de": "Schau. Man sieht die Felge und den Mond. Ich druck's mir. Klein.",
+     "it": "Guarda. Si vedono il cerchio e la luna. Me la stampo. Piccola.",
+     "en": "Look. You can see the wheel and the moon. I'll print it. Small.",
+     "dialect": "Schaug. Man sig di Felg und in Mond. I druck mer's aus. Kloan."
+    },
+    "done_mischief": {
+     "de": "Die Türen waren offen. Das Bild ist verwackelt. Es ist das beste, das ich hab.",
+     "it": "Le portiere erano aperte. La foto è mossa. È la migliore che ho.",
+     "en": "The doors were open. The picture's blurred. It's the best one I've got.",
+     "dialect": "Di Tirn sein offn gwesn. Es Foto isch verwackelt. Es isch es beschte, wos i hon."
+    }
+   }
+  },
+  {
+   "id": "rs6_wash",
+   "giver": "philipp_oberhauser",
+   "title": {
+    "de": "Diskretion",
+    "it": "Discrezione",
+    "en": "Discretion"
+   },
+   "when": {
+    "time": [
+     "09:00",
+     "18:00"
+    ]
+   },
+   "vehicle": "audi_rs6",
+   "goal": "Take the Audi through the car wash and pick up shoes; nobody may see the goat hair inside.",
+   "steps": [
+    {
+     "do": "goto",
+     "at": "a_garage"
+    },
+    {
+     "do": "deliver",
+     "what": "audi",
+     "at": "a_estate",
+     "max_minutes": 15,
+     "max_damage": 1
+    }
+   ],
+   "fails_when": "a scratch, or a question from the postwoman",
+   "reward": {
+    "euro": 100,
+    "rep": 3,
+    "town_rep": 0
+   },
+   "mischief": {
+    "option": "Leave a hedgehog sticker on the boot.",
+    "euro_factor": 1.5,
+    "town_rep": -1
+   },
+   "texts": {
+    "offer": {
+     "de": "Eine Innenreinigung mit Charakter. Es waren Ziegen drin. Bitte keine Nachfragen.",
+     "it": "Una pulizia interna di carattere. C'erano delle capre. Niente domande, grazie.",
+     "en": "An interior clean with character. There were goats in it. No questions, please.",
+     "dialect": "A Innenreinigung mit Charakter. Goaßn sein drin gwesn. Bitte net frogn."
+    },
+    "done": {
+     "de": "Wie neu. Ein Objekt in Bestzustand. Sie haben nichts gesehen. Hier, für das Nichts.",
+     "it": "Come nuova. Un immobile in ottimo stato. Lei non ha visto niente. Ecco, per il niente.",
+     "en": "As good as new. A property in prime condition. You saw nothing. Here, for the nothing.",
+     "dialect": "Wia nui. A Objekt in Topzuastond. Gsegn hobn Sie nix. Do, firs Nix."
+    },
+    "done_mischief": {
+     "de": "Warum lächeln mich alle an? Warum winkt mir ein Igel vom Kofferraum?",
+     "it": "Perché mi sorridono tutti? Perché un riccio mi saluta dal bagagliaio?",
+     "en": "Why's everyone smiling at me? Why's a hedgehog waving from my boot?",
+     "dialect": "Warum lochn mi olle un? Warum winkt mer a Igl fan Kofferraum?"
+    }
+   }
+  },
+  {
+   "id": "bocce_ref",
+   "giver": "ottavio_merler",
+   "title": {
+    "de": "Der Schiedsrichter",
+    "it": "L'arbitro",
+    "en": "The referee"
+   },
+   "when": {
+    "time": [
+     "15:00",
+     "19:00"
+    ]
+   },
+   "goal": "Judge a bocce match; measure, decide and survive.",
+   "steps": [
+    {
+     "do": "goto",
+     "at": "a_bocce"
+    },
+    {
+     "do": "guard",
+     "what": "bocce_match",
+     "at": "a_bocce",
+     "max_minutes": 5
+    }
+   ],
+   "fails_when": "both sides like you",
+   "reward": {
+    "euro": 20,
+    "rep": 4,
+    "town_rep": 1
+   },
+   "mischief": {
+    "option": "Shorten the measuring tape by one centimetre.",
+    "euro_factor": 1.5,
+    "town_rep": -2
+   },
+   "texts": {
+    "offer": {
+     "de": "Wir brauchen jemanden Neutralen. Am besten jemanden, den keiner mag. Hast du Zeit?",
+     "it": "Ci serve uno neutrale. Meglio se non piace a nessuno. Hai tempo?",
+     "en": "We need someone neutral. Ideally someone nobody likes. Have you got time?",
+     "dialect": "Mir brauchn epper Neutraln. Am beschtn oan, den koaner mog. Hosch Zeit?"
+    },
+    "done": {
+     "de": "Beide beleidigt. Perfekt gepfiffen.",
+     "it": "Offesi tutti e due. Arbitraggio perfetto.",
+     "en": "Both sides offended. Perfect refereeing.",
+     "dialect": "Olle zwoa beleidigt. Perfekt pfiffn."
+    },
+    "done_mischief": {
+     "de": "Seit zwanzig Jahren verliert Bruno um einen Zentimeter. Heute um zwei. Er sucht das Loch in der Welt.",
+     "it": "Da vent'anni Bruno perde di un centimetro. Oggi di due. Cerca il buco nel mondo.",
+     "en": "For twenty years Bruno's lost by a centimetre. Today by two. He's looking for the hole in the world.",
+     "dialect": "Seit zwanzig Johr verliert der Bruno um oan Zentimeter. Heit um zwoa. Er suacht es Loch in der Welt."
+    }
+   }
+  },
+  {
+   "id": "costume_goat",
+   "giver": "siglinde_pfeifer",
+   "title": {
+    "de": "Das Eselskostüm",
+    "it": "Il costume da asino",
+    "en": "The donkey costume"
+   },
+   "when": {
+    "season": [
+     "winter"
+    ],
+    "time": [
+     "09:00",
+     "19:00"
+    ]
+   },
+   "goal": "The donkey has a cold; bring cloth, wool and two people who can walk in step.",
+   "steps": [
+    {
+     "do": "load",
+     "what": "cloth",
+     "at": "a_tailor"
+    },
+    {
+     "do": "find",
+     "what": "volunteers",
+     "at": "m_square",
+     "count": 2
+    },
+    {
+     "do": "goto",
+     "at": "m_school"
+    }
+   ],
+   "fails_when": "the seam does not hold",
+   "reward": {
+    "euro": 30,
+    "rep": 5,
+    "town_rep": 2
+   },
+   "mischief": {
+    "option": "Two enemies as front and back.",
+    "euro_factor": 1.5,
+    "town_rep": -3
+   },
+   "texts": {
+    "offer": {
+     "de": "Der Esel hat Schnupfen. Ich nähe einen. Vorne brauch ich Takt, hinten Geduld.",
+     "it": "L'asino ha il raffreddore. Ne cucio uno. Davanti serve ritmo, dietro pazienza.",
+     "en": "The donkey's got a cold. I'm sewing one. I need rhythm at the front, patience at the back.",
+     "dialect": "Der Esl hot in Schnupfn. I nah oan. Vorn brauch i Takt, hintn Geduld."
+    },
+    "done": {
+     "de": "Er geht wie ein echter. Er bleibt auch genauso stehen.",
+     "it": "Cammina come uno vero. E si ferma anche allo stesso modo.",
+     "en": "It walks like a real one. It stops like one, too.",
+     "dialect": "Er geat wia a echter. Und bleib a gleich stian."
+    },
+    "done_mischief": {
+     "de": "Vorne Heinrich, hinten Martin. Der Esel hat sich in der Kirche gestritten.",
+     "it": "Davanti Heinrich, dietro Martin. L'asino ha litigato in chiesa.",
+     "en": "Heinrich in front, Martin behind. The donkey had an argument in church.",
+     "dialect": "Vorn der Heinrich, hintn der Martin. Der Esl hot in der Kirch gstrittn."
+    }
+   }
+  },
+  {
+   "id": "pump_thief",
+   "giver": "walter_telser",
+   "title": {
+    "de": "Wer dreht am Wasser?",
+    "it": "Chi tocca l'acqua?",
+    "en": "Who's touching the water?"
+   },
+   "when": {
+    "season": [
+     "summer"
+    ],
+    "time": [
+     "21:00",
+     "04:00"
+    ]
+   },
+   "vehicle": "suzuki_sj",
+   "goal": "Watch three valves at night and follow the one who opens them.",
+   "steps": [
+    {
+     "do": "guard",
+     "what": "valves",
+     "at": "m_orchard",
+     "max_minutes": 6
+    },
+    {
+     "do": "tail",
+     "what": "water_thief",
+     "at": "m_orchard"
+    }
+   ],
+   "fails_when": "you fall asleep",
+   "reward": {
+    "euro": 60,
+    "rep": 6,
+    "town_rep": 2
+   },
+   "mischief": {
+    "option": "Send the water to the football pitch five minutes before kick-off.",
+    "euro_factor": 1.5,
+    "town_rep": -3
+   },
+   "texts": {
+    "offer": {
+     "de": "Jemand dreht nachts auf. Vierzig Kubikmeter. Nimm eine Lampe, mach sie nicht an.",
+     "it": "Qualcuno di notte apre. Quaranta metri cubi. Prendi una torcia, non accenderla.",
+     "en": "Someone opens up at night. Forty cubic metres. Take a lamp, don't switch it on.",
+     "dialect": "Epper draht ba der Nocht au. Vierzig Kubikmeter. Nimm a Lamp, ober zind sie net un."
+    },
+    "done": {
+     "de": "Der Konrad. Im Schlafanzug. Er sagt, er schlafwandelt. Mit Zange.",
+     "it": "Konrad. In pigiama. Dice che è sonnambulo. Con la pinza.",
+     "en": "Konrad. In his pyjamas. He says he sleepwalks. With pliers.",
+     "dialect": "Der Konrad. In Pyjama. Er sogt, er schlofwondlt. Mit der Zong."
+    },
+    "done_mischief": {
+     "de": "Das Spiel wurde zum Schwimmen. Drei zu drei, zwei davon per Rückenlage.",
+     "it": "La partita è diventata nuoto. Tre a tre, due gol a dorso.",
+     "en": "The match turned into swimming. Three all, two of them backstroke.",
+     "dialect": "Es Spiel isch zin Schwimmen gwortn. Drei zu drei, zwoa derfun afn Buggl."
+    }
+   }
+  },
+  {
+   "id": "crash_course",
+   "giver": "elias_gruber",
+   "title": {
+    "de": "Theorie und Praxis",
+    "it": "Teoria e pratica",
+    "en": "Theory and practice"
+   },
+   "when": {
+    "weekday": [
+     "sat",
+     "sun"
+    ],
+    "time": [
+     "10:00",
+     "18:00"
+    ]
+   },
+   "vehicle": "fiat126",
+   "goal": "Ask Elias the signs of the road while driving; every right answer allows a faster gear.",
+   "steps": [
+    {
+     "do": "goto",
+     "at": "a_square"
+    },
+    {
+     "do": "play",
+     "what": "signs",
+     "at": "r_road",
+     "count": 8,
+     "max_damage": 15
+    }
+   ],
+   "fails_when": "he gets four wrong",
+   "reward": {
+    "euro": 20,
+    "rep": 6,
+    "town_rep": 0
+   },
+   "mischief": {
+    "option": "Invent three signs.",
+    "euro_factor": 1.5,
+    "town_rep": -1
+   },
+   "texts": {
+    "offer": {
+     "de": "Nein, aber fragst du mich die Schilder ab? Nur zur Sicherheit? Du fährst, ich rate?",
+     "it": "No, ma mi interroghi sui cartelli? Solo per sicurezza? Tu guidi, io indovino?",
+     "en": "No, but would you test me on the signs? Just to be safe? You drive, I guess?",
+     "dialect": "Na, ober frogsch mi di Schilder o? Lei fir di Sicherheit? Du fohrsch, i rot?"
+    },
+    "done": {
+     "de": "Acht von acht! Nein, sieben. Aber das eine war ein Pizzaplakat, oder?",
+     "it": "Otto su otto! No, sette. Ma quello era un cartellone della pizza, no?",
+     "en": "Eight out of eight! No, seven. But that one was a pizza poster, wasn't it?",
+     "dialect": "Ochte fa ochte! Na, siebne. Ober sell oane isch a Pizzaplakat gwesn, gell?"
+    },
+    "done_mischief": {
+     "de": "Der Prüfer kannte \"Vorsicht, müder Dackel\" nicht. Ich habe es ihm erklärt. Bestanden?",
+     "it": "L'esaminatore non conosceva \"Attenzione, bassotto stanco\". Gliel'ho spiegato. Promosso?",
+     "en": "The examiner didn't know \"Caution, tired dachshund\". I explained it to him. Did I pass?",
+     "dialect": "Der Priafer hot \"Obocht, miader Dockl\" net gekennt. I hon's ihm derklärt. Bstondn?"
+    }
+   }
+  },
+  {
+   "id": "garden_gnome",
+   "giver": "ida_brunner",
+   "title": {
+    "de": "Der Zwerg auf Reisen",
+    "it": "Il nano in viaggio",
+    "en": "The travelling gnome"
+   },
+   "goal": "A garden gnome sends postcards; find it at four places from the photographs.",
+   "steps": [
+    {
+     "do": "find",
+     "what": "gnome",
+     "at": "c_hill"
+    },
+    {
+     "do": "find",
+     "what": "gnome",
+     "at": "m_trail"
+    },
+    {
+     "do": "find",
+     "what": "gnome",
+     "at": "k_meadow"
+    },
+    {
+     "do": "find",
+     "what": "gnome",
+     "at": "a_station"
+    }
+   ],
+   "fails_when": "the gnome breaks",
+   "reward": {
+    "euro": 30,
+    "rep": 4,
+    "town_rep": 1
+   },
+   "mischief": {
+    "option": "Take over the gnome's travels.",
+    "euro_factor": 1.5,
+    "town_rep": -2
+   },
+   "texts": {
+    "offer": {
+     "de": "Mein Zwerg ist verreist. Er schreibt. Die Karten sind netter als die von meiner Schwester.",
+     "it": "Il mio nano è partito. Scrive. Le cartoline sono più gentili di quelle di mia sorella.",
+     "en": "My gnome's gone travelling. He writes. His cards are nicer than my sister's.",
+     "dialect": "Mei Zwerg isch verroast. Er schreib. Di Kortn sein netter wia de fa meiner Schwester."
+    },
+    "done": {
+     "de": "Da bist du ja. Braun bist du geworden. Nein, das ist Rost. Vom Leben.",
+     "it": "Eccoti qua. Sei abbronzato. No, è ruggine. Della vita.",
+     "en": "There you are. You've got a tan. No, it's rust. From life.",
+     "dialect": "Do bisch jo. Brau bisch gwortn. Na, sell isch Roscht. Fan Lebn."
+    },
+    "done_mischief": {
+     "de": "Er schreibt jetzt aus dem Polizeiauto. Ich glaube, er hat sich verändert.",
+     "it": "Adesso scrive dall'auto della polizia. Credo sia cambiato.",
+     "en": "He's writing from the police car now. I think he's changed.",
+     "dialect": "Er schreib iaz ausn Polizeiauto. I glab, er hot sich verändert."
+    }
+   }
+  },
+  {
+   "id": "carpenter_door",
+   "giver": "fabian_kuen",
+   "title": {
+    "de": "Tür zu verschenken",
+    "it": "Porta in viaggio",
+    "en": "A door on the move"
+   },
+   "when": {
+    "weekday": [
+     "workday"
+    ],
+    "time": [
+     "07:30",
+     "16:30"
+    ]
+   },
+   "vehicle": "vw_t3_syncro",
+   "goal": "Bring a restored door to a barn; it is longer than the van.",
+   "steps": [
+    {
+     "do": "load",
+     "what": "door",
+     "at": "m_carpentry"
+    },
+    {
+     "do": "deliver",
+     "what": "door",
+     "at": "k_farm",
+     "max_damage": 5,
+     "max_minutes": 14
+    }
+   ],
+   "fails_when": "the door meets a tunnel",
+   "reward": {
+    "euro": 55,
+    "rep": 5,
+    "town_rep": 1
+   },
+   "mischief": {
+    "option": "Ring the bell on the door at every farm on the way.",
+    "euro_factor": 1.5,
+    "town_rep": -2
+   },
+   "texts": {
+    "offer": {
+     "de": "Eine Tür von 1740. Oder 1760. Jedenfalls schaut sie hinten zwei Meter heraus.",
+     "it": "Una porta del 1740. O del 1760. Comunque dietro sporge di due metri.",
+     "en": "A door from 1740. Or 1760. Anyway, it sticks out two metres at the back.",
+     "dialect": "A Tir fa 1740. Oder 1760. Jedenfolls schaug sie hintn zwoa Meter außer."
+    },
+    "done": {
+     "de": "Passt! Auf den Millimeter! Gut, falsch herum. Aber auf den Millimeter!",
+     "it": "Ci sta! Al millimetro! Sì, al contrario. Ma al millimetro!",
+     "en": "It fits! To the millimetre! All right, the wrong way round. But to the millimetre!",
+     "dialect": "Passt! Afn Millimeter! Guat, verkeahrt ummer. Ober afn Millimeter!"
+    },
+    "done_mischief": {
+     "de": "Sieben Bauern haben der Tür aufgemacht. Einer hat sie hereingebeten.",
+     "it": "Sette contadini hanno aperto alla porta. Uno l'ha invitata a entrare.",
+     "en": "Seven farmers opened up to the door. One of them asked it in.",
+     "dialect": "Siebn Bauern hobn der Tir augmocht. Oaner hot sie inner glot."
+    }
+   }
+  },
+  {
+   "id": "camp_level",
+   "giver": "willem_de_vries",
+   "title": {
+    "de": "Vollkommen waagrecht",
+    "it": "Perfettamente orizzontale",
+    "en": "Perfectly level"
+   },
+   "when": {
+    "season": [
+     "spring",
+     "summer",
+     "autumn"
+    ]
+   },
+   "vehicle": "vw_t3_syncro",
+   "goal": "Push a caravan into its place until the bubble is in the middle.",
+   "steps": [
+    {
+     "do": "push",
+     "what": "caravan",
+     "at": "a_camping",
+     "max_damage": 5,
+     "max_minutes": 6
+    }
+   ],
+   "fails_when": "the caravan rolls into the pool",
+   "reward": {
+    "euro": 35,
+    "rep": 4,
+    "town_rep": 0
+   },
+   "mischief": {
+    "option": "Tilt it by one degree every night.",
+    "euro_factor": 1.5,
+    "town_rep": -1
+   },
+   "texts": {
+    "offer": {
+     "de": "Zwei Grad links. Ich spüre es im Kaffee. Können Sie schieben?",
+     "it": "Due gradi a sinistra. Lo sento nel caffè. Può spingere?",
+     "en": "Two degrees to the left. I can feel it in my coffee. Could you push?",
+     "dialect": "Zwei Grad links. Ich spüre es im Kaffee. Können Sie schieben?"
+    },
+    "done": {
+     "de": "Die Blase ist in der Mitte. Anneke, komm! Wir sind da.",
+     "it": "La bolla è al centro. Anneke, vieni! Siamo arrivati.",
+     "en": "The bubble's in the middle. Anneke, come and see! We've arrived.",
+     "dialect": "Die Blase ist in der Mitte. Anneke, komm! Wir sind da."
+    },
+    "done_mischief": {
+     "de": "Sieben Grad in sieben Nächten. Ich dachte, es sind die Alpen.",
+     "it": "Sette gradi in sette notti. Pensavo fossero le Alpi.",
+     "en": "Seven degrees in seven nights. I thought it was the Alps.",
+     "dialect": "Sieben Grad in sieben Nächten. Ich dachte, es sind die Alpen."
+    }
+   }
+  },
+  {
+   "id": "christmas_lights",
+   "giver": "sabine_thurner",
+   "title": {
+    "de": "Licht für die Gasse",
+    "it": "Luci nel vicolo",
+    "en": "Lights for the lane"
+   },
+   "when": {
+    "season": [
+     "winter"
+    ],
+    "time": [
+     "15:00",
+     "20:00"
+    ]
+   },
+   "vehicle": "ape50",
+   "goal": "Hang two hundred metres of lights with the ladder on the Ape.",
+   "steps": [
+    {
+     "do": "load",
+     "what": "lights",
+     "at": "m_school"
+    },
+    {
+     "do": "fix",
+     "what": "lights",
+     "at": "m_square",
+     "count": 8,
+     "max_damage": 5
+    }
+   ],
+   "fails_when": "the fuse of the village blows",
+   "reward": {
+    "euro": 45,
+    "rep": 6,
+    "town_rep": 4
+   },
+   "mischief": {
+    "option": "Let them blink a message to Auer.",
+    "euro_factor": 1.5,
+    "town_rep": -5
+   },
+   "texts": {
+    "offer": {
+     "de": "Zweihundert Meter, ein Knoten. Den Knoten machen wir seit 1998.",
+     "it": "Duecento metri, un nodo. Il nodo ce l'abbiamo dal 1998.",
+     "en": "Two hundred metres, one knot. We've had the knot since 1998.",
+     "dialect": "Zwoahundert Meter, oa Knopf. In Knopf hobn mir seit 1998."
+    },
+    "done": {
+     "de": "Schau, wie still alle werden. Das schaffe ich in der Schule nie.",
+     "it": "Guarda come tacciono tutti. A scuola non ci riesco mai.",
+     "en": "Look how quiet they've all gone. I never manage that at school.",
+     "dialect": "Schaug, wia stad olle wern. Sell derpock i in der Schual nia."
+    },
+    "done_mischief": {
+     "de": "Auer hat zurückgeblinkt. Wir üben jetzt Morsen. Offiziell ist es Physik.",
+     "it": "Ora ha risposto lampeggiando. Adesso facciamo il Morse. Ufficialmente è fisica.",
+     "en": "Auer blinked back. We're learning Morse now. Officially it's physics.",
+     "dialect": "Auer hot zruckgeblinkt. Mir tian iaz morsn. Offiziell isch's Physik."
+    }
+   }
+  },
+  {
+   "id": "inn_dishes",
+   "giver": "hildegard_pircher",
+   "title": {
+    "de": "Neunzig Teller",
+    "it": "Novanta piatti",
+    "en": "Ninety plates"
+   },
+   "when": {
+    "time": [
+     "11:00",
+     "22:30"
+    ]
+   },
+   "goal": "Carry ninety plates at the wedding party; balance and right of way.",
+   "steps": [
+    {
+     "do": "deliver",
+     "what": "plates",
+     "at": "m_inn",
+     "count": 90,
+     "max_damage": 6,
+     "max_minutes": 8
+    }
+   ],
+   "fails_when": "seven plates break",
+   "reward": {
+    "euro": 40,
+    "rep": 5,
+    "town_rep": 1
+   },
+   "mischief": {
+    "option": "Bring the soup to the table with the speech.",
+    "euro_factor": 1.5,
+    "town_rep": -2
+   },
+   "texts": {
+    "offer": {
+     "de": "Du trägst. Sechs Teller pro Weg, Daumen weg von der Suppe. Los.",
+     "it": "Tu porti. Sei piatti a viaggio, pollice fuori dalla minestra. Via.",
+     "en": "You're carrying. Six plates a trip, thumbs out of the soup. Go.",
+     "dialect": "Du trogsch. Sechs Teller pro Weg, Daum weck fa der Supp. Gemmer."
+    },
+    "done": {
+     "de": "Fünfundachtzig ganz. Die anderen waren hässlich. Setz dich. Nein, steh auf, du isst im Stehen.",
+     "it": "Ottantacinque interi. Gli altri erano brutti. Siediti. No, alzati, si mangia in piedi.",
+     "en": "Eighty-five in one piece. The others were ugly. Sit down. No, get up, you'll eat standing.",
+     "dialect": "Finfaochtzig gonz. Di ondern sein schiach gwesn. Hock di nieder. Na, steah au, gessn werd in Stian."
+    },
+    "done_mischief": {
+     "de": "Die Rede hat nach der Suppe aufgehört. Du hast neunzig Leben gerettet.",
+     "it": "Il discorso è finito dopo la minestra. Hai salvato novanta vite.",
+     "en": "The speech stopped after the soup. You saved ninety lives.",
+     "dialect": "Di Red hot noch der Supp augheart. Neinzig Lebn hosch grettet."
+    }
+   }
+  },
+  {
+   "id": "old_moped",
+   "giver": "notburga_mair",
+   "title": {
+    "de": "Das Moped im Schuppen",
+    "it": "Il motorino nel capanno",
+    "en": "The moped in the shed"
+   },
+   "when": {
+    "season": [
+     "spring",
+     "summer",
+     "autumn"
+    ]
+   },
+   "goal": "Start the moped of the former postwoman after thirty years; she gives instructions from the bench.",
+   "steps": [
+    {
+     "do": "find",
+     "what": "moped",
+     "at": "m_trail"
+    },
+    {
+     "do": "fix",
+     "what": "moped",
+     "at": "a_garage"
+    },
+    {
+     "do": "deliver",
+     "what": "moped",
+     "at": "m_square",
+     "max_damage": 5
+    }
+   ],
+   "fails_when": "the engine floods three times",
+   "reward": {
+    "euro": 0,
+    "rep": 12,
+    "town_rep": 1,
+    "extra": "the old post moped"
+   },
+   "mischief": {
+    "option": "Let her drive.",
+    "euro_factor": 1.5,
+    "town_rep": -2
+   },
+   "texts": {
+    "offer": {
+     "de": "Zwei Tritte, dann beleidigen, dann ein Tritt. Anders springt es nicht an.",
+     "it": "Due calci, poi un insulto, poi un calcio. Altrimenti non parte.",
+     "en": "Two kicks, then insult it, then one more kick. It won't start any other way.",
+     "dialect": "Zwoa Tritt, nor beleidign, nor oa Tritt. Ondersch springt's net un."
+    },
+    "done": {
+     "de": "Der Ton. Hörst du? Das ist 1964. Mach es aus, bevor es mich mitnimmt.",
+     "it": "Quel suono. Senti? È il 1964. Spegnilo, prima che mi porti via.",
+     "en": "That sound. Hear it? That's 1964. Turn it off before it carries me away.",
+     "dialect": "Der Ton. Hearsch? Sell isch 1964. Stell's o, vor's mi mitnimmp."
+    },
+    "done_mischief": {
+     "de": "Neunundachtzig Jahre und vierundsiebzig Sachen. Der Polizist hat salutiert.",
+     "it": "Ottantanove anni e settantaquattro all'ora. Il vigile ha fatto il saluto.",
+     "en": "Eighty-nine years old and seventy-four an hour. The officer saluted.",
+     "dialect": "Neinaochtzig Johr und vieraniebzg Sochn. Der Polizischt hot salutiert."
+    }
+   }
+  },
+  {
+   "id": "night_nurse_lift",
+   "giver": "federica_nicolussi",
+   "title": {
+    "de": "Nach der Nachtschicht",
+    "it": "Dopo il turno di notte",
+    "en": "After the night shift"
+   },
+   "when": {
+    "time": [
+     "05:30",
+     "08:00"
+    ]
+   },
+   "vehicle": "golf2",
+   "goal": "Drive three tired nurses home; the one who sleeps must not wake up.",
+   "steps": [
+    {
+     "do": "load",
+     "what": "nurses",
+     "at": "b_bozen",
+     "count": 3
+    },
+    {
+     "do": "deliver",
+     "what": "nurses",
+     "at": "homes",
+     "max_damage": 2
+    }
+   ],
+   "fails_when": "somebody wakes up",
+   "reward": {
+    "euro": 30,
+    "rep": 6,
+    "town_rep": 1
+   },
+   "mischief": {
+    "option": "Take the bumpy road with the radio on Blechwelle.",
+    "euro_factor": 1.5,
+    "town_rep": -2
+   },
+   "texts": {
+    "offer": {
+     "de": "Drei Leute, null Worte. Wenn du redest, messe ich dir den Blutdruck.",
+     "it": "Tre persone, zero parole. Se parli ti misuro la pressione.",
+     "en": "Three people, no words. If you talk I'll take your blood pressure.",
+     "dialect": "Drei Leit, null Werter. Wenn du redsch, miss i dir in Blutdruck."
+    },
+    "done": {
+     "de": "Alle schlafen. Einer im Hausgang. Das zählt als zu Hause.",
+     "it": "Dormono tutte. Una nell'androne. Vale come a casa.",
+     "en": "All asleep. One of them in the hallway. That counts as home.",
+     "dialect": "Olle schlofn. Oane in Gong. Sell zählt als dahoam."
+    },
+    "done_mischief": {
+     "de": "Eine Polka um sechs. Wir waren alle wach und haben mitgesungen. Ich hasse dich ein bisschen.",
+     "it": "Una polka alle sei. Eravamo tutte sveglie e cantavamo. Ti odio un pochino.",
+     "en": "A polka at six. We were all awake and singing along. I hate you a little bit.",
+     "dialect": "A Polka um sechse. Olle sein mir wach gwesn und hobn mitgsungen. I mog di heit net gonz."
+    }
+   }
+  },
+  {
+   "id": "tractor_mirror",
+   "giver": "konrad_plattner",
+   "title": {
+    "de": "Mit der Hand, nicht mit der Kupplung",
+    "it": "Con la mano, non con la frizione",
+    "en": "By hand, not by clutch"
+   },
+   "when": {
+    "season": [
+     "winter",
+     "spring"
+    ],
+    "time": [
+     "08:00",
+     "16:00"
+    ]
+   },
+   "vehicle": "fendt",
+   "goal": "Drive the Fendt through a narrow row without touching a post.",
+   "steps": [
+    {
+     "do": "goto",
+     "at": "m_vineyard"
+    },
+    {
+     "do": "race",
+     "what": "narrow_row",
+     "at": "m_vineyard",
+     "max_damage": 1,
+     "max_minutes": 8
+    }
+   ],
+   "fails_when": "you touch a post",
+   "reward": {
+    "euro": 60,
+    "rep": 6,
+    "town_rep": 1
+   },
+   "mischief": {
+    "option": "Write a word into the field with the tyres, large enough for the church tower.",
+    "euro_factor": 1.5,
+    "town_rep": -2
+   },
+   "texts": {
+    "offer": {
+     "de": "Zwölf Zentimeter links, zwölf rechts. Der Sohn hat eine Kamera. Du hast Augen.",
+     "it": "Dodici centimetri a sinistra, dodici a destra. Mio figlio ha la telecamera. Tu hai gli occhi.",
+     "en": "Twelve centimetres left, twelve right. My son has a camera. You have eyes.",
+     "dialect": "Zwelf Zentimeter links, zwelfe rechts. Der Suhn hot a Kamera. Du hosch Augn."
+    },
+    "done": {
+     "de": "Kein Pfosten. Das kann man so lassen.",
+     "it": "Nemmeno un palo. Può andare.",
+     "en": "Not one post. It'll do.",
+     "dialect": "Koa Stickl. Sell konn man lossn."
+    },
+    "done_mischief": {
+     "de": "Vom Kirchturm aus steht da \"Hoi\". Der Pfarrer hat zurückgegrüßt. Setz es im Frühling wieder zu.",
+     "it": "Dal campanile si legge \"Hoi\". Il parroco ha ricambiato. In primavera lo richiudi.",
+     "en": "From the church tower it says \"Hoi\". The priest said hello back. You'll fill it in again in spring.",
+     "dialect": "Fan Kirchturm aus steat do \"Hoi\". Der Pforrer hot zruckgriaßt. In Longes mochsch es wieder zua."
+    }
+   }
+  }
+ ]
+}

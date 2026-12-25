@@ -1,0 +1,14 @@
+{
+ "area": "auer-montan",
+ "heightStep": 8,
+ "tolerance": 0.8,
+ "joinDistance": 4,
+ "hamlets": ["Kalditsch", "Holen", "Kaltenbrunn", "Unterradein", "Neuradein", "Oberradein", "Glen", "Gschnon", "Hinterholen", "Eich", "Mühlen", "Oberwinkl", "Unterwinkl"],
+ "skyline": {
+  "from": [-1500, -1500],
+  "eye": 300,
+  "angles": [74, 131],
+  "points": 640,
+  "bands": [[600, 2200], [2200, 4200], [4200, 7000], [7000, 10500], [10500, 15000], [15000, 19500], [19500, 26000], [26000, 60000]]
+ }
+}

@@ -1,0 +1,21 @@
+{
+  "startMap": "/Game/Hoamat/Maps/L_AuerMontan",
+  "backups": 2,
+  "autoSlots": 3,
+  "autoGapSeconds": 60,
+  "autoRetrySeconds": 30,
+  "autoMaxAttention": 0,
+  "safeSeconds": 3,
+  "crashAcceleration": 30,
+  "snapshotSeconds": 1,
+  "streamingTimeoutSeconds": 30,
+  "restoreSpeed": true,
+  "repairDistanceMetres": 150,
+  "maxBrokenThings": 20000,
+  "thumbnail": {
+    "width": 480,
+    "height": 270,
+    "quality": 80,
+    "waitSeconds": 0.5
+  }
+}

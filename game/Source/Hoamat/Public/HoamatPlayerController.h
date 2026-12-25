@@ -55,6 +55,10 @@ private:
 	TObjectPtr<UInputAction> Reset;
 	UPROPERTY()
 	TObjectPtr<UInputAction> SwitchVehicle;
+	UPROPERTY()
+	TObjectPtr<UInputAction> QuickSave;
+	UPROPERTY()
+	TObjectPtr<UInputAction> QuickLoad;
 
 	void CreateControls();
 	AHoamatVehicle* Vehicle() const;
@@ -67,4 +71,8 @@ private:
 	void OnCamera();
 	void OnReset();
 	void OnSwitchVehicle();
+	void OnHandbrakePressed();
+	bool HandbrakeToggles() const;
+	void OnQuickSave();
+	void OnQuickLoad();
 };

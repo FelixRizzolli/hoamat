@@ -1,0 +1,38 @@
+{
+"version": 1,
+"_note": "secure_hours: until tape and cones stand there. wait_hours: until work may begin. minutes: working time. euro ASSUMED. guilt: 0 to 100 of the town, falls by guilt_per_day.",
+"guilt_per_day": 6,
+"join_metres": 15,
+"paid_factor": 0.25,
+"crews": {
+"council": {"de": "Bauhof", "it": "Operai comunali", "en": "Council workers", "from": "07:30", "to": "16:30", "teams": 2, "weekend": false, "vehicle": "Van", "prop": "cones"},
+"builders": {"de": "Maurer", "it": "Muratori", "en": "Builders", "from": "07:00", "to": "17:00", "teams": 2, "weekend": false, "vehicle": "Van", "prop": "scaffold"},
+"carpenter": {"de": "Tischler", "it": "Falegname", "en": "Carpenter", "from": "07:30", "to": "17:00", "teams": 1, "weekend": false, "vehicle": "Van", "prop": "trestle"},
+"glazier": {"de": "Glaser", "it": "Vetraio", "en": "Glazier", "from": "08:00", "to": "17:00", "teams": 1, "weekend": false, "vehicle": "Van", "prop": "glass_rack"},
+"farmers": {"de": "Bauern", "it": "Contadini", "en": "Farmers", "from": "06:30", "to": "19:00", "teams": 3, "weekend": true, "vehicle": "Tractor", "prop": "posts"},
+"electrician": {"de": "Elektriker", "it": "Elettricista", "en": "Electrician", "from": "07:30", "to": "16:30", "teams": 1, "weekend": false, "vehicle": "Van", "prop": "ladder"},
+"owners": {"de": "Besitzer", "it": "Proprietari", "en": "Owners", "from": "08:00", "to": "19:00", "teams": 6, "weekend": true, "vehicle": "", "prop": "broom"}
+},
+"kinds": {
+"sign": {"de": "Verkehrsschild", "it": "Segnale stradale", "en": "Road sign", "crew": "council", "secure_hours": 3, "wait_hours": 18, "minutes": 40, "euro": 180, "guilt": 1.5, "deed": ""},
+"fence": {"de": "Zaun", "it": "Recinto", "en": "Fence", "crew": "farmers", "secure_hours": 2, "wait_hours": 14, "minutes": 90, "euro": 220, "guilt": 3, "deed": "fence_broken"},
+"vines": {"de": "Rebzeile", "it": "Filare", "en": "Row of vines", "crew": "farmers", "secure_hours": 3, "wait_hours": 20, "minutes": 240, "euro": 650, "guilt": 6, "deed": "vines_broken"},
+"lamp": {"de": "Straßenlampe", "it": "Lampione", "en": "Street lamp", "crew": "electrician", "secure_hours": 1, "wait_hours": 20, "minutes": 120, "euro": 1400, "guilt": 3, "deed": ""},
+"bench": {"de": "Bank", "it": "Panchina", "en": "Bench", "crew": "council", "secure_hours": 4, "wait_hours": 30, "minutes": 60, "euro": 480, "guilt": 3, "deed": "bench_broken"},
+"window": {"de": "Fenster", "it": "Finestra", "en": "Window", "crew": "glazier", "secure_hours": 1, "wait_hours": 10, "minutes": 80, "euro": 320, "guilt": 4, "deed": "window_broken"},
+"door": {"de": "Tür", "it": "Porta", "en": "Door", "crew": "carpenter", "secure_hours": 1, "wait_hours": 12, "minutes": 120, "euro": 750, "guilt": 4, "deed": ""},
+"wall": {"de": "Mauer", "it": "Muro", "en": "Wall", "crew": "builders", "secure_hours": 3, "wait_hours": 36, "minutes": 480, "euro": 1800, "guilt": 5, "deed": "wall_broken"},
+"house_front": {"de": "Hausfassade", "it": "Facciata", "en": "House front", "crew": "builders", "secure_hours": 1, "wait_hours": 48, "minutes": 1500, "euro": 9500, "guilt": 10, "deed": "wall_broken"},
+"guard_rail": {"de": "Leitplanke", "it": "Guardrail", "en": "Crash barrier", "crew": "council", "secure_hours": 1, "wait_hours": 24, "minutes": 180, "euro": 900, "guilt": 3, "deed": ""},
+"crates": {"de": "Obstkisten", "it": "Cassette di frutta", "en": "Fruit crates", "crew": "owners", "secure_hours": 0.5, "wait_hours": 1, "minutes": 40, "euro": 90, "guilt": 2, "deed": "crates_smashed"},
+"stall": {"de": "Marktstand", "it": "Bancarella", "en": "Market stall", "crew": "owners", "secure_hours": 0.5, "wait_hours": 6, "minutes": 180, "euro": 600, "guilt": 5, "deed": "fest_ruined"},
+"garden": {"de": "Garten", "it": "Orto", "en": "Garden", "crew": "owners", "secure_hours": 1, "wait_hours": 8, "minutes": 150, "euro": 160, "guilt": 4, "deed": "garden_ruined"},
+"hive": {"de": "Bienenstock", "it": "Arnia", "en": "Beehive", "crew": "owners", "secure_hours": 0.5, "wait_hours": 5, "minutes": 90, "euro": 260, "guilt": 6, "deed": "hive_broken"},
+"hydrant": {"de": "Hydrant", "it": "Idrante", "en": "Hydrant", "crew": "council", "secure_hours": 0.3, "wait_hours": 2, "minutes": 150, "euro": 1100, "guilt": 4, "deed": "hydrant_broken"},
+"postbox": {"de": "Briefkasten", "it": "Buca delle lettere", "en": "Postbox", "crew": "council", "secure_hours": 4, "wait_hours": 40, "minutes": 40, "euro": 210, "guilt": 3, "deed": "postbox_broken"},
+"bus_stop": {"de": "Wartehäuschen", "it": "Pensilina", "en": "Bus shelter", "crew": "council", "secure_hours": 2, "wait_hours": 30, "minutes": 240, "euro": 3200, "guilt": 4, "deed": "bus_blocked"},
+"tree": {"de": "Baum", "it": "Albero", "en": "Tree", "crew": "farmers", "secure_hours": 1, "wait_hours": 16, "minutes": 160, "euro": 300, "guilt": 3, "deed": ""},
+"road": {"de": "Straßenbelag", "it": "Manto stradale", "en": "Road surface", "crew": "council", "secure_hours": 1, "wait_hours": 24, "minutes": 200, "euro": 700, "guilt": 2, "deed": ""},
+"car": {"de": "Geparktes Auto", "it": "Auto parcheggiata", "en": "Parked car", "crew": "owners", "secure_hours": 2, "wait_hours": 10, "minutes": 240, "euro": 1500, "guilt": 4, "deed": "car_damaged"}
+}
+}
