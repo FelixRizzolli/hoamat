@@ -1015,6 +1015,22 @@
       "clothes_apron_pattern": 0.12,
       "clothes_hat_pattern": 0.12
     },
+    "skip": {
+      "all": {
+        "clothes_legs": ["none"],
+        "clothes_top": ["none"],
+        "clothes_shoes": ["none"]
+      },
+      "Woman": {
+        "hair_style": ["s_hair_loss", "s_recede_messy", "s_balding_stubble"]
+      }
+    },
+    "without": {
+      "clothes_shirt": {
+        "dirndl": {"clothes_legs": "none"},
+        "summer": {"clothes_legs": "none"}
+      }
+    },
     "same": {
       "skin_eye_right": "skin_eye_left",
       "accessories_earring_r": "accessories_earring_l"

@@ -4,7 +4,7 @@
   "hairlineRagged": 1.6,
   "capHairs": 24000,
   "capSteps": 15,
-  "width": 0.012,
+  "width": 0.015,
   "rim": [4.7, -1.5],
   "short": {"length": [14, 30], "lift": [0.1, 0.55], "cross": 0.15},
   "crown": {

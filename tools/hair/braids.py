@@ -320,8 +320,8 @@ def write(file, strands):
             co = np.ones((len(hair), 4), np.float32)
             co[:, :3] = hair
             spline.points.foreach_set('co', co.ravel())
-            radius = np.ones(len(hair), np.float32)
-            radius[-2:] = (0.6, 0.25)
+            radius = np.full(len(hair), SETTINGS['width'] / 2, np.float32)
+            radius[-2:] *= (0.6, 0.25)
             spline.points.foreach_set('radius', radius)
     item = bpy.data.objects.new('hair', curve)
     bpy.context.collection.objects.link(item)
