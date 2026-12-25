@@ -651,7 +651,7 @@ void AHoamatStandInPeople::DrawProp(const FFigure& F, const FVector Hands[2])
 	case EPeopleProp::Hoe:
 	{
 		const bool bBroom = F.Gesture == TEXT("sweep");
-		const FVector End = Hands[1] + Stick * FMath::Min(95.f, FMath::Max(10.f, float(Hands[1].Z - F.Feet.Z - 3) / FMath::Max(0.3f, float(-Stick.Z))));
+		const FVector End = Hands[1] + Stick * FMath::Min(150.f, FMath::Max(10.f, float(Hands[1].Z - F.Feet.Z - 3) / FMath::Max(0.3f, float(-Stick.Z))));
 		AddLimb(Hands[0] - Stick * 25, End, 3, Wood);
 		Add(Cube, FTransform(Facing, End, bBroom ? FVector(0.07f, 0.38f, 0.1f) : FVector(0.16f, 0.14f, 0.02f)), bBroom ? Red : Metal);
 		break;
@@ -781,11 +781,16 @@ void AHoamatStandInPeople::Update()
 			const FVector Above = Head + FVector(0, 0, 32);
 			const bool bShow = F.BubbleLeft > 0 && Distance < BubbleDistance;
 			F.Bubble->SetVisibility(bShow);
-			if (bShow)
+			if (bShow && Player && Player->PlayerCameraManager)
 			{
 				// about the same size on the screen from everywhere, and never larger than the figure
 				F.Bubble->SetWorldSize(FMath::Clamp(Distance * 0.022f, 3.f, 18.f));
-				F.Bubble->SetWorldLocationAndRotation(Above, (Eye - Above).Rotation());
+				// parallel to the picture, so that lines are straight; a dark board behind keeps the words readable everywhere
+				const FQuat Turn = (Player->PlayerCameraManager->GetCameraRotation().Quaternion() * FRotator(0, 180, 0).Quaternion());
+				F.Bubble->SetWorldLocationAndRotation(Above, Turn);
+				const FVector Words = F.Bubble->GetTextWorldSize();
+				const float Edge = F.Bubble->WorldSize * 0.4f;
+				Add(Cube, FTransform(Turn, Above + Turn.RotateVector(FVector(-1.5f, 0, Words.Z / 2)), FVector(0.01f, (Words.Y + 2 * Edge) / 100, (Words.Z + 2 * Edge) / 100)), FLinearColor(0.012f, 0.014f, 0.018f));
 			}
 		}
 	}

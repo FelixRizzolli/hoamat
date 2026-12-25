@@ -149,7 +149,7 @@ void AHoamatPeopleLook::Tick(float Seconds)
 		return;
 	}
 	Time += FMath::Min(Seconds, 0.1f);
-	const double Marks[] = { 15, 17, 20, 21, 24, 26, 28, 31, 33, 60, 61, 64, 65, 67, 68, 78, 88, 89 };
+	const double Marks[] = { 15, 17, 20, 21, 24, 26, 28, 31, 33, 60, 61, 64, 65, 67, 68, 78, 79, 80 };
 	if (Time > 34 && Time < 60)
 	{
 		++Frames;
@@ -164,7 +164,7 @@ void AHoamatPeopleLook::Tick(float Seconds)
 	for (int32 i = 0; i < 2; ++i)
 	{
 		// with all bodies, and with nobody
-		if (Time > (i == 0 ? 34 : 79) && Time < (i == 0 ? 60 : 88))
+		if (Time > (i == 0 ? 34 : 70) && Time < (i == 0 ? 60 : 78))
 		{
 			++Timed[i];
 			GameMs[i] += FPlatformTime::ToMilliseconds(GGameThreadTime);

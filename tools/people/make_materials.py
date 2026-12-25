@@ -19,7 +19,7 @@ if (arm < 0.5)
     if (P.z > Body.y && P.z < Body.y + 1.5) c = Shirt * 0.7;
     float up = P.z - Face.x;
     float front = P.y - Face.y;
-    if ((up > Face.z && front < 2.0 + max(0.0, up - 9.0) * 2.0) && Face.z < 500) { c = Hair; r = 0.6; }
+    if (up > Face.z && (up > -7 || side < 9.5) && (front < 2.0 + max(0.0, up - 9.0) * 2.0) && Face.z < 500) { c = Hair; r = 0.6; }
     if (Face.w > 0.5 && up < 3.0 && up > -4.0 && front > 4.0) { c = Hair; r = 0.7; }
 }
 else if (side > Cut.x) { c = Skin; r = 0.5; }
