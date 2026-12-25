@@ -137,6 +137,13 @@ def ground(p):
     return unreal.Vector(p[0] * 100, p[1] * 100, p[2] * 100)
 
 
+def under(world, at, up, down, ignore):
+    """Height in metres of what lies below a place, or None"""
+    hit = unreal.SystemLibrary.line_trace_single(world, ground((at[0], at[1], at[2] + up)), ground((at[0], at[1], at[2] - down)),
+        unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, ignore, unreal.DrawDebugTrace.NONE, True)
+    return hit.to_tuple()[4].z / 100 if hit and hit.to_tuple()[0] else None
+
+
 def frames(seconds):
     for _ in range(int(seconds * FPS)):
         yield
@@ -357,12 +364,22 @@ class Test:
         self.player.view_vehicle()
         yield from self.wheels(key)
 
+    def check_roads(self, route, label):
+        """roads.json is not in git. An old one does not fit the map, and every number would be wrong."""
+        places = [route.at(s) for s in range(0, int(min(route.s[-1], 100)), 4)]
+        heights = [under(self.world, p, 3, 3, [self.car()]) for p in places]
+        good = sum(h is not None and abs(h - p[2]) < .3 for h, p in zip(heights, places))
+        if good < .8 * len(places):
+            raise RuntimeError(f'roads.json does not belong to this map: only {good} of {len(places)} places of the road "{label}" '
+                'are where it says. Copy or build the one of this commit (pipeline/build_area.py).')
+
     def drive(self, key, label, points, seconds, limit, shots=False):
         """Full throttle along the route, braking only for corners and the speed limit."""
         route = Route(points)
         car = self.car()
         car.place_on_ground(ground(route.p[0]), unreal.Rotator(0, 0, route.facing()))
         yield from frames(2)
+        self.check_roads(route, label)
         data = self.config[key]
         wheelbase = (data['wheels']['front']['position'][0] - data['wheels']['rear']['position'][0]) / 100
         car, x, y, z, speed, wheels = self.state()
@@ -405,6 +422,9 @@ class Test:
                 lowest, highest = min(lowest, z - centre - road), max(highest, z - centre - road)
             worst_off = max(worst_off, off)
             worst_up = min(worst_up, car.get_actor_up_vector().z)
+            if frame % 30 == 0 and under(self.world, (x, y, z), 0, 500, [car]) is None:
+                unreal.log_error(f'HOAMAT FAIL {key} {label}: fell through the world at {x:.0f} {y:.0f} {z:.0f}')
+                break
             climb = z - begin[2]
             if frame % (FPS * 5) == 0:
                 log(f'{key} {label} t={t:.0f}s pos {x:.1f} {y:.1f} {z:.1f} speed {speed:.1f} km/h gear {car.get_gear()} wheels {wheels}')
