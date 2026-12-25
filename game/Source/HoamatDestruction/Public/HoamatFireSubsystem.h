@@ -31,7 +31,7 @@ struct FHoamatFireInfo
 
 /** Block "fire" of HoamatSave */
 USTRUCT(BlueprintType)
-struct FHoamatFireSave
+struct HOAMATDESTRUCTION_API FHoamatFireSave
 {
 	GENERATED_BODY()
 
