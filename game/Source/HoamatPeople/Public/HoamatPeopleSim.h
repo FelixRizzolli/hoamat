@@ -126,6 +126,8 @@ struct FPeopleLine
 	FName Mood;
 	/** Time to read it */
 	float Seconds = 2;
+	/** Part of a talk with the player: its window shows the words already */
+	bool bInTalk = false;
 };
 
 enum class EPeopleAnswer : uint8 { Choice, AskOffer, Accept, Leave };

@@ -250,6 +250,7 @@ void FPeopleSim::ShowNode(int32 Node)
 	{
 		SetGesture(*L, N.Gesture.IsNone() ? FName(TEXT("talk")) : N.Gesture);
 	}
+	Talking.Line.bInTalk = true;
 	Bodies->Say(Person, Talking.Line);
 	OnTalk.Broadcast(Talking);
 }
@@ -283,6 +284,7 @@ void FPeopleSim::Choose(int32 Option)
 		{
 			Talking.Options.Add({ Data->Leave.Text, INDEX_NONE, EPeopleAnswer::Leave });
 		}
+		Talking.Line.bInTalk = true;
 		Bodies->Say(Talking.Person, Talking.Line);
 		OnTalk.Broadcast(Talking);
 		return;
