@@ -369,8 +369,8 @@ if (crown > 0)
 	if (Missing > 0.5 && top && tooth == 8)
 	{
 		// the gum keeps its place, only the crown goes up into it
-		float deep = saturate((UV.y - 0.074) / 0.016);
-		move += float3(0, -0.3, 0.9) * deep;
+		float deep = saturate((UV.y - 0.081) / 0.012);
+		move += float3(0, -0.3, 0.75) * deep;
 	}
 }
 return move * crown;
@@ -378,7 +378,7 @@ return move * crown;
 
 	// steel of the braces and the gold tooth: red says gold, green steel
 	const TCHAR* ToothMetalCode = TEXT(R"(
-float gold = Gold > 0.5 && top && tooth == 9 ? smoothstep(0.069, 0.079, UV.y) : 0;
+float gold = Gold > 0.5 && top && tooth == 9 ? smoothstep(0.076, 0.083, UV.y) : 0;
 float steel = 0;
 if (Braces > 0.5 && crown > 0 && tooth >= 2 && tooth <= 11)
 {
