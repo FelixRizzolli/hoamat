@@ -191,7 +191,7 @@ void UHoamatTogetherSubsystem::Connect()
 	}
 #endif
 	using FMake = TUniquePtr<FTogetherLink> (*)(UHoamatTogetherSubsystem&);
-	for (const FMake Make : { &MakeTasksLink, &MakeSoundLink, &MakePlayerLink, &MakePeopleLink, &MakeScreensLink, &MakeDestructionLink, &MakeAnimalsLink, &MakeSaveLink })
+	for (const FMake Make : { &MakeTasksLink, &MakeSoundLink, &MakePlayerLink, &MakePeopleLink, &MakeScreensLink, &MakeDestructionLink, &MakeHornLink, &MakeAnimalsLink, &MakeSaveLink })
 	{
 		if (TUniquePtr<FTogetherLink> Link = Make(*this))
 		{
