@@ -21,7 +21,7 @@ DEFINE_LOG_CATEGORY(LogHoamatTogether);
 namespace
 {
 	/** Speed of the clock while there is no sky, the same as the sky has */
-	constexpr float OwnClockSpeed = 20;
+	constexpr float OwnClockSpeed = 10;
 	/** Snow covers everything from this depth on, cm */
 	constexpr float FullSnow = 8;
 	/** Heavy rain, mm per hour */
