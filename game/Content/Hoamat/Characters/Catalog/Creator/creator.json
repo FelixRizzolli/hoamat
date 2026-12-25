@@ -1,5 +1,25 @@
 {
   "texts": {
+    "light_soft": {
+      "en": "Light: soft",
+      "de": "Licht: weich",
+      "it": "Luce: morbida"
+    },
+    "light_day": {
+      "en": "Light: day",
+      "de": "Licht: Tag",
+      "it": "Luce: giorno"
+    },
+    "light_evening": {
+      "en": "Light: evening",
+      "de": "Licht: Abend",
+      "it": "Luce: sera"
+    },
+    "light_neutral": {
+      "en": "Light: neutral",
+      "de": "Licht: neutral",
+      "it": "Luce: neutra"
+    },
     "title": {
       "en": "Character",
       "de": "Figur",

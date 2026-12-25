@@ -1,7 +1,7 @@
 # Runs the character creator by itself: the automatic test, or pictures of all its screens.
 #   tools\test-creator.ps1                          the test, result in build\creator\test.txt
 #   tools\test-creator.ps1 -Shots -Width 1280 -Height 720
-# Needs tools\build-character.ps1 first. -Game <Hoamat.exe> runs a cooked build instead.
+# Needs tools\build-character.ps1 and tools\build-character-studio.ps1 first. -Game <Hoamat.exe> runs a cooked build instead.
 [CmdletBinding(PositionalBinding = $false)]
 param([switch]$Shots, [int]$Width = 1920, [int]$Height = 1080, [string]$Engine = '', [string]$Game = '')
 $ErrorActionPreference = 'Stop'
@@ -24,7 +24,7 @@ if ($Shots) {
     $task = "-HoamatCreatorTest=`"$($report -replace '\\', '/')`""
     $log = "$out\test.log"
 }
-$arguments = @('/Game/Hoamat/Characters/Test/Generated/L_CharacterCreator', '-RenderOffscreen', '-windowed', "-ResX=$Width", "-ResY=$Height",
+$arguments = @('/Game/Hoamat/Characters/Creator/L_CharacterCreator?game=/Script/HoamatCharacter.HoamatCreatorMode', '-RenderOffscreen', '-windowed', "-ResX=$Width", "-ResY=$Height",
     '-ForceRes', '-unattended', '-nosplash', '-nosound', $task, "-abslog=`"$log`"")
 if ($Game) {
     $run = Start-Process $Game -Wait -PassThru -ArgumentList $arguments

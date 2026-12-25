@@ -6,6 +6,7 @@
 
 class ACameraActor;
 class AHoamatCharacter;
+class AHoamatCreatorCamera;
 class FHoamatCreatorDriver;
 class FHoamatCreatorModel;
 class SHoamatCreatorWidget;
@@ -44,6 +45,10 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<ACameraActor> Camera;
 
+	/** The camera of the studio, if the level has one. It frames the views instead of the one above. */
+	UPROPERTY(Transient)
+	TObjectPtr<AHoamatCreatorCamera> StudioCamera;
+
 	TSharedPtr<FHoamatCreatorModel> Model;
 	TSharedPtr<SHoamatCreatorWidget> Widget;
 	TSharedPtr<FHoamatCreatorDriver> Driver;
@@ -61,4 +66,5 @@ private:
 
 	void SetView(FName NewView);
 	void UpdateCamera(float DeltaSeconds);
+	void NextLight();
 };

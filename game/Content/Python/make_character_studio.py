@@ -227,7 +227,7 @@ def level(found, meshes_):
     volume.set_editor_property('settings', settings)
 
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
-    mode = unreal.load_class(None, '/Script/HoamatCharacter.HoamatCreatorTestMode')
+    mode = unreal.load_class(None, '/Script/HoamatCharacter.HoamatCreatorMode')
     world.get_world_settings().set_editor_property('default_game_mode', mode)
     levels.save_current_level()
 

@@ -20,6 +20,8 @@ namespace
 {
 	/** Degrees per pixel of dragging and per second of a stick */
 	constexpr float DragTurn = 0.45f;
+	constexpr float DragTilt = 0.15f;
+	constexpr float StickTiltSpeed = 40;
 	constexpr float StickTurnSpeed = 150;
 	constexpr int32 SliderSteps = 40;
 	constexpr float DeadZone = 0.25f;
@@ -32,12 +34,14 @@ namespace
 	public:
 		SLATE_BEGIN_ARGS(SHoamatDragArea) {}
 			SLATE_EVENT(FHoamatDrag, OnTurn)
+			SLATE_EVENT(FHoamatDrag, OnTilt)
 			SLATE_EVENT(FHoamatDrag, OnZoom)
 		SLATE_END_ARGS()
 
 		void Construct(const FArguments& Args)
 		{
 			OnTurn = Args._OnTurn;
+			OnTilt = Args._OnTilt;
 			OnZoom = Args._OnZoom;
 		}
 
@@ -47,7 +51,7 @@ namespace
 
 		virtual FReply OnMouseButtonDown(const FGeometry&, const FPointerEvent& Event) override
 		{
-			Last = Event.GetScreenSpacePosition().X;
+			Last = Event.GetScreenSpacePosition();
 			return FReply::Handled().CaptureMouse(AsShared());
 		}
 		virtual FReply OnMouseMove(const FGeometry&, const FPointerEvent& Event) override
@@ -56,8 +60,9 @@ namespace
 			{
 				return FReply::Unhandled();
 			}
-			OnTurn.ExecuteIfBound(Event.GetScreenSpacePosition().X - Last);
-			Last = Event.GetScreenSpacePosition().X;
+			OnTurn.ExecuteIfBound(Event.GetScreenSpacePosition().X - Last.X);
+			OnTilt.ExecuteIfBound(Event.GetScreenSpacePosition().Y - Last.Y);
+			Last = Event.GetScreenSpacePosition();
 			return FReply::Handled();
 		}
 		virtual FReply OnMouseButtonUp(const FGeometry&, const FPointerEvent&) override
@@ -76,8 +81,9 @@ namespace
 
 	private:
 		FHoamatDrag OnTurn;
+		FHoamatDrag OnTilt;
 		FHoamatDrag OnZoom;
-		float Last = 0;
+		FVector2D Last = FVector2D::ZeroVector;
 	};
 
 	/** The darkening that lifts the menu off the scene: beside the panel and along the bottom */
@@ -182,6 +188,8 @@ void SHoamatCreatorWidget::Construct(const FArguments& Args, TSharedRef<FHoamatC
 {
 	Model = InModel;
 	OnView = Args._OnView;
+	Light = Args._Light;
+	OnNextLight = Args._OnNextLight;
 	const float PanelWidth = Number(Model->Settings(), TEXT("ui"), TEXT("panelWidth"), 660);
 
 	const auto Scaler = [this](const TSharedRef<SWidget>& Content) -> TSharedRef<SWidget>
@@ -269,6 +277,7 @@ void SHoamatCreatorWidget::Construct(const FArguments& Args, TSharedRef<FHoamatC
 		[
 			SNew(SHoamatDragArea)
 			.OnTurn_Lambda([this](float Pixel) { PendingTurn += Pixel * DragTurn; })
+			.OnTilt_Lambda([this](float Pixel) { PendingTilt += Pixel * DragTilt; })
 			.OnZoom_Lambda([this](float Steps) { PendingZoom += Steps; })
 		]
 		+ SOverlay::Slot()[SNew(SHoamatShade).Visibility(EVisibility::HitTestInvisible).Edge_Lambda([this] { return Fraction; })]
@@ -872,6 +881,15 @@ void SHoamatCreatorWidget::BuildTools()
 	Add(TEXT("reset_page"), [this] { Model->ResetPage(Page); });
 	Add(TEXT("reset_all"), [this] { Model->ResetAll(); });
 	Start();
+	if (!Light.Get(NAME_None).IsNone())
+	{
+		Group->AddSlot().AutoWidth().Padding(3, 0)
+		[
+			Item(TEXT("btn.light"), Tools, 0, Col++, SHoamatItem::FArguments().FontSize(15)
+				.Text_Lambda([this] { return T(*(TEXT("light_") + Light.Get(NAME_None).ToString())); })
+				.OnPicked_Lambda([this] { OnNextLight.ExecuteIfBound(); }))
+		];
+	}
 	Add(TEXT("settings"), [this] { Open(EHoamatDialog::Settings); });
 	Add(TEXT("characters"), [this] { Open(EHoamatDialog::Characters); }, true, false, true);
 }
@@ -1456,6 +1474,10 @@ FReply SHoamatCreatorWidget::OnAnalogValueChanged(const FGeometry& Geometry, con
 	{
 		StickTurn = Value;
 	}
+	else if (Key == EKeys::Gamepad_RightY)
+	{
+		StickTilt = Value;
+	}
 	else if (Key == EKeys::Gamepad_RightTriggerAxis)
 	{
 		StickZoomIn = Value;
@@ -1478,10 +1500,12 @@ float SHoamatCreatorWidget::ToolFraction() const
 	return Screen > 0 ? FMath::Min((ToolArea->GetTickSpaceGeometry().GetAbsoluteSize().Y + Margin) / Screen, 0.38f) : 0;
 }
 
-void SHoamatCreatorWidget::TakeCameraInput(float DeltaTime, float& Turn, float& Zoom)
+void SHoamatCreatorWidget::TakeCameraInput(float DeltaTime, float& Turn, float& Tilt, float& Zoom)
 {
 	Turn = PendingTurn + StickTurn * StickTurnSpeed * DeltaTime;
 	Zoom = PendingZoom + (StickZoomIn - StickZoomOut) * 6 * DeltaTime;
+	Tilt = PendingTilt + StickTilt * StickTiltSpeed * DeltaTime;
 	PendingTurn = 0;
+	PendingTilt = 0;
 	PendingZoom = 0;
 }

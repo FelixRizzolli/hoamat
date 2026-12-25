@@ -25,6 +25,9 @@ public:
 	SLATE_BEGIN_ARGS(SHoamatCreatorWidget) {}
 		/** The View name of the entry in use */
 		SLATE_EVENT(FHoamatViewWanted, OnView)
+		/** The light of the studio, none without a studio */
+		SLATE_ATTRIBUTE(FName, Light)
+		SLATE_EVENT(FSimpleDelegate, OnNextLight)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args, TSharedRef<FHoamatCreatorModel> InModel);
@@ -41,8 +44,8 @@ public:
 	virtual FReply OnMouseButtonDown(const FGeometry& Geometry, const FPointerEvent& Event) override;
 	virtual FNavigationReply OnNavigation(const FGeometry& Geometry, const FNavigationEvent& Event) override;
 
-	/** Turning in degrees and zoom steps asked for since the last call, by mouse, keys and sticks */
-	void TakeCameraInput(float DeltaTime, float& Turn, float& Zoom);
+	/** Turning and tilting in degrees and zoom steps asked for since the last call, by mouse, keys and sticks */
+	void TakeCameraInput(float DeltaTime, float& Turn, float& Tilt, float& Zoom);
 	/** Part of the width of the screen that the panel covers */
 	float PanelFraction() const { return Fraction; }
 	/** Part of the height of the screen that the toolbar covers at the bottom */
@@ -75,6 +78,8 @@ private:
 
 	TSharedPtr<FHoamatCreatorModel> Model;
 	FHoamatViewWanted OnView;
+	TAttribute<FName> Light;
+	FSimpleDelegate OnNextLight;
 
 	TArray<FNavItem> Items;
 	TSharedPtr<SVerticalBox> HeaderBox;
@@ -115,8 +120,10 @@ private:
 	double StatusUntil = 0;
 
 	float PendingTurn = 0;
+	float PendingTilt = 0;
 	float PendingZoom = 0;
 	float StickTurn = 0;
+	float StickTilt = 0;
 	float StickZoomIn = 0;
 	float StickZoomOut = 0;
 

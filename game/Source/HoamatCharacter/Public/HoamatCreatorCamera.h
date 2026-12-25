@@ -18,6 +18,8 @@ class HOAMATCHARACTER_API UHoamatCreatorLens : public UCameraComponent
 public:
 	/** In half screen widths, positive moves the picture to the left */
 	float Shift = 0;
+	/** In half screen heights, positive moves the picture up */
+	float Rise = 0;
 
 	virtual void GetCameraView(float DeltaTime, FMinimalViewInfo& DesiredView) override;
 };
@@ -46,6 +48,10 @@ public:
 	/** Steps to add, one mouse wheel click is 1. Positive comes closer. */
 	UFUNCTION(BlueprintCallable, Category = "Creator")
 	void Zoom(float Steps);
+
+	/** Share of the screen height that a toolbar covers at the bottom */
+	UFUNCTION(BlueprintCallable, Category = "Creator")
+	void SetToolOffset(float Share);
 
 	/** Share of the screen width that an interface panel covers: positive on the right, negative on the left */
 	UFUNCTION(BlueprintCallable, Category = "Creator")
@@ -92,6 +98,7 @@ private:
 	float Pitch = 0;
 	float Steps = 0;
 	float Panel = 0;
+	float Tools = 0;
 	bool bSnap = true;
 	float BaseYaw = 0;
 
@@ -104,6 +111,7 @@ private:
 	float NowPitch = 0;
 	float NowFov = 28;
 	float NowPanel = 0;
+	float NowTools = 0;
 	float NowStop = 4;
 
 	const class FJsonObject* ViewSettings(FName Name) const;

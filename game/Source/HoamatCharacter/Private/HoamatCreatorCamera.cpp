@@ -136,6 +136,11 @@ void AHoamatCreatorCamera::SetPanelOffset(float Share)
 	Panel = FMath::Clamp(Share, -0.6f, 0.6f);
 }
 
+void AHoamatCreatorCamera::SetToolOffset(float Share)
+{
+	Tools = FMath::Clamp(Share, 0.f, 0.4f);
+}
+
 void AHoamatCreatorCamera::SetLight(FName Light)
 {
 	Find();
@@ -228,6 +233,7 @@ void AHoamatCreatorCamera::Tick(float DeltaSeconds)
 		NowPitch = Pitch;
 		NowFov = WantedFov;
 		NowPanel = Panel;
+		NowTools = Tools;
 		NowStop = WantedStop;
 		bSnap = false;
 	}
@@ -241,16 +247,24 @@ void AHoamatCreatorCamera::Tick(float DeltaSeconds)
 		NowPitch = FMath::FInterpTo(NowPitch, Pitch, DeltaSeconds, Speed * 1.5f);
 		NowFov = FMath::FInterpTo(NowFov, WantedFov, DeltaSeconds, Speed);
 		NowPanel = FMath::FInterpTo(NowPanel, Panel, DeltaSeconds, Speed);
+		NowTools = FMath::FInterpTo(NowTools, Tools, DeltaSeconds, Speed);
 		NowStop = FMath::FInterpTo(NowStop, WantedStop, DeltaSeconds, Speed);
 	}
 	Character->SetActorRotation(FRotator(0, BaseYaw + NowYaw, 0));
 
-	const float HalfTan = FMath::Tan(FMath::DegreesToRadians(NowFov) / 2);
-	float Distance = FMath::Max(Height / 2 / HalfTan, Width / 2 / (HalfTan * Aspect * (1 - FMath::Abs(NowPanel))));
+	float HalfTan = FMath::Tan(FMath::DegreesToRadians(NowFov) / 2);
+	float Distance = FMath::Max(Height / 2 / (HalfTan * (1 - NowTools)), Width / 2 / (HalfTan * Aspect * (1 - FMath::Abs(NowPanel))));
 	Distance *= FMath::Pow(0.88f, Steps);
 
 	const FVector Focus = Character->GetActorTransform().TransformPosition(Target);
 	const float Radians = FMath::DegreesToRadians(NowPitch);
+	// the room ends here, from there on a wider lens shows more
+	const float Farthest = (490 - Focus.Y) / FMath::Cos(Radians);
+	if (Distance > Farthest)
+	{
+		HalfTan *= Distance / Farthest;
+		Distance = Farthest;
+	}
 	FVector Eye = Focus + FVector(0, FMath::Cos(Radians), FMath::Sin(Radians)) * Distance;
 	// stay above the floor and below the ceiling
 	Eye.Z = FMath::Clamp(Eye.Z, 8, 245);
@@ -259,6 +273,7 @@ void AHoamatCreatorCamera::Tick(float DeltaSeconds)
 
 	UCameraComponent* Camera = GetCameraComponent();
 	CastChecked<UHoamatCreatorLens>(Camera)->Shift = NowPanel;
+	CastChecked<UHoamatCreatorLens>(Camera)->Rise = NowTools;
 	Camera->SetFieldOfView(FMath::RadiansToDegrees(2 * FMath::Atan(HalfTan * Aspect)));
 
 	FPostProcessSettings& Post = Camera->PostProcessSettings;
@@ -284,5 +299,5 @@ void AHoamatCreatorCamera::Tick(float DeltaSeconds)
 void UHoamatCreatorLens::GetCameraView(float DeltaTime, FMinimalViewInfo& DesiredView)
 {
 	Super::GetCameraView(DeltaTime, DesiredView);
-	DesiredView.OffCenterProjectionOffset.X = Shift;
+	DesiredView.OffCenterProjectionOffset = FVector2D(Shift, -Rise);
 }

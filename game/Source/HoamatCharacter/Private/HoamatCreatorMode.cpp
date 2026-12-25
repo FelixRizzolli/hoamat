@@ -10,7 +10,9 @@
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
 #include "HoamatCharacter.h"
+#include "HoamatCreatorCamera.h"
 #include "HoamatCreatorModel.h"
+#include "HoamatCreatorStudio.h"
 #include "HoamatCreatorTest.h"
 #include "HoamatCreatorWidget.h"
 #include "Kismet/GameplayStatics.h"
@@ -50,8 +52,16 @@ void AHoamatCreatorMode::StartPlay()
 	if (!Character)
 	{
 		Character = GetWorld()->SpawnActorDeferred<AHoamatCharacter>(AHoamatCharacter::StaticClass(), FTransform::Identity);
+		if (TActorIterator<AHoamatCreatorStudio> It(GetWorld()); It)
+		{
+			Character->People = It->People;
+		}
 		for (const TCHAR* Path : DataPaths)
 		{
+			if (Character->People.Num() == UE_ARRAY_COUNT(DataPaths))
+			{
+				break;
+			}
 			if (UHoamatCharacterData* Data = LoadObject<UHoamatCharacterData>(nullptr, Path))
 			{
 				Character->People.Add(Data);
@@ -69,6 +79,12 @@ void AHoamatCreatorMode::StartPlay()
 		Model->SetLanguage(TEXT("en"));
 	}
 
+	if (TActorIterator<AHoamatCreatorCamera> It(GetWorld()); It)
+	{
+		StudioCamera = *It;
+		StudioCamera->SetCharacter(Character);
+		StudioCamera->SetIdleLife(true);
+	}
 	Camera = GetWorld()->SpawnActor<ACameraActor>();
 	UCameraComponent* Lens = Camera->GetCameraComponent();
 	Lens->bConstrainAspectRatio = false;
@@ -81,7 +97,9 @@ void AHoamatCreatorMode::StartPlay()
 		return;
 	}
 	Widget = SNew(SHoamatCreatorWidget, Model.ToSharedRef())
-		.OnView_Lambda([this](FName NewView) { SetView(NewView); });
+		.OnView_Lambda([this](FName NewView) { SetView(NewView); })
+		.Light_Lambda([this] { return StudioCamera ? StudioCamera->GetLight() : NAME_None; })
+		.OnNextLight_Lambda([this] { NextLight(); });
 	GEngine->GameViewport->AddViewportWidgetContent(Widget.ToSharedRef(), 10);
 	if (APlayerController* Player = UGameplayStatics::GetPlayerController(this, 0))
 	{
@@ -89,7 +107,7 @@ void AHoamatCreatorMode::StartPlay()
 		FInputModeUIOnly Input;
 		Input.SetWidgetToFocus(Widget);
 		Player->SetInputMode(Input);
-		Player->SetViewTarget(Camera);
+		Player->SetViewTarget(StudioCamera ? StudioCamera.Get() : Camera.Get());
 	}
 	if (Driver)
 	{
@@ -131,8 +149,22 @@ void AHoamatCreatorMode::SetView(FName NewView)
 		Turn = 0;
 	}
 	View = NewView;
+	if (StudioCamera)
+	{
+		StudioCamera->SetView(View);
+		Turn = 0;
+	}
 	Zoom = 1;
 	bViewChanged = true;
+}
+
+void AHoamatCreatorMode::NextLight()
+{
+	if (TActorIterator<AHoamatCreatorStudio> It(GetWorld()); It && StudioCamera)
+	{
+		const TArray<FName> Lights = It->GetLights();
+		StudioCamera->SetLight(Lights[(Lights.Find(StudioCamera->GetLight()) + 1) % Lights.Num()]);
+	}
 }
 
 void AHoamatCreatorMode::Tick(float DeltaSeconds)
@@ -141,8 +173,17 @@ void AHoamatCreatorMode::Tick(float DeltaSeconds)
 	if (Widget && Character)
 	{
 		float Turned = 0;
+		float Tilted = 0;
 		float Steps = 0;
-		Widget->TakeCameraInput(DeltaSeconds, Turned, Steps);
+		Widget->TakeCameraInput(DeltaSeconds, Turned, Tilted, Steps);
+		if (StudioCamera)
+		{
+			StudioCamera->Orbit(Turned, Tilted);
+			StudioCamera->Zoom(Steps);
+			// the panel is on the left
+			StudioCamera->SetPanelOffset(-Widget->PanelFraction());
+			StudioCamera->SetToolOffset(Widget->ToolFraction());
+		}
 		Turn = FMath::UnwindDegrees(Turn + Turned);
 		if (Steps != 0)
 		{
@@ -167,6 +208,15 @@ void AHoamatCreatorMode::Tick(float DeltaSeconds)
 
 void AHoamatCreatorMode::UpdateCamera(float DeltaSeconds)
 {
+	if (StudioCamera)
+	{
+		if (bViewChanged)
+		{
+			OnView().Broadcast(View, 1 / Zoom);
+			bViewChanged = false;
+		}
+		return;
+	}
 	const TSharedPtr<FJsonObject>* Views = nullptr;
 	const TSharedPtr<FJsonObject>* Found = nullptr;
 	double ViewHeight = 225;

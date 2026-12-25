@@ -27,7 +27,7 @@ $log = "$root\build\studio\shots.log"
 $arguments = @('-RenderOffscreen', '-windowed', '-ResX=1920', '-ResY=1080', '-ForceRes', '-unattended', '-nosplash', '-nosound',
     "-HoamatStudioShots=`"$($list -replace '\\', '/')`"", "-abslog=`"$log`"")
 if ($Extra) { $arguments += $Extra }
-$level = '/Game/Hoamat/Characters/Creator/L_CharacterCreator'
+$level = '/Game/Hoamat/Characters/Creator/L_CharacterCreator?game=/Script/HoamatCharacter.HoamatCreatorTestMode'
 if ($Game) {
     Start-Process $Game -Wait -ArgumentList (@($level) + $arguments)
 } else {
