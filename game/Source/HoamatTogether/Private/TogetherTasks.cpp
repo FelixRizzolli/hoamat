@@ -23,6 +23,7 @@
 #include "HoamatStanding.h"
 #endif
 #if WITH_HOAMAT_DRIVING
+#include "HoamatParking.h"
 #include "HoamatVehicleTypes.h"
 #endif
 #if WITH_HOAMAT_PLAYER
@@ -288,10 +289,18 @@ namespace
 			FVector Ground;
 			FRotator Facing;
 			UHoamatVehicleData* Data = Names.Find(Wanted);
-			if (!Data || !FindParking(Near * 100, Data->BoxSize.Size2D() / 2 + 60, Ground, Facing))
+			FHoamatParkingWish Wish;
+			Wish.Near = FVector(Near * 100, 0);
+			const EHoamatParking Found = Data ? FHoamatParking::Find(*Hub.GetWorld(), *Data, Wish, Ground, Facing) : EHoamatParking::None;
+			if (Found == EHoamatParking::None)
 			{
 				UE_LOG(LogHoamatTogether, Warning, TEXT("No %s for %s: %s"), *Wanted.ToString(), *Task.ToString(), Data ? TEXT("no free place") : TEXT("no such vehicle"));
 				return;
+			}
+			if (Found != EHoamatParking::Good)
+			{
+				UE_LOG(LogHoamatTogether, Warning, TEXT("%s for %s stands %.0f m away%s"), *Wanted.ToString(), *Task.ToString(), FVector2D::Distance(FVector2D(Ground), Near * 100) / 100,
+					Found == EHoamatParking::Road ? TEXT(", on the road, its door or its way may be blocked") : TEXT(""));
 			}
 			const FTransform At(Facing, Ground + FVector(0, 0, Data->BoxCentre.Z + 10));
 			AHoamatVehicle* New = Hub.GetWorld()->SpawnActorDeferred<AHoamatVehicle>(AHoamatVehicle::StaticClass(), At, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
@@ -595,38 +604,6 @@ namespace
 			MoveTo.Reset();
 		}
 
-		/** A free and level place near the point, best on a road */
-		bool FindParking(const FVector2D& Near, float Radius, FVector& Out, FRotator& Facing) const
-		{
-			for (const float Away : { 600.f, 900.f, 1300.f, 1800.f, 2500.f })
-			{
-				for (int32 Angle = 0; Angle < 360; Angle += 30)
-				{
-					FVector Ground;
-					const FVector Side = FRotator(0, Angle, 0).Vector();
-					if (!Hub.FindGround(Near + FVector2D(Side) * Away, Ground))
-					{
-						continue;
-					}
-					// the same height all around, and nothing above it
-					bool bLevel = true;
-					for (int32 Edge = 0; Edge < 360 && bLevel; Edge += 90)
-					{
-						FVector At;
-						bLevel = Hub.FindGround(FVector2D(Ground + FRotator(0, Edge, 0).Vector() * Radius), At) && FMath::Abs(At.Z - Ground.Z) < Radius * 0.2f;
-					}
-					const FVector Middle = Ground + FVector(0, 0, Radius * 0.2f + 110);
-					const FCollisionObjectQueryParams Solid(FCollisionObjectQueryParams::AllObjects);
-					if (bLevel && !Hub.GetWorld()->OverlapAnyTestByObjectType(Middle, FQuat::Identity, Solid, FCollisionShape::MakeBox(FVector(Radius * 0.7f, Radius * 0.7f, 80))))
-					{
-						Out = Ground;
-						Facing = FRotator(0, Angle + 90, 0);
-						return true;
-					}
-				}
-			}
-			return false;
-		}
 	};
 }
 

@@ -12,6 +12,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "HoamatParking.h"
 #include "HoamatVehicleDamageComponent.h"
 #include "HoamatVehicleMovement.h"
 #include "PhysicsEngine/PhysicsConstraintComponent.h"
@@ -569,7 +570,26 @@ void AHoamatVehicle::ResetUpright()
 	{
 		Ground.Z = Hit.ImpactPoint.Z;
 	}
-	PlaceOnGround(Ground, GetActorRotation());
+	FRotator Facing(0, GetActorRotation().Yaw, 0);
+	if (Data)
+	{
+		FHoamatParkingWish Wish;
+		Wish.Near = Ground;
+		Wish.Top = Ground.Z + 400;
+		Wish.Bottom = Ground.Z - 2000;
+		Wish.From = 200;
+		Wish.Yaw = Facing.Yaw;
+		Wish.Ignored = this;
+		// across a wall it would only hang there again
+		FVector Better;
+		FRotator Turned;
+		if (!FHoamatParking::StandsEven(*GetWorld(), *Data, FTransform(Facing, Ground), Wish) && FHoamatParking::Find(*GetWorld(), *Data, Wish, Better, Turned) != EHoamatParking::None)
+		{
+			Ground = Better;
+			Facing = Turned;
+		}
+	}
+	PlaceOnGround(Ground, Facing);
 }
 
 void AHoamatVehicle::PlaceOnGround(FVector Ground, FRotator Facing)
