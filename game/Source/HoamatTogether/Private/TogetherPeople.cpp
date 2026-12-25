@@ -9,6 +9,7 @@
 #include "HoamatPeopleSubsystem.h"
 #include "HoamatTogetherSubsystem.h"
 #include "HoamatVehicle.h"
+#include "Internationalization/Culture.h"
 #if WITH_HOAMAT_DRIVING
 #include "HoamatVehicleTypes.h"
 #endif
@@ -326,6 +327,13 @@ namespace
 			}
 		}
 
+		virtual void TickSlow() override
+		{
+#if WITH_HOAMAT_TASKS && WITH_HOAMAT_UI
+			HintAtJobs();
+#endif
+		}
+
 		virtual FString Describe() const override
 		{
 			return FString::Printf(TEXT("people: %d persons"), People.IsValid() && People->GetData() ? People->GetData()->Persons.Num() : 0);
@@ -343,6 +351,60 @@ namespace
 #endif
 		FDelegateHandle Danger;
 		FName TalksWith;
+#if WITH_HOAMAT_TASKS && WITH_HOAMAT_UI
+		/** Seconds until the next hint, and who has been named already */
+		int32 HintIn = 20;
+		TSet<FName> Named;
+
+		/** Tells the player who has a job nearby, how far away and in which direction. There are no markers yet. */
+		void HintAtJobs()
+		{
+			constexpr double Near = 600;
+			UHoamatUiSubsystem* Ui = UHoamatUiSubsystem::Get(&Hub);
+			const UHoamatTasksSubsystem* Tasks = UHoamatTasksSubsystem::Get(&Hub);
+			if (--HintIn > 0 || !Ui || !Tasks || !People.IsValid() || !Hub.PlayerPawn() || Ui->GetScreen() != EHoamatScreen::None || Tasks->GetTasks().Num() > 0)
+			{
+				return;
+			}
+			HintIn = 5;
+			const FVector2D Me = Hub.PlayerPlace();
+			FHoamatTaskOffer Best;
+			FVector2D To = FVector2D::ZeroVector;
+			double Least = Near;
+			for (const FHoamatTaskOffer& One : Tasks->GetOffers(NAME_None))
+			{
+				if (One.Giver.IsNone() || Named.Contains(One.Giver) || !People->CanMeet(One.Giver))
+				{
+					continue;
+				}
+				const FVector2D Way = FVector2D(People->GetPersonLocation(One.Giver)) / 100 - Me;
+				if (Way.Size() < Least)
+				{
+					Least = Way.Size();
+					To = Way;
+					Best = One;
+				}
+			}
+			if (Best.Giver.IsNone())
+			{
+				// all have been named; after a while from the beginning
+				HintIn = Named.Num() > 0 ? 300 : 10;
+				Named.Reset();
+				return;
+			}
+			Named.Add(Best.Giver);
+			HintIn = 120;
+			static const TCHAR* const De[8] = { TEXT("O"), TEXT("SO"), TEXT("S"), TEXT("SW"), TEXT("W"), TEXT("NW"), TEXT("N"), TEXT("NO") };
+			static const TCHAR* const It[8] = { TEXT("E"), TEXT("SE"), TEXT("S"), TEXT("SO"), TEXT("O"), TEXT("NO"), TEXT("N"), TEXT("NE") };
+			static const TCHAR* const En[8] = { TEXT("E"), TEXT("SE"), TEXT("S"), TEXT("SW"), TEXT("W"), TEXT("NW"), TEXT("N"), TEXT("NE") };
+			const FString Language = FInternationalization::Get().GetCurrentLanguage()->GetTwoLetterISOLanguageName();
+			// x to the east, y to the south
+			const int32 Part = (FMath::RoundToInt32(FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X)) / 45) + 8) % 8;
+			const TCHAR* Direction = Language == TEXT("de") ? De[Part] : Language == TEXT("it") ? It[Part] : En[Part];
+			Ui->ShowMessage(People->GetPersonName(Best.Giver), FText::FromString(FString::Printf(TEXT("%s (%d m %s)"), *Best.Title.ToString(), FMath::RoundToInt32(Least / 10) * 10, Direction)));
+			UE_LOG(LogHoamatTogether, Log, TEXT("Hint: %s has the job %s, %.0f m %s"), *Best.Giver.ToString(), *Best.Id.ToString(), Least, Direction);
+		}
+#endif
 #if WITH_HOAMAT_PLAYER
 		/** One thing to use, it goes along with the person whom the player could talk to */
 		TWeakObjectPtr<UHoamatInteractable> Talker;
