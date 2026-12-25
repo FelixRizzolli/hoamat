@@ -17,6 +17,9 @@ Every asset follows these rules, so that work done in parallel fits together.
 | `HoamatSound` | Generated sound: engines, tyres, steps, breaking, animals, bells, volume groups | Engine only |
 | `HoamatPlayer` | Persons on foot: movement, camera, hands, getting into vehicles, using things | Engine only |
 | `Hoamat` | Game rules, player | `HoamatWorld`, `HoamatVehicles`, `HoamatPlayer` |
+| `Hoamat` | Game rules, player | `HoamatWorld`, `HoamatVehicles` |
+| `HoamatSave` | Saved games, settings, keys, playtime, what is broken, police attention | Engine only |
+| `Hoamat` | Game rules, player | `HoamatWorld`, `HoamatVehicles`, `HoamatSave` |
 | `HoamatEditor` | Import tools, never shipped | `HoamatWorld` |
 
 ## Folders

@@ -1,0 +1,22 @@
+{
+  "reserved": ["Escape", "Tilde", "F11", "Gamepad_Special_Right", "LeftCommand", "RightCommand"],
+  "controls": [
+    {"what": "throttle", "group": "driving", "action": "IA_Throttle", "key1": "W", "key2": "Up", "pad": "Gamepad_RightTriggerAxis"},
+    {"what": "brake", "group": "driving", "action": "IA_Brake", "key1": "S", "key2": "Down", "pad": "Gamepad_LeftTriggerAxis"},
+    {"what": "steer_left", "group": "driving", "action": "IA_Steer", "key1": "A", "key2": "Left"},
+    {"what": "steer_right", "group": "driving", "action": "IA_Steer", "key1": "D", "key2": "Right"},
+    {"what": "steer", "group": "driving", "action": "IA_Steer", "pad": "Gamepad_LeftX"},
+    {"what": "handbrake", "group": "driving", "action": "IA_Handbrake", "key1": "SpaceBar", "key2": "", "pad": "Gamepad_FaceButton_Bottom"},
+    {"what": "horn", "group": "driving", "action": "", "key1": "H", "key2": "", "pad": "Gamepad_LeftThumbstick"},
+    {"what": "reset_vehicle", "group": "driving", "action": "IA_Reset", "key1": "R", "key2": "", "pad": "Gamepad_FaceButton_Top"},
+    {"what": "next_vehicle", "group": "driving", "action": "IA_SwitchVehicle", "key1": "V", "key2": "", "pad": "Gamepad_DPad_Up"},
+    {"what": "look", "group": "camera", "action": "IA_Look", "key1": "MouseX", "pad": "Gamepad_RightX"},
+    {"what": "camera", "group": "camera", "action": "IA_Camera", "key1": "C", "key2": "", "pad": "Gamepad_RightShoulder"},
+    {"what": "quick_save", "group": "general", "action": "IA_QuickSave", "key1": "F5", "key2": ""},
+    {"what": "quick_load", "group": "general", "action": "IA_QuickLoad", "key1": "F9", "key2": ""},
+    {"what": "map", "group": "general", "action": "", "key1": "M", "key2": "", "pad": "Gamepad_Special_Left"},
+    {"what": "notebook", "group": "general", "action": "", "key1": "N", "key2": "", "pad": "Gamepad_DPad_Left"},
+    {"what": "help", "group": "general", "action": "", "key1": "F1", "key2": "", "pad": "Gamepad_DPad_Down"},
+    {"what": "photo", "group": "general", "action": "", "key1": "P", "key2": "", "pad": "Gamepad_DPad_Right"}
+  ]
+}
