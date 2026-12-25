@@ -1,0 +1,3350 @@
+{
+ "version": 1,
+ "_made_by": "tools/build.py from src/, do not edit",
+ "relations": [
+  {
+   "a": "rosmarie_gasser",
+   "b": "konrad_plattner",
+   "kind": "spouse",
+   "closeness": 0.8
+  },
+  {
+   "a": "sabine_thurner",
+   "b": "ivo_kofler",
+   "kind": "spouse",
+   "closeness": 0.8
+  },
+  {
+   "a": "giulia_zanella",
+   "b": "simon_egger",
+   "kind": "spouse",
+   "closeness": 0.8
+  },
+  {
+   "a": "mirela_munteanu",
+   "b": "ionut_munteanu",
+   "kind": "spouse",
+   "closeness": 0.8
+  },
+  {
+   "a": "gisela_brandt",
+   "b": "juergen_brandt",
+   "kind": "spouse",
+   "closeness": 0.8
+  },
+  {
+   "a": "sana_iqbal",
+   "b": "bilal_anwar",
+   "kind": "spouse",
+   "closeness": 0.8
+  },
+  {
+   "a": "elisabetta_conci",
+   "b": "gianluca_conci",
+   "kind": "spouse",
+   "closeness": 0.8
+  },
+  {
+   "a": "sabrina_telser",
+   "b": "walter_telser",
+   "kind": "spouse",
+   "closeness": 0.8
+  },
+  {
+   "a": "magdalena_trocker",
+   "b": "matthias_plattner",
+   "kind": "partner",
+   "closeness": 0.85
+  },
+  {
+   "a": "fabian_kuen",
+   "b": "chiara_tomasi",
+   "kind": "partner",
+   "closeness": 0.85
+  },
+  {
+   "a": "karin_aichner",
+   "b": "guenther_weger",
+   "kind": "partner",
+   "closeness": 0.85
+  },
+  {
+   "a": "nives_senoner",
+   "b": "dietmar_huber",
+   "kind": "partner",
+   "closeness": 0.85
+  },
+  {
+   "a": "matthias_plattner",
+   "b": "konrad_plattner",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "verena_plattner",
+   "b": "konrad_plattner",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "matthias_plattner",
+   "b": "rosmarie_gasser",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "verena_plattner",
+   "b": "rosmarie_gasser",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "konrad_plattner",
+   "b": "notburga_mair",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "lena_kofler",
+   "b": "ivo_kofler",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "jakob_kofler",
+   "b": "ivo_kofler",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "lena_kofler",
+   "b": "sabine_thurner",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "jakob_kofler",
+   "b": "sabine_thurner",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "noah_egger",
+   "b": "simon_egger",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "noah_egger",
+   "b": "giulia_zanella",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "evi_rainer",
+   "b": "hildegard_pircher",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "chiara_tomasi",
+   "b": "renzo_tomasi",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "elira_leka",
+   "b": "arben_leka",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "renzo_tomasi",
+   "b": "gemma_pedrotti",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "manuel_moser",
+   "b": "monika_winkler",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "verena_plattner",
+   "b": "matthias_plattner",
+   "kind": "sibling",
+   "closeness": 0.6
+  },
+  {
+   "a": "jakob_kofler",
+   "b": "lena_kofler",
+   "kind": "sibling",
+   "closeness": 0.6
+  },
+  {
+   "a": "rosmarie_gasser",
+   "b": "alois_gasser",
+   "kind": "sibling",
+   "closeness": 0.6
+  },
+  {
+   "a": "anton_obexer",
+   "b": "zita_obexer",
+   "kind": "sibling",
+   "closeness": 0.6
+  },
+  {
+   "a": "notburga_mair",
+   "b": "matthias_plattner",
+   "kind": "grandparent",
+   "closeness": 0.8
+  },
+  {
+   "a": "notburga_mair",
+   "b": "verena_plattner",
+   "kind": "grandparent",
+   "closeness": 0.8
+  },
+  {
+   "a": "gemma_pedrotti",
+   "b": "chiara_tomasi",
+   "kind": "grandparent",
+   "closeness": 0.8
+  },
+  {
+   "a": "ionut_munteanu",
+   "b": "konrad_plattner",
+   "kind": "employee",
+   "closeness": 0.5,
+   "_detail": "boss_of"
+  },
+  {
+   "a": "alois_gasser",
+   "b": "konrad_plattner",
+   "kind": "relative",
+   "closeness": 0.3,
+   "_detail": "brother_in_law"
+  },
+  {
+   "a": "ivo_kofler",
+   "b": "konrad_plattner",
+   "kind": "rival",
+   "closeness": 0.4,
+   "_detail": "rival_friend"
+  },
+  {
+   "a": "notburga_mair",
+   "b": "rosmarie_gasser",
+   "kind": "relative",
+   "closeness": 0.4,
+   "_detail": "mother_in_law"
+  },
+  {
+   "a": "monika_winkler",
+   "b": "rosmarie_gasser",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "ivo_kofler",
+   "b": "matthias_plattner",
+   "kind": "friend",
+   "closeness": 0.5,
+   "_detail": "mentor_of_him"
+  },
+  {
+   "a": "fabian_kuen",
+   "b": "matthias_plattner",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "chiara_tomasi",
+   "b": "verena_plattner",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "karin_aichner",
+   "b": "notburga_mair",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "albin_holzer",
+   "b": "notburga_mair",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "magdalena_trocker",
+   "b": "sabine_thurner",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "margit_lechner",
+   "b": "sabine_thurner",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "samira_bennani",
+   "b": "lena_kofler",
+   "kind": "friend",
+   "closeness": 0.9,
+   "_detail": "best_friend"
+  },
+  {
+   "a": "elias_gruber",
+   "b": "lena_kofler",
+   "kind": "classmate",
+   "closeness": 0.6,
+   "_detail": "classmate_friend"
+  },
+  {
+   "a": "noah_egger",
+   "b": "jakob_kofler",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "guenther_weger",
+   "b": "simon_egger",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "martin_leitner",
+   "b": "simon_egger",
+   "kind": "colleague",
+   "closeness": 0.5,
+   "_detail": "band_colleague"
+  },
+  {
+   "a": "nadia_zeni",
+   "b": "giulia_zanella",
+   "kind": "relative",
+   "closeness": 0.5,
+   "_detail": "cousin"
+  },
+  {
+   "a": "gemma_pedrotti",
+   "b": "giulia_zanella",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "ida_brunner",
+   "b": "noah_egger",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "zuzana_kovacova",
+   "b": "hildegard_pircher",
+   "kind": "employee",
+   "closeness": 0.5,
+   "_detail": "boss_of"
+  },
+  {
+   "a": "philipp_oberhauser",
+   "b": "hildegard_pircher",
+   "kind": "rival",
+   "closeness": -0.2,
+   "_detail": "suspicious_of"
+  },
+  {
+   "a": "alfons_mitterer",
+   "b": "hildegard_pircher",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "zuzana_kovacova",
+   "b": "evi_rainer",
+   "kind": "colleague",
+   "closeness": 0.4
+  },
+  {
+   "a": "gianluca_conci",
+   "b": "evi_rainer",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "fabian_kuen",
+   "b": "zuzana_kovacova",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "oksana_melnyk",
+   "b": "zuzana_kovacova",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "elias_gruber",
+   "b": "renzo_tomasi",
+   "kind": "employee",
+   "closeness": 0.5,
+   "_detail": "boss_of"
+  },
+  {
+   "a": "bruno_nardelli",
+   "b": "renzo_tomasi",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "elias_gruber",
+   "b": "chiara_tomasi",
+   "kind": "colleague",
+   "closeness": 0.4
+  },
+  {
+   "a": "lena_kofler",
+   "b": "chiara_tomasi",
+   "kind": "friend",
+   "closeness": 0.5,
+   "_detail": "mentor_of"
+  },
+  {
+   "a": "samira_bennani",
+   "b": "elias_gruber",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "nadia_zeni",
+   "b": "loredana_fontana",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "stefano_carli",
+   "b": "loredana_fontana",
+   "kind": "relative",
+   "closeness": -0.1,
+   "_detail": "ex_spouse"
+  },
+  {
+   "a": "fabian_kuen",
+   "b": "guenther_weger",
+   "kind": "colleague",
+   "closeness": 0.5,
+   "_detail": "crew"
+  },
+  {
+   "a": "matthias_plattner",
+   "b": "guenther_weger",
+   "kind": "colleague",
+   "closeness": 0.5,
+   "_detail": "crew"
+  },
+  {
+   "a": "walter_telser",
+   "b": "guenther_weger",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "magdalena_trocker",
+   "b": "martin_leitner",
+   "kind": "colleague",
+   "closeness": 0.5,
+   "_detail": "band_colleague"
+  },
+  {
+   "a": "heinrich_schwarz",
+   "b": "martin_leitner",
+   "kind": "rival",
+   "closeness": 0.4,
+   "_detail": "rival_friend"
+  },
+  {
+   "a": "monika_winkler",
+   "b": "martin_leitner",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "albin_holzer",
+   "b": "oksana_melnyk",
+   "kind": "friend",
+   "closeness": 0.7,
+   "_detail": "carer_of"
+  },
+  {
+   "a": "francesca_marchetti",
+   "b": "oksana_melnyk",
+   "kind": "colleague",
+   "closeness": 0.4,
+   "_detail": "works_with"
+  },
+  {
+   "a": "halyna_kovalenko",
+   "b": "oksana_melnyk",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "heinrich_schwarz",
+   "b": "albin_holzer",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "matthias_plattner",
+   "b": "ionut_munteanu",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "arben_leka",
+   "b": "ionut_munteanu",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "sana_iqbal",
+   "b": "mirela_munteanu",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "rosmarie_gasser",
+   "b": "mirela_munteanu",
+   "kind": "boss",
+   "closeness": 0.4,
+   "_detail": "employee_of"
+  },
+  {
+   "a": "oksana_melnyk",
+   "b": "mirela_munteanu",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "philipp_oberhauser",
+   "b": "dietmar_huber",
+   "kind": "neighbour",
+   "closeness": 0.3
+  },
+  {
+   "a": "alois_gasser",
+   "b": "philipp_oberhauser",
+   "kind": "rival",
+   "closeness": -0.5,
+   "_detail": "disliked_by"
+  },
+  {
+   "a": "chiara_tomasi",
+   "b": "manuel_moser",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "margit_lechner",
+   "b": "anke_petersen",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "elisabeth_ploner",
+   "b": "anke_petersen",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "erich_hofer",
+   "b": "anke_petersen",
+   "kind": "friend",
+   "closeness": 0.6,
+   "_detail": "dance_partner"
+  },
+  {
+   "a": "albin_holzer",
+   "b": "juergen_brandt",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "margit_lechner",
+   "b": "gisela_brandt",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "anke_petersen",
+   "b": "gisela_brandt",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "monika_winkler",
+   "b": "karin_aichner",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "zita_obexer",
+   "b": "karin_aichner",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "nives_senoner",
+   "b": "francesca_marchetti",
+   "kind": "colleague",
+   "closeness": 0.4
+  },
+  {
+   "a": "claudia_franceschini",
+   "b": "francesca_marchetti",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "monika_winkler",
+   "b": "ida_brunner",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "mario_bertolini",
+   "b": "ida_brunner",
+   "kind": "relative",
+   "closeness": 0.3,
+   "_detail": "cousin_by_marriage"
+  },
+  {
+   "a": "mirela_munteanu",
+   "b": "bilal_anwar",
+   "kind": "colleague",
+   "closeness": 0.4
+  },
+  {
+   "a": "ionut_munteanu",
+   "b": "bilal_anwar",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "monika_winkler",
+   "b": "sana_iqbal",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "elira_leka",
+   "b": "sana_iqbal",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "bruno_nardelli",
+   "b": "arben_leka",
+   "kind": "friend",
+   "closeness": 0.5,
+   "_detail": "bocce_partner"
+  },
+  {
+   "a": "renzo_tomasi",
+   "b": "arben_leka",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "fabian_kuen",
+   "b": "elira_leka",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "samira_bennani",
+   "b": "elira_leka",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "bruno_nardelli",
+   "b": "alois_gasser",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "anton_obexer",
+   "b": "alois_gasser",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "elisabeth_ploner",
+   "b": "alois_gasser",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "mario_bertolini",
+   "b": "bruno_nardelli",
+   "kind": "friend",
+   "closeness": 0.4,
+   "_detail": "cards"
+  },
+  {
+   "a": "loredana_fontana",
+   "b": "gemma_pedrotti",
+   "kind": "neighbour",
+   "closeness": 0.2,
+   "_detail": "garden_neighbour"
+  },
+  {
+   "a": "elisabeth_ploner",
+   "b": "zita_obexer",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "walter_telser",
+   "b": "anton_obexer",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "guenther_weger",
+   "b": "anton_obexer",
+   "kind": "colleague",
+   "closeness": 0.5,
+   "_detail": "crew"
+  },
+  {
+   "a": "claudia_franceschini",
+   "b": "mario_bertolini",
+   "kind": "colleague",
+   "closeness": 0.4
+  },
+  {
+   "a": "nadia_zeni",
+   "b": "samira_bennani",
+   "kind": "neighbour",
+   "closeness": 0.3
+  },
+  {
+   "a": "sabine_thurner",
+   "b": "nives_senoner",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "nadia_zeni",
+   "b": "gianluca_conci",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "simon_egger",
+   "b": "gianluca_conci",
+   "kind": "colleague",
+   "closeness": 0.4
+  },
+  {
+   "a": "erich_hofer",
+   "b": "heinrich_schwarz",
+   "kind": "classmate",
+   "closeness": 0.5
+  },
+  {
+   "a": "claudia_franceschini",
+   "b": "elisabeth_ploner",
+   "kind": "colleague",
+   "closeness": 0.4,
+   "_detail": "works_with"
+  },
+  {
+   "a": "alois_gasser",
+   "b": "walter_telser",
+   "kind": "friend",
+   "closeness": 0.5,
+   "_detail": "card_partner"
+  },
+  {
+   "a": "miriam_seeber",
+   "b": "magdalena_trocker",
+   "kind": "colleague",
+   "closeness": 0.4
+  },
+  {
+   "a": "albin_holzer",
+   "b": "erich_hofer",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "juergen_brandt",
+   "b": "rosmarie_gasser",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "host_of"
+  },
+  {
+   "a": "dietmar_huber",
+   "b": "verena_plattner",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "carpool"
+  },
+  {
+   "a": "erich_hofer",
+   "b": "notburga_mair",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "old_acquaintance"
+  },
+  {
+   "a": "francesca_marchetti",
+   "b": "ivo_kofler",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "patient_of"
+  },
+  {
+   "a": "noah_egger",
+   "b": "sabine_thurner",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "pupil"
+  },
+  {
+   "a": "albin_holzer",
+   "b": "jakob_kofler",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "listener"
+  },
+  {
+   "a": "ida_brunner",
+   "b": "simon_egger",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "supplier_of"
+  },
+  {
+   "a": "hildegard_pircher",
+   "b": "giulia_zanella",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "customer"
+  },
+  {
+   "a": "heinrich_schwarz",
+   "b": "hildegard_pircher",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "regular"
+  },
+  {
+   "a": "zita_obexer",
+   "b": "evi_rainer",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "buys_from"
+  },
+  {
+   "a": "chiara_tomasi",
+   "b": "evi_rainer",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "car_friend"
+  },
+  {
+   "a": "nadia_zeni",
+   "b": "renzo_tomasi",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "regular"
+  },
+  {
+   "a": "manuel_moser",
+   "b": "renzo_tomasi",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "customer"
+  },
+  {
+   "a": "manuel_moser",
+   "b": "elias_gruber",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "admires"
+  },
+  {
+   "a": "elira_leka",
+   "b": "loredana_fontana",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "godchild"
+  },
+  {
+   "a": "jakob_kofler",
+   "b": "loredana_fontana",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "passenger"
+  },
+  {
+   "a": "juergen_brandt",
+   "b": "loredana_fontana",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "passenger"
+  },
+  {
+   "a": "heinrich_schwarz",
+   "b": "alfons_mitterer",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "organist"
+  },
+  {
+   "a": "albin_holzer",
+   "b": "alfons_mitterer",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "visits"
+  },
+  {
+   "a": "notburga_mair",
+   "b": "alfons_mitterer",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "parishioner"
+  },
+  {
+   "a": "lena_kofler",
+   "b": "martin_leitner",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "teacher"
+  },
+  {
+   "a": "margit_lechner",
+   "b": "dietmar_huber",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "regular"
+  },
+  {
+   "a": "arben_leka",
+   "b": "philipp_oberhauser",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "business"
+  },
+  {
+   "a": "anke_petersen",
+   "b": "philipp_oberhauser",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "sold_house_to"
+  },
+  {
+   "a": "notburga_mair",
+   "b": "anke_petersen",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "pupil_of"
+  },
+  {
+   "a": "rosmarie_gasser",
+   "b": "gisela_brandt",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "guest_of"
+  },
+  {
+   "a": "nives_senoner",
+   "b": "davide_bassi",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "patient_of"
+  },
+  {
+   "a": "nadia_zeni",
+   "b": "davide_bassi",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "regular"
+  },
+  {
+   "a": "stefano_carli",
+   "b": "davide_bassi",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "fined_by"
+  },
+  {
+   "a": "elira_leka",
+   "b": "stefano_carli",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "godparent_friend"
+  },
+  {
+   "a": "nadia_zeni",
+   "b": "stefano_carli",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "regular"
+  },
+  {
+   "a": "elias_gruber",
+   "b": "stefano_carli",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "stopped"
+  },
+  {
+   "a": "albin_holzer",
+   "b": "francesca_marchetti",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "doctor_of"
+  },
+  {
+   "a": "lena_kofler",
+   "b": "margit_lechner",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "protector_of"
+  },
+  {
+   "a": "erich_hofer",
+   "b": "margit_lechner",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "childhood_neighbour_child"
+  },
+  {
+   "a": "zita_obexer",
+   "b": "ida_brunner",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "buys_from"
+  },
+  {
+   "a": "claudia_franceschini",
+   "b": "bilal_anwar",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "pupil_of"
+  },
+  {
+   "a": "elias_gruber",
+   "b": "bilal_anwar",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "mother_is_colleague"
+  },
+  {
+   "a": "martin_leitner",
+   "b": "sana_iqbal",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "supplier_of"
+  },
+  {
+   "a": "gemma_pedrotti",
+   "b": "bruno_nardelli",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "admires"
+  },
+  {
+   "a": "fabian_kuen",
+   "b": "anton_obexer",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "supplier_of"
+  },
+  {
+   "a": "jakob_kofler",
+   "b": "mario_bertolini",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "warns"
+  },
+  {
+   "a": "nadia_zeni",
+   "b": "mario_bertolini",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "regular"
+  },
+  {
+   "a": "albin_holzer",
+   "b": "samira_bennani",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "interviewed"
+  },
+  {
+   "a": "konrad_plattner",
+   "b": "nives_senoner",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "treats"
+  },
+  {
+   "a": "gemma_pedrotti",
+   "b": "monika_winkler",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "hairdresser_of"
+  },
+  {
+   "a": "philipp_oberhauser",
+   "b": "gianluca_conci",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "regular"
+  },
+  {
+   "a": "konrad_plattner",
+   "b": "elisabeth_ploner",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "negotiates_with"
+  },
+  {
+   "a": "konrad_plattner",
+   "b": "walter_telser",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "regulates"
+  },
+  {
+   "a": "lena_kofler",
+   "b": "claudia_franceschini",
+   "kind": "friend",
+   "closeness": 0.15,
+   "_detail": "teacher"
+  },
+  {
+   "a": "georg_reiterer",
+   "b": "barbara_mayr",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "hannah_reiterer",
+   "b": "georg_reiterer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "hannah_reiterer",
+   "b": "barbara_mayr",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "hannah_reiterer",
+   "b": "lukas_reiterer",
+   "kind": "sibling",
+   "closeness": 0.5
+  },
+  {
+   "a": "lukas_reiterer",
+   "b": "georg_reiterer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "lukas_reiterer",
+   "b": "barbara_mayr",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "rosa_pichler",
+   "b": "georg_reiterer",
+   "kind": "parent",
+   "closeness": 0.6
+  },
+  {
+   "a": "rosa_pichler",
+   "b": "hannah_reiterer",
+   "kind": "grandparent",
+   "closeness": 0.7
+  },
+  {
+   "a": "rosa_pichler",
+   "b": "lukas_reiterer",
+   "kind": "grandparent",
+   "closeness": 0.7
+  },
+  {
+   "a": "andreas_gruber",
+   "b": "katharina_unterholzner",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "emma_gruber",
+   "b": "andreas_gruber",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "emma_gruber",
+   "b": "katharina_unterholzner",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "emma_gruber",
+   "b": "paul_gruber",
+   "kind": "sibling",
+   "closeness": 0.5
+  },
+  {
+   "a": "paul_gruber",
+   "b": "andreas_gruber",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "paul_gruber",
+   "b": "katharina_unterholzner",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "josef_hofer",
+   "b": "maria_thaler",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "christoph_mair",
+   "b": "julia_oberhofer",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "mia_mair",
+   "b": "christoph_mair",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "mia_mair",
+   "b": "julia_oberhofer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "franz_stocker",
+   "b": "helga_stocker",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "michael_rainer",
+   "b": "sara_bonelli",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "leo_rainer",
+   "b": "michael_rainer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "leo_rainer",
+   "b": "sara_bonelli",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "peter_ladurner",
+   "b": "anna_weger",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "stefan_platzer",
+   "b": "doris_kofler",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "simon_platzer",
+   "b": "stefan_platzer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "simon_platzer",
+   "b": "doris_kofler",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "simon_platzer",
+   "b": "nadja_platzer",
+   "kind": "sibling",
+   "closeness": 0.5
+  },
+  {
+   "a": "nadja_platzer",
+   "b": "stefan_platzer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "nadja_platzer",
+   "b": "doris_kofler",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "robert_zelger",
+   "b": "irmgard_lechner",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "daniel_zelger",
+   "b": "robert_zelger",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "daniel_zelger",
+   "b": "irmgard_lechner",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "theresia_egger",
+   "b": "robert_zelger",
+   "kind": "parent",
+   "closeness": 0.6
+  },
+  {
+   "a": "theresia_egger",
+   "b": "daniel_zelger",
+   "kind": "grandparent",
+   "closeness": 0.7
+  },
+  {
+   "a": "markus_steiner",
+   "b": "silvia_tschurtschenthaler",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "jonas_steiner",
+   "b": "markus_steiner",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "jonas_steiner",
+   "b": "silvia_tschurtschenthaler",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "jonas_steiner",
+   "b": "laura_steiner",
+   "kind": "sibling",
+   "closeness": 0.5
+  },
+  {
+   "a": "laura_steiner",
+   "b": "markus_steiner",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "laura_steiner",
+   "b": "silvia_tschurtschenthaler",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "thomas_oberegger",
+   "b": "petra_gamper",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "alex_oberegger",
+   "b": "thomas_oberegger",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "alex_oberegger",
+   "b": "petra_gamper",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "alex_oberegger",
+   "b": "lisa_oberegger",
+   "kind": "sibling",
+   "closeness": 0.5
+  },
+  {
+   "a": "lisa_oberegger",
+   "b": "thomas_oberegger",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "lisa_oberegger",
+   "b": "petra_gamper",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "alberto_dallago",
+   "b": "renate_pircher",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "marco_dallago",
+   "b": "alberto_dallago",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "marco_dallago",
+   "b": "renate_pircher",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "hermann_brunner",
+   "b": "christl_brunner",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "florian_unterhofer",
+   "b": "miriam_seeber",
+   "kind": "partner",
+   "closeness": 0.75
+  },
+  {
+   "a": "johann_kaufmann",
+   "b": "agnes_haller",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "martin_kaufmann",
+   "b": "johann_kaufmann",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "martin_kaufmann",
+   "b": "agnes_haller",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "martin_kaufmann",
+   "b": "verena_kaufmann",
+   "kind": "sibling",
+   "closeness": 0.5
+  },
+  {
+   "a": "verena_kaufmann",
+   "b": "johann_kaufmann",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "verena_kaufmann",
+   "b": "agnes_haller",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "ulrich_schwienbacher",
+   "b": "karin_spitaler",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "elias_schwienbacher",
+   "b": "ulrich_schwienbacher",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "elias_schwienbacher",
+   "b": "karin_spitaler",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "hubert_telser",
+   "b": "gertraud_telser",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "manfred_noessing",
+   "b": "brigitte_noessing",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "benjamin_prast",
+   "b": "anja_hartmann",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "emil_prast",
+   "b": "benjamin_prast",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "emil_prast",
+   "b": "anja_hartmann",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "oswald_ploner",
+   "b": "hedwig_ploner",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "patrick_kerschbaumer",
+   "b": "nicole_pedron",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "sofia_kerschbaumer",
+   "b": "patrick_kerschbaumer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "sofia_kerschbaumer",
+   "b": "nicole_pedron",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "sofia_kerschbaumer",
+   "b": "max_kerschbaumer",
+   "kind": "sibling",
+   "closeness": 0.5
+  },
+  {
+   "a": "max_kerschbaumer",
+   "b": "patrick_kerschbaumer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "max_kerschbaumer",
+   "b": "nicole_pedron",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "ernst_tappeiner",
+   "b": "rita_tappeiner",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "wolfgang_lanz",
+   "b": "evelyn_lanz",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "tobias_lanz",
+   "b": "wolfgang_lanz",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "tobias_lanz",
+   "b": "evelyn_lanz",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "klara_rottensteiner",
+   "b": "matteo_broseghini",
+   "kind": "partner",
+   "closeness": 0.75
+  },
+  {
+   "a": "alfred_thurner",
+   "b": "berta_thurner",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "hans_pfeifhofer",
+   "b": "manuela_pfeifhofer",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "anton_pfeifhofer",
+   "b": "hans_pfeifhofer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "anton_pfeifhofer",
+   "b": "manuela_pfeifhofer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "anton_pfeifhofer",
+   "b": "greta_pfeifhofer",
+   "kind": "sibling",
+   "closeness": 0.5
+  },
+  {
+   "a": "greta_pfeifhofer",
+   "b": "hans_pfeifhofer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "greta_pfeifhofer",
+   "b": "manuela_pfeifhofer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "jan_gamper",
+   "b": "priska_gamper",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "richard_kuppelwieser",
+   "b": "roswitha_kuppelwieser",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "vasile_dumitru",
+   "b": "elena_dumitru",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "andrej_balaz",
+   "b": "marek_horvath",
+   "kind": "colleague",
+   "closeness": 0.5
+  },
+  {
+   "a": "uwe_lindner",
+   "b": "renate_lindner",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "sven_albrecht",
+   "b": "carolin_weiss",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "finn_albrecht",
+   "b": "sven_albrecht",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "finn_albrecht",
+   "b": "carolin_weiss",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "paolo_tonini",
+   "b": "waltraud_mair",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "samuel_perkmann",
+   "b": "ingrid_perkmann",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "lorenz_obkircher",
+   "b": "marlene_obkircher",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "magnus_obkircher",
+   "b": "lorenz_obkircher",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "magnus_obkircher",
+   "b": "marlene_obkircher",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "magnus_obkircher",
+   "b": "ida_obkircher",
+   "kind": "sibling",
+   "closeness": 0.5
+  },
+  {
+   "a": "ida_obkircher",
+   "b": "lorenz_obkircher",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "ida_obkircher",
+   "b": "marlene_obkircher",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "rudolf_perathoner",
+   "b": "cristina_moroder",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "teresa_moser",
+   "b": "rene_pallhuber",
+   "kind": "partner",
+   "closeness": 0.75
+  },
+  {
+   "a": "alessandro_tomasi",
+   "b": "paola_giovannini",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "giorgia_tomasi",
+   "b": "alessandro_tomasi",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "giorgia_tomasi",
+   "b": "paola_giovannini",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "claudio_ferrari",
+   "b": "marisa_dalpiaz",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "luca_bertoldi",
+   "b": "federica_nicolussi",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "pietro_bertoldi",
+   "b": "luca_bertoldi",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "pietro_bertoldi",
+   "b": "federica_nicolussi",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "pietro_bertoldi",
+   "b": "anna_bertoldi",
+   "kind": "sibling",
+   "closeness": 0.5
+  },
+  {
+   "a": "anna_bertoldi",
+   "b": "luca_bertoldi",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "anna_bertoldi",
+   "b": "federica_nicolussi",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "silvano_moser",
+   "b": "lidia_moser",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "roberto_eccher",
+   "b": "tiziana_eccher",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "carlo_trentini",
+   "b": "ines_trentini",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "riccardo_zanotti",
+   "b": "monica_zanotti",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "fabio_bortolotti",
+   "b": "vanessa_stenico",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "nicolo_bortolotti",
+   "b": "fabio_bortolotti",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "nicolo_bortolotti",
+   "b": "vanessa_stenico",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "diego_conci",
+   "b": "elisabetta_conci",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "giuseppe_rigotti",
+   "b": "daniela_rigotti",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "erwin_mitterer",
+   "b": "marianne_mitterer",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "philipp_mitterer",
+   "b": "erwin_mitterer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "philipp_mitterer",
+   "b": "marianne_mitterer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "philipp_mitterer",
+   "b": "eva_mitterer",
+   "kind": "sibling",
+   "closeness": 0.5
+  },
+  {
+   "a": "eva_mitterer",
+   "b": "erwin_mitterer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "eva_mitterer",
+   "b": "marianne_mitterer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "gerhard_pernstich",
+   "b": "rosemarie_pernstich",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "alexander_kaserer",
+   "b": "tanja_kaserer",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "nora_kaserer",
+   "b": "alexander_kaserer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "nora_kaserer",
+   "b": "tanja_kaserer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "nora_kaserer",
+   "b": "luis_kaserer",
+   "kind": "sibling",
+   "closeness": 0.5
+  },
+  {
+   "a": "luis_kaserer",
+   "b": "alexander_kaserer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "luis_kaserer",
+   "b": "tanja_kaserer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "siegfried_tschager",
+   "b": "ulrike_tschager",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "hannes_stimpfl",
+   "b": "birgit_stimpfl",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "dominik_nicolodi",
+   "b": "jasmin_ebner",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "levi_nicolodi",
+   "b": "dominik_nicolodi",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "levi_nicolodi",
+   "b": "jasmin_ebner",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "joachim_vigl",
+   "b": "susanne_vigl",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "clara_vigl",
+   "b": "joachim_vigl",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "clara_vigl",
+   "b": "susanne_vigl",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "clara_vigl",
+   "b": "moritz_vigl",
+   "kind": "sibling",
+   "closeness": 0.5
+  },
+  {
+   "a": "moritz_vigl",
+   "b": "joachim_vigl",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "moritz_vigl",
+   "b": "susanne_vigl",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "reinhard_rabensteiner",
+   "b": "annelies_rabensteiner",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "gottfried_amplatz",
+   "b": "frieda_amplatz",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "sebastian_rizzi",
+   "b": "carmen_rizzi",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "lara_rizzi",
+   "b": "sebastian_rizzi",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "lara_rizzi",
+   "b": "carmen_rizzi",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "astrit_gashi",
+   "b": "mimoza_gashi",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "leonit_gashi",
+   "b": "astrit_gashi",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "leonit_gashi",
+   "b": "mimoza_gashi",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "leonit_gashi",
+   "b": "arta_gashi",
+   "kind": "sibling",
+   "closeness": 0.5
+  },
+  {
+   "a": "arta_gashi",
+   "b": "astrit_gashi",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "arta_gashi",
+   "b": "mimoza_gashi",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "hassan_bennani",
+   "b": "nadia_bennani",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "yassin_bennani",
+   "b": "hassan_bennani",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "yassin_bennani",
+   "b": "nadia_bennani",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "florin_radu",
+   "b": "ioana_radu",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "ilir_leka",
+   "b": "drita_leka",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "massimo_cattoi",
+   "b": "erika_zoeschg",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "tommaso_cattoi",
+   "b": "massimo_cattoi",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "tommaso_cattoi",
+   "b": "erika_zoeschg",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "willem_de_vries",
+   "b": "anneke_de_vries",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "lorenzo_galli",
+   "b": "beatrice_galli",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "christian_atz",
+   "b": "lea_atz",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "urban_zwerger",
+   "b": "ruth_zwerger",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "bernhard_wallnoefer",
+   "b": "christine_wallnoefer",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "fabio_wallnoefer",
+   "b": "bernhard_wallnoefer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "fabio_wallnoefer",
+   "b": "christine_wallnoefer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "fabio_wallnoefer",
+   "b": "marie_wallnoefer",
+   "kind": "sibling",
+   "closeness": 0.5
+  },
+  {
+   "a": "marie_wallnoefer",
+   "b": "bernhard_wallnoefer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "marie_wallnoefer",
+   "b": "christine_wallnoefer",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "engelbert_saltuari",
+   "b": "traudl_saltuari",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "raphael_tribus",
+   "b": "michaela_tribus",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "gregor_matzneller",
+   "b": "ursula_matzneller",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "johannes_matzneller",
+   "b": "gregor_matzneller",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "johannes_matzneller",
+   "b": "ursula_matzneller",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "arnold_ebner",
+   "b": "sonja_ebner",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "timo_ebner",
+   "b": "arnold_ebner",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "timo_ebner",
+   "b": "sonja_ebner",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "timo_ebner",
+   "b": "amelie_ebner",
+   "kind": "sibling",
+   "closeness": 0.5
+  },
+  {
+   "a": "amelie_ebner",
+   "b": "arnold_ebner",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "amelie_ebner",
+   "b": "sonja_ebner",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "siglinde_pfeifer",
+   "b": "gottlieb_pfeifer",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "meinrad_zoeggele",
+   "b": "hilda_zoeggele",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "andrea_tait",
+   "b": "silvana_tait",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "emanuele_tait",
+   "b": "andrea_tait",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "emanuele_tait",
+   "b": "silvana_tait",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "emanuele_tait",
+   "b": "irene_tait",
+   "kind": "sibling",
+   "closeness": 0.5
+  },
+  {
+   "a": "irene_tait",
+   "b": "andrea_tait",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "irene_tait",
+   "b": "silvana_tait",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "enrico_weiss",
+   "b": "alice_weiss",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "bianca_weiss",
+   "b": "enrico_weiss",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "bianca_weiss",
+   "b": "alice_weiss",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "joseph_marsoner",
+   "b": "edeltraud_marsoner",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "kilian_raffl",
+   "b": "selina_raffl",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "leopold_gallmetzer",
+   "b": "notburga_zanon",
+   "kind": "spouse",
+   "closeness": 0.75
+  },
+  {
+   "a": "kaspar_rossmann",
+   "b": "olga_rossmann",
+   "kind": "child",
+   "closeness": 0.8
+  },
+  {
+   "a": "drita_leka",
+   "b": "elira_leka",
+   "kind": "parent",
+   "closeness": 0.8
+  },
+  {
+   "a": "drita_leka",
+   "b": "arben_leka",
+   "kind": "spouse",
+   "closeness": 0.8
+  },
+  {
+   "a": "arben_leka",
+   "b": "ilir_leka",
+   "kind": "parent",
+   "closeness": 0.8
+  },
+  {
+   "a": "ilir_leka",
+   "b": "elira_leka",
+   "kind": "sibling",
+   "closeness": 0.6
+  },
+  {
+   "a": "hassan_bennani",
+   "b": "samira_bennani",
+   "kind": "parent",
+   "closeness": 0.8
+  },
+  {
+   "a": "nadia_bennani",
+   "b": "samira_bennani",
+   "kind": "parent",
+   "closeness": 0.8
+  },
+  {
+   "a": "yassin_bennani",
+   "b": "samira_bennani",
+   "kind": "sibling",
+   "closeness": 0.6
+  },
+  {
+   "a": "diego_conci",
+   "b": "gianluca_conci",
+   "kind": "child",
+   "closeness": 0.9
+  },
+  {
+   "a": "heidi_gruber",
+   "b": "elias_gruber",
+   "kind": "parent",
+   "closeness": 0.8
+  },
+  {
+   "a": "alfred_thurner",
+   "b": "sabine_thurner",
+   "kind": "parent",
+   "closeness": 0.6
+  },
+  {
+   "a": "berta_thurner",
+   "b": "sabine_thurner",
+   "kind": "parent",
+   "closeness": 0.7
+  },
+  {
+   "a": "alfred_thurner",
+   "b": "lena_kofler",
+   "kind": "grandparent",
+   "closeness": 0.6
+  },
+  {
+   "a": "berta_thurner",
+   "b": "lena_kofler",
+   "kind": "grandparent",
+   "closeness": 0.7
+  },
+  {
+   "a": "alfred_thurner",
+   "b": "jakob_kofler",
+   "kind": "grandparent",
+   "closeness": 0.6
+  },
+  {
+   "a": "berta_thurner",
+   "b": "jakob_kofler",
+   "kind": "grandparent",
+   "closeness": 0.7
+  },
+  {
+   "a": "ivan_pancheri",
+   "b": "stefano_carli",
+   "kind": "colleague",
+   "closeness": 0.5
+  },
+  {
+   "a": "klara_rottensteiner",
+   "b": "nives_senoner",
+   "kind": "colleague",
+   "closeness": 0.7
+  },
+  {
+   "a": "dominik_nicolodi",
+   "b": "loredana_fontana",
+   "kind": "colleague",
+   "closeness": 0.5
+  },
+  {
+   "a": "raphael_tribus",
+   "b": "noah_egger",
+   "kind": "friend",
+   "closeness": 0.9
+  },
+  {
+   "a": "alessandro_tomasi",
+   "b": "renzo_tomasi",
+   "kind": "relative",
+   "closeness": 0.5
+  },
+  {
+   "a": "birgit_stimpfl",
+   "b": "philipp_oberhauser",
+   "kind": "employee",
+   "closeness": 0.3
+  },
+  {
+   "a": "maximilian_sparer",
+   "b": "renzo_tomasi",
+   "kind": "employee",
+   "closeness": 0.6
+  },
+  {
+   "a": "magnus_obkircher",
+   "b": "renzo_tomasi",
+   "kind": "employee",
+   "closeness": 0.5
+  },
+  {
+   "a": "riccardo_zanotti",
+   "b": "renzo_tomasi",
+   "kind": "employee",
+   "closeness": 0.5
+  },
+  {
+   "a": "david_frei",
+   "b": "guenther_weger",
+   "kind": "employee",
+   "closeness": 0.6
+  },
+  {
+   "a": "franca_debiasi",
+   "b": "erich_hofer",
+   "kind": "friend",
+   "closeness": 0.4
+  },
+  {
+   "a": "lisa_oberegger",
+   "b": "hildegard_pircher",
+   "kind": "employee",
+   "closeness": 0.3
+  },
+  {
+   "a": "rene_pallhuber",
+   "b": "evi_rainer",
+   "kind": "employee",
+   "closeness": 0.4
+  },
+  {
+   "a": "vanessa_stenico",
+   "b": "monika_winkler",
+   "kind": "employee",
+   "closeness": 0.5
+  },
+  {
+   "a": "donatella_forti",
+   "b": "monika_winkler",
+   "kind": "employee",
+   "closeness": 0.6
+  },
+  {
+   "a": "christian_atz",
+   "b": "simon_egger",
+   "kind": "employee",
+   "closeness": 0.6
+  },
+  {
+   "a": "renate_pircher",
+   "b": "giulia_zanella",
+   "kind": "colleague",
+   "closeness": 0.5
+  },
+  {
+   "a": "michaela_tribus",
+   "b": "giulia_zanella",
+   "kind": "colleague",
+   "closeness": 0.6
+  },
+  {
+   "a": "simone_webber",
+   "b": "gianluca_conci",
+   "kind": "employee",
+   "closeness": 0.5
+  },
+  {
+   "a": "usman_javed",
+   "b": "gianluca_conci",
+   "kind": "employee",
+   "closeness": 0.6
+  },
+  {
+   "a": "martina_endrizzi",
+   "b": "nadia_zeni",
+   "kind": "employee",
+   "closeness": 0.6
+  },
+  {
+   "a": "astrit_gashi",
+   "b": "arben_leka",
+   "kind": "employee",
+   "closeness": 0.6
+  },
+  {
+   "a": "florin_radu",
+   "b": "arben_leka",
+   "kind": "employee",
+   "closeness": 0.5
+  },
+  {
+   "a": "fabio_bortolotti",
+   "b": "arben_leka",
+   "kind": "employee",
+   "closeness": 0.4
+  },
+  {
+   "a": "imran_khalid",
+   "b": "bilal_anwar",
+   "kind": "friend",
+   "closeness": 0.7
+  },
+  {
+   "a": "usman_javed",
+   "b": "bilal_anwar",
+   "kind": "friend",
+   "closeness": 0.6
+  },
+  {
+   "a": "ottavio_merler",
+   "b": "bruno_nardelli",
+   "kind": "friend",
+   "closeness": 0.5
+  },
+  {
+   "a": "silvano_moser",
+   "b": "bruno_nardelli",
+   "kind": "rival",
+   "closeness": 0.3
+  },
+  {
+   "a": "fabio_wallnoefer",
+   "b": "ivo_kofler",
+   "kind": "employee",
+   "closeness": 0.5
+  },
+  {
+   "a": "christoph_mair",
+   "b": "fabian_kuen",
+   "kind": "colleague",
+   "closeness": 0.6
+  },
+  {
+   "a": "rudolf_perathoner",
+   "b": "fabian_kuen",
+   "kind": "colleague",
+   "closeness": 0.5
+  },
+  {
+   "a": "walburga_rauch",
+   "b": "heinrich_schwarz",
+   "kind": "friend",
+   "closeness": 0.4
+  },
+  {
+   "a": "gottlieb_pfeifer",
+   "b": "alfons_mitterer",
+   "kind": "friend",
+   "closeness": 0.5
+  },
+  {
+   "a": "meinrad_zoeggele",
+   "b": "anton_obexer",
+   "kind": "colleague",
+   "closeness": 0.6
+  },
+  {
+   "a": "hans_pfeifhofer",
+   "b": "anton_obexer",
+   "kind": "colleague",
+   "closeness": 0.5
+  },
+  {
+   "a": "johannes_matzneller",
+   "b": "anton_obexer",
+   "kind": "colleague",
+   "closeness": 0.5
+  },
+  {
+   "a": "vasile_dumitru",
+   "b": "ionut_munteanu",
+   "kind": "employee",
+   "closeness": 0.6
+  },
+  {
+   "a": "marek_horvath",
+   "b": "ionut_munteanu",
+   "kind": "colleague",
+   "closeness": 0.5
+  },
+  {
+   "a": "lea_atz",
+   "b": "margit_lechner",
+   "kind": "colleague",
+   "closeness": 0.6
+  },
+  {
+   "a": "karin_spitaler",
+   "b": "margit_lechner",
+   "kind": "colleague",
+   "closeness": 0.5
+  },
+  {
+   "a": "katharina_unterholzner",
+   "b": "margit_lechner",
+   "kind": "colleague",
+   "closeness": 0.4
+  },
+  {
+   "a": "helga_stocker",
+   "b": "ida_brunner",
+   "kind": "employee",
+   "closeness": 0.5
+  },
+  {
+   "a": "manuela_pfeifhofer",
+   "b": "ida_brunner",
+   "kind": "employee",
+   "closeness": 0.5
+  },
+  {
+   "a": "joachim_vigl",
+   "b": "claudia_franceschini",
+   "kind": "colleague",
+   "closeness": 0.5
+  },
+  {
+   "a": "hannah_reiterer",
+   "b": "lena_kofler",
+   "kind": "classmate",
+   "closeness": 0.4
+  },
+  {
+   "a": "lukas_reiterer",
+   "b": "jakob_kofler",
+   "kind": "classmate",
+   "closeness": 0.4
+  },
+  {
+   "a": "nora_kaserer",
+   "b": "jakob_kofler",
+   "kind": "classmate",
+   "closeness": 0.3
+  },
+  {
+   "a": "leo_rainer",
+   "b": "noah_egger",
+   "kind": "classmate",
+   "closeness": 0.4
+  },
+  {
+   "a": "friedl_hoelzl",
+   "b": "albin_holzer",
+   "kind": "friend",
+   "closeness": 0.5
+  },
+  {
+   "a": "chiara_fontanari",
+   "b": "martina_endrizzi",
+   "kind": "friend",
+   "closeness": 0.5
+  },
+  {
+   "a": "georg_reiterer",
+   "b": "andreas_gruber",
+   "kind": "neighbour",
+   "closeness": 0.45
+  },
+  {
+   "a": "andreas_gruber",
+   "b": "josef_hofer",
+   "kind": "neighbour",
+   "closeness": 0.04
+  },
+  {
+   "a": "josef_hofer",
+   "b": "christoph_mair",
+   "kind": "neighbour",
+   "closeness": 0.02
+  },
+  {
+   "a": "christoph_mair",
+   "b": "franz_stocker",
+   "kind": "neighbour",
+   "closeness": 0.18
+  },
+  {
+   "a": "franz_stocker",
+   "b": "michael_rainer",
+   "kind": "neighbour",
+   "closeness": 0.53
+  },
+  {
+   "a": "michael_rainer",
+   "b": "peter_ladurner",
+   "kind": "neighbour",
+   "closeness": 0.06
+  },
+  {
+   "a": "peter_ladurner",
+   "b": "stefan_platzer",
+   "kind": "neighbour",
+   "closeness": 0.53
+  },
+  {
+   "a": "stefan_platzer",
+   "b": "robert_zelger",
+   "kind": "neighbour",
+   "closeness": 0.15
+  },
+  {
+   "a": "robert_zelger",
+   "b": "markus_steiner",
+   "kind": "neighbour",
+   "closeness": 0.48
+  },
+  {
+   "a": "markus_steiner",
+   "b": "karl_wieser",
+   "kind": "neighbour",
+   "closeness": 0.41
+  },
+  {
+   "a": "karl_wieser",
+   "b": "edith_schmid",
+   "kind": "neighbour",
+   "closeness": -0.06
+  },
+  {
+   "a": "edith_schmid",
+   "b": "thomas_oberegger",
+   "kind": "neighbour",
+   "closeness": 0.33
+  },
+  {
+   "a": "thomas_oberegger",
+   "b": "alberto_dallago",
+   "kind": "neighbour",
+   "closeness": 0.02
+  },
+  {
+   "a": "alberto_dallago",
+   "b": "hermann_brunner",
+   "kind": "neighbour",
+   "closeness": 0.3
+  },
+  {
+   "a": "hermann_brunner",
+   "b": "florian_unterhofer",
+   "kind": "neighbour",
+   "closeness": -0.01
+  },
+  {
+   "a": "florian_unterhofer",
+   "b": "johann_kaufmann",
+   "kind": "neighbour",
+   "closeness": 0.32
+  },
+  {
+   "a": "johann_kaufmann",
+   "b": "ulrich_schwienbacher",
+   "kind": "neighbour",
+   "closeness": 0.28
+  },
+  {
+   "a": "ulrich_schwienbacher",
+   "b": "hubert_telser",
+   "kind": "neighbour",
+   "closeness": 0.56
+  },
+  {
+   "a": "hubert_telser",
+   "b": "walburga_rauch",
+   "kind": "neighbour",
+   "closeness": 0.03
+  },
+  {
+   "a": "walburga_rauch",
+   "b": "manfred_noessing",
+   "kind": "neighbour",
+   "closeness": 0.33
+  },
+  {
+   "a": "manfred_noessing",
+   "b": "benjamin_prast",
+   "kind": "neighbour",
+   "closeness": 0.41
+  },
+  {
+   "a": "benjamin_prast",
+   "b": "oswald_ploner",
+   "kind": "neighbour",
+   "closeness": 0.17
+  },
+  {
+   "a": "oswald_ploner",
+   "b": "patrick_kerschbaumer",
+   "kind": "neighbour",
+   "closeness": -0.09
+  },
+  {
+   "a": "patrick_kerschbaumer",
+   "b": "ernst_tappeiner",
+   "kind": "neighbour",
+   "closeness": 0.09
+  },
+  {
+   "a": "ernst_tappeiner",
+   "b": "gerda_wolf",
+   "kind": "neighbour",
+   "closeness": 0.15
+  },
+  {
+   "a": "gerda_wolf",
+   "b": "wolfgang_lanz",
+   "kind": "neighbour",
+   "closeness": 0.27
+  },
+  {
+   "a": "wolfgang_lanz",
+   "b": "kurt_abler",
+   "kind": "neighbour",
+   "closeness": 0.34
+  },
+  {
+   "a": "kurt_abler",
+   "b": "klara_rottensteiner",
+   "kind": "neighbour",
+   "closeness": 0.27
+  },
+  {
+   "a": "klara_rottensteiner",
+   "b": "alfred_thurner",
+   "kind": "neighbour",
+   "closeness": -0.1
+  },
+  {
+   "a": "alfred_thurner",
+   "b": "hans_pfeifhofer",
+   "kind": "neighbour",
+   "closeness": 0.39
+  },
+  {
+   "a": "hans_pfeifhofer",
+   "b": "priska_gamper",
+   "kind": "neighbour",
+   "closeness": 0.23
+  },
+  {
+   "a": "priska_gamper",
+   "b": "richard_kuppelwieser",
+   "kind": "neighbour",
+   "closeness": 0.03
+  },
+  {
+   "a": "richard_kuppelwieser",
+   "b": "vasile_dumitru",
+   "kind": "neighbour",
+   "closeness": 0.16
+  },
+  {
+   "a": "vasile_dumitru",
+   "b": "marek_horvath",
+   "kind": "neighbour",
+   "closeness": 0.08
+  },
+  {
+   "a": "marek_horvath",
+   "b": "halyna_kovalenko",
+   "kind": "neighbour",
+   "closeness": 0.27
+  },
+  {
+   "a": "halyna_kovalenko",
+   "b": "sabrina_telser",
+   "kind": "neighbour",
+   "closeness": 0.03
+  },
+  {
+   "a": "sabrina_telser",
+   "b": "uwe_lindner",
+   "kind": "neighbour",
+   "closeness": 0.58
+  },
+  {
+   "a": "uwe_lindner",
+   "b": "sven_albrecht",
+   "kind": "neighbour",
+   "closeness": 0.2
+  },
+  {
+   "a": "sven_albrecht",
+   "b": "paolo_tonini",
+   "kind": "neighbour",
+   "closeness": 0.12
+  },
+  {
+   "a": "paolo_tonini",
+   "b": "ingrid_perkmann",
+   "kind": "neighbour",
+   "closeness": -0.07
+  },
+  {
+   "a": "ingrid_perkmann",
+   "b": "norbert_hafner",
+   "kind": "neighbour",
+   "closeness": 0.19
+  },
+  {
+   "a": "norbert_hafner",
+   "b": "lorenz_obkircher",
+   "kind": "neighbour",
+   "closeness": 0.31
+  },
+  {
+   "a": "lorenz_obkircher",
+   "b": "elsa_lochmann",
+   "kind": "neighbour",
+   "closeness": 0.33
+  },
+  {
+   "a": "elsa_lochmann",
+   "b": "rudolf_perathoner",
+   "kind": "neighbour",
+   "closeness": 0.32
+  },
+  {
+   "a": "rudolf_perathoner",
+   "b": "friedl_hoelzl",
+   "kind": "neighbour",
+   "closeness": 0.13
+  },
+  {
+   "a": "friedl_hoelzl",
+   "b": "david_frei",
+   "kind": "neighbour",
+   "closeness": 0.34
+  },
+  {
+   "a": "david_frei",
+   "b": "rene_pallhuber",
+   "kind": "neighbour",
+   "closeness": -0.02
+  },
+  {
+   "a": "alessandro_tomasi",
+   "b": "claudio_ferrari",
+   "kind": "neighbour",
+   "closeness": 0.06
+  },
+  {
+   "a": "claudio_ferrari",
+   "b": "luca_bertoldi",
+   "kind": "neighbour",
+   "closeness": 0.58
+  },
+  {
+   "a": "luca_bertoldi",
+   "b": "silvano_moser",
+   "kind": "neighbour",
+   "closeness": 0.26
+  },
+  {
+   "a": "silvano_moser",
+   "b": "roberto_eccher",
+   "kind": "neighbour",
+   "closeness": 0.06
+  },
+  {
+   "a": "roberto_eccher",
+   "b": "martina_endrizzi",
+   "kind": "neighbour",
+   "closeness": 0.12
+  },
+  {
+   "a": "martina_endrizzi",
+   "b": "simone_webber",
+   "kind": "neighbour",
+   "closeness": -0.03
+  },
+  {
+   "a": "simone_webber",
+   "b": "carlo_trentini",
+   "kind": "neighbour",
+   "closeness": 0.34
+  },
+  {
+   "a": "carlo_trentini",
+   "b": "monica_zanotti",
+   "kind": "neighbour",
+   "closeness": 0.21
+  },
+  {
+   "a": "monica_zanotti",
+   "b": "fabio_bortolotti",
+   "kind": "neighbour",
+   "closeness": 0.59
+  },
+  {
+   "a": "fabio_bortolotti",
+   "b": "elisabetta_conci",
+   "kind": "neighbour",
+   "closeness": 0.29
+  },
+  {
+   "a": "elisabetta_conci",
+   "b": "ezio_tamanini",
+   "kind": "neighbour",
+   "closeness": 0.32
+  },
+  {
+   "a": "ezio_tamanini",
+   "b": "laura_mattevi",
+   "kind": "neighbour",
+   "closeness": 0.6
+  },
+  {
+   "a": "laura_mattevi",
+   "b": "giuseppe_rigotti",
+   "kind": "neighbour",
+   "closeness": 0.06
+  },
+  {
+   "a": "giuseppe_rigotti",
+   "b": "ivan_pancheri",
+   "kind": "neighbour",
+   "closeness": 0.31
+  },
+  {
+   "a": "ivan_pancheri",
+   "b": "erwin_mitterer",
+   "kind": "neighbour",
+   "closeness": 0.1
+  },
+  {
+   "a": "erwin_mitterer",
+   "b": "gerhard_pernstich",
+   "kind": "neighbour",
+   "closeness": 0.51
+  },
+  {
+   "a": "gerhard_pernstich",
+   "b": "alexander_kaserer",
+   "kind": "neighbour",
+   "closeness": 0.47
+  },
+  {
+   "a": "alexander_kaserer",
+   "b": "heidi_gruber",
+   "kind": "neighbour",
+   "closeness": 0.01
+  },
+  {
+   "a": "heidi_gruber",
+   "b": "siegfried_tschager",
+   "kind": "neighbour",
+   "closeness": 0.44
+  },
+  {
+   "a": "siegfried_tschager",
+   "b": "werner_pohl",
+   "kind": "neighbour",
+   "closeness": 0.28
+  },
+  {
+   "a": "werner_pohl",
+   "b": "birgit_stimpfl",
+   "kind": "neighbour",
+   "closeness": 0.3
+  },
+  {
+   "a": "birgit_stimpfl",
+   "b": "dominik_nicolodi",
+   "kind": "neighbour",
+   "closeness": 0.16
+  },
+  {
+   "a": "dominik_nicolodi",
+   "b": "maximilian_sparer",
+   "kind": "neighbour",
+   "closeness": 0.52
+  },
+  {
+   "a": "maximilian_sparer",
+   "b": "adelheid_sanoll",
+   "kind": "neighbour",
+   "closeness": 0.32
+  },
+  {
+   "a": "adelheid_sanoll",
+   "b": "joachim_vigl",
+   "kind": "neighbour",
+   "closeness": 0.1
+  },
+  {
+   "a": "joachim_vigl",
+   "b": "reinhard_rabensteiner",
+   "kind": "neighbour",
+   "closeness": 0.08
+  },
+  {
+   "a": "reinhard_rabensteiner",
+   "b": "melanie_seppi",
+   "kind": "neighbour",
+   "closeness": 0.25
+  },
+  {
+   "a": "melanie_seppi",
+   "b": "gottfried_amplatz",
+   "kind": "neighbour",
+   "closeness": 0.5
+  },
+  {
+   "a": "gottfried_amplatz",
+   "b": "sebastian_rizzi",
+   "kind": "neighbour",
+   "closeness": 0.44
+  },
+  {
+   "a": "sebastian_rizzi",
+   "b": "astrit_gashi",
+   "kind": "neighbour",
+   "closeness": 0.55
+  },
+  {
+   "a": "astrit_gashi",
+   "b": "imran_khalid",
+   "kind": "neighbour",
+   "closeness": 0.49
+  },
+  {
+   "a": "imran_khalid",
+   "b": "hassan_bennani",
+   "kind": "neighbour",
+   "closeness": 0.0
+  },
+  {
+   "a": "hassan_bennani",
+   "b": "florin_radu",
+   "kind": "neighbour",
+   "closeness": 0.37
+  },
+  {
+   "a": "florin_radu",
+   "b": "drita_leka",
+   "kind": "neighbour",
+   "closeness": -0.0
+  },
+  {
+   "a": "massimo_cattoi",
+   "b": "willem_de_vries",
+   "kind": "neighbour",
+   "closeness": 0.25
+  },
+  {
+   "a": "willem_de_vries",
+   "b": "lorenzo_galli",
+   "kind": "neighbour",
+   "closeness": 0.18
+  },
+  {
+   "a": "lorenzo_galli",
+   "b": "christian_atz",
+   "kind": "neighbour",
+   "closeness": 0.04
+  },
+  {
+   "a": "christian_atz",
+   "b": "sigrid_varesi",
+   "kind": "neighbour",
+   "closeness": -0.09
+  },
+  {
+   "a": "sigrid_varesi",
+   "b": "ruth_zwerger",
+   "kind": "neighbour",
+   "closeness": 0.32
+  },
+  {
+   "a": "bernhard_wallnoefer",
+   "b": "engelbert_saltuari",
+   "kind": "neighbour",
+   "closeness": -0.01
+  },
+  {
+   "a": "engelbert_saltuari",
+   "b": "michaela_tribus",
+   "kind": "neighbour",
+   "closeness": 0.39
+  },
+  {
+   "a": "michaela_tribus",
+   "b": "gregor_matzneller",
+   "kind": "neighbour",
+   "closeness": -0.05
+  },
+  {
+   "a": "gregor_matzneller",
+   "b": "veronika_lun",
+   "kind": "neighbour",
+   "closeness": 0.18
+  },
+  {
+   "a": "veronika_lun",
+   "b": "arnold_ebner",
+   "kind": "neighbour",
+   "closeness": 0.37
+  },
+  {
+   "a": "arnold_ebner",
+   "b": "siglinde_pfeifer",
+   "kind": "neighbour",
+   "closeness": 0.44
+  },
+  {
+   "a": "siglinde_pfeifer",
+   "b": "meinrad_zoeggele",
+   "kind": "neighbour",
+   "closeness": -0.01
+  },
+  {
+   "a": "meinrad_zoeggele",
+   "b": "dana_simkova",
+   "kind": "neighbour",
+   "closeness": 0.2
+  },
+  {
+   "a": "andrea_tait",
+   "b": "ottavio_merler",
+   "kind": "neighbour",
+   "closeness": 0.56
+  },
+  {
+   "a": "ottavio_merler",
+   "b": "donatella_forti",
+   "kind": "neighbour",
+   "closeness": -0.04
+  },
+  {
+   "a": "donatella_forti",
+   "b": "enrico_weiss",
+   "kind": "neighbour",
+   "closeness": 0.24
+  },
+  {
+   "a": "enrico_weiss",
+   "b": "franca_debiasi",
+   "kind": "neighbour",
+   "closeness": 0.11
+  },
+  {
+   "a": "franca_debiasi",
+   "b": "joseph_marsoner",
+   "kind": "neighbour",
+   "closeness": 0.47
+  },
+  {
+   "a": "joseph_marsoner",
+   "b": "kilian_raffl",
+   "kind": "neighbour",
+   "closeness": -0.05
+  },
+  {
+   "a": "kilian_raffl",
+   "b": "usman_javed",
+   "kind": "neighbour",
+   "closeness": 0.32
+  },
+  {
+   "a": "usman_javed",
+   "b": "leopold_gallmetzer",
+   "kind": "neighbour",
+   "closeness": 0.59
+  },
+  {
+   "a": "leopold_gallmetzer",
+   "b": "olga_rossmann",
+   "kind": "neighbour",
+   "closeness": 0.26
+  }
+ ]
+}

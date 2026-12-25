@@ -1,0 +1,1073 @@
+{
+ "version": 1,
+ "_made_by": "tools/build.py from src/, do not edit",
+ "dialogues": [
+  {
+   "id": "any_fallback",
+   "who": {},
+   "priority": 0,
+   "repeat": "always",
+   "start": "hello",
+   "nodes": {
+    "hello": {
+     "text": [
+      {
+       "de": "Hoi. Alles gut?",
+       "it": "Ciao. Tutto bene?",
+       "en": "Hi. All right?",
+       "dialect": "Hoi. Olls guat?"
+      },
+      {
+       "de": "Na, unterwegs?",
+       "it": "Allora, in giro?",
+       "en": "Out and about?",
+       "dialect": "Hoi, unterwegs?"
+      },
+      {
+       "de": "Ah, du. Was gibt's?",
+       "it": "Ah, tu. Che c'è?",
+       "en": "Oh, you. What's up?",
+       "dialect": "Ah, du. Wos gib's?"
+      },
+      {
+       "de": "Kurz hab ich Zeit.",
+       "it": "Un attimo ce l'ho.",
+       "en": "I've got a minute.",
+       "dialect": "Kurz hon i Zeit."
+      }
+     ],
+     "mood": "neutral",
+     "gesture": "talk",
+     "choices": [
+      {
+       "text": {
+        "de": "Alles gut. Und bei dir?",
+        "it": "Tutto bene. E tu?",
+        "en": "All good. And you?",
+        "dialect": "Olls guat. Und ba dir?"
+       },
+       "next": "a"
+      },
+      {
+       "text": {
+        "de": "Nichts. Bis später.",
+        "it": "Niente. A dopo.",
+        "en": "Nothing. See you.",
+        "dialect": "Nix. Bis speter."
+       },
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": {
+      "de": "Man lebt. Und das ganz gern.",
+      "it": "Si vive. E volentieri.",
+      "en": "Living. And rather enjoying it.",
+      "dialect": "Man leb. Und sell gonz gern."
+     }
+    },
+    "b": {
+     "text": {
+      "de": "Dann bis später.",
+      "it": "Allora a dopo.",
+      "en": "See you, then.",
+      "dialect": "Nor bis speter."
+     }
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "any_child",
+   "who": {
+    "age": [
+     0,
+     13
+    ]
+   },
+   "priority": 1,
+   "repeat": "daily",
+   "start": "hello",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Weißt du, wie viele Beine ein Tausendfüßler hat? Nicht tausend!",
+      "it": "Lo sai quante zampe ha un millepiedi? Mica mille!",
+      "en": "Do you know how many legs a millipede has? Not a million!",
+      "dialect": "Woasch, wia viel Fiaß a Tausndfiaßler hot? Net tausnd!"
+     },
+     "mood": "happy",
+     "gesture": "laugh",
+     "choices": [
+      {
+       "text": {
+        "de": "Hast du nachgezählt?",
+        "it": "Le hai contate?",
+        "en": "Did you count them?",
+        "dialect": "Hosch nochgezählt?"
+       },
+       "next": "a",
+       "effects": [
+        {
+         "rep": 1
+        }
+       ]
+      },
+      {
+       "text": {
+        "de": "Das wusste ich nicht.",
+        "it": "Non lo sapevo.",
+        "en": "I didn't know that.",
+        "dialect": "Sell hon i net gwisst."
+       },
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": {
+      "de": "Bis zweiundsechzig. Dann ist er heimgegangen.",
+      "it": "Fino a sessantadue. Poi è andato a casa.",
+      "en": "Up to sixty-two. Then it went home.",
+      "dialect": "Bis zwoarasechzig. Nor isch er hoamgongen."
+     }
+    },
+    "b": {
+     "text": {
+      "de": "Macht nichts. Erwachsene wissen vieles nicht.",
+      "it": "Fa niente. I grandi non sanno un sacco di cose.",
+      "en": "That's all right. There's a lot grown-ups don't know.",
+      "dialect": "Mocht nix. Di Groaßn wissn viel net."
+     }
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "any_pupil",
+   "who": {
+    "job": [
+     "pupil_middle",
+     "pupil_upper"
+    ]
+   },
+   "when": {
+    "weekday": [
+     "workday"
+    ]
+   },
+   "priority": 1,
+   "repeat": "daily",
+   "start": "hello",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Wenn jemand fragt: Ich lerne gerade.",
+      "it": "Se qualcuno chiede: sto studiando.",
+      "en": "If anyone asks, I'm studying.",
+      "dialect": "Wenn epper frog: I tua grod lernen."
+     },
+     "mood": "bored",
+     "gesture": "shrug",
+     "choices": [
+      {
+       "text": {
+        "de": "Man sieht es dir an.",
+        "it": "Si vede.",
+        "en": "It shows.",
+        "dialect": "Man sig's dir un."
+       },
+       "next": "a",
+       "effects": [
+        {
+         "rep": 2
+        }
+       ]
+      },
+      {
+       "text": {
+        "de": "Und wenn ich es sage?",
+        "it": "E se lo dico?",
+        "en": "What if I tell?",
+        "dialect": "Und wenn i's sog?"
+       },
+       "next": "b",
+       "effects": [
+        {
+         "rep": -1
+        }
+       ]
+      }
+     ]
+    },
+    "a": {
+     "text": {
+      "de": "Danke. Das ist Übung.",
+      "it": "Grazie. È questione di allenamento.",
+      "en": "Thanks. Takes practice.",
+      "dialect": "Donk dir. Sell isch Ibung."
+     }
+    },
+    "b": {
+     "text": {
+      "de": "Dann erzähl ich, wie du parkst.",
+      "it": "Allora racconto come parcheggi.",
+      "en": "Then I'll tell them how you park.",
+      "dialect": "Nor sog i, wia du parksch."
+     }
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "any_tourist",
+   "who": {
+    "job": [
+     "tourist"
+    ]
+   },
+   "priority": 1,
+   "repeat": "daily",
+   "start": "hello",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Entschuldigung, wo geht es hier zum Blick?",
+      "it": "Scusi, da che parte è il panorama?",
+      "en": "Excuse me, which way to the view?",
+      "dialect": "Entschuldigung, wo geht es hier zum Blick?"
+     },
+     "mood": "happy",
+     "gesture": "laugh",
+     "choices": [
+      {
+       "text": {
+        "de": "Umdrehen. Da ist er.",
+        "it": "Si giri. Eccolo.",
+        "en": "Turn round. There it is.",
+        "dialect": "Drah di um. Do isch er."
+       },
+       "next": "a",
+       "effects": [
+        {
+         "rep": 3
+        }
+       ]
+      },
+      {
+       "text": {
+        "de": "Der kostet heute Eintritt.",
+        "it": "Oggi si paga il biglietto.",
+        "en": "There's a fee today.",
+        "dialect": "Der koschtet heit Eintritt."
+       },
+       "next": "b",
+       "effects": [
+        {
+         "rep": -2
+        }
+       ]
+      }
+     ]
+    },
+    "a": {
+     "text": {
+      "de": "Oh. OH. Moment, die Kamera.",
+      "it": "Oh. OH. Un attimo, la macchina fotografica.",
+      "en": "Oh. OH. Hold on, my camera.",
+      "dialect": "Oh. OH. Moment, die Kamera."
+     }
+    },
+    "b": {
+     "text": {
+      "de": "Mit Gästekarte auch?",
+      "it": "Anche con la tessera ospiti?",
+      "en": "Even with a guest card?",
+      "dialect": "Mit Gästekarte auch?"
+     }
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "any_tourist_rain",
+   "who": {
+    "job": [
+     "tourist"
+    ]
+   },
+   "when": {
+    "weather": [
+     "rain",
+     "storm"
+    ]
+   },
+   "priority": 1,
+   "repeat": "daily",
+   "start": "hello",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "In der App scheint die Sonne. Die App ist überzeugt.",
+      "it": "Secondo l'app c'è il sole. L'app ne è convinta.",
+      "en": "The app says it's sunny. The app is quite sure.",
+      "dialect": "In der App scheint die Sonne. Die App ist überzeugt."
+     },
+     "mood": "worried",
+     "gesture": "shrug",
+     "choices": [
+      {
+       "text": {
+        "de": "Der Gasthof hat ein Dach und Suppe.",
+        "it": "All'osteria c'è un tetto e c'è la minestra.",
+        "en": "The inn has a roof and soup.",
+        "dialect": "Der Gosthof hot a Doch und a Supp."
+       },
+       "next": "a",
+       "effects": [
+        {
+         "rep": 3
+        }
+       ]
+      },
+      {
+       "text": {
+        "de": "Dann ist es trockener Regen.",
+        "it": "Allora è pioggia asciutta.",
+        "en": "Then it's dry rain.",
+        "dialect": "Nor isch es trockener Regn."
+       },
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": {
+      "de": "Fünf Sterne für diese Auskunft.",
+      "it": "Cinque stelle per l'informazione.",
+      "en": "Five stars for that advice.",
+      "dialect": "Fünf Sterne für diese Auskunft."
+     }
+    },
+    "b": {
+     "text": {
+      "de": "Schreiben Sie das ins Prospekt.",
+      "it": "Questa la metta nel dépliant.",
+      "en": "Put that in the brochure.",
+      "dialect": "Schreiben Sie das ins Prospekt."
+     }
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "any_work",
+   "who": {
+    "job": [
+     "winegrower",
+     "fruitgrower",
+     "winery_worker",
+     "seasonal",
+     "farmer"
+    ]
+   },
+   "when": {
+    "season": [
+     "autumn"
+    ]
+   },
+   "priority": 1,
+   "repeat": "daily",
+   "start": "hello",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Reden kannst du. Aber mit einem Eimer in der Hand.",
+      "it": "Parlare puoi. Ma con un secchio in mano.",
+      "en": "You can talk. But with a bucket in your hand.",
+      "dialect": "Redn konnsch. Ober mit an Kibl in der Hond."
+     },
+     "mood": "neutral",
+     "gesture": "talk",
+     "choices": [
+      {
+       "text": {
+        "de": "Gib her, den Eimer.",
+        "it": "Dammi quel secchio.",
+        "en": "Give me the bucket.",
+        "dialect": "Gib her, in Kibl."
+       },
+       "next": "a",
+       "effects": [
+        {
+         "rep": 4
+        }
+       ]
+      },
+      {
+       "text": {
+        "de": "Mein Rücken ist heute aus Glas.",
+        "it": "Oggi ho la schiena di vetro.",
+        "en": "My back's made of glass today.",
+        "dialect": "Mei Buggl isch heit aus Glos."
+       },
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": {
+      "de": "Am Stiel schneiden, nicht am Finger.",
+      "it": "Taglia il gambo, non il dito.",
+      "en": "Cut the stalk, not the finger.",
+      "dialect": "Ban Stiel schneidn, net ban Finger."
+     }
+    },
+    "b": {
+     "text": {
+      "de": "Meiner ist aus dem Jahr davor.",
+      "it": "La mia è ancora quella dell'anno scorso.",
+      "en": "Mine's still last year's.",
+      "dialect": "Meiner isch no fan letschtn Johr."
+     }
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "any_pensioner",
+   "who": {
+    "age": [
+     66,
+     110
+    ]
+   },
+   "priority": 1,
+   "repeat": "daily",
+   "start": "hello",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Früher war hier eine Wiese. Dann ein Parkplatz. Jetzt ein Konzept.",
+      "it": "Una volta qui c'era un prato. Poi un parcheggio. Adesso un progetto.",
+      "en": "There used to be a meadow here. Then a car park. Now there's a concept.",
+      "dialect": "Friaher isch do a Wies gwesn. Nor a Parkplotz. Iaz a Konzept."
+     },
+     "mood": "neutral",
+     "gesture": "talk",
+     "choices": [
+      {
+       "text": {
+        "de": "Und was war am schönsten?",
+        "it": "E cos'era meglio?",
+        "en": "Which was the nicest?",
+        "dialect": "Und wos isch es Schianschte gwesn?"
+       },
+       "next": "a",
+       "effects": [
+        {
+         "rep": 2
+        }
+       ]
+      },
+      {
+       "text": {
+        "de": "Früher war alles besser.",
+        "it": "Una volta era tutto meglio.",
+        "en": "Everything used to be better.",
+        "dialect": "Friaher isch olls besser gwesn."
+       },
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": {
+      "de": "Die Wiese. Aber sag's dem Konzept nicht.",
+      "it": "Il prato. Ma non dirlo al progetto.",
+      "en": "The meadow. But don't tell the concept.",
+      "dialect": "Di Wies. Ober sog's in Konzept net."
+     }
+    },
+    "b": {
+     "text": {
+      "de": "Nein. Der Zahnarzt nicht.",
+      "it": "No. Il dentista no.",
+      "en": "No. Not the dentist.",
+      "dialect": "Na. Der Zohnorzt net."
+     }
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "any_night",
+   "who": {},
+   "when": {
+    "time": [
+     "23:00",
+     "04:00"
+    ]
+   },
+   "priority": 1,
+   "repeat": "daily",
+   "start": "hello",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Wer um die Zeit unterwegs ist, backt oder bereut.",
+      "it": "Chi è in giro a quest'ora o fa il pane o si pente.",
+      "en": "Anyone out at this hour is baking or regretting.",
+      "dialect": "Wer um de Zeit unterwegs isch, bocht oder bereit."
+     },
+     "mood": "neutral",
+     "gesture": "talk",
+     "choices": [
+      {
+       "text": {
+        "de": "Ich bereue noch nichts.",
+        "it": "Io ancora non mi pento di niente.",
+        "en": "I don't regret anything yet.",
+        "dialect": "I berei no nix."
+       },
+       "next": "a",
+       "effects": [
+        {
+         "rep": 1
+        }
+       ]
+      },
+      {
+       "text": {
+        "de": "Ich suche mein Bett.",
+        "it": "Cerco il mio letto.",
+        "en": "Looking for my bed.",
+        "dialect": "I suach mei Bett."
+       },
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": {
+      "de": "Der Bäcker auch nicht. Bis zum Wecker.",
+      "it": "Nemmeno il fornaio. Fino alla sveglia.",
+      "en": "Neither does the baker. Until the alarm.",
+      "dialect": "Der Beck a net. Bis ban Wecker."
+     }
+    },
+    "b": {
+     "text": {
+      "de": "Zu Hause schauen. Dort finden es die meisten.",
+      "it": "Prova a casa. Di solito è lì.",
+      "en": "Try at home. That's where most people find it.",
+      "dialect": "Dahoam schaugn. Zem findn's di maischtn."
+     }
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "any_damaged",
+   "who": {},
+   "when": {
+    "remembers": {
+     "what": "damaged",
+     "days": 14
+    }
+   },
+   "priority": 7,
+   "repeat": "daily",
+   "start": "hello",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Der Schaden hat jetzt einen Namen. Deinen.",
+      "it": "Adesso il danno ha un nome. Il tuo.",
+      "en": "The damage has a name now. Yours.",
+      "dialect": "Der Schodn hot iaz an Nomen. In dein."
+     },
+     "mood": "angry",
+     "gesture": "angry",
+     "choices": [
+      {
+       "text": {
+        "de": "Ich zahle es. Wirklich.",
+        "it": "Lo pago. Davvero.",
+        "en": "I'll pay for it. Honestly.",
+        "dialect": "I zohl's. Wirklich."
+       },
+       "next": "a",
+       "effects": [
+        {
+         "rep": 6
+        },
+        {
+         "remember": "helped"
+        }
+       ]
+      },
+      {
+       "text": {
+        "de": "Das war vorher schon so.",
+        "it": "Era già così prima.",
+        "en": "It was like that before.",
+        "dialect": "Sell isch vorher schun asou gwesn."
+       },
+       "next": "b",
+       "effects": [
+        {
+         "rep": -5
+        }
+       ]
+      }
+     ]
+    },
+    "a": {
+     "text": {
+      "de": "Schriftlich. Nein, Handschlag. Der hält länger.",
+      "it": "Per iscritto. No, stretta di mano. Dura di più.",
+      "en": "In writing. No, a handshake. It lasts longer.",
+      "dialect": "Schriftlich. Na, Hondschlog. Der hebt länger."
+     }
+    },
+    "b": {
+     "text": {
+      "de": "Vorher hatte es ein Dach.",
+      "it": "Prima aveva un tetto.",
+      "en": "Before, it had a roof.",
+      "dialect": "Vorher hot's a Doch ghobt."
+     }
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "any_hit",
+   "who": {},
+   "when": {
+    "remembers": {
+     "what": "hit",
+     "days": 30
+    }
+   },
+   "priority": 7,
+   "repeat": "daily",
+   "start": "hello",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Abstand. Mein Knie erkennt dein Auto am Geräusch.",
+      "it": "Distanza. Il mio ginocchio riconosce il rumore della tua auto.",
+      "en": "Keep back. My knee knows the sound of your car.",
+      "dialect": "Obstond. Mei Knia kennt dei Auto ban Learm."
+     },
+     "mood": "angry",
+     "gesture": "angry",
+     "choices": [
+      {
+       "text": {
+        "de": "Es tut mir leid. Kann ich etwas bringen?",
+        "it": "Mi dispiace. Posso portarti qualcosa?",
+        "en": "I'm sorry. Can I bring you anything?",
+        "dialect": "Es tuat mer load. Konn i dir eppes bringen?"
+       },
+       "next": "a",
+       "effects": [
+        {
+         "rep": 5
+        }
+       ]
+      },
+      {
+       "text": {
+        "de": "Du warst mir im Weg.",
+        "it": "Eri in mezzo.",
+        "en": "You were in my way.",
+        "dialect": "Du bisch mer in Weg gstondn."
+       },
+       "next": "b",
+       "effects": [
+        {
+         "rep": -6
+        }
+       ]
+      }
+     ]
+    },
+    "a": {
+     "text": {
+      "de": "Suppe. Und bring sie zu Fuß.",
+      "it": "Una minestra. E vieni a piedi.",
+      "en": "Soup. And bring it on foot.",
+      "dialect": "A Supp. Und kimm z' Fuaß."
+     }
+    },
+    "b": {
+     "text": {
+      "de": "Auf der Bank. Sitzend.",
+      "it": "Sulla panchina. Seduto.",
+      "en": "On the bench. Sitting down.",
+      "dialect": "Af der Bonk. Sitzender."
+     }
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "any_stole",
+   "who": {},
+   "when": {
+    "remembers": {
+     "what": "stole",
+     "days": 21
+    }
+   },
+   "priority": 7,
+   "repeat": "daily",
+   "start": "hello",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Ich zähle meine Sachen. Du bist gerade da, also zweimal.",
+      "it": "Conto le mie cose. Ci sei tu, quindi due volte.",
+      "en": "I'm counting my things. You're here, so twice.",
+      "dialect": "I tua meine Sochn zähln. Du bisch do, also zwoamol."
+     },
+     "mood": "angry",
+     "gesture": "angry",
+     "choices": [
+      {
+       "text": {
+        "de": "Ich bringe es zurück.",
+        "it": "Lo riporto.",
+        "en": "I'll bring it back.",
+        "dialect": "I bring's zruck."
+       },
+       "next": "a",
+       "effects": [
+        {
+         "rep": 6
+        }
+       ]
+      },
+      {
+       "text": {
+        "de": "Ausgeborgt, nicht gestohlen.",
+        "it": "Preso in prestito, non rubato.",
+        "en": "Borrowed, not stolen.",
+        "dialect": "Ausgliechn, net gstohln."
+       },
+       "next": "b",
+       "effects": [
+        {
+         "rep": -4
+        }
+       ]
+      }
+     ]
+    },
+    "a": {
+     "text": {
+      "de": "Vor dem Abendessen. Ich hab ein Gedächtnis und eine Schwägerin.",
+      "it": "Prima di cena. Ho buona memoria e una cognata.",
+      "en": "Before supper. I've got a good memory and a sister-in-law.",
+      "dialect": "Vorn Nochtmohl. I hon a Gedächtnis und a Schwagerin."
+     }
+    },
+    "b": {
+     "text": {
+      "de": "Dann war das Schloss wohl ein Formular.",
+      "it": "Allora il lucchetto era un modulo da compilare.",
+      "en": "So the padlock was a form to fill in, was it?",
+      "dialect": "Nor isch es Schloss woll a Formular gwesn."
+     }
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "any_crime",
+   "who": {},
+   "when": {
+    "remembers": {
+     "what": "robbed",
+     "days": 30
+    }
+   },
+   "priority": 7,
+   "repeat": "daily",
+   "start": "hello",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Meine Tasche hat jetzt eine Glocke. Nur damit du es weißt.",
+      "it": "La mia borsa adesso ha un campanello. Giusto per dirtelo.",
+      "en": "My bag has a bell on it now. Just so you know.",
+      "dialect": "Mei Tosch hot iaz a Glogg. Lei dass d' es woasch."
+     },
+     "mood": "worried",
+     "gesture": "shrug",
+     "choices": [
+      {
+       "text": {
+        "de": "Hier. Es fehlt nichts.",
+        "it": "Ecco. Non manca niente.",
+        "en": "Here. Nothing's missing.",
+        "dialect": "Do. Es fahlt nix."
+       },
+       "next": "a",
+       "effects": [
+        {
+         "rep": 7
+        }
+       ]
+      },
+      {
+       "text": {
+        "de": "Schöne Glocke.",
+        "it": "Bel campanello.",
+        "en": "Nice bell.",
+        "dialect": "Schiane Glogg."
+       },
+       "next": "b",
+       "effects": [
+        {
+         "rep": -3
+        }
+       ]
+      }
+     ]
+    },
+    "a": {
+     "text": {
+      "de": "Doch. Der Kaugummi. Aber gut.",
+      "it": "Sì, la gomma da masticare. Ma va bene.",
+      "en": "Yes there is. The chewing gum. But fine.",
+      "dialect": "Woll. Der Kaugummi. Ober passt."
+     }
+    },
+    "b": {
+     "text": {
+      "de": "Geh weiter. Langsam. Hände sichtbar.",
+      "it": "Cammina. Piano. Mani in vista.",
+      "en": "Move along. Slowly. Hands where I can see them.",
+      "dialect": "Gea weiter. Longsam. Mit di Händ außer."
+     }
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "any_police",
+   "who": {
+    "job": [
+     "police"
+    ]
+   },
+   "when": {
+    "remembers": {
+     "what": "reckless_driving",
+     "days": 7
+    }
+   },
+   "priority": 7,
+   "repeat": "daily",
+   "start": "hello",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Ich lese Ihnen Ihre Fahrt vor. Setzen Sie sich, es dauert.",
+      "it": "Le leggo il suo percorso. Si sieda, è lungo.",
+      "en": "Let me read you your journey. Sit down, it takes a while.",
+      "dialect": "I les Ihnen Ihre Fohrt vor. Hockn Sie sich nieder, es dauert."
+     },
+     "mood": "angry",
+     "gesture": "angry",
+     "choices": [
+      {
+       "text": {
+        "de": "Ich fahre ab jetzt ordentlich.",
+        "it": "D'ora in poi guido come si deve.",
+        "en": "I'll drive properly from now on.",
+        "dialect": "I fohr fa iaz un ordentlich."
+       },
+       "next": "a",
+       "effects": [
+        {
+         "rep": 4
+        }
+       ]
+      },
+      {
+       "text": {
+        "de": "War ich wenigstens schnell?",
+        "it": "Almeno ero veloce?",
+        "en": "Was I fast, at least?",
+        "dialect": "Bin i wianigschtns schnell gwesn?"
+       },
+       "next": "b",
+       "effects": [
+        {
+         "rep": -5
+        }
+       ]
+      }
+     ]
+    },
+    "a": {
+     "text": {
+      "de": "Das steht hier auch schon. Dreimal.",
+      "it": "Anche questo c'è già scritto. Tre volte.",
+      "en": "It says that here as well. Three times.",
+      "dialect": "Sell steat do a schun. Dreimol."
+     }
+    },
+    "b": {
+     "text": {
+      "de": "Schnell genug für ein zweites Blatt.",
+      "it": "Abbastanza per un secondo foglio.",
+      "en": "Fast enough for a second page.",
+      "dialect": "Schnell gnua fir a zwoats Blattl."
+     }
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "any_friend",
+   "who": {},
+   "when": {
+    "rep": [
+     50,
+     100
+    ]
+   },
+   "priority": 1,
+   "repeat": "daily",
+   "start": "hello",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Dich seh ich gern. Und das sag ich nicht einmal der Katze.",
+      "it": "A te ti vedo volentieri. E non lo dico nemmeno al gatto.",
+      "en": "I'm glad to see you. And I don't even tell the cat that.",
+      "dialect": "Di sieg i gern. Und sell sog i net amol der Kotz."
+     },
+     "mood": "happy",
+     "gesture": "laugh",
+     "choices": [
+      {
+       "text": {
+        "de": "Ich dich auch.",
+        "it": "Anch'io.",
+        "en": "Same here.",
+        "dialect": "I di a."
+       },
+       "next": "a",
+       "effects": [
+        {
+         "rep": 1
+        }
+       ]
+      },
+      {
+       "text": {
+        "de": "Was hab ich angestellt?",
+        "it": "Cosa ho combinato?",
+        "en": "What have I done?",
+        "dialect": "Wos hon i ungstellt?"
+       },
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": {
+      "de": "Gut. Mehr Gefühl gibt's erst zu Weihnachten.",
+      "it": "Bene. Altri sentimenti solo a Natale.",
+      "en": "Good. No more feelings until Christmas.",
+      "dialect": "Passt. Mehr Gfihl gib's erscht af Weihnachtn."
+     }
+    },
+    "b": {
+     "text": {
+      "de": "Nichts. Das ist ja das Neue.",
+      "it": "Niente. È questa la novità.",
+      "en": "Nothing. That's what's new.",
+      "dialect": "Nix. Sell isch jo es Nuie."
+     }
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "any_enemy",
+   "who": {},
+   "when": {
+    "rep": [
+     -100,
+     -40
+    ]
+   },
+   "priority": 1,
+   "repeat": "daily",
+   "start": "hello",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Nein.",
+      "it": "No.",
+      "en": "No.",
+      "dialect": "Na."
+     },
+     "mood": "angry",
+     "gesture": "angry",
+     "choices": [
+      {
+       "text": {
+        "de": "Ich habe noch gar nichts gesagt.",
+        "it": "Non ho ancora detto niente.",
+        "en": "I haven't said anything yet.",
+        "dialect": "I hon no gor nix gsogt."
+       },
+       "next": "a",
+       "effects": [
+        {
+         "rep": 2
+        }
+       ]
+      },
+      {
+       "text": {
+        "de": "Schönen Tag noch.",
+        "it": "Buona giornata.",
+        "en": "Have a nice day.",
+        "dialect": "An schian Tog no."
+       },
+       "next": "b"
+      }
+     ]
+    },
+    "a": {
+     "text": {
+      "de": "Bleib dabei. Das ist deine beste Seite.",
+      "it": "Continua così. È il tuo lato migliore.",
+      "en": "Keep it that way. It's your best side.",
+      "dialect": "Bleib derbei. Sell isch dei beschte Seit."
+     }
+    },
+    "b": {
+     "text": {
+      "de": "Hatte ich. Bis eben.",
+      "it": "Lo era. Fino a un attimo fa.",
+      "en": "I was having one. Until now.",
+      "dialect": "Hon i ghobt. Bis grod."
+     }
+    }
+   },
+   "_dialect_check": "needed"
+  }
+ ]
+}

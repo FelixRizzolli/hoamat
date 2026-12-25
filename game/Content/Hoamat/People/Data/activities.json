@@ -1,0 +1,1483 @@
+{
+ "version": 1,
+ "_made_by": "tools/build.py from src/, do not edit",
+ "activities": [
+  {
+   "id": "eat",
+   "name": {
+    "de": "Essen",
+    "it": "Mangiare",
+    "en": "Eating"
+   },
+   "spot": [
+    "sit_table",
+    "sit",
+    "stand"
+   ],
+   "gesture": "eat",
+   "outdoor": false,
+   "gives": {
+    "hunger": 0.7
+   },
+   "tags": [
+    "leisure"
+   ]
+  },
+  {
+   "id": "cook_meal",
+   "name": {
+    "de": "Kochen",
+    "it": "Cucinare",
+    "en": "Cooking"
+   },
+   "spot": [
+    "cook"
+   ],
+   "gesture": "cook",
+   "outdoor": false,
+   "gives": {
+    "hunger": 0.1
+   },
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "study",
+   "name": {
+    "de": "Lernen",
+    "it": "Studiare",
+    "en": "Studying"
+   },
+   "spot": [
+    "desk",
+    "sit_table",
+    "pupil",
+    "sit"
+   ],
+   "gesture": "read",
+   "outdoor": false,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "attend_school",
+   "name": {
+    "de": "Unterricht haben",
+    "it": "Essere a scuola",
+    "en": "Being at school"
+   },
+   "spot": [
+    "pupil"
+   ],
+   "gesture": "listen",
+   "outdoor": false,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "teach_class",
+   "name": {
+    "de": "Unterrichten",
+    "it": "Insegnare",
+    "en": "Teaching"
+   },
+   "spot": [
+    "teach"
+   ],
+   "gesture": "talk",
+   "outdoor": false,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "bake_bread",
+   "name": {
+    "de": "Brot backen",
+    "it": "Fare il pane",
+    "en": "Baking bread"
+   },
+   "spot": [
+    "work_bench",
+    "cook"
+   ],
+   "gesture": "cook",
+   "outdoor": false,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "serve_customers",
+   "name": {
+    "de": "Kunden bedienen",
+    "it": "Servire i clienti",
+    "en": "Serving customers"
+   },
+   "spot": [
+    "counter"
+   ],
+   "gesture": "talk",
+   "outdoor": false,
+   "gives": {
+    "social": 0.2
+   },
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "wait_tables",
+   "name": {
+    "de": "Gäste bedienen",
+    "it": "Servire ai tavoli",
+    "en": "Waiting on tables"
+   },
+   "spot": [
+    "counter",
+    "stand"
+   ],
+   "gesture": "carry",
+   "outdoor": false,
+   "gives": {
+    "social": 0.2
+   },
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "shop_goods",
+   "name": {
+    "de": "Einkaufen",
+    "it": "Fare la spesa",
+    "en": "Shopping"
+   },
+   "spot": [
+    "shop"
+   ],
+   "gesture": "carry",
+   "outdoor": false,
+   "gives": {
+    "shopping": 0.8,
+    "social": 0.1
+   },
+   "tags": [
+    "leisure"
+   ],
+   "place_kinds": [
+    "shop",
+    "bakery",
+    "market"
+   ],
+   "minutes": [
+    10,
+    30
+   ],
+   "free_time": {
+    "base": 0.1,
+    "needs": {
+     "shopping": 0.9
+    },
+    "max_per_day": 1,
+    "max_distance": 2500,
+    "times": [
+     [
+      "08:00",
+      "12:00"
+     ],
+     [
+      "15:00",
+      "18:30"
+     ]
+    ],
+    "when": {
+     "age": [
+      16,
+      130
+     ]
+    }
+   }
+  },
+  {
+   "id": "coffee",
+   "name": {
+    "de": "Kaffee trinken",
+    "it": "Bere un caffè",
+    "en": "Having a coffee"
+   },
+   "spot": [
+    "stand_bar",
+    "sit_table"
+   ],
+   "gesture": "drink",
+   "outdoor": false,
+   "gives": {
+    "social": 0.5,
+    "hunger": 0.1
+   },
+   "tags": [
+    "leisure"
+   ],
+   "place_kinds": [
+    "bar",
+    "restaurant"
+   ],
+   "minutes": [
+    15,
+    40
+   ],
+   "free_time": {
+    "base": 0.3,
+    "needs": {
+     "social": 0.5,
+     "hunger": 0.1
+    },
+    "max_per_day": 1,
+    "max_distance": 2500,
+    "times": [
+     [
+      "07:00",
+      "11:30"
+     ],
+     [
+      "14:00",
+      "17:30"
+     ]
+    ],
+    "traits": {
+     "sociable": 0.4
+    },
+    "when": {
+     "age": [
+      16,
+      130
+     ]
+    }
+   }
+  },
+  {
+   "id": "drink_glass",
+   "name": {
+    "de": "Ein Glas trinken",
+    "it": "Bere un bicchiere",
+    "en": "Having a drink"
+   },
+   "spot": [
+    "stand_bar",
+    "sit_table"
+   ],
+   "gesture": "drink",
+   "outdoor": false,
+   "gives": {
+    "social": 0.6,
+    "fun": 0.3
+   },
+   "tags": [
+    "leisure"
+   ],
+   "place_kinds": [
+    "bar",
+    "restaurant"
+   ],
+   "minutes": [
+    25,
+    80
+   ],
+   "free_time": {
+    "base": 0.2,
+    "needs": {
+     "social": 0.6,
+     "fun": 0.2
+    },
+    "max_per_day": 1,
+    "max_distance": 2500,
+    "times": [
+     [
+      "17:00",
+      "22:00"
+     ]
+    ],
+    "traits": {
+     "sociable": 0.5
+    },
+    "when": {
+     "age": [
+      18,
+      130
+     ]
+    }
+   }
+  },
+  {
+   "id": "play_cards",
+   "name": {
+    "de": "Karten spielen",
+    "it": "Giocare a carte",
+    "en": "Playing cards"
+   },
+   "spot": [
+    "sit_table"
+   ],
+   "gesture": "play",
+   "outdoor": false,
+   "gives": {
+    "social": 0.7,
+    "fun": 0.6
+   },
+   "tags": [
+    "leisure"
+   ]
+  },
+  {
+   "id": "meet_friends",
+   "name": {
+    "de": "Freunde treffen",
+    "it": "Vedere gli amici",
+    "en": "Meeting friends"
+   },
+   "spot": [
+    "chat",
+    "sit_table",
+    "sit"
+   ],
+   "gesture": "talk",
+   "outdoor": false,
+   "gives": {
+    "social": 0.8,
+    "fun": 0.3
+   },
+   "tags": [
+    "leisure"
+   ],
+   "place_kinds": [
+    "square",
+    "bar"
+   ],
+   "minutes": [
+    20,
+    90
+   ],
+   "free_time": {
+    "base": 0.1,
+    "needs": {
+     "social": 0.8
+    },
+    "max_per_day": 1,
+    "max_distance": 2500,
+    "times": [
+     [
+      "10:00",
+      "22:00"
+     ]
+    ],
+    "traits": {
+     "sociable": 0.5
+    },
+    "when": {
+     "age": [
+      12,
+      130
+     ]
+    }
+   }
+  },
+  {
+   "id": "sit_bench",
+   "name": {
+    "de": "Auf der Bank sitzen",
+    "it": "Sedere in panchina",
+    "en": "Sitting on the bench"
+   },
+   "spot": [
+    "sit",
+    "sit_table"
+   ],
+   "gesture": "sit",
+   "outdoor": true,
+   "gives": {
+    "rest": 0.3,
+    "outdoors": 0.4,
+    "social": 0.2
+   },
+   "tags": [
+    "leisure"
+   ],
+   "place_kinds": [
+    "square",
+    "viewpoint",
+    "playground"
+   ],
+   "minutes": [
+    15,
+    60
+   ],
+   "free_time": {
+    "base": 0.2,
+    "needs": {
+     "rest": 0.3,
+     "outdoors": 0.5,
+     "social": 0.2
+    },
+    "max_per_day": 1,
+    "max_distance": 2500,
+    "times": [
+     [
+      "09:00",
+      "20:00"
+     ]
+    ],
+    "when": {
+     "weather": [
+      "clear",
+      "cloudy",
+      "fog"
+     ]
+    }
+   }
+  },
+  {
+   "id": "attend_mass",
+   "name": {
+    "de": "Messe besuchen",
+    "it": "Andare a messa",
+    "en": "Attending mass"
+   },
+   "spot": [
+    "pray"
+   ],
+   "gesture": "pray",
+   "outdoor": false,
+   "gives": {
+    "faith": 1.0,
+    "social": 0.2
+   },
+   "tags": [
+    "leisure"
+   ]
+  },
+  {
+   "id": "pray_quietly",
+   "name": {
+    "de": "Beten",
+    "it": "Pregare",
+    "en": "Praying"
+   },
+   "spot": [
+    "pray",
+    "kneel"
+   ],
+   "gesture": "pray",
+   "outdoor": false,
+   "gives": {
+    "faith": 0.7
+   },
+   "tags": [
+    "leisure"
+   ]
+  },
+  {
+   "id": "church_duty",
+   "name": {
+    "de": "Die Kirche vorbereiten",
+    "it": "Preparare la chiesa",
+    "en": "Preparing the church"
+   },
+   "spot": [
+    "stand",
+    "pray"
+   ],
+   "gesture": "carry",
+   "outdoor": false,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "play_organ",
+   "name": {
+    "de": "Orgel spielen",
+    "it": "Suonare l'organo",
+    "en": "Playing the organ"
+   },
+   "spot": [
+    "play",
+    "sit"
+   ],
+   "gesture": "play",
+   "outdoor": false,
+   "gives": {
+    "fun": 0.3
+   },
+   "tags": [
+    "leisure"
+   ]
+  },
+  {
+   "id": "sing_together",
+   "name": {
+    "de": "Gemeinsam singen und üben",
+    "it": "Prove di gruppo",
+    "en": "Group practice"
+   },
+   "spot": [
+    "stand"
+   ],
+   "gesture": "talk",
+   "outdoor": false,
+   "gives": {
+    "social": 0.5,
+    "fun": 0.3
+   },
+   "tags": [
+    "leisure"
+   ]
+  },
+  {
+   "id": "make_music",
+   "name": {
+    "de": "Musik machen",
+    "it": "Fare musica",
+    "en": "Making music"
+   },
+   "spot": [
+    "play",
+    "stand",
+    "sit"
+   ],
+   "gesture": "play",
+   "outdoor": false,
+   "gives": {
+    "fun": 0.6,
+    "social": 0.3
+   },
+   "tags": [
+    "leisure"
+   ]
+  },
+  {
+   "id": "stroll",
+   "name": {
+    "de": "Zu Fuß unterwegs",
+    "it": "Camminare",
+    "en": "Out on foot"
+   },
+   "spot": [
+    "walk",
+    "stand"
+   ],
+   "gesture": "idle",
+   "outdoor": true,
+   "gives": {
+    "outdoors": 0.7,
+    "rest": 0.1
+   },
+   "tags": [
+    "leisure"
+   ],
+   "place_kinds": [
+    "viewpoint",
+    "square"
+   ],
+   "minutes": [
+    30,
+    90
+   ],
+   "free_time": {
+    "base": 0.2,
+    "needs": {
+     "outdoors": 0.8
+    },
+    "max_per_day": 1,
+    "max_distance": 2500,
+    "times": [
+     [
+      "08:00",
+      "20:30"
+     ]
+    ],
+    "traits": {
+     "diligent": -0.1
+    },
+    "when": {
+     "weather": [
+      "clear",
+      "cloudy",
+      "fog"
+     ]
+    }
+   }
+  },
+  {
+   "id": "hike",
+   "name": {
+    "de": "Wandern",
+    "it": "Fare un'escursione",
+    "en": "Hiking"
+   },
+   "spot": [
+    "walk",
+    "stand"
+   ],
+   "gesture": "idle",
+   "outdoor": true,
+   "gives": {
+    "outdoors": 0.9,
+    "fun": 0.4
+   },
+   "tags": [
+    "leisure"
+   ]
+  },
+  {
+   "id": "cycle",
+   "name": {
+    "de": "Rad fahren",
+    "it": "Andare in bici",
+    "en": "Cycling"
+   },
+   "spot": [
+    "walk",
+    "stand"
+   ],
+   "gesture": "idle",
+   "outdoor": true,
+   "gives": {
+    "outdoors": 0.7,
+    "fun": 0.5
+   },
+   "tags": [
+    "leisure"
+   ]
+  },
+  {
+   "id": "do_sport",
+   "name": {
+    "de": "Sport treiben",
+    "it": "Fare sport",
+    "en": "Doing sport"
+   },
+   "spot": [
+    "play",
+    "stand"
+   ],
+   "gesture": "play",
+   "outdoor": false,
+   "gives": {
+    "fun": 0.7,
+    "outdoors": 0.4
+   },
+   "tags": [
+    "leisure"
+   ],
+   "place_kinds": [
+    "sports"
+   ],
+   "minutes": [
+    40,
+    100
+   ],
+   "free_time": {
+    "base": 0,
+    "needs": {
+     "fun": 0.5,
+     "outdoors": 0.5
+    },
+    "max_per_day": 1,
+    "max_distance": 2500,
+    "times": [
+     [
+      "08:00",
+      "21:00"
+     ]
+    ],
+    "when": {
+     "age": [
+      12,
+      65
+     ]
+    }
+   }
+  },
+  {
+   "id": "watch",
+   "name": {
+    "de": "Zuschauen",
+    "it": "Stare a guardare",
+    "en": "Watching"
+   },
+   "spot": [
+    "stand",
+    "sit"
+   ],
+   "gesture": "idle",
+   "outdoor": false,
+   "gives": {
+    "fun": 0.4,
+    "rest": 0.1
+   },
+   "tags": [
+    "leisure"
+   ]
+  },
+  {
+   "id": "play_outside",
+   "name": {
+    "de": "Spielen",
+    "it": "Giocare",
+    "en": "Playing"
+   },
+   "spot": [
+    "play",
+    "sit_table",
+    "sit"
+   ],
+   "gesture": "play",
+   "outdoor": false,
+   "gives": {
+    "fun": 0.8,
+    "social": 0.4
+   },
+   "tags": [
+    "leisure"
+   ],
+   "place_kinds": [
+    "playground",
+    "sports"
+   ],
+   "minutes": [
+    30,
+    120
+   ],
+   "free_time": {
+    "base": 0.3,
+    "needs": {
+     "fun": 0.7
+    },
+    "max_per_day": 1,
+    "max_distance": 2500,
+    "times": [
+     [
+      "10:00",
+      "19:00"
+     ]
+    ],
+    "when": {
+     "weather": [
+      "clear",
+      "cloudy",
+      "fog"
+     ],
+     "age": [
+      4,
+      14
+     ]
+    }
+   }
+  },
+  {
+   "id": "read_write",
+   "name": {
+    "de": "Lesen und schreiben",
+    "it": "Leggere e scrivere",
+    "en": "Reading and writing"
+   },
+   "spot": [
+    "desk",
+    "sit_table",
+    "sit"
+   ],
+   "gesture": "write",
+   "outdoor": false,
+   "gives": {
+    "rest": 0.3
+   },
+   "tags": [
+    "leisure"
+   ],
+   "place_kinds": [
+    "home"
+   ],
+   "minutes": [
+    30,
+    120
+   ],
+   "free_time": {
+    "base": 0.3,
+    "needs": {
+     "rest": 0.4
+    },
+    "max_per_day": 1,
+    "max_distance": 2500,
+    "times": [
+     [
+      "08:00",
+      "23:00"
+     ]
+    ],
+    "when": {
+     "age": [
+      8,
+      130
+     ]
+    }
+   }
+  },
+  {
+   "id": "sort_things",
+   "name": {
+    "de": "Sortieren",
+    "it": "Mettere in ordine",
+    "en": "Sorting things"
+   },
+   "spot": [
+    "shop",
+    "stand"
+   ],
+   "gesture": "carry",
+   "outdoor": false,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "office_work",
+   "name": {
+    "de": "Büroarbeit",
+    "it": "Lavoro d'ufficio",
+    "en": "Office work"
+   },
+   "spot": [
+    "desk",
+    "stand",
+    "counter"
+   ],
+   "gesture": "write",
+   "outdoor": false,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "care_for",
+   "name": {
+    "de": "Jemanden versorgen",
+    "it": "Assistere qualcuno",
+    "en": "Caring for somebody"
+   },
+   "spot": [
+    "stand"
+   ],
+   "gesture": "carry",
+   "outdoor": false,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "cut_hair",
+   "name": {
+    "de": "Haare schneiden",
+    "it": "Tagliare i capelli",
+    "en": "Cutting hair"
+   },
+   "spot": [
+    "stand"
+   ],
+   "gesture": "talk",
+   "outdoor": false,
+   "gives": {
+    "social": 0.2
+   },
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "visit",
+   "name": {
+    "de": "Besuch machen",
+    "it": "Fare visita",
+    "en": "Paying a visit"
+   },
+   "spot": [
+    "chat",
+    "sit_table",
+    "stand",
+    "sit"
+   ],
+   "gesture": "talk",
+   "outdoor": false,
+   "gives": {
+    "social": 0.6
+   },
+   "tags": [
+    "leisure"
+   ]
+  },
+  {
+   "id": "family_time",
+   "name": {
+    "de": "Zeit mit der Familie",
+    "it": "Stare in famiglia",
+    "en": "Family time"
+   },
+   "spot": [
+    "sit",
+    "sit_table",
+    "play"
+   ],
+   "gesture": "laugh",
+   "outdoor": false,
+   "gives": {
+    "social": 0.6,
+    "fun": 0.3
+   },
+   "tags": [
+    "leisure"
+   ]
+  },
+  {
+   "id": "garden_work",
+   "name": {
+    "de": "Im Garten arbeiten",
+    "it": "Lavorare nell'orto",
+    "en": "Gardening"
+   },
+   "spot": [
+    "garden"
+   ],
+   "gesture": "dig",
+   "outdoor": true,
+   "gives": {
+    "outdoors": 0.6,
+    "fun": 0.2
+   },
+   "tags": [
+    "leisure"
+   ],
+   "place_kinds": [
+    "home"
+   ],
+   "minutes": [
+    30,
+    120
+   ],
+   "free_time": {
+    "base": 0.1,
+    "needs": {
+     "outdoors": 0.5
+    },
+    "max_per_day": 1,
+    "max_distance": 2500,
+    "times": [
+     [
+      "08:00",
+      "19:00"
+     ]
+    ],
+    "traits": {
+     "diligent": 0.4
+    },
+    "when": {
+     "weather": [
+      "clear",
+      "cloudy",
+      "fog"
+     ],
+     "season": [
+      "spring",
+      "summer",
+      "autumn"
+     ],
+     "age": [
+      25,
+      130
+     ]
+    }
+   }
+  },
+  {
+   "id": "tinker",
+   "name": {
+    "de": "Reparieren und basteln",
+    "it": "Riparare",
+    "en": "Fixing things"
+   },
+   "spot": [
+    "work_bench",
+    "stand"
+   ],
+   "gesture": "hammer",
+   "outdoor": false,
+   "gives": {
+    "fun": 0.3
+   },
+   "tags": [
+    "leisure"
+   ]
+  },
+  {
+   "id": "clean_up",
+   "name": {
+    "de": "Putzen",
+    "it": "Pulire",
+    "en": "Cleaning"
+   },
+   "spot": [
+    "sweep"
+   ],
+   "gesture": "sweep",
+   "outdoor": false,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "nap",
+   "name": {
+    "de": "Mittagsschlaf",
+    "it": "Pisolino",
+    "en": "Napping"
+   },
+   "spot": [
+    "sleep"
+   ],
+   "gesture": "sleep",
+   "outdoor": false,
+   "gives": {
+    "rest": 0.6
+   },
+   "tags": [
+    "leisure"
+   ]
+  },
+  {
+   "id": "prune_vines",
+   "name": {
+    "de": "Schneiden",
+    "it": "Potare",
+    "en": "Pruning"
+   },
+   "spot": [
+    "work_field"
+   ],
+   "gesture": "prune",
+   "outdoor": true,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "pick_harvest",
+   "name": {
+    "de": "Ernten",
+    "it": "Raccogliere",
+    "en": "Picking the harvest",
+    "dialect": "Wimmen und klaubn"
+   },
+   "spot": [
+    "work_field"
+   ],
+   "gesture": "pick",
+   "outdoor": true,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "make_hay",
+   "name": {
+    "de": "Heuarbeit",
+    "it": "Fare il fieno",
+    "en": "Making hay"
+   },
+   "spot": [
+    "work_field"
+   ],
+   "gesture": "carry",
+   "outdoor": true,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "milk_goats",
+   "name": {
+    "de": "Melken und käsen",
+    "it": "Mungere e fare il formaggio",
+    "en": "Milking and making cheese"
+   },
+   "spot": [
+    "work_bench",
+    "stand"
+   ],
+   "gesture": "carry",
+   "outdoor": false,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "tend_animals",
+   "name": {
+    "de": "Tiere versorgen",
+    "it": "Curare gli animali",
+    "en": "Tending animals"
+   },
+   "spot": [
+    "work_field",
+    "stand"
+   ],
+   "gesture": "carry",
+   "outdoor": true,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "fell_timber",
+   "name": {
+    "de": "Holz machen",
+    "it": "Tagliare legna",
+    "en": "Felling timber"
+   },
+   "spot": [
+    "work_site",
+    "stand"
+   ],
+   "gesture": "hammer",
+   "outdoor": true,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "build",
+   "name": {
+    "de": "Bauen",
+    "it": "Costruire",
+    "en": "Building"
+   },
+   "spot": [
+    "work_site"
+   ],
+   "gesture": "hammer",
+   "outdoor": true,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "install_wiring",
+   "name": {
+    "de": "Leitungen verlegen",
+    "it": "Posare cavi",
+    "en": "Installing wiring"
+   },
+   "spot": [
+    "work_site"
+   ],
+   "gesture": "hammer",
+   "outdoor": false,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "repair_car",
+   "name": {
+    "de": "Autos reparieren",
+    "it": "Riparare auto",
+    "en": "Repairing cars"
+   },
+   "spot": [
+    "work_bench"
+   ],
+   "gesture": "hammer",
+   "outdoor": false,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "deliver",
+   "name": {
+    "de": "Ausliefern",
+    "it": "Fare consegne",
+    "en": "Delivering"
+   },
+   "spot": [
+    "load"
+   ],
+   "gesture": "carry",
+   "outdoor": false,
+   "any_weather": true,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "be_on_the_road",
+   "name": {
+    "de": "Unterwegs sein",
+    "it": "Essere in viaggio",
+    "en": "On the road"
+   },
+   "spot": [
+    "load",
+    "wait_bus",
+    "stand"
+   ],
+   "gesture": "idle",
+   "outdoor": false,
+   "any_weather": true,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "patrol",
+   "name": {
+    "de": "Streife gehen",
+    "it": "Fare la ronda",
+    "en": "On patrol"
+   },
+   "spot": [
+    "walk",
+    "stand"
+   ],
+   "gesture": "point",
+   "outdoor": true,
+   "any_weather": true,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "pack_fruit",
+   "name": {
+    "de": "Obst packen",
+    "it": "Confezionare frutta",
+    "en": "Packing fruit"
+   },
+   "spot": [
+    "work_bench"
+   ],
+   "gesture": "carry",
+   "outdoor": false,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "water_duty",
+   "name": {
+    "de": "Beregnung steuern",
+    "it": "Gestire l'irrigazione",
+    "en": "Running the irrigation"
+   },
+   "spot": [
+    "work_site",
+    "stand"
+   ],
+   "gesture": "carry",
+   "outdoor": true,
+   "any_weather": true,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "fire_drill",
+   "name": {
+    "de": "Feuerwehrübung",
+    "it": "Esercitazione dei pompieri",
+    "en": "Fire drill"
+   },
+   "spot": [
+    "stand",
+    "load"
+   ],
+   "gesture": "carry",
+   "outdoor": false,
+   "any_weather": true,
+   "gives": {
+    "social": 0.4
+   },
+   "tags": [
+    "leisure"
+   ]
+  },
+  {
+   "id": "dance",
+   "name": {
+    "de": "Tanzen",
+    "it": "Ballare",
+    "en": "Dancing"
+   },
+   "spot": [
+    "stand"
+   ],
+   "gesture": "dance",
+   "outdoor": false,
+   "gives": {
+    "fun": 0.8,
+    "social": 0.6
+   },
+   "tags": [
+    "leisure"
+   ]
+  },
+  {
+   "id": "make_art",
+   "name": {
+    "de": "Zeichnen und aufnehmen",
+    "it": "Disegnare e registrare",
+    "en": "Drawing and recording"
+   },
+   "spot": [
+    "sit",
+    "stand"
+   ],
+   "gesture": "write",
+   "outdoor": true,
+   "gives": {
+    "fun": 0.6
+   },
+   "tags": [
+    "leisure"
+   ]
+  },
+  {
+   "id": "show_around",
+   "name": {
+    "de": "Führung",
+    "it": "Visita guidata",
+    "en": "Showing around"
+   },
+   "spot": [
+    "stand"
+   ],
+   "gesture": "point",
+   "outdoor": false,
+   "gives": {
+    "social": 0.3
+   },
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "summer_job",
+   "name": {
+    "de": "Ferialarbeit",
+    "it": "Lavoretto estivo",
+    "en": "Summer job"
+   },
+   "spot": [
+    "counter",
+    "stand"
+   ],
+   "gesture": "carry",
+   "outdoor": false,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "tend_roof_vine",
+   "name": {
+    "de": "Die Dachrebe pflegen",
+    "it": "Curare la vite sul tetto",
+    "en": "Tending the roof vine"
+   },
+   "spot": [
+    "stand"
+   ],
+   "gesture": "prune",
+   "outdoor": false,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "go_out",
+   "name": {
+    "de": "Ausgehen",
+    "it": "Uscire",
+    "en": "Going out"
+   },
+   "spot": [
+    "chat",
+    "stand",
+    "sit"
+   ],
+   "gesture": "talk",
+   "outdoor": false,
+   "gives": {
+    "fun": 0.7,
+    "social": 0.6
+   },
+   "tags": [
+    "leisure"
+   ]
+  },
+  {
+   "id": "work_rows",
+   "name": {
+    "de": "In den Reihen arbeiten",
+    "it": "Lavorare tra i filari",
+    "en": "Working in the rows"
+   },
+   "spot": [
+    "work_field"
+   ],
+   "gesture": "dig",
+   "outdoor": true,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "work_cellar",
+   "name": {
+    "de": "Kellerarbeit",
+    "it": "Lavorare in cantina",
+    "en": "Working in the cellar"
+   },
+   "spot": [
+    "work_bench",
+    "stand"
+   ],
+   "gesture": "carry",
+   "outdoor": false,
+   "tags": [
+    "work"
+   ]
+  },
+  {
+   "id": "do_work",
+   "name": {
+    "de": "Arbeiten",
+    "it": "Lavorare",
+    "en": "Working"
+   },
+   "spot": [
+    "work_bench",
+    "work_site",
+    "desk",
+    "counter",
+    "stand"
+   ],
+   "gesture": "carry",
+   "outdoor": false,
+   "tags": [
+    "work"
+   ]
+  }
+ ]
+}
