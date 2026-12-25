@@ -31,3 +31,4 @@ protected:
 TUniquePtr<FTogetherLink> MakeTasksLink(UHoamatTogetherSubsystem& Hub);
 TUniquePtr<FTogetherLink> MakeSoundLink(UHoamatTogetherSubsystem& Hub);
 TUniquePtr<FTogetherLink> MakePlayerLink(UHoamatTogetherSubsystem& Hub);
+TUniquePtr<FTogetherLink> MakeAnimalsLink(UHoamatTogetherSubsystem& Hub);
