@@ -1,0 +1,24 @@
+{
+  "about": "What a job needs before it has been measured: memory and graphics in GB, cores. head_start: minutes it waits longer than others. writes: changes files the other jobs of its worktree use. repeatable: may be stopped and run again. start and most: how many run at once at first and at best.",
+  "kinds": {
+    "test":    {"memory": 8,   "graphics": 0, "cores": 2,  "head_start": 0,   "start": 3, "most": 10, "repeatable": true},
+    "render":  {"memory": 12,  "graphics": 5, "cores": 4,  "head_start": 5,   "start": 2, "most": 4, "repeatable": true},
+    "build":   {"memory": 16,  "graphics": 0, "cores": 12, "head_start": 0,   "start": 1, "most": 1, "writes": true},
+    "import":  {"memory": 16,  "graphics": 5, "cores": 6,  "head_start": 10,  "start": 1, "most": 2, "writes": true},
+    "blender": {"memory": 8,   "graphics": 4, "cores": 4,  "head_start": 5,   "start": 2, "most": 4},
+    "cook":    {"memory": 24,  "graphics": 2, "cores": 12, "head_start": 20,  "start": 1, "most": 1, "writes": true},
+    "bake":    {"memory": 100, "graphics": 8, "cores": 12, "head_start": 120, "start": 1, "most": 1, "writes": true, "disk": 60, "night": true},
+    "benchmark": {"memory": 1000, "graphics": 0, "cores": 1, "head_start": 0, "start": 1, "most": 1}
+  },
+  "reserve": {"memory": 5, "graphics": 1.5, "cores": 1},
+  "reserve_in_use": {"memory": 10, "graphics": 3, "cores": 4},
+  "in_use_minutes": 5,
+  "margin": 1.15,
+  "shortest_seconds": 20,
+  "hold_minutes": 15,
+  "patience_minutes": 20,
+  "clean_runs_for_more": 5,
+  "tight_memory": 2,
+  "disk": 15,
+  "night": [22, 7]
+}
