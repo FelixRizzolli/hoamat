@@ -16,6 +16,7 @@ from measured_portals import finish
 
 BACK = [.3, 1.2, 2.4, 3.6, 5., 6.5, 8.]     # cross line of the strip, metres behind the face
 SINK = .03
+FALL = .15, .5       # slope of the ground from the crest to the land behind: where that rises again, and where it does not
 
 
 class Plan(measured_props.Placer):
@@ -44,6 +45,8 @@ def lower(G, area, source, survey, cfg, lines_on):
     placer.run()
     cell, corner = area['cell'], np.array([area['x0'], area['z0']])
     best, strips, walls = {}, [], []
+    P, half = lines_on
+    roads = cKDTree(P)
     for q, crest, f in placer.planned:
         n = np.r_[f[:1], f[:-1] + f[1:], f[-1:]]
         n /= np.hypot(*n.T)[:, None]
@@ -72,20 +75,29 @@ def lower(G, area, source, survey, cfg, lines_on):
         even, near = nd.gaussian_filter1d(y, 1.5, axis=0, mode='nearest'), np.clip(1 - (np.array(BACK) - 1.2) / 3.8, 0, 1)
         y = y + (even - y) * near
         y = np.minimum(y, top[:, None] - .06 + np.array(BACK) - BACK[0]) - SINK
-        strips.append((cross, y, n2))
+        # no hollow behind the crest: the ground runs back from it until it meets the land, but not over another road
+        crest2 = np.r_[-1e9, -1e9, crest, -1e9, -1e9][:, None] - .06 - SINK
+        back = np.array(BACK) - BACK[0]
+        rises = (y[:, :5] >= crest2 - FALL[0] * back[:5]).any(1)
+        slope = nd.gaussian_filter1d(np.where(rises, *FALL), 1.5, mode='nearest')[:, None]
+        d, i = roads.query(cross, k=16)
+        free = np.logical_and.accumulate((d - half[i]).min(2) > .8, axis=1)
+        free[:, -1] = False
+        fill = np.where(free, crest2 - slope * back, -1e9)
+        raised = fill > y + .05
+        strips.append((cross, np.maximum(y, fill), n2, raised))
     at = np.array(list(best)).reshape(-1, 2)
-    P, half = lines_on
-    d, i = cKDTree(P).query(at[:, ::-1] * cell + corner, k=16)
+    d, i = roads.query(at[:, ::-1] * cell + corner, k=16)
     at = at[(d - half[i]).min(1) > .3]
     want = np.array([best[tuple(k)][1] for k in at])
     cut = np.maximum(G[at[:, 0], at[:, 1]] - want, 0)
     old, G = G, G.copy()
     G[at[:, 0], at[:, 1]] -= cut
     pieces, changed = [], G < old - .02
-    for cross, y, n in strips:
+    for cross, y, n, raised in strips:
         for k in range(len(cross) - 1):
             c, r = np.floor((cross[k:k + 2].reshape(-1, 2) - corner) / cell).astype(int).T
-            if not any(changed[r + a, c + b].any() for a in (0, 1) for b in (0, 1)):
+            if not raised[k:k + 2].any() and not any(changed[r + a, c + b].any() for a in (0, 1) for b in (0, 1)):
                 continue
             pos = np.concatenate([np.c_[cross[j][:, 0], y[j], cross[j][:, 1]] for j in (k, k + 1)])
             m = len(BACK)
@@ -99,6 +111,7 @@ def lower(G, area, source, survey, cfg, lines_on):
             front = pos[[0, m]]
             low = front - [0, 3., 0]
             pieces.append(finish(np.r_[front, low], np.array([n[k][0], 0, n[k][1]]), np.array([[0, 1, 2], [1, 3, 2]])))
+    print(f'hollows behind walls filled: {sum(int(s[3].any(1).sum()) for s in strips)} of {sum(len(s[1]) for s in strips)} places')
     print(f'ground at walls: {len(strips)} walls, {(cut > 0).sum()} terrain points cut, '
           f'median {np.median(cut[cut > 0]) if (cut > 0).any() else 0:.2f} m, at most {cut.max(initial=0):.1f} m')
     return G, pieces, np.concatenate(walls) if walls else np.zeros((0, 4))
