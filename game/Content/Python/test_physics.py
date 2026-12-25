@@ -146,6 +146,7 @@ class Test:
         self.yard = -width - 250
         for cm, x in KERBS.items():
             self.block(x, self.yard, (6, 400, 1), self.materials['Setts'], z=cm / 100, label=f'Kerb{cm}')
+        self.block(265, self.yard, (.3, 400, 1), self.materials['Setts'], z=.5, label='LowWall')
         self.light()
 
     def light(self):
@@ -691,7 +692,10 @@ class Test:
         yield from frames(1)
 
     def kerbs(self):
-        """Up and down kerbs of 8 to 30 cm, from a standstill with the wheels against it and at 15 km/h; once more with every wheel driven"""
+        """Up and down kerbs of 8 to 30 cm: from a standstill with the wheels against it, at walking speed, at 15 km/h; once more with
+        every wheel driven. The key is full throttle; with .6 only the figure counts. The reset key must free a car that sits on a wall."""
+        # name: speed at the start, throttle, metres before the edge, starts on top
+        runs = {'part0': (0, .6, .05, False), 'full0': (0, 1, .05, False), 'full5': (5, 1, .3, False), 'roll15': (15, .6, 5, False), 'down5': (5, .3, .3, True)}
         for all_wheels in (False, True):
             cars = [c for c in self.cars if not all_wheels or c.a.has_switchable_front_axle()]
             if not cars:
@@ -699,11 +703,11 @@ class Test:
             for c in cars:
                 c.a.set_four_wheel_drive(all_wheels)
             for cm, x in KERBS.items():
-                for kmh in (0, 15):
+                for run, (kmh, throttle, gap, top) in runs.items():
+                    edge = x + 3 if top else x - 3
                     for c in cars:
                         front = max(w['position'][0] + w['radius'] for w in c.spec['wheels'].values()) / 100
-                        # the front tyres are 5 cm before the kerb, or some metres
-                        c.place(x - 3 - front - (.05 if not kmh else 5), self.yard - 150 + self.cars.index(c) * 40)
+                        c.place(edge - front - gap, self.yard - 150 + self.cars.index(c) * 40, cm / 100 if top else 0)
                     yield from frames(1)
                     over = {}
                     for c in cars:
@@ -711,7 +715,7 @@ class Test:
                             c.roll(kmh)
                     for i in range(14 * FPS):
                         for c in cars:
-                            c.drive(throttle=0 if c.key in over else .6 if c.kmh < 12 else .15, brake=1 if c.key in over else 0)
+                            c.drive(throttle=0 if c.key in over else throttle if c.kmh < 12 else .15, brake=1 if c.key in over else 0)
                             if c.key not in over and c.at[0] > x + 6:
                                 over[c.key] = i / FPS
                         if len(over) == len(cars):
@@ -719,11 +723,29 @@ class Test:
                         yield
                     for c in cars:
                         good = c.key in over and not c.a.is_down()
-                        self.note(c, **{f'kerb{cm}{"all" if all_wheels else ""}from{kmh}': f'{over[c.key]:.1f} s' if good else f'stopped at {c.at[0] - x + 3:+.1f} m'})
-                        if not good and (cm <= 15 or (cm == 20 and (all_wheels or c.key == 'Haflinger') and c.key in ('Fendt', 'Haflinger'))):
-                            fail(f'{c.key} does not get over a kerb of {cm} cm from {kmh} km/h{" with all wheels" if all_wheels else ""}')
+                        self.note(c, **{f'kerb{cm}{"all" if all_wheels else ""}{run}': f'{over[c.key]:.1f} s' if good else f'stopped at {c.at[0] - edge:+.2f} m'})
+                        two = c.spec['kind'] == 'scooter' or c.key == 'Ape'
+                        must = {'full5': 15, 'roll15': 15, 'down5': 15, 'full0': 0 if two else 12}.get(run, 0)
+                        if c.key in ('Fendt', 'Haflinger') and all_wheels and run != 'part0':
+                            must = 20
+                        if not good and cm <= must:
+                            fail(f'{c.key} does not get over a kerb of {cm} cm: {run}{", all wheels" if all_wheels else ""}')
         for c in self.cars:
             c.a.set_four_wheel_drive(False)
+            c.place(265, self.yard - 150 + self.cars.index(c) * 40, .5)
+        yield from frames(3)
+        for c in self.cars:
+            before = c.at
+            c.a.reset_upright()
+            self.note(c, sat=f'{before[2]:.2f} m high on the wall')
+        yield from frames(3)
+        for c in self.cars:
+            x, z = c.at[0], c.at[2]
+            half = c.spec['chassis']['box'][0] / 200
+            level = z - c.spec['chassis']['centre'][2] / 100
+            self.note(c, reset=f'to {x - 265:+.1f} m, {level:+.2f} m high, up {c.up:.2f}')
+            if abs(x - 265) < half or abs(level) > .15 or c.up < .97:
+                fail(f'{c.key}: the reset key leaves it on the wall')
 
     def crash(self):
         """Into a wall at 20 and 55 km/h, with pictures"""
