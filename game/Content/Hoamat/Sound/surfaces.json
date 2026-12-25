@@ -1,0 +1,15 @@
+{
+ "_": "Grounds for tyres and shoes. Levels at 80 km/h, see HoamatSound/Private/Dsp/RoadSynth.h. match: parts of names of physical materials, materials and meshes. step: the shot that a shoe makes.",
+ "Asphalt":   { "match": ["asphalt", "road", "tarmac", "bridge"], "step": "StepHard", "roll": 0.30, "rollHz": 950, "rollQ": 0.6, "rumble": 0.14, "rumbleHz": 95, "squeal": 1, "skid": 0.30, "skidHz": 900, "wetHiss": 0.32 },
+ "Concrete":  { "match": ["concrete", "pavement", "kerb"], "step": "StepHard", "roll": 0.36, "rollHz": 1150, "rollQ": 0.8, "rumble": 0.16, "jointMetres": 5, "joint": 0.18, "jointHz": 120, "squeal": 1, "skid": 0.32, "skidHz": 1000, "wetHiss": 0.5 },
+ "Cobbles":   { "match": ["cobble", "porphyry", "sett", "paving"], "step": "StepStone", "roll": 0.34, "rollHz": 620, "rollQ": 0.5, "rumble": 0.34, "rumbleHz": 120, "jointMetres": 0.11, "joint": 0.10, "squeal": 0.45, "skid": 0.35, "skidHz": 700, "wetHiss": 0.4 },
+ "Gravel":    { "match": ["gravel", "track", "ballast"], "step": "StepGravel", "roll": 0.42, "rollHz": 1500, "rollQ": 0.35, "rumble": 0.28, "rumbleHz": 85, "stones": 0.13, "stoneHz": [1100, 5200], "stoneMs": 2.6, "stonePerMetre": 26, "squeal": 0, "skid": 0.75, "skidHz": 1500, "wetHiss": 0.15 },
+ "Dirt":      { "match": ["dirt", "soil", "earth", "field", "vineyard", "mud"], "step": "StepSoil", "roll": 0.18, "rollHz": 380, "rollQ": 0.5, "rumble": 0.42, "rumbleHz": 65, "stones": 0.10, "stoneHz": [500, 2200], "stoneMs": 3, "stonePerMetre": 5, "squeal": 0, "skid": 0.45, "skidHz": 420, "wetHiss": 0.35 },
+ "Grass":     { "match": ["grass", "meadow", "lawn", "landscape"], "step": "StepGrass", "roll": 0.10, "rollHz": 420, "rollQ": 0.5, "rumble": 0.34, "rumbleHz": 60, "hiss": 0.22, "squeal": 0, "skid": 0.35, "skidHz": 600, "wetHiss": 0.3 },
+ "Forest":    { "match": ["forest", "leaves", "needle"], "step": "StepLeaves", "roll": 0.12, "rollHz": 500, "rollQ": 0.4, "rumble": 0.40, "rumbleHz": 62, "hiss": 0.40, "stones": 0.14, "stoneHz": [700, 3000], "stoneMs": 4, "stonePerMetre": 6, "squeal": 0, "skid": 0.4, "skidHz": 650, "wetHiss": 0.25 },
+ "Wood":      { "match": ["wood", "plank", "floor"], "step": "StepWood", "roll": 0.22, "rollHz": 420, "rollQ": 0.8, "rumble": 0.26, "rumbleHz": 130, "jointMetres": 0.18, "joint": 0.11, "jointHz": 190, "squeal": 0.4, "skid": 0.3, "skidHz": 600, "wetHiss": 0.25 },
+ "Metal":     { "match": ["metal", "grate", "steel", "rail"], "step": "StepMetal", "roll": 0.35, "rollHz": 1700, "rollQ": 1.4, "rumble": 0.22, "rumbleHz": 170, "jointMetres": 0.06, "joint": 0.05, "jointHz": 420, "squeal": 0.6, "skid": 0.5, "skidHz": 2200, "wetHiss": 0.3 },
+ "Snow":      { "match": ["snow"], "step": "StepSnow", "roll": 0.08, "rollHz": 300, "rollQ": 0.5, "rumble": 0.20, "rumbleHz": 60, "hiss": 0.16, "squeal": 0, "skid": 0.18, "skidHz": 480, "wetHiss": 0.4 },
+ "Water":     { "match": ["water", "river", "puddle"], "step": "StepWater", "roll": 0.05, "rumble": 0.25, "hiss": 0.55, "squeal": 0, "skid": 0.4, "skidHz": 1500, "wetHiss": 1.0 },
+ "Setts": "Cobbles", "Hard": "Asphalt", "Rock": "Concrete", "Ice": "Concrete", "Sand": "Dirt", "Mud": "Dirt"
+}

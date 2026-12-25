@@ -42,6 +42,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Vehicle")
 	void SetHandbrake(bool bOn);
 
+	UFUNCTION(BlueprintPure, Category = "Vehicle")
+	bool GetHandbrake() const { return bHandbrake; }
+
 	/** Puts the vehicle back on its wheels where it is */
 	UFUNCTION(BlueprintCallable, Category = "Vehicle")
 	void ResetUpright();
@@ -61,6 +64,9 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Vehicle")
 	int32 GetGear() const;
+
+	UFUNCTION(BlueprintPure, Category = "Vehicle")
+	float GetRpm() const;
 
 	UFUNCTION(BlueprintPure, Category = "Vehicle")
 	int32 GetWheelsOnGround() const;

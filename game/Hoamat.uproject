@@ -5,12 +5,47 @@
 	"Description": "Open-world game set in South Tyrol",
 	"Modules": [
 		{
+			"Name": "HoamatTasks",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "HoamatWorld",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
 		},
 		{
+			"Name": "HoamatAnimals",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "HoamatSound",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "HoamatVehicles",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "HoamatPlayer",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "HoamatSave",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "HoamatUI",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "HoamatTogether",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
 		},

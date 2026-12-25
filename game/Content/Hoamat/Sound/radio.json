@@ -1,0 +1,2853 @@
+{
+ "version": 1,
+ "_made_by": "tools/build.py from src/, do not edit",
+ "stations": [
+  {
+   "id": "kellerassel",
+   "frequency": 87.7,
+   "name": "Radio Kellerassel",
+   "type": {
+    "de": "Dorfradio aus einem Keller in Montan",
+    "it": "Radio di paese da una cantina di Montagna",
+    "en": "Village radio from a cellar in Montan"
+   },
+   "claim": {
+    "de": "Radio Kellerassel. Klein, grau und unter jedem Stein.",
+    "it": "Radio Kellerassel. Piccolo, grigio e sotto ogni sasso.",
+    "en": "Radio Kellerassel. Small, grey and under every stone.",
+    "dialect": "Radio Kellerassel. Kloan, gro und unter jedn Stoan."
+   },
+   "spoken": "dialect",
+   "hours": [
+    "05:00",
+    "21:00"
+   ],
+   "voices": [
+    {
+     "id": "traudi",
+     "name": "Traudi Moosbrugger",
+     "gender": "f",
+     "born": 1968,
+     "manner": "warm and fast and never finishes the weather"
+    },
+    {
+     "id": "veit",
+     "name": "Veit Kaltschmid",
+     "gender": "m",
+     "born": 1959,
+     "manner": "slow and exact and reads corrections with pleasure"
+    }
+   ]
+  },
+  {
+   "id": "pergola",
+   "frequency": 92.3,
+   "name": "Radio Pergola Storta",
+   "type": {
+    "de": "Italienisches Radio aus Auer",
+    "it": "Radio italiana di Ora",
+    "en": "Italian radio from Auer"
+   },
+   "claim": {
+    "de": "Radio Pergola Storta. Sie steht noch, keiner weiß, wie.",
+    "it": "Radio Pergola Storta. Sta in piedi, non si sa come.",
+    "en": "Radio Pergola Storta. Still standing, nobody knows how.",
+    "dialect": "Radio Pergola Storta. Sie steat no, wia, woaß koaner."
+   },
+   "spoken": "it",
+   "hours": [
+    "06:00",
+    "23:00"
+   ],
+   "voices": [
+    {
+     "id": "ornella",
+     "name": "Ornella Tamburlin",
+     "gender": "f",
+     "born": 1977,
+     "manner": "quick and ironic and never surprised"
+    },
+    {
+     "id": "ugo",
+     "name": "Ugo Pastrengo",
+     "gender": "m",
+     "born": 1951,
+     "manner": "former announcer who treats the traffic like an opera"
+    }
+   ]
+  },
+  {
+   "id": "funkloch",
+   "frequency": 101.1,
+   "name": "Funkloch",
+   "type": {
+    "de": "Jugendradio aus einer alten Seilbahnkabine",
+    "it": "Radio dei giovani da una vecchia cabina di funivia",
+    "en": "Youth radio from an old cable car cabin"
+   },
+   "claim": {
+    "de": "Funkloch. Wenn du uns hörst, stehst du falsch.",
+    "it": "Funkloch. Se ci senti, sei nel posto sbagliato.",
+    "en": "Funkloch. If you can hear us, you're standing in the wrong place.",
+    "dialect": "Funkloch. Wenn d' ins hearsch, steasch folsch."
+   },
+   "spoken": "dialect",
+   "hours": [
+    "12:00",
+    "02:00"
+   ],
+   "voices": [
+    {
+     "id": "nelly",
+     "name": "Nelly Zwischenbrugger",
+     "gender": "f",
+     "born": 2004,
+     "manner": "deadpan and fast"
+    },
+    {
+     "id": "paolino",
+     "name": "Paolino Bressan",
+     "gender": "m",
+     "born": 2005,
+     "manner": "over-excited and mixes Italian into everything"
+    }
+   ]
+  },
+  {
+   "id": "blechwelle",
+   "frequency": 96.8,
+   "name": "Blechwelle",
+   "type": {
+    "de": "Blasmusik und Volksmusik",
+    "it": "Musica per banda e folk",
+    "en": "Brass and folk"
+   },
+   "claim": {
+    "de": "Blechwelle. Wir spielen, bis die Milch steht.",
+    "it": "Blechwelle. Suoniamo finché il latte sta in piedi.",
+    "en": "Blechwelle. We play until the milk stands up.",
+    "dialect": "Blechwelle. Mir spieln, bis di Milch stockt."
+   },
+   "spoken": "dialect",
+   "hours": [
+    "05:00",
+    "22:00"
+   ],
+   "voices": [
+    {
+     "id": "hias",
+     "name": "Hias Trogmann",
+     "gender": "m",
+     "born": 1962,
+     "manner": "treats every polka like world news"
+    }
+   ]
+  },
+  {
+   "id": "nachtkastl",
+   "frequency": 104.5,
+   "name": "Nachtkastl",
+   "type": {
+    "de": "Nachtprogramm für alle, die wach sind",
+    "it": "Programma notturno per chi è sveglio",
+    "en": "Night programme for everyone who is awake"
+   },
+   "claim": {
+    "de": "Nachtkastl. Mach das Licht aus. Wir lassen es an.",
+    "it": "Nachtkastl. Spegni la luce. La nostra resta accesa.",
+    "en": "Nachtkastl. Turn off your light. We'll leave ours on.",
+    "dialect": "Nachtkastl. Moch es Liacht aus. Mir lossn's brennen."
+   },
+   "spoken": "de",
+   "hours": [
+    "21:00",
+    "06:00"
+   ],
+   "voices": [
+    {
+     "id": "viola",
+     "name": "Viola Abendroth",
+     "gender": "f",
+     "born": 1971,
+     "manner": "low voice and long pauses and dry comfort"
+    }
+   ]
+  }
+ ],
+ "music": [
+  {
+   "id": "kachelofen_walzer",
+   "station": "kellerassel",
+   "title": {
+    "de": "Kachelofenwalzer",
+    "it": "Valzer della stufa",
+    "en": "Tiled Stove Waltz"
+   },
+   "style": "slow waltz, accordion with a leaking reed, plucked guitar, room sound of a cellar",
+   "_": "to be composed, no real song"
+  },
+  {
+   "id": "regenrinne",
+   "station": "kellerassel",
+   "title": {
+    "de": "Die Rinne tropft",
+    "it": "La grondaia gocciola",
+    "en": "The Gutter Drips"
+   },
+   "style": "gentle singer with a zither, two chords, rain in the pauses",
+   "when": {
+    "weather": [
+     "rain"
+    ]
+   },
+   "_": "to be composed, no real song"
+  },
+  {
+   "id": "heuwagen",
+   "station": "kellerassel",
+   "title": {
+    "de": "Der Heuwagen steht schief",
+    "it": "Il carro del fieno pende",
+    "en": "The Hay Cart Leans"
+   },
+   "style": "light country pop, 104 bpm, handclaps, a cowbell once too often",
+   "when": {
+    "season": [
+     "summer"
+    ]
+   },
+   "_": "to be composed, no real song"
+  },
+  {
+   "id": "sonntagshemd",
+   "station": "kellerassel",
+   "title": {
+    "de": "Das Sonntagshemd",
+    "it": "La camicia della domenica",
+    "en": "The Sunday Shirt"
+   },
+   "style": "1970s dance band, Hammond, drums with brushes",
+   "when": {
+    "weekday": [
+     "sun"
+    ]
+   },
+   "_": "to be composed, no real song"
+  },
+  {
+   "id": "vespa_senza_freni",
+   "station": "pergola",
+   "title": {
+    "de": "Vespa ohne Bremsen",
+    "it": "Vespa senza freni",
+    "en": "Vespa Without Brakes"
+   },
+   "style": "1960s style beat, twangy guitar, 160 bpm, choir of four sisters",
+   "_": "to be composed, no real song"
+  },
+  {
+   "id": "sugo_lento",
+   "station": "pergola",
+   "title": {
+    "de": "Langsamer Sugo",
+    "it": "Sugo lento",
+    "en": "Slow Sauce"
+   },
+   "style": "slow Italian ballad, piano and strings, a singer who suffers about a sauce",
+   "_": "to be composed, no real song"
+  },
+  {
+   "id": "citofono",
+   "station": "pergola",
+   "title": {
+    "de": "Die Gegensprechanlage",
+    "it": "Citofono d'amore",
+    "en": "Intercom of Love"
+   },
+   "style": "1980s Italo disco, sequencer bass, vocoder, 118 bpm",
+   "when": {
+    "time": [
+     "18:00",
+     "23:00"
+    ]
+   },
+   "_": "to be composed, no real song"
+  },
+  {
+   "id": "ombrellone",
+   "station": "pergola",
+   "title": {
+    "de": "Der letzte Sonnenschirm",
+    "it": "L'ultimo ombrellone",
+    "en": "The Last Parasol"
+   },
+   "style": "summer hit parody, marimba, whistled refrain",
+   "when": {
+    "season": [
+     "summer"
+    ]
+   },
+   "_": "to be composed, no real song"
+  },
+  {
+   "id": "ladekabel",
+   "station": "funkloch",
+   "title": {
+    "de": "Dein Ladekabel ist meins",
+    "it": "Il tuo cavo è mio",
+    "en": "Your Charger Is Mine"
+   },
+   "style": "electro punk, distorted bass, shouted vocals, 145 bpm",
+   "_": "to be composed, no real song"
+  },
+  {
+   "id": "kreisverkehr",
+   "station": "funkloch",
+   "title": {
+    "de": "Im Kreisverkehr",
+    "it": "In rotonda",
+    "en": "In the Roundabout"
+   },
+   "style": "trap beat with a jew's harp, dialect rap about a roundabout, no way out",
+   "_": "to be composed, no real song"
+  },
+  {
+   "id": "moped_im_wald",
+   "station": "funkloch",
+   "title": {
+    "de": "Moped im Wald",
+    "it": "Motorino nel bosco",
+    "en": "Moped in the Forest"
+   },
+   "style": "drum and bass over a sampled two-stroke engine",
+   "when": {
+    "time": [
+     "20:00",
+     "02:00"
+    ]
+   },
+   "_": "to be composed, no real song"
+  },
+  {
+   "id": "hausaufgabe",
+   "station": "funkloch",
+   "title": {
+    "de": "Morgen Abgabe",
+    "it": "Consegna domani",
+    "en": "Due Tomorrow"
+   },
+   "style": "bored indie song, one guitar string missing",
+   "when": {
+    "weekday": [
+     "mon",
+     "tue",
+     "wed",
+     "thu"
+    ]
+   },
+   "_": "to be composed, no real song"
+  },
+  {
+   "id": "zwiefl_polka",
+   "station": "blechwelle",
+   "title": {
+    "de": "Zwiebelpolka",
+    "it": "Polka delle cipolle",
+    "en": "Onion Polka"
+   },
+   "style": "fast polka, full village band, clarinets slightly ahead",
+   "_": "to be composed, no real song"
+  },
+  {
+   "id": "marsch_holland",
+   "station": "blechwelle",
+   "title": {
+    "de": "Marsch der offenen Deiche",
+    "it": "Marcia delle dighe aperte",
+    "en": "March of the Open Dykes"
+   },
+   "style": "very long march with too many trumpets, by an unknown \"Dutch\" composer",
+   "_": "to be composed, no real song"
+  },
+  {
+   "id": "boarischer_gummistiefel",
+   "station": "blechwelle",
+   "title": {
+    "de": "Gummistiefel-Boarischer",
+    "it": "Boarischer degli stivali di gomma",
+    "en": "Rubber Boot Boarischer"
+   },
+   "style": "slow Boarischer, diatonic accordion, tuba, stamping",
+   "when": {
+    "weather": [
+     "rain",
+     "snow"
+    ]
+   },
+   "_": "to be composed, no real song"
+  },
+  {
+   "id": "almrausch_gstanzl",
+   "station": "blechwelle",
+   "title": {
+    "de": "Gstanzln vom Zaun",
+    "it": "Stornelli dal recinto",
+    "en": "Verses from the Fence"
+   },
+   "style": "sung verses, one voice, audience laughs in the wrong place",
+   "_": "to be composed, no real song"
+  },
+  {
+   "id": "letzter_zug",
+   "station": "nachtkastl",
+   "title": {
+    "de": "Der letzte Zug hat Zeit",
+    "it": "L'ultimo treno ha tempo",
+    "en": "The Last Train Has Time"
+   },
+   "style": "slow jazz trio, brushes, muted trumpet, station echo",
+   "_": "to be composed, no real song"
+  },
+  {
+   "id": "kuehlschrank",
+   "station": "nachtkastl",
+   "title": {
+    "de": "Kühlschrank, drei Uhr",
+    "it": "Frigorifero, le tre",
+    "en": "Fridge, Three O'Clock"
+   },
+   "style": "ambient, one low hum, soft piano every eight seconds",
+   "when": {
+    "time": [
+     "01:00",
+     "05:00"
+    ]
+   },
+   "_": "to be composed, no real song"
+  },
+  {
+   "id": "saxofon_im_keller",
+   "station": "nachtkastl",
+   "title": {
+    "de": "Saxofon im Keller",
+    "it": "Sassofono in cantina",
+    "en": "Saxophone in the Cellar"
+   },
+   "style": "smoky saxophone solo, announced as Steve Charles from Trento",
+   "_": "to be composed, no real song"
+  },
+  {
+   "id": "schnee_faellt",
+   "station": "nachtkastl",
+   "title": {
+    "de": "Es schneit, sag nichts",
+    "it": "Nevica, non dire niente",
+    "en": "It's Snowing, Say Nothing"
+   },
+   "style": "solo harp and very quiet strings",
+   "when": {
+    "weather": [
+     "snow"
+    ]
+   },
+   "_": "to be composed, no real song"
+  }
+ ],
+ "items": [
+  {
+   "id": "kellerassel_talk_01",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "talk",
+   "voice": "traudi",
+   "when": {
+    "time": [
+     "05:00",
+     "09:30"
+    ]
+   },
+   "priority": 2,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Guten Morgen, Montan. Wer noch liegt, verpasst nichts. Wer steht, auch nicht.",
+    "it": "Buongiorno, Montagna. Chi è ancora a letto non si perde niente. Chi è in piedi nemmeno.",
+    "en": "Good morning, Montan. If you're still in bed you're missing nothing. If you're up, same.",
+    "dialect": "Guatn Morgn, Montan. Wer no liegg, versamp nix. Wer steat, a net."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_talk_02",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "talk",
+   "voice": "traudi",
+   "when": {
+    "time": [
+     "05:00",
+     "09:30"
+    ]
+   },
+   "priority": 2,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Wir senden aus dem Keller. Links die Technik, rechts die Kartoffeln. Heute rauschen die Kartoffeln.",
+    "it": "Trasmettiamo dalla cantina. A sinistra i macchinari, a destra le patate. Oggi frusciano le patate.",
+    "en": "We broadcast from the cellar. Equipment on the left, potatoes on the right. Today the potatoes are hissing.",
+    "dialect": "Mir sendn ausn Keller. Links di Technik, rechts di Erdepfl. Heit rauschn di Erdepfl."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_talk_03",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "talk",
+   "voice": "veit",
+   "priority": 1,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Berichtigung. Gestern sagten wir, der Hahn von Kalditsch sei entlaufen. Richtig ist: Er ist ausgezogen.",
+    "it": "Rettifica. Ieri abbiamo detto che il gallo di Kalditsch è scappato. In realtà si è trasferito.",
+    "en": "Correction. Yesterday we said the Kalditsch cockerel had run away. In fact he has moved out.",
+    "dialect": "Berichtigung. Geschtern hobn mir gsogt, der Hohn fa Kalditsch isch oghaut. Richtig isch: Er isch auszogn."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_talk_04",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "talk",
+   "voice": "veit",
+   "priority": 1,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Fundsachen: ein Handschuh, links. Ein Gebiss, höflich. Und ein Schlüssel, der überall passt. Bitte schnell melden.",
+    "it": "Oggetti smarriti: un guanto, sinistro. Una dentiera, educata. E una chiave che apre tutto. Farsi vivi in fretta.",
+    "en": "Lost property: one glove, left. One set of dentures, polite. And a key that fits everything. Please come quickly.",
+    "dialect": "Fundsochn: a Hondschuach, links. A Gebiss, hoflich. Und a Schlissl, der iberoll passt. Bitte schnell meldn."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_talk_05",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "talk",
+   "voice": "traudi",
+   "when": {
+    "season": [
+     "autumn"
+    ]
+   },
+   "priority": 2,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Beim Wimmen gilt: Wer singt, isst nicht. Wer isst, singt nicht. Deshalb singt bei uns keiner.",
+    "it": "In vendemmia: chi canta non mangia. Chi mangia non canta. Per questo da noi non canta nessuno.",
+    "en": "At harvest: if you sing you don't eat. If you eat you don't sing. That's why nobody here sings.",
+    "dialect": "Ban Wimmen gilt: Wer singt, isst net. Wer isst, singt net. Drum singt ba ins koaner."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_talk_06",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "talk",
+   "voice": "traudi",
+   "when": {
+    "season": [
+     "winter"
+    ]
+   },
+   "priority": 2,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Der Christbaum am Platz steht schief. Die Gemeinde sagt, das ist der Platz.",
+    "it": "L'albero di Natale in piazza pende. Il comune dice che è la piazza.",
+    "en": "The Christmas tree on the square is leaning. The council says it's the square.",
+    "dialect": "Der Christbam afn Plotz steat schiaf. Di Gemeinde sogt, sell isch der Plotz."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_caller_01",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "caller",
+   "voice": "traudi",
+   "priority": 1,
+   "again_after_hours": 12,
+   "text": {
+    "de": "Eine Hörerin fragt, wem die Leiter gehört, die seit März an ihrem Balkon lehnt. Und wer jeden Donnerstag darauf steht.",
+    "it": "Un'ascoltatrice chiede di chi è la scala appoggiata al suo balcone da marzo. E chi ci sale ogni giovedì.",
+    "en": "A listener asks who owns the ladder that's been leaning on her balcony since March. And who stands on it every Thursday.",
+    "dialect": "A Hearerin frog, wem di Loater gheart, de seit März un ihrn Balkon loahnt. Und wer olle Pfinstig drau steat."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_caller_02",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "caller",
+   "voice": "traudi",
+   "priority": 1,
+   "again_after_hours": 12,
+   "text": {
+    "de": "Herr Kurt ruft an. Herr Kurt ist empört. Das Thema reicht er nach.",
+    "it": "Chiama il signor Kurt. Il signor Kurt è indignato. L'argomento lo comunicherà.",
+    "en": "Mr Kurt is on the line. Mr Kurt is outraged. He'll let us know what about.",
+    "dialect": "Der Kurt ruaft un. Der Kurt isch empört. In Grund bringt er no."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_talk_01",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "talk",
+   "voice": "ornella",
+   "when": {
+    "time": [
+     "06:00",
+     "10:00"
+    ]
+   },
+   "priority": 2,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Guten Morgen, Auer! Der Kaffee ist heiß, der Zug ist pünktlich, etwas stimmt nicht.",
+    "it": "Buongiorno, Ora! Il caffè è caldo, il treno è puntuale, qualcosa non va.",
+    "en": "Good morning, Auer! The coffee's hot, the train's on time, something's wrong.",
+    "dialect": "Guatn Morgn, Auer! Der Kaffee isch hoaß, der Zug isch pinktlich, do stimmp eppes net."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_talk_02",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "talk",
+   "voice": "ornella",
+   "when": {
+    "time": [
+     "06:00",
+     "10:00"
+    ]
+   },
+   "priority": 2,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Heute ist ein guter Tag, um nichts zu verschieben. Morgen reden wir darüber.",
+    "it": "Oggi è un buon giorno per non rimandare niente. Ne parliamo domani.",
+    "en": "Today's a good day not to put anything off. We'll talk about it tomorrow.",
+    "dialect": "Heit isch a guater Tog, nix zi verschiabn. Morgn redn mer driber."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_talk_03",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "talk",
+   "voice": "ugo",
+   "priority": 1,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Meine Damen und Herren, ein Stuhl. Er steht seit gestern allein auf dem Hauptplatz. Welche Einsamkeit!",
+    "it": "Signore e signori, una sedia. Da ieri sola in mezzo alla piazza. Quale solitudine!",
+    "en": "Ladies and gentlemen, a chair. Alone on the main square since yesterday. What solitude!",
+    "dialect": "Meine Domen und Herren, a Stuahl. Er steat seit geschtern alloan afn Hauptplotz. Wos fir a Einsomkeit!"
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_talk_04",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "talk",
+   "voice": "ugo",
+   "priority": 1,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Ich habe vierzig Jahre Zugansagen gelesen. Ich kann Ihnen auch die Liebe ansagen: Verspätung, Gleis zwei.",
+    "it": "Ho annunciato treni per quarant'anni. So annunciare anche l'amore: in ritardo, binario due.",
+    "en": "I announced trains for forty years. I can announce love as well: delayed, platform two.",
+    "dialect": "I hon vierzig Johr di Zig ungsogt. I konn Ihnen a di Liab unsogn: Verspätung, Gleis zwoa."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_talk_05",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "talk",
+   "voice": "ornella",
+   "when": {
+    "season": [
+     "summer"
+    ]
+   },
+   "priority": 2,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Achtunddreißig Grad in der Regie. Der Techniker ist geschmolzen. Wir haben ihn in den Kühlschrank gestellt.",
+    "it": "Trentotto gradi in regia. Il tecnico si è sciolto. L'abbiamo messo in frigo.",
+    "en": "Thirty-eight degrees in the studio. The technician's melted. We've put him in the fridge.",
+    "dialect": "Ochtadreißig Grod in der Regie. Der Techniker isch zergongen. Mir hobn ihn in Kiahlschronk gstellt."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_caller_01",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "caller",
+   "voice": "ornella",
+   "priority": 1,
+   "again_after_hours": 12,
+   "text": {
+    "de": "Die Signora von Nummer sechs sagt, der Nachbar gießt nachts. Der Nachbar sagt, er weint.",
+    "it": "La signora del sei dice che il vicino annaffia di notte. Il vicino dice che piange.",
+    "en": "The lady at number six says her neighbour waters at night. The neighbour says he's crying.",
+    "dialect": "Di Signora fa Nummer sechs sogt, der Nochber giaßt ba der Nocht. Der Nochber sogt, er reart."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_caller_02",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "caller",
+   "voice": "ornella",
+   "priority": 1,
+   "again_after_hours": 12,
+   "text": {
+    "de": "Roberto fragt, ob man in der Bocciabahn heiraten darf. Man darf. Man muss danach nur rechen.",
+    "it": "Roberto chiede se ci si può sposare al bocciodromo. Si può. Poi però si rastrella.",
+    "en": "Roberto asks if you can get married on the bocce court. You can. You just have to rake it afterwards.",
+    "dialect": "Der Roberto frog, ob man in der Bocciabahn heiratn derf. Man derf. Lei nocher muaß man rechn."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "funkloch_talk_01",
+   "stations": [
+    "funkloch"
+   ],
+   "kind": "talk",
+   "voice": "nelly",
+   "priority": 1,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Hier ist Funkloch. Unser Studio ist eine Seilbahnkabine ohne Seil. Aufstiegschancen: keine.",
+    "it": "Qui Funkloch. Il nostro studio è una cabina di funivia senza fune. Prospettive di salita: nessuna.",
+    "en": "This is Funkloch. Our studio's a cable car cabin with no cable. Prospects of going up: none.",
+    "dialect": "Do isch Funkloch. Inser Studio isch a Seilbohnkabin ohne Seil. Austiegschancen: koane."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "funkloch_talk_02",
+   "stations": [
+    "funkloch"
+   ],
+   "kind": "talk",
+   "voice": "nelly",
+   "priority": 1,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Umfrage: Was macht man in Montan am Freitagabend? Antwort eins: Auer. Antwort zwei: seufzen.",
+    "it": "Sondaggio: cosa si fa a Montagna il venerdì sera? Risposta uno: Ora. Risposta due: sospirare.",
+    "en": "Survey: what do you do in Montan on a Friday night? Answer one: Auer. Answer two: sigh.",
+    "dialect": "Umfroge: Wos tuat man in Montan afn Freitig z' Nocht? Ontwort oans: Auer. Ontwort zwoa: seifzn."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "funkloch_talk_03",
+   "stations": [
+    "funkloch"
+   ],
+   "kind": "talk",
+   "voice": "paolino",
+   "priority": 1,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Leute! LEUTE! Wir haben sieben Hörer! Sechs, meine Nonna ist eingeschlafen!",
+    "it": "Raga! RAGA! Abbiamo sette ascoltatori! Sei, mia nonna si è addormentata!",
+    "en": "People! PEOPLE! We've got seven listeners! Six, my nonna's fallen asleep!",
+    "dialect": "Leit! LEIT! Mir hobn siebn Hearer! Sechse, mei Nonna isch ingschlofn!"
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "funkloch_talk_04",
+   "stations": [
+    "funkloch"
+   ],
+   "kind": "talk",
+   "voice": "paolino",
+   "priority": 1,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Ich hab heute im Bus jemanden gesehen, der einfach nur geschaut hat. Aus dem Fenster! Ohne Handy! Legende!",
+    "it": "Oggi in autobus ho visto uno che guardava e basta. Fuori dal finestrino! Senza telefono! Leggenda!",
+    "en": "I saw someone on the bus today just looking. Out of the window! No phone! Legend!",
+    "dialect": "I hon heit in Bus epper gsegn, der hot lei gschaug. Ban Fenschter außi! Ohne Handy! Legende!"
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "funkloch_talk_05",
+   "stations": [
+    "funkloch"
+   ],
+   "kind": "talk",
+   "voice": "nelly",
+   "when": {
+    "weekday": [
+     "sun"
+    ],
+    "time": [
+     "18:00",
+     "23:00"
+    ]
+   },
+   "priority": 2,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Sonntagabend. Der Rucksack ist noch im Auto. Das Auto ist noch in Lana. Gute Nacht.",
+    "it": "Domenica sera. Lo zaino è ancora in macchina. La macchina è ancora a Lana. Buonanotte.",
+    "en": "Sunday evening. The rucksack's still in the car. The car's still in Lana. Good night.",
+    "dialect": "Sunntig z' Nocht. Der Rucksock isch no in Auto. Es Auto isch no in Lana. Guate Nocht."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "funkloch_caller_01",
+   "stations": [
+    "funkloch"
+   ],
+   "kind": "caller",
+   "voice": "paolino",
+   "priority": 1,
+   "again_after_hours": 12,
+   "text": {
+    "de": "Anruf aus dem Wald! Hallo? Hallo? Ja, genau. Das ist unser Name.",
+    "it": "Chiamata dal bosco! Pronto? Pronto? Ecco, appunto. È il nostro nome.",
+    "en": "A call from the forest! Hello? Hello? Yes, exactly. That's our name.",
+    "dialect": "Unruaf ausn Wold! Hoi? Hoi? Jo, genau. Sell isch inser Nomen."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "funkloch_caller_02",
+   "stations": [
+    "funkloch"
+   ],
+   "kind": "caller",
+   "voice": "paolino",
+   "priority": 1,
+   "again_after_hours": 12,
+   "text": {
+    "de": "Eine Hörerin sucht ihr Moped. Farbe blau. Oder den, der es hat. Farbe bald auch blau.",
+    "it": "Un'ascoltatrice cerca il suo motorino. Colore blu. O chi ce l'ha. Colore, tra poco, blu anche lui.",
+    "en": "A listener's looking for her moped. Colour: blue. Or for whoever's got it. Colour: soon blue as well.",
+    "dialect": "A Hearerin suacht ihr Moped. Forb blau. Oder den, der's hot. Forb bold a blau."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "blechwelle_talk_01",
+   "stations": [
+    "blechwelle"
+   ],
+   "kind": "talk",
+   "voice": "hias",
+   "when": {
+    "time": [
+     "05:00",
+     "10:00"
+    ]
+   },
+   "priority": 2,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Fünf Uhr dreißig, und die Tuba ist wach! Wer jetzt noch schläft, hat gute Fenster!",
+    "it": "Cinque e mezza, e la tuba è sveglia! Chi dorme ancora ha dei buoni vetri!",
+    "en": "Half past five, and the tuba's awake! Anyone still asleep has good windows!",
+    "dialect": "Holbe sechse, und di Tuba isch wach! Wer iaz no schloft, hot guate Fenschter!"
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "blechwelle_talk_02",
+   "stations": [
+    "blechwelle"
+   ],
+   "kind": "talk",
+   "voice": "hias",
+   "priority": 1,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Und jetzt eine Polka. Danach eine Polka. Dazwischen lüften wir kurz.",
+    "it": "E ora una polka. Dopo, una polka. In mezzo apriamo un attimo la finestra.",
+    "en": "And now a polka. After that, a polka. In between we'll air the room.",
+    "dialect": "Und iaz a Polka. Nocher a Polka. Derzwischn tian mir schnell liftn."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "blechwelle_talk_03",
+   "stations": [
+    "blechwelle"
+   ],
+   "kind": "talk",
+   "voice": "hias",
+   "priority": 1,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Ein Hörer schreibt, wir spielen zu viel Blech. Lieber Hörer: Schau auf unseren Namen. Dann auf deinen Knopf.",
+    "it": "Un ascoltatore scrive che suoniamo troppi ottoni. Caro ascoltatore: guardi il nostro nome. Poi la Sua manopola.",
+    "en": "A listener writes that we play too much brass. Dear listener: look at our name. Then at your knob.",
+    "dialect": "A Hearer schreib, mir spieln z' viel Blech. Liaber Hearer: Schaug af insern Nomen. Nor af dein Knopf."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "blechwelle_talk_04",
+   "stations": [
+    "blechwelle"
+   ],
+   "kind": "talk",
+   "voice": "hias",
+   "priority": 1,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Die Posaune ist ein Zug, der immer pünktlich an der falschen Stelle hält. Ich liebe sie.",
+    "it": "Il trombone è un treno sempre puntuale alla fermata sbagliata. Io lo amo.",
+    "en": "The trombone's a train that always stops on time in the wrong place. I love it.",
+    "dialect": "Di Posaun isch a Zug, der olm pinktlich ban folschn Ort hebt. I hon sie gern."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "blechwelle_talk_05",
+   "stations": [
+    "blechwelle"
+   ],
+   "kind": "talk",
+   "voice": "hias",
+   "priority": 1,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Grüße an die Oma Rosa zum Geburtstag. Sie wird neunundsiebzig und bestreitet es.",
+    "it": "Auguri a nonna Rosa per il compleanno. Fa settantanove anni e nega tutto.",
+    "en": "Birthday greetings to Granny Rosa. She's seventy-nine and denies it.",
+    "dialect": "Griaß un di Oma Rosa zin Geburtstog. Sie werd neinasiebzg und streitet's o."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "nachtkastl_talk_01",
+   "stations": [
+    "nachtkastl"
+   ],
+   "kind": "talk",
+   "voice": "viola",
+   "priority": 1,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Du bist noch wach. Ich auch. Das ist schon fast ein Verein.",
+    "it": "Sei ancora sveglio. Anch'io. Siamo quasi un'associazione.",
+    "en": "You're still awake. So am I. That's nearly a club.",
+    "dialect": "Du bist noch wach. Ich auch. Das ist schon fast ein Verein."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "nachtkastl_talk_02",
+   "stations": [
+    "nachtkastl"
+   ],
+   "kind": "talk",
+   "voice": "viola",
+   "priority": 1,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Irgendwo in Montan brennt ein Licht. Es ist der Bäcker. Oder jemand, der gern einer wäre.",
+    "it": "Da qualche parte a Montagna c'è una luce accesa. È il fornaio. O qualcuno che vorrebbe esserlo.",
+    "en": "Somewhere in Montan a light is on. It's the baker. Or someone who'd like to be one.",
+    "dialect": "Irgendwo in Montan brennt ein Licht. Es ist der Bäcker. Oder jemand, der gern einer wäre."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "nachtkastl_talk_03",
+   "stations": [
+    "nachtkastl"
+   ],
+   "kind": "talk",
+   "voice": "viola",
+   "priority": 1,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Ich lese heute aus der Bedienungsanleitung eines Toasters. Kapitel eins. Vorsicht, heiß.",
+    "it": "Stanotte leggo dal manuale di un tostapane. Capitolo uno. Attenzione, scotta.",
+    "en": "Tonight I'm reading from the manual of a toaster. Chapter one. Caution, hot.",
+    "dialect": "Ich lese heute aus der Bedienungsanleitung eines Toasters. Kapitel eins. Vorsicht, heiß."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "nachtkastl_talk_04",
+   "stations": [
+    "nachtkastl"
+   ],
+   "kind": "talk",
+   "voice": "viola",
+   "priority": 1,
+   "again_after_hours": 6,
+   "text": {
+    "de": "Wer um diese Zeit fährt, fährt meistens vor etwas davon. Fahr langsam. Es holt dich sowieso ein.",
+    "it": "Chi guida a quest'ora di solito scappa da qualcosa. Vai piano. Tanto ti raggiunge lo stesso.",
+    "en": "Anyone driving at this hour is usually running from something. Drive slowly. It'll catch up anyway.",
+    "dialect": "Wer um diese Zeit fährt, fährt meistens vor etwas davon. Fahr langsam. Es holt dich sowieso ein."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "nachtkastl_caller_01",
+   "stations": [
+    "nachtkastl"
+   ],
+   "kind": "caller",
+   "voice": "viola",
+   "priority": 1,
+   "again_after_hours": 12,
+   "text": {
+    "de": "Ein Mann fragt, ob Schafe auch Menschen zählen. Ich habe eines gefragt. Es ist bei vier eingeschlafen.",
+    "it": "Un uomo chiede se le pecore contano gli uomini. L'ho chiesto a una. Si è addormentata al quattro.",
+    "en": "A man asks if sheep count people. I asked one. It fell asleep at four.",
+    "dialect": "Ein Mann fragt, ob Schafe auch Menschen zählen. Ich habe eines gefragt. Es ist bei vier eingeschlafen."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "nachtkastl_caller_02",
+   "stations": [
+    "nachtkastl"
+   ],
+   "kind": "caller",
+   "voice": "viola",
+   "priority": 1,
+   "again_after_hours": 12,
+   "text": {
+    "de": "Jemand hat angerufen und nichts gesagt. Es war ein gutes Gespräch.",
+    "it": "Qualcuno ha chiamato e non ha detto niente. È stata una bella conversazione.",
+    "en": "Someone called and said nothing. It was a good conversation.",
+    "dialect": "Jemand hat angerufen und nichts gesagt. Es war ein gutes Gespräch."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_weather_01",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "weather",
+   "voice": "traudi",
+   "when": {
+    "weather": [
+     "clear"
+    ],
+    "season": [
+     "spring",
+     "summer"
+    ]
+   },
+   "priority": 4,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Das Wetter: Sonne. Mehr steht hier nicht. Moment, Rückseite: Auch Sonne.",
+    "it": "Il tempo: sole. Non c'è scritto altro. Un attimo, sul retro: ancora sole.",
+    "en": "The weather: sun. That's all it says. Wait, on the back: also sun.",
+    "dialect": "Es Wetter: Sunn. Mehr steat do net. Holt, hintn: A Sunn."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_weather_02",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "weather",
+   "voice": "veit",
+   "when": {
+    "weather": [
+     "rain"
+    ]
+   },
+   "priority": 4,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Es regnet. Der Bauer nickt, der Urlauber nicht. Beide werden nass.",
+    "it": "Piove. Il contadino annuisce, il turista no. Si bagnano tutti e due.",
+    "en": "It's raining. The farmer nods, the visitor doesn't. Both get wet.",
+    "dialect": "Es regnt. Der Bauer nickt, der Gascht net. Noss wern olle zwoa."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_weather_03",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "weather",
+   "voice": "traudi",
+   "when": {
+    "weather": [
+     "storm"
+    ]
+   },
+   "priority": 4,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Gewitter! Holt die Wäsche herein. Auch die vom Nachbarn. Aber fragt vorher.",
+    "it": "Temporale! Ritirate il bucato. Anche quello del vicino. Ma prima chiedete.",
+    "en": "Thunderstorm! Bring in the washing. The neighbour's too. But ask first.",
+    "dialect": "Gwitter! Tiats di Wäsch inner. A de fan Nochber. Ober frogt's vorher."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_weather_04",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "weather",
+   "voice": "veit",
+   "when": {
+    "weather": [
+     "snow"
+    ]
+   },
+   "priority": 4,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Schnee bis ins Tal. Der Räumdienst ist unterwegs. Er sucht noch den Schlüssel.",
+    "it": "Neve fino a valle. Lo spazzaneve è partito. Sta ancora cercando la chiave.",
+    "en": "Snow down to the valley. The plough is on its way. It's still looking for the key.",
+    "dialect": "Schnea bis ins Tol. Der Raumdianscht isch unterwegs. In Schlissl suacht er no."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_weather_01",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "weather",
+   "voice": "ornella",
+   "when": {
+    "weather": [
+     "clear"
+    ]
+   },
+   "priority": 4,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Sonne den ganzen Tag. Ab dreizehn Uhr kommt die Ora und frisiert alle gleich.",
+    "it": "Sole tutto il giorno. Dalle tredici arriva l'Ora e pettina tutti uguale.",
+    "en": "Sun all day. From one o'clock the valley wind gives everyone the same haircut.",
+    "dialect": "Sunn in gonzn Tog. Um oans kimmp der Wind und frisiert olle gleich."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_weather_02",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "weather",
+   "voice": "ugo",
+   "when": {
+    "weather": [
+     "rain",
+     "storm"
+    ]
+   },
+   "priority": 4,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Es regnet! Es regnet auf die Gerechten, die Ungerechten und auf meine Markise!",
+    "it": "Piove! Piove sui giusti, sugli ingiusti e sul mio tendone!",
+    "en": "It's raining! On the just, on the unjust, and on my awning!",
+    "dialect": "Es regnt! Es regnt af di Gerechtn, di Ungerechtn und af mei Markis!"
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_weather_03",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "weather",
+   "voice": "ornella",
+   "when": {
+    "weather": [
+     "fog"
+    ]
+   },
+   "priority": 4,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Nebel im Tal. Wer den Turm von Auer sieht, möge uns sagen, wo er ist.",
+    "it": "Nebbia in valle. Chi vede il campanile di Ora ci dica dov'è.",
+    "en": "Fog in the valley. If you can see the tower of Auer, please tell us where it is.",
+    "dialect": "Nebl in Tol. Wer in Turm fa Auer sig, soll ins sogn, wo er isch."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "funkloch_weather_01",
+   "stations": [
+    "funkloch"
+   ],
+   "kind": "weather",
+   "voice": "nelly",
+   "priority": 3,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Wetter: Schau hinauf. Danke. Das war das Wetter.",
+    "it": "Meteo: guarda in su. Grazie. Era il meteo.",
+    "en": "Weather: look up. Thank you. That was the weather.",
+    "dialect": "Wetter: Schaug aui. Donk. Sell isch es Wetter gwesn."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "funkloch_weather_02",
+   "stations": [
+    "funkloch"
+   ],
+   "kind": "weather",
+   "voice": "paolino",
+   "when": {
+    "weather": [
+     "snow"
+    ]
+   },
+   "priority": 4,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Es SCHNEIT! Schule? Weiß keiner! Fragt eure Lehrer! Die fragen uns!",
+    "it": "NEVICA! La scuola? Boh! Chiedete ai prof! Loro chiedono a noi!",
+    "en": "It's SNOWING! School? No idea! Ask your teachers! They're asking us!",
+    "dialect": "Es SCHNEIBT! Schual? Woaß koaner! Frogt's enkre Lehrer! De frogn ins!"
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "blechwelle_weather_01",
+   "stations": [
+    "blechwelle"
+   ],
+   "kind": "weather",
+   "voice": "hias",
+   "when": {
+    "weather": [
+     "clear",
+     "cloudy"
+    ]
+   },
+   "priority": 4,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Trocken bis zum Abend. Heu wenden zur zweiten Polka, einfahren zum Marsch!",
+    "it": "Asciutto fino a sera. Fieno da girare con la seconda polka, da portare dentro con la marcia!",
+    "en": "Dry until evening. Turn the hay during the second polka, bring it in with the march!",
+    "dialect": "Truckn bis z' Nocht. Hei wendn zur zwoatn Polka, infihrn zin Morsch!"
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "blechwelle_weather_02",
+   "stations": [
+    "blechwelle"
+   ],
+   "kind": "weather",
+   "voice": "hias",
+   "when": {
+    "weather": [
+     "rain",
+     "snow",
+     "storm"
+    ]
+   },
+   "priority": 4,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Nass. Das Notenblatt wellt sich. Wir spielen, was noch zu lesen ist.",
+    "it": "Bagnato. Gli spartiti si arricciano. Suoniamo quello che si legge ancora.",
+    "en": "Wet. The sheet music's curling. We'll play whatever's still legible.",
+    "dialect": "Noss. Es Notenblattl wellt sich. Mir spieln, wos man no lesn konn."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "nachtkastl_weather_01",
+   "stations": [
+    "nachtkastl"
+   ],
+   "kind": "weather",
+   "voice": "viola",
+   "when": {
+    "temperature": [
+     -30,
+     1
+    ]
+   },
+   "priority": 4,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Es friert. Die Reben halten still, die Leitungen hoffentlich auch.",
+    "it": "Gela. Le viti stanno ferme, le tubature speriamo pure.",
+    "en": "It's freezing. The vines are keeping still, and so, let's hope, are the pipes.",
+    "dialect": "Es friert. Die Reben halten still, die Leitungen hoffentlich auch."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "nachtkastl_weather_02",
+   "stations": [
+    "nachtkastl"
+   ],
+   "kind": "weather",
+   "voice": "viola",
+   "priority": 3,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Die Nacht bleibt dunkel. Gegen Morgen wird es heller. Das ist bisher immer so gekommen.",
+    "it": "La notte resta buia. Verso mattina schiarisce. Finora è sempre andata così.",
+    "en": "The night will stay dark. It'll get lighter towards morning. So far it always has.",
+    "dialect": "Die Nacht bleibt dunkel. Gegen Morgen wird es heller. Das ist bisher immer so gekommen."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_traffic_01",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "traffic",
+   "voice": "veit",
+   "when": {
+    "time": [
+     "05:30",
+     "19:00"
+    ]
+   },
+   "priority": 3,
+   "again_after_hours": 4,
+   "text": {
+    "de": "Verkehr. Zwischen Montan und Auer ein Traktor. Dahinter das ganze Unterland. Stimmung: gefasst.",
+    "it": "Traffico. Tra Montagna e Ora un trattore. Dietro, tutta la Bassa Atesina. Umore: composto.",
+    "en": "Traffic. One tractor between Montan and Auer. Behind it, the whole Unterland. Mood: composed.",
+    "dialect": "Verkehr. Zwischn Montan und Auer a Traktor. Hintn nochi es gonze Unterlond. Stimmung: gfosst."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_traffic_02",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "traffic",
+   "voice": "veit",
+   "when": {
+    "time": [
+     "05:30",
+     "19:00"
+    ]
+   },
+   "priority": 3,
+   "again_after_hours": 4,
+   "text": {
+    "de": "Auf der Passstraße liegen Steine. Sie waren zuerst da.",
+    "it": "Sulla strada del passo ci sono sassi. C'erano prima loro.",
+    "en": "There are stones on the pass road. They were there first.",
+    "dialect": "Af der Possstroß liegn Stoaner. Sie sein z'erscht do gwesn."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_traffic_01",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "traffic",
+   "voice": "ugo",
+   "when": {
+    "time": [
+     "06:00",
+     "20:00"
+    ]
+   },
+   "priority": 3,
+   "again_after_hours": 4,
+   "text": {
+    "de": "Der Verkehr! Am Kreisverkehr von Auer dreht ein Kleinwagen die elfte Runde. Er sucht nicht die Ausfahrt. Er sucht sich selbst.",
+    "it": "Il traffico! Alla rotonda di Ora un'utilitaria è all'undicesimo giro. Non cerca l'uscita. Cerca sé stessa.",
+    "en": "The traffic! At the Auer roundabout a small car is on its eleventh lap. It isn't looking for the exit. It's looking for itself.",
+    "dialect": "Der Verkehr! Ban Kreisverkehr fa Auer drahnt a Kloanwogn di elfte Rund. Er suacht net di Ausfohrt. Er suacht sich selber."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_traffic_02",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "traffic",
+   "voice": "ugo",
+   "when": {
+    "time": [
+     "06:00",
+     "20:00"
+    ]
+   },
+   "priority": 3,
+   "again_after_hours": 4,
+   "text": {
+    "de": "Auf der Autobahn steht man. Man grüßt sich. Zwei haben sich verlobt.",
+    "it": "In autostrada si sta fermi. Ci si saluta. Due si sono fidanzati.",
+    "en": "The motorway's at a standstill. People are saying hello. Two have got engaged.",
+    "dialect": "Af der Autobahn steat man. Man griaßt sich. Zwoa hobn sich verlobt."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "funkloch_traffic_01",
+   "stations": [
+    "funkloch"
+   ],
+   "kind": "traffic",
+   "voice": "nelly",
+   "priority": 2,
+   "again_after_hours": 4,
+   "text": {
+    "de": "Verkehr: Der letzte Bus ist weg. Der nächste ist morgen. Geh, du bist jung.",
+    "it": "Traffico: l'ultimo autobus è andato. Il prossimo è domani. Cammina, sei giovane.",
+    "en": "Traffic: the last bus has gone. The next is tomorrow. Walk, you're young.",
+    "dialect": "Verkehr: Der letschte Bus isch weck. Der nägschte isch morgn. Gea, du bisch jung."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "blechwelle_traffic_01",
+   "stations": [
+    "blechwelle"
+   ],
+   "kind": "traffic",
+   "voice": "hias",
+   "priority": 2,
+   "again_after_hours": 4,
+   "text": {
+    "de": "Achtung, Ziege auf der Fahrbahn! Sie hat Vorrang, sie weiß es!",
+    "it": "Attenzione, capra sulla carreggiata! Ha la precedenza, e lo sa!",
+    "en": "Look out, goat on the road! She has right of way, and she knows it!",
+    "dialect": "Obocht, Goaß af der Stroß! Vorrong hot sie, und wissn tuat sie's a!"
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "nachtkastl_traffic_01",
+   "stations": [
+    "nachtkastl"
+   ],
+   "kind": "traffic",
+   "voice": "viola",
+   "priority": 2,
+   "again_after_hours": 4,
+   "text": {
+    "de": "Auf den Straßen fährt fast niemand. Wer fährt, bitte leise. Hier versucht einer zu schlafen. Seit 1994.",
+    "it": "Per strada non c'è quasi nessuno. Chi c'è, piano. Qui uno prova a dormire. Dal 1994.",
+    "en": "There's almost nobody on the roads. If you are, quietly please. Someone here's trying to sleep. Since 1994.",
+    "dialect": "Auf den Straßen fährt fast niemand. Wer fährt, bitte leise. Hier versucht einer zu schlafen. Seit 1994."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_advert_01",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "advert",
+   "voice": "traudi",
+   "priority": 1,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Backstube am Eck. Brot, Brot und am Freitag auch Brot.",
+    "it": "Panificio all'Angolo. Pane, pane e il venerdì anche pane.",
+    "en": "Backstube am Eck. Bread, bread and, on Fridays, bread as well.",
+    "dialect": "Bochstub am Eck. Brot, Brot und afn Freitig a Brot."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_advert_02",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "advert",
+   "voice": "traudi",
+   "priority": 1,
+   "again_after_hours": 3,
+   "text": {
+    "de": "S'Ladele in Montan. Wenn wir es nicht haben, brauchst du es nicht. Außer Winterreifen.",
+    "it": "La Botteghina di Montagna. Se non ce l'abbiamo, non ti serve. Tranne le gomme da neve.",
+    "en": "S'Ladele in Montan. If we don't have it, you don't need it. Except winter tyres.",
+    "dialect": "S'Ladele in Montan. Wenn mir's net hobn, brauchsch es net. Außer Winterroafn."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_advert_03",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "advert",
+   "voice": "traudi",
+   "priority": 1,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Kellerei Zwölfuhr. Unsere Uhr steht. Unser Wein auch. Bis du ihn holst.",
+    "it": "Cantina Zwölfuhr. Il nostro orologio è fermo. Il nostro vino pure. Finché non vieni a prenderlo.",
+    "en": "Zwölfuhr winery. Our clock stands still. So does our wine. Until you fetch it.",
+    "dialect": "Kellerei Zwölfuhr. Inser Uhr steat. Inser Wein a. Bis d' ihn holsch."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_advert_04",
+   "stations": [
+    "kellerassel",
+    "blechwelle"
+   ],
+   "kind": "advert",
+   "voice": "veit",
+   "priority": 1,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Gasthof Siebenschläfer. Zimmer mit Frühstück und leisen Schritten im Dachboden.",
+    "it": "Albergo Siebenschläfer. Camere con colazione e passi leggeri in soffitta.",
+    "en": "Gasthof Siebenschläfer. Rooms with breakfast and soft footsteps in the attic.",
+    "dialect": "Gosthof Siebenschläfer. Zimmer mit Friahstick und stade Schritt afn Dochbodn."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_advert_01",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "advert",
+   "voice": "ornella",
+   "priority": 1,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Garage Kardan. Wir reparieren alles, was noch hupt.",
+    "it": "Officina Cardano. Ripariamo tutto quello che ancora suona.",
+    "en": "Garage Kardan. We fix anything that still honks.",
+    "dialect": "Garage Kardan. Mir richtn olls, wos no hupt."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_advert_02",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "advert",
+   "voice": "ornella",
+   "priority": 1,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Pizzeria Passo Lento. Der Teig ruht achtundvierzig Stunden. Sie bitte auch.",
+    "it": "Pizzeria Passo Lento. L'impasto riposa quarantotto ore. Riposi anche Lei.",
+    "en": "Pizzeria Passo Lento. The dough rests for forty-eight hours. Please do the same.",
+    "dialect": "Pizzeria Passo Lento. Der Toag rastet ochtavierzg Stund. Sie bitte a."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_advert_03",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "advert",
+   "voice": "ornella",
+   "priority": 1,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Gelateria Tre Palline. Drei Kugeln. Die vierte ist ein Versehen.",
+    "it": "Gelateria Tre Palline. Tre palline. La quarta è una svista.",
+    "en": "Gelateria Tre Palline. Three scoops. The fourth is a mistake.",
+    "dialect": "Gelateria Tre Palline. Drei Kugln. Di vierte isch a Versehen."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_advert_04",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "advert",
+   "voice": "ugo",
+   "priority": 1,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Schneiderei Punto a Capo. Wir machen es enger. Ihr Mut zur Pasta macht es weiter.",
+    "it": "Sartoria Punto a Capo. Noi stringiamo. La pasta allarga.",
+    "en": "Punto a Capo alterations. We take it in. Pasta lets it out.",
+    "dialect": "Schneiderei Punto a Capo. Mir mochn's enger. Di Pasta mocht's weiter."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_advert_05",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "advert",
+   "voice": "ugo",
+   "priority": 1,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Salon Wirbel. Sie kommen für die Spitzen und gehen mit Neuigkeiten.",
+    "it": "Salone Vortice. Si entra per le punte, si esce con le novità.",
+    "en": "Salon Wirbel. Come for a trim, leave with the news.",
+    "dialect": "Salon Wirbel. Sie kemmen fir di Spitzn und gian mit Nuiigkeitn."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "funkloch_advert_01",
+   "stations": [
+    "funkloch"
+   ],
+   "kind": "advert",
+   "voice": "nelly",
+   "priority": 1,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Sponsor dieser Sendung: niemand. Danke, niemand. Du warst immer für uns da.",
+    "it": "Sponsor di questa trasmissione: nessuno. Grazie, nessuno. Per noi ci sei sempre stato.",
+    "en": "This show is sponsored by nobody. Thank you, nobody. You've always been there for us.",
+    "dialect": "Sponsor fa der Sendung: niemand. Donk, niemand. Du bisch olm fir ins do gwesn."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "funkloch_advert_02",
+   "stations": [
+    "funkloch"
+   ],
+   "kind": "advert",
+   "voice": "nelly",
+   "priority": 1,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Aussicht Immobilien. Einzimmerwohnung, zwölf Quadratmeter, Blick auf eine größere Wohnung.",
+    "it": "Immobiliare Panorama. Monolocale, dodici metri quadri, vista su un appartamento più grande.",
+    "en": "Aussicht estate agents. One room, twelve square metres, with a view of a bigger flat.",
+    "dialect": "Aussicht Immobilien. Oa Zimmer, zwelf Quadratmeter, Blick af a greaßere Wohnung."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "blechwelle_advert_01",
+   "stations": [
+    "blechwelle"
+   ],
+   "kind": "advert",
+   "voice": "hias",
+   "priority": 1,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Tischlerei Astloch. Ihr Tisch wackelt? Unserer nicht. Vergleichen Sie.",
+    "it": "Falegnameria Astloch. Il vostro tavolo balla? Il nostro no. Confrontate.",
+    "en": "Astloch carpentry. Does your table wobble? Ours doesn't. Compare.",
+    "dialect": "Tischlerei Astloch. Enker Tisch gnaut? Inserner net. Vergleicht's."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "blechwelle_advert_02",
+   "stations": [
+    "blechwelle"
+   ],
+   "kind": "advert",
+   "voice": "hias",
+   "priority": 1,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Spatzenbichler Ziegenkäse. Die Ziege hat zugestimmt.",
+    "it": "Formaggio di capra Spatzenbichl. La capra è d'accordo.",
+    "en": "Spatzenbichl goat's cheese. The goat has agreed.",
+    "dialect": "Spatznbichler Goaßkas. Di Goaß isch inverstondn."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "nachtkastl_advert_01",
+   "stations": [
+    "nachtkastl"
+   ],
+   "kind": "advert",
+   "voice": "viola",
+   "priority": 1,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Bar Binario Zero. Der erste Kaffee um fünf Uhr dreißig. Bis dahin halten wir zusammen.",
+    "it": "Bar Binario Zero. Primo caffè alle cinque e mezza. Fino ad allora teniamoci compagnia.",
+    "en": "Bar Binario Zero. First coffee at half past five. Until then we'll stick together.",
+    "dialect": "Bar Binario Zero. Der erste Kaffee um fünf Uhr dreißig. Bis dahin halten wir zusammen."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "nachtkastl_advert_02",
+   "stations": [
+    "nachtkastl"
+   ],
+   "kind": "advert",
+   "voice": "viola",
+   "priority": 1,
+   "again_after_hours": 3,
+   "text": {
+    "de": "Töpferei Nordlicht. Tassen für Linkshänder, Rechtshänder und Unentschlossene.",
+    "it": "Ceramiche Nordlicht. Tazze per mancini, destrimani e indecisi.",
+    "en": "Nordlicht pottery. Cups for the left-handed, the right-handed and the undecided.",
+    "dialect": "Töpferei Nordlicht. Tassen für Linkshänder, Rechtshänder und Unentschlossene."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_01",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "veit",
+   "when": {
+    "event": {
+     "what": "ape_stolen",
+     "days": 2
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 30,
+   "text": {
+    "de": "Gesucht wird eine Ape 50, Farbe egal, Verstand dreirädrig. Zuletzt gesehen: schnell.",
+    "it": "Si cerca un'Ape 50, colore qualsiasi, tre ruote. Vista l'ultima volta: di corsa.",
+    "en": "Wanted: an Ape 50, any colour, three wheels. Last seen: moving fast.",
+    "dialect": "Gsuacht werd a Ape 50, Forb gleich, drei Radln. Zuletscht gsegn: gschwind."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_02",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "veit",
+   "when": {
+    "event": {
+     "what": "ape_stolen",
+     "days": 2
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 30,
+   "text": {
+    "de": "Der Dieb der Ape möge bitte die Tomaten gießen, die noch auf der Ladefläche sind.",
+    "it": "Chi ha rubato l'Ape è pregato di annaffiare i pomodori che ci sono sopra.",
+    "en": "Would the thief of the Ape please water the tomatoes that are still in the back.",
+    "dialect": "Wer di Ape gstohln hot, soll bitte di Tomatn giaßn, de no hintn drau sein."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "funkloch_news_01",
+   "stations": [
+    "funkloch"
+   ],
+   "kind": "news",
+   "voice": "paolino",
+   "when": {
+    "event": {
+     "what": "ape_stolen",
+     "days": 2
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 45,
+   "text": {
+    "de": "Jemand fährt mit einer geklauten Ape Rennen! Fünfzig Sachen! Bergab! Mit Rückenwind!",
+    "it": "Uno fa le gare con un'Ape rubata! Cinquanta all'ora! In discesa! Col vento a favore!",
+    "en": "Somebody's racing a stolen Ape! Fifty an hour! Downhill! With a tailwind!",
+    "dialect": "Epper fohrt mit a gstohlnen Ape Rennen! Fuchzig Sochn! Oi! Mit Ruggnwind!"
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_03",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "traudi",
+   "when": {
+    "event": {
+     "what": "vines_broken",
+     "days": 3
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 60,
+   "text": {
+    "de": "In einem Weinberg fehlen mehrere Reben. Dafür liegt eine Stoßstange dort. Ein Tausch ist ausgeschlossen.",
+    "it": "In un vigneto mancano diverse viti. In compenso c'è un paraurti. Lo scambio è escluso.",
+    "en": "Several vines are missing from a vineyard. There's a bumper there instead. No swaps.",
+    "dialect": "In an Weinberg fahln a poor Rebn. Derfir liegg a Stoßstong dort. Tauscht werd net."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "blechwelle_news_01",
+   "stations": [
+    "blechwelle"
+   ],
+   "kind": "news",
+   "voice": "hias",
+   "when": {
+    "event": {
+     "what": "vines_broken",
+     "days": 3
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 90,
+   "text": {
+    "de": "Wer durch Reben fährt, trinkt ein Jahr Wasser! Dazu passt: eine traurige Polka!",
+    "it": "Chi guida tra le viti beve acqua per un anno! Ci sta bene: una polka triste!",
+    "en": "Whoever drives through vines drinks water for a year! To go with it: a sad polka!",
+    "dialect": "Wer durch Rebn fohrt, trinkt a Johr Wosser! Derzua passt: a traurige Polka!"
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_04",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "veit",
+   "when": {
+    "event": {
+     "what": "bench_broken",
+     "days": 4
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 60,
+   "text": {
+    "de": "Die Bank am Platz ist zerstört. Die Rentner sitzen vorläufig auf dem Standpunkt.",
+    "it": "La panchina in piazza è distrutta. I pensionati per ora siedono sulle loro posizioni.",
+    "en": "The bench on the square is destroyed. For now the pensioners are standing their ground.",
+    "dialect": "Di Bonk afn Plotz isch hin. Di Rentner hockn derweil afn Standpunkt."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_news_01",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "news",
+   "voice": "ugo",
+   "when": {
+    "event": {
+     "what": "bench_broken",
+     "days": 4
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 90,
+   "text": {
+    "de": "Eine Bank ist gefallen. Sie trug vierzig Jahre Meinungen. Eine Minute Ruhe. Gut, zehn Sekunden.",
+    "it": "È caduta una panchina. Ha retto quarant'anni di opinioni. Un minuto di silenzio. Facciamo dieci secondi.",
+    "en": "A bench has fallen. It bore forty years of opinions. A minute's silence. All right, ten seconds.",
+    "dialect": "A Bonk isch gfolln. Vierzg Johr Moanungen hot sie trogn. A Minut stad sein. Guat, zehn Sekundn."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_05",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "traudi",
+   "when": {
+    "event": {
+     "what": "window_broken",
+     "days": 3
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 45,
+   "text": {
+    "de": "Ein Schaufenster ist zu Bruch gegangen. Das Geschäft hat jetzt durchgehend geöffnet.",
+    "it": "Una vetrina è andata in frantumi. Il negozio adesso fa orario continuato.",
+    "en": "A shop window's been smashed. The shop is now open all hours.",
+    "dialect": "A Schaufenschter isch hin. Es Gschäft hot iaz durchgehend offn."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_news_02",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "news",
+   "voice": "ornella",
+   "when": {
+    "event": {
+     "what": "bus_blocked",
+     "days": 2
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 15,
+   "text": {
+    "de": "Der Bus steht quer. Loredana auch. Weichen Sie auf Geduld aus.",
+    "it": "L'autobus è di traverso. Loredana pure. Si consiglia la pazienza come percorso alternativo.",
+    "en": "The bus is stuck across the road. So is Loredana. Please divert via patience.",
+    "dialect": "Der Bus steat quer. Di Loredana a. Weicht's af Geduld aus."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "funkloch_news_02",
+   "stations": [
+    "funkloch"
+   ],
+   "kind": "news",
+   "voice": "nelly",
+   "when": {
+    "event": {
+     "what": "bus_blocked",
+     "days": 2
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 20,
+   "text": {
+    "de": "Kein Bus heute. Ausrede für die Schule: gratis. Gern geschehen.",
+    "it": "Niente autobus oggi. Scusa per la scuola: gratis. Prego.",
+    "en": "No bus today. Excuse for school: free. You're welcome.",
+    "dialect": "Koa Bus heit. Ausred fir di Schual: gratis. Gern gschegn."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_06",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "traudi",
+   "when": {
+    "event": {
+     "what": "fest_ruined",
+     "days": 5
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 60,
+   "text": {
+    "de": "Das Dorffest endete früher als geplant und schneller als erlaubt. Der Grill wird noch gesucht.",
+    "it": "La festa è finita prima del previsto e più veloce del consentito. Si cerca ancora la griglia.",
+    "en": "The village fête ended earlier than planned and faster than allowed. The barbecue is still missing.",
+    "dialect": "Es Dorffescht isch friaher aus gwesn wia plant und schneller wia erlaub. In Grill suacht man no."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "blechwelle_news_02",
+   "stations": [
+    "blechwelle"
+   ],
+   "kind": "news",
+   "voice": "hias",
+   "when": {
+    "event": {
+     "what": "fest_ruined",
+     "days": 5
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 90,
+   "text": {
+    "de": "Die Kapelle hat weitergespielt! Unter dem Tisch, aber im Takt!",
+    "it": "La banda ha continuato a suonare! Sotto il tavolo, ma a tempo!",
+    "en": "The band played on! Under the table, but in time!",
+    "dialect": "Di Kapell hot weitergspielt! Untern Tisch, ober in Takt!"
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_07",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "veit",
+   "when": {
+    "event": {
+     "what": "fence_broken",
+     "days": 3
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 60,
+   "text": {
+    "de": "In Kalditsch ist ein Zaun offen. Falls Ihnen eine Ziege Recht gibt: bitte zurückbringen.",
+    "it": "A Kalditsch c'è un recinto aperto. Se una capra vi dà ragione: riportatela.",
+    "en": "A fence is open in Kalditsch. If a goat agrees with you, please bring it back.",
+    "dialect": "In Kalditsch isch a Zaun offn. Wenn enk a Goaß recht gib: bitte zruckbringen."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_08",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "veit",
+   "when": {
+    "event": {
+     "what": "fire",
+     "days": 3
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 20,
+   "text": {
+    "de": "Es hat gebrannt. Die Feuerwehr war in sechs Minuten da und erzählt seit drei Stunden davon.",
+    "it": "C'è stato un incendio. I pompieri sono arrivati in sei minuti e lo raccontano da tre ore.",
+    "en": "There was a fire. The brigade was there in six minutes and has been telling the story for three hours.",
+    "dialect": "Brennt hot's. Di Feierwehr isch in sechs Minutn do gwesn und verzählt seit drei Stund derfun."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_news_03",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "news",
+   "voice": "ornella",
+   "when": {
+    "event": {
+     "what": "fire",
+     "days": 3
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 30,
+   "text": {
+    "de": "Feuer gelöscht, niemand verletzt. Verletzt ist nur der Stolz von einem Heuhaufen.",
+    "it": "Incendio spento, nessun ferito. Ferito solo l'orgoglio di un pagliaio.",
+    "en": "Fire out, nobody hurt. Only the pride of a haystack.",
+    "dialect": "Feier glescht, niemand verletzt. Lei der Stolz fa an Heihaufn."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_09",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "traudi",
+   "when": {
+    "event": {
+     "what": "crates_smashed",
+     "days": 3
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 60,
+   "text": {
+    "de": "Auf der Straße liegen Äpfel, etwa viertausend. Kuchenrezepte bitte an die Redaktion.",
+    "it": "Sulla strada ci sono mele, circa quattromila. Ricette di torte alla redazione, grazie.",
+    "en": "There are apples on the road, about four thousand. Cake recipes to the studio, please.",
+    "dialect": "Af der Stroß liegn Epfl, a viertausnd. Kuachnrezepte bitte un di Redaktion."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_10",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "veit",
+   "when": {
+    "event": {
+     "what": "wall_broken",
+     "days": 4
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 90,
+   "text": {
+    "de": "Eine Trockenmauer ist jetzt eine Trockenrampe. Baujahr der Mauer: 1890. Baujahr der Rampe: gestern.",
+    "it": "Un muro a secco ora è una rampa a secco. Anno del muro: 1890. Della rampa: ieri.",
+    "en": "A dry stone wall is now a dry stone ramp. The wall dates from 1890. The ramp from yesterday.",
+    "dialect": "A Truckenmauer isch iaz a Truckenramp. Baujohr fa der Mauer: 1890. Fa der Ramp: geschtern."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_news_04",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "news",
+   "voice": "ugo",
+   "when": {
+    "event": {
+     "what": "garden_ruined",
+     "days": 4
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 60,
+   "text": {
+    "de": "Tragödie in den Gärten! Ein Reifen, elf Salate! Frau Gemma spricht nicht. Sie schärft.",
+    "it": "Tragedia negli orti! Una gomma, undici insalate! La signora Gemma non parla. Affila.",
+    "en": "Tragedy at the allotments! One tyre, eleven lettuces! Gemma isn't speaking. She's sharpening something.",
+    "dialect": "Tragödie in di Gärtn! A Roafn, elf Salat! Di Gemma redt nix. Sie dengelt."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_11",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "traudi",
+   "when": {
+    "event": {
+     "what": "hive_broken",
+     "days": 3
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 20,
+   "text": {
+    "de": "Achtung, vierzigtausend Bienen suchen eine Wohnung. Fenster zu. Fluchen nur leise.",
+    "it": "Attenzione, quarantamila api cercano casa. Chiudete le finestre. Imprecate sottovoce.",
+    "en": "Attention, forty thousand bees are looking for a flat. Close your windows. Swear quietly.",
+    "dialect": "Obocht, vierzigtausnd Bein suachn a Wohnung. Fenschter zua. Schimpfn lei stad."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_news_05",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "news",
+   "voice": "ornella",
+   "when": {
+    "event": {
+     "what": "hydrant_broken",
+     "days": 3
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 20,
+   "text": {
+    "de": "Hydrant umgefahren. Auer hat bis auf Weiteres einen Springbrunnen. Schwimmflügel mitbringen.",
+    "it": "Idrante abbattuto. Ora ha una fontana, fino a nuovo avviso. Portate i braccioli.",
+    "en": "Hydrant knocked over. Auer has a fountain until further notice. Bring armbands.",
+    "dialect": "Hydrant umgfohrn. Auer hot derweil an Springbrunnen. Schwimmfligl mitbringen."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_news_06",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "news",
+   "voice": "ornella",
+   "when": {
+    "event": {
+     "what": "bar_fight",
+     "days": 3
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 60,
+   "text": {
+    "de": "Streit in der Bar. Es ging um nichts, aber mit Überzeugung. Zwei Stühle haben ausgesagt.",
+    "it": "Rissa al bar. Per niente, ma con convinzione. Due sedie hanno testimoniato.",
+    "en": "Fight in the bar. It was about nothing, but with conviction. Two chairs have testified.",
+    "dialect": "Streit in der Bar. Um nix isch's gongen, ober mit Überzeigung. Zwoa Stiahl hobn ausgsogt."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_12",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "veit",
+   "when": {
+    "event": {
+     "what": "postbox_broken",
+     "days": 4
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 60,
+   "text": {
+    "de": "Der Briefkasten ist umgefallen. Wer auf Post wartet, wartet jetzt richtig.",
+    "it": "La buca delle lettere è caduta. Chi aspettava posta, adesso aspetta sul serio.",
+    "en": "The postbox has fallen over. If you were waiting for post, now you really are.",
+    "dialect": "Der Briafkoschtn isch umgfolln. Wer af Poscht wortet, wortet iaz erscht richtig."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_news_07",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "news",
+   "voice": "ugo",
+   "when": {
+    "event": {
+     "what": "chase",
+     "days": 2
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 15,
+   "text": {
+    "de": "Eine Verfolgungsjagd! Der Polizist! Der Flüchtige! Der Traktor, der beide überholt hat!",
+    "it": "Un inseguimento! Il vigile! Il fuggitivo! Il trattore che li ha sorpassati entrambi!",
+    "en": "A chase! The officer! The fugitive! The tractor that overtook them both!",
+    "dialect": "A Verfolgungsjogd! Der Polizischt! Der Flichtige! Der Traktor, der olle zwoa iberholt hot!"
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "funkloch_news_03",
+   "stations": [
+    "funkloch"
+   ],
+   "kind": "news",
+   "voice": "nelly",
+   "when": {
+    "event": {
+     "what": "chase",
+     "days": 2
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 20,
+   "text": {
+    "de": "Live von der Verfolgungsjagd: Nummer eins ist geflohen. Nummer zwei hat geblinkt.",
+    "it": "In diretta dall'inseguimento: il primo è scappato. Il secondo ha messo la freccia.",
+    "en": "Live from the chase: number one has got away. Number two indicated.",
+    "dialect": "Live fa der Verfolgungsjogd: Nummer oans isch oghaut. Nummer zwoa hot geblinkt."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "nachtkastl_news_01",
+   "stations": [
+    "nachtkastl"
+   ],
+   "kind": "news",
+   "voice": "viola",
+   "when": {
+    "event": {
+     "what": "chase",
+     "days": 2
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 40,
+   "text": {
+    "de": "Vorhin fuhren zwei sehr schnell vorbei. Der eine wollte weg, der andere hinterher. Ich kenne solche Paare.",
+    "it": "Poco fa sono passati in due, velocissimi. Uno voleva andarsene, l'altro lo seguiva. Conosco coppie così.",
+    "en": "Two went by very fast just now. One wanted to get away, the other to follow. I know couples like that.",
+    "dialect": "Vorhin fuhren zwei sehr schnell vorbei. Der eine wollte weg, der andere hinterher. Ich kenne solche Paare."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_13",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "veit",
+   "when": {
+    "event": {
+     "what": "car_damaged",
+     "days": 3
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 60,
+   "text": {
+    "de": "Ein geparktes Auto wurde gekürzt. Der Besitzer findet jetzt leichter Platz.",
+    "it": "Un'auto in sosta è stata accorciata. Il proprietario ora trova parcheggio più facilmente.",
+    "en": "A parked car has been shortened. The owner now finds a space more easily.",
+    "dialect": "A geporkts Auto isch gekürzt gwortn. Der Bsitzer find iaz leichter Plotz."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_14",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "traudi",
+   "when": {
+    "event": {
+     "what": "robbed",
+     "days": 3
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 45,
+   "text": {
+    "de": "Diebstahl! Eine Handtasche ist weg. Inhalt: Strudel, Schlüssel, Würde. Der Strudel eilt.",
+    "it": "Furto! È sparita una borsetta. Contenuto: strudel, chiavi, dignità. Lo strudel è urgente.",
+    "en": "Theft! A handbag is gone. Contents: strudel, keys, dignity. The strudel is urgent.",
+    "dialect": "Diebstohl! A Hondtosch isch weck. Inholt: Strudl, Schlissl, Würde. Der Strudl hot's gneatig."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_news_08",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "news",
+   "voice": "ornella",
+   "when": {
+    "event": {
+     "what": "police",
+     "days": 3
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 60,
+   "text": {
+    "de": "Jemand wurde verhaftet und wieder freigelassen. Er hat das Formular nicht verstanden. Der Polizist auch nicht.",
+    "it": "Uno è stato arrestato e poi rilasciato. Non ha capito il modulo. Neanche il vigile.",
+    "en": "Someone was arrested and released again. They didn't understand the form. Neither did the officer.",
+    "dialect": "Epper isch verhoftet und wieder auslossn gwortn. Es Formular hot er net verstondn. Der Polizischt a net."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "funkloch_news_04",
+   "stations": [
+    "funkloch"
+   ],
+   "kind": "news",
+   "voice": "nelly",
+   "when": {
+    "event": {
+     "what": "reckless_driving",
+     "days": 2
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 45,
+   "text": {
+    "de": "Heute im Dorf: Jemand hat eine Kurve abgeschafft.",
+    "it": "Oggi in paese: qualcuno ha abolito una curva.",
+    "en": "Today in the village: somebody abolished a bend.",
+    "dialect": "Heit in Dorf: Epper hot a Kurv ogschofft."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_15",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "traudi",
+   "when": {
+    "event": {
+     "what": "helped",
+     "days": 3
+    }
+   },
+   "priority": 7,
+   "again_after_hours": 24,
+   "delay_minutes": 60,
+   "text": {
+    "de": "Und etwas Schönes: Jemand hat geholfen und wollte nichts dafür. Wir prüfen das noch.",
+    "it": "E una bella notizia: qualcuno ha aiutato e non ha voluto niente. Stiamo verificando.",
+    "en": "And something nice: somebody helped and wanted nothing for it. We're still checking.",
+    "dialect": "Und eppes Schians: Epper hot gholfn und nix derfir gwellt. Mir priafn sell no."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_16",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "veit",
+   "when": {
+    "town_rep": [
+     40,
+     100
+    ]
+   },
+   "priority": 5,
+   "again_after_hours": 24,
+   "text": {
+    "de": "Das Dorf ist zufrieden mit jemandem. Der Name wird nicht genannt, sonst wird es ihm peinlich.",
+    "it": "Il paese è contento di qualcuno. Il nome non lo diciamo, se no si imbarazza.",
+    "en": "The village is pleased with someone. We won't say the name or they'll be embarrassed.",
+    "dialect": "Es Dorf isch zfriedn mit epper. In Nomen sogn mir net, sischt schamt er sich."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_17",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "veit",
+   "when": {
+    "town_rep": [
+     -100,
+     -40
+    ]
+   },
+   "priority": 5,
+   "again_after_hours": 24,
+   "text": {
+    "de": "Das Dorf hat eine Liste begonnen. Es steht ein Name darauf. Er ist unterstrichen.",
+    "it": "Il paese ha iniziato una lista. C'è un nome solo. È sottolineato.",
+    "en": "The village has started a list. There's one name on it. It's underlined.",
+    "dialect": "Es Dorf hot a Lischt ungfongen. Oa Nomen steat drau. Er isch unterstrichn."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_18",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "traudi",
+   "when": {
+    "hook": {
+     "frost_night": [
+      "done"
+     ]
+    },
+    "season": [
+     "spring"
+    ]
+   },
+   "priority": 6,
+   "again_after_hours": 24,
+   "text": {
+    "de": "Die Blüte lebt! Wir danken der Beregnung und dem, der um zwei gehupt hat.",
+    "it": "I fiori sono salvi! Grazie all'irrigazione e a chi alle due ha suonato il clacson.",
+    "en": "The blossom lives! Thanks to the sprinklers and to whoever honked at two.",
+    "dialect": "Di Bliah leb! Mir donkn der Beregnung und den, der um zwoa ghupt hot."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_19",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "veit",
+   "when": {
+    "hook": {
+     "goats_in_office": [
+      "active",
+      "turn"
+     ]
+    }
+   },
+   "priority": 6,
+   "again_after_hours": 24,
+   "text": {
+    "de": "Im Gemeindeamt herrscht heute reger Parteienverkehr. Sieben davon haben Hörner.",
+    "it": "In municipio oggi c'è molto pubblico. Sette hanno le corna.",
+    "en": "The council office is very busy today. Seven of the visitors have horns.",
+    "dialect": "In der Gemeinde isch heit viel Betrieb. Siebne derfun hobn Hearner."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "funkloch_news_05",
+   "stations": [
+    "funkloch"
+   ],
+   "kind": "news",
+   "voice": "paolino",
+   "when": {
+    "hook": {
+     "ape_race": [
+      "active",
+      "turn"
+     ]
+    }
+   },
+   "priority": 6,
+   "again_after_hours": 24,
+   "text": {
+    "de": "Offiziell gibt es kein Ape-Rennen! Inoffiziell: Samstag, drei Uhr, bringt Heuballen!",
+    "it": "Ufficialmente non c'è nessuna gara di Ape! Ufficiosamente: sabato alle tre, portate balle di fieno!",
+    "en": "Officially there's no Ape race! Unofficially: Saturday, three o'clock, bring hay bales!",
+    "dialect": "Offiziell gib's koa Ape-Rennen! Inoffiziell: Somstig, um drei, bringt's Heiballn!"
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_20",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "veit",
+   "when": {
+    "hook": {
+     "rhymes": [
+      "active",
+      "turn",
+      "done"
+     ]
+    }
+   },
+   "priority": 6,
+   "again_after_hours": 24,
+   "text": {
+    "de": "Am Brett hängt ein neuer Reim. Herr Schwarz hat ihn korrigiert. Der Reim hat geantwortet.",
+    "it": "In bacheca c'è una nuova rima. Il signor Schwarz l'ha corretta. La rima ha risposto.",
+    "en": "There's a new rhyme on the board. Mr Schwarz has corrected it. The rhyme has replied.",
+    "dialect": "Afn Brettl hängt a nuier Reim. Der Schwarz hot ihn korrigiert. Der Reim hot gontwortet."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_21",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "traudi",
+   "when": {
+    "hook": {
+     "shop": [
+      "done"
+     ]
+    }
+   },
+   "priority": 6,
+   "again_after_hours": 24,
+   "text": {
+    "de": "S'Ladele bleibt offen. Die Zwiebel ist im Angebot. Sehr im Angebot.",
+    "it": "La Botteghina resta aperta. Cipolle in offerta. Molto in offerta.",
+    "en": "S'Ladele is staying open. Onions are on offer. Very much on offer.",
+    "dialect": "S'Ladele bleib offn. Der Zwiefl isch in Ongebot. Gonz in Ongebot."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "nachtkastl_news_02",
+   "stations": [
+    "nachtkastl"
+   ],
+   "kind": "news",
+   "voice": "viola",
+   "when": {
+    "hook": {
+     "lost_letter": [
+      "done"
+     ]
+    }
+   },
+   "priority": 6,
+   "again_after_hours": 24,
+   "text": {
+    "de": "Ein Brief ist angekommen. Er war sechzig Jahre unterwegs. Manche Züge brauchen länger.",
+    "it": "È arrivata una lettera. Ha viaggiato sessant'anni. Certi treni ci mettono di più.",
+    "en": "A letter has arrived. It was sixty years on its way. Some trains take longer.",
+    "dialect": "Ein Brief ist angekommen. Er war sechzig Jahre unterwegs. Manche Züge brauchen länger."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "blechwelle_news_03",
+   "stations": [
+    "blechwelle"
+   ],
+   "kind": "news",
+   "voice": "hias",
+   "when": {
+    "hook": {
+     "uniforms": [
+      "done"
+     ]
+    }
+   },
+   "priority": 6,
+   "again_after_hours": 24,
+   "text": {
+    "de": "Vierzig neue Uniformen! Und jede Tuba hat jetzt eine Tasche für die Jause!",
+    "it": "Quaranta uniformi nuove! E ogni tuba adesso ha una tasca per la merenda!",
+    "en": "Forty new uniforms! And every tuba now has a pocket for its snack!",
+    "dialect": "Vierzg nuie Uniformen! Und jede Tuba hot iaz an Sock fir di Marende!"
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "funkloch_news_06",
+   "stations": [
+    "funkloch"
+   ],
+   "kind": "news",
+   "voice": "nelly",
+   "when": {
+    "hook": {
+     "hedgehog": [
+      "done"
+     ]
+    }
+   },
+   "priority": 6,
+   "again_after_hours": 24,
+   "text": {
+    "de": "Podcast der Woche: \"Gnädige Frau Igel\". Drei Taschentücher und ein Tempolimit.",
+    "it": "Podcast della settimana: \"Gentile signora Riccio\". Tre fazzoletti e un limite di velocità.",
+    "en": "Podcast of the week: \"Dear Madam Hedgehog\". Three tissues and one speed limit.",
+    "dialect": "Podcast fa der Woch: \"Gnädige Frau Igl\". Drei Schneiztiachlen und a Tempolimit."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_news_09",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "news",
+   "voice": "ugo",
+   "when": {
+    "hook": {
+     "bell": [
+      "done"
+     ]
+    }
+   },
+   "priority": 6,
+   "again_after_hours": 24,
+   "text": {
+    "de": "Vierzehn Uhr zweiundvierzig! Die Glocke! Sie ist zurück! Und ich, ich habe Gänsehaut, Gleis zwei!",
+    "it": "Quattordici e quarantadue! La campana! È tornata! E io ho la pelle d'oca, binario due!",
+    "en": "Fourteen forty-two! The bell! She's back! And I have goose pimples, platform two!",
+    "dialect": "Zwoaravierzg noch zwoa! Di Glogg! Sie isch zrugg! Und i, i hon a Gänshaut, Gleis zwoa!"
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_22",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "veit",
+   "when": {
+    "hook": {
+     "barrel": [
+      "turn",
+      "done"
+     ]
+    }
+   },
+   "priority": 6,
+   "again_after_hours": 24,
+   "text": {
+    "de": "Ein Fass ist unterwegs nach Auer. Wer es trifft: kurz grüßen, dann ausweichen.",
+    "it": "Una botte è in viaggio verso Ora. Chi la incontra: un saluto, poi scansarsi.",
+    "en": "A barrel is on its way to Auer. If you meet it, say hello, then step aside.",
+    "dialect": "A Foss isch unterwegs noch Auer. Wer's trifft: kurz griaßn, nor ausweichn."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "blechwelle_news_04",
+   "stations": [
+    "blechwelle"
+   ],
+   "kind": "news",
+   "voice": "hias",
+   "when": {
+    "hook": {
+     "sleigh": [
+      "done"
+     ]
+    }
+   },
+   "priority": 6,
+   "again_after_hours": 24,
+   "text": {
+    "de": "Der dritte Hirte hat gesprochen! Ein Satz! Die Tuba hat geweint, das hört man selten!",
+    "it": "Il terzo pastore ha parlato! Una frase! La tuba ha pianto, si sente di rado!",
+    "en": "The third shepherd has spoken! One sentence! The tuba wept, you rarely hear that!",
+    "dialect": "Der dritte Hirt hot gredt! Oa Sotz! Di Tuba hot greart, sell heart man seltn!"
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "nachtkastl_news_03",
+   "stations": [
+    "nachtkastl"
+   ],
+   "kind": "news",
+   "voice": "viola",
+   "when": {
+    "hook": {
+     "night_noise": [
+      "done"
+     ]
+    }
+   },
+   "priority": 6,
+   "again_after_hours": 24,
+   "text": {
+    "de": "Es ist still auf der Passstraße. Wer dich vermisst, hört jetzt den Bach.",
+    "it": "La strada del passo è silenziosa. Chi sentiva la tua mancanza adesso sente il ruscello.",
+    "en": "It's quiet on the pass road. If anyone misses you, they can hear the stream now.",
+    "dialect": "Es ist still auf der Passstraße. Wer dich vermisst, hört jetzt den Bach."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "kellerassel_news_23",
+   "stations": [
+    "kellerassel"
+   ],
+   "kind": "news",
+   "voice": "veit",
+   "priority": 2,
+   "again_after_hours": 24,
+   "text": {
+    "de": "Aus dem Gemeinderat: Der Punkt eins wurde vertagt. Punkt zwei war die Vertagung.",
+    "it": "Dal consiglio comunale: il punto uno è stato rinviato. Il punto due era il rinvio.",
+    "en": "From the council: item one was postponed. Item two was the postponement.",
+    "dialect": "Ausn Gemeinderot: Punkt oans isch vertog gwortn. Punkt zwoa isch di Vertagung gwesn."
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pergola_news_10",
+   "stations": [
+    "pergola"
+   ],
+   "kind": "news",
+   "voice": "ornella",
+   "priority": 2,
+   "again_after_hours": 24,
+   "text": {
+    "de": "Die Nachrichten: keine. Wir haben zweimal nachgeschaut. Genießen Sie es.",
+    "it": "Le notizie: nessuna. Abbiamo controllato due volte. Godetevela.",
+    "en": "The news: none. We checked twice. Enjoy it.",
+    "dialect": "Di Nochrichtn: koane. Mir hobn zwoamol nochgschaug. Genießt's es."
+   },
+   "_dialect_check": "needed"
+  }
+ ]
+}

@@ -1,11 +1,13 @@
 #include "HoamatCreatorWidget.h"
 #include "HoamatSculpt.h"
 
+#include "Brushes/SlateDynamicImageBrush.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Dom/JsonObject.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HoamatCreatorModel.h"
 #include "HoamatCreatorSave.h"
+#include "Misc/Paths.h"
 #include "Widgets/Input/SEditableTextBox.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
@@ -245,7 +247,7 @@ TSharedRef<SHoamatItem> SHoamatCreatorWidget::Item(const FString& Id, ERegion Re
 {
 	TSharedRef<SHoamatItem> Out = SNew(SHoamatItem, static_cast<IHoamatItemHost*>(this))
 		.Kind(Args._Kind).FontSize(Args._FontSize).Focusable(Args._Focusable).Text(Args._Text).Selected(Args._Selected)
-		.Active(Args._Active).Swatch(Args._Swatch).OnPicked(Args._OnPicked);
+		.Active(Args._Active).Swatch(Args._Swatch).Picture(Args._Picture).OnPicked(Args._OnPicked);
 	Register(Out, Id, Region, InRow, Col, Entry);
 	return Out;
 }
@@ -633,6 +635,19 @@ void SHoamatCreatorWidget::BuildEntryTitle(const FHoamatEntry& Entry)
 	++Row;
 }
 
+TSharedPtr<FSlateBrush> SHoamatCreatorWidget::Thumb(FName Entry, FName Option)
+{
+	const FString File = FPaths::ProjectContentDir() / TEXT("Hoamat/Characters/Catalog/Thumbs")
+		/ Entry.ToString() / Option.ToString() + TEXT(".png");
+	if (const TSharedPtr<FSlateBrush>* Known = Thumbs.Find(File))
+	{
+		return *Known;
+	}
+	// the pictures are made on every computer, so they may be missing: then the tile has only its name
+	return Thumbs.Add(File, FPaths::FileExists(File)
+		? MakeShared<FSlateDynamicImageBrush>(FName(*File), FVector2f(128, 128)).ToSharedPtr() : nullptr);
+}
+
 void SHoamatCreatorWidget::BuildChoice(const FHoamatEntry& Entry)
 {
 	BuildEntryTitle(Entry);
@@ -657,6 +672,7 @@ void SHoamatCreatorWidget::BuildChoice(const FHoamatEntry& Entry)
 					.Kind(EHoamatItem::Tile).FontSize(15)
 					.Text(FText::FromString(FHoamatCatalog::Text(Option.Label, Model->GetLanguage())))
 					.Swatch(Option.Swatch)
+					.Picture(Thumb(Entry.Id, Id))
 					.Selected_Lambda([this, E, Id] { return Model->GetChoice(*E) == Id; })
 					.OnPicked_Lambda([this, E, Id]
 					{

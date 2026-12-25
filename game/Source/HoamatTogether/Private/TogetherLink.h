@@ -1,0 +1,34 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+class UHoamatTogetherSubsystem;
+
+DECLARE_LOG_CATEGORY_EXTERN(LogHoamatTogether, Log, All);
+
+/** Stands on a vehicle while its driver holds the horn */
+inline const FName TogetherHornTag = TEXT("HornOn");
+
+/** Stands on a vehicle that a job has lent, so that the job finds it again in a saved game */
+inline FName TogetherLentTag(FName Task, FName Wanted) { return FName(TEXT("Lent|") + Task.ToString() + TEXT("|") + Wanted.ToString()); }
+
+/** A connection between modules, as long as the world lives */
+class FTogetherLink
+{
+public:
+	explicit FTogetherLink(UHoamatTogetherSubsystem& InHub) : Hub(InHub) {}
+	virtual ~FTogetherLink() = default;
+	virtual void Tick(float DeltaTime) {}
+	/** About once a second */
+	virtual void TickSlow() {}
+	virtual FString Describe() const = 0;
+
+protected:
+	UHoamatTogetherSubsystem& Hub;
+};
+
+// Null if a side is missing. In this order they are made, and their data is loaded from a saved game.
+TUniquePtr<FTogetherLink> MakeTasksLink(UHoamatTogetherSubsystem& Hub);
+TUniquePtr<FTogetherLink> MakeSoundLink(UHoamatTogetherSubsystem& Hub);
+TUniquePtr<FTogetherLink> MakePlayerLink(UHoamatTogetherSubsystem& Hub);
+TUniquePtr<FTogetherLink> MakeAnimalsLink(UHoamatTogetherSubsystem& Hub);

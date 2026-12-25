@@ -1,0 +1,577 @@
+#include "TogetherLink.h"
+
+#if WITH_HOAMAT_TASKS
+
+#include "Components/StaticMeshComponent.h"
+#include "Dom/JsonObject.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "HoamatTasksSubsystem.h"
+#include "HoamatTogetherSubsystem.h"
+#include "HoamatVehicle.h"
+#include "HoamatVehicleData.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+#if WITH_HOAMAT_SAVE
+#include "HoamatDamage.h"
+#include "HoamatSaveSubsystem.h"
+#include "HoamatStanding.h"
+#endif
+#if WITH_HOAMAT_DRIVING
+#include "HoamatVehicleTypes.h"
+#endif
+
+namespace
+{
+	/** Near enough to use a thing while there are no hands for it, metres */
+	constexpr float UseReach = 4;
+	/** Standing still for that, m/s */
+	constexpr float UseSpeed = 1;
+	/** What is pushed, towed or herded moves along when the player is this near, metres */
+	constexpr float PushReach = 5;
+	/** A vehicle left behind stays if somebody could see it, metres */
+	constexpr float OutOfSight = 150;
+
+	/** Names of the vehicles in tasks and people, names.json */
+	struct FVehicleNames
+	{
+		TMap<FName, FName> ToTask;
+		TMap<FName, FName> Instead;
+
+		FVehicleNames()
+		{
+			FString Text;
+			TSharedPtr<FJsonObject> Json;
+			const FString File = FPaths::ProjectContentDir() / TEXT("Hoamat/Together/names.json");
+			if (!FFileHelper::LoadFileToString(Text, *File) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Json) || !Json)
+			{
+				UE_LOG(LogHoamatTogether, Warning, TEXT("%s cannot be read"), *File);
+				return;
+			}
+			Read(*Json, TEXT("vehicles"), ToTask);
+			Read(*Json, TEXT("instead"), Instead);
+		}
+
+		static void Read(const FJsonObject& Json, const TCHAR* Field, TMap<FName, FName>& Out)
+		{
+			const TSharedPtr<FJsonObject>* Names = nullptr;
+			if (Json.TryGetObjectField(Field, Names))
+			{
+				for (const auto& Pair : (*Names)->Values)
+				{
+					Out.Add(FName(*FString(Pair.Key)), FName(*Pair.Value->AsString()));
+				}
+			}
+		}
+
+		/** DA_Golf is golf_gti */
+		FName Of(const AHoamatVehicle& Vehicle) const
+		{
+			const FName Key = Vehicle.Data ? FName(*Vehicle.Data->GetName().Replace(TEXT("DA_"), TEXT(""))) : NAME_None;
+			const FName* Found = ToTask.Find(Key);
+			return Found ? *Found : Key;
+		}
+
+		/** The data for a name of the tasks; another vehicle as long as the model does not exist */
+		UHoamatVehicleData* Find(FName Wanted) const
+		{
+			const UHoamatVehicleCatalog* Catalog = LoadObject<UHoamatVehicleCatalog>(nullptr, TEXT("/Game/Hoamat/Vehicles/DA_VehicleCatalog.DA_VehicleCatalog"));
+			if (!Catalog)
+			{
+				return nullptr;
+			}
+			const FName Other = Instead.FindRef(Wanted);
+			UHoamatVehicleData* Second = nullptr;
+			for (UHoamatVehicleData* Data : Catalog->Vehicles)
+			{
+				const FName Key = Data ? FName(*Data->GetName().Replace(TEXT("DA_"), TEXT(""))) : NAME_None;
+				if (Data && ToTask.FindRef(Key) == Wanted)
+				{
+					return Data;
+				}
+				Second = Data && Key == Other ? Data : Second;
+			}
+			return Second;
+		}
+	};
+
+	class FTasksLink final : public FTogetherLink, public ITaskWorld, public IHoamatTasksGame
+	{
+	public:
+		FTasksLink(UHoamatTogetherSubsystem& InHub, UHoamatTasksSubsystem& InTasks) : FTogetherLink(InHub), Tasks(&InTasks)
+		{
+			InTasks.ConnectWorld(this);
+			InTasks.ConnectGame(this);
+			Hub.ForVehicles([this](AHoamatVehicle& Vehicle) { Watch(Vehicle); });
+		}
+
+		virtual ~FTasksLink() override
+		{
+			if (Tasks.IsValid())
+			{
+				Tasks->ConnectWorld(nullptr);
+				Tasks->ConnectGame(nullptr);
+			}
+		}
+
+		virtual FString Describe() const override
+		{
+			return FString::Printf(TEXT("tasks: %d known, %d things in the world, %d vehicles lent"), Tasks.IsValid() ? Tasks->GetData().Tasks.Num() : 0, Things.Num(), Lent.Num());
+		}
+
+		virtual void Tick(float DeltaTime) override
+		{
+			if (!Tasks.IsValid())
+			{
+				return;
+			}
+			MoveThings(DeltaTime);
+			FinishMove();
+		}
+
+		virtual void TickSlow() override
+		{
+#if WITH_HOAMAT_SAVE
+			if (UHoamatStandingSubsystem* Standing = UHoamatStandingSubsystem::Get(&Hub); Standing && Tasks.IsValid() && Tasks->IsReady())
+			{
+				const FHoamatPolice& Police = Tasks->GetPolice();
+				Standing->SetAttention(Police.GetAttention());
+				if (Police.SeesPlayer())
+				{
+					const APawn* Pawn = Hub.PlayerPawn();
+					Standing->SetSeen(Pawn ? Pawn->GetActorLocation() : FVector(Police.LastSeen() * 100, 0), 0);
+				}
+			}
+			if (UHoamatSaveSubsystem* Save = UHoamatSaveSubsystem::Get(&Hub); Save && Tasks.IsValid())
+			{
+				Save->BlockAutoSave(TEXT("tasks"), !Tasks->CanSave());
+			}
+#endif
+			for (int32 i = Return.Num() - 1; i >= 0; --i)
+			{
+				AHoamatVehicle* Vehicle = Return[i].Get();
+				const bool bFree = Vehicle && !Vehicle->GetController();
+				if (!Vehicle || (bFree && FVector2D::Distance(FVector2D(Vehicle->GetActorLocation()) / 100, Hub.PlayerPlace()) > OutOfSight))
+				{
+					if (Vehicle)
+					{
+						Vehicle->Destroy();
+					}
+					Return.RemoveAt(i);
+				}
+			}
+		}
+
+		// --- ITaskWorld
+
+		virtual FTaskMoment Moment() const override
+		{
+			static const FName Seasons[] = { TEXT("winter"), TEXT("spring"), TEXT("summer"), TEXT("autumn") };
+			const APawn* Pawn = Hub.PlayerPawn();
+			const FDateTime Now = Hub.Now();
+			const FTogetherWeather Weather = Hub.Weather(Pawn ? Pawn->GetActorLocation() : FVector::ZeroVector);
+			FTaskMoment Out;
+			Out.Minute = int64((Now - FDateTime(2000, 1, 1)).GetTotalMinutes());
+			Out.Season = Seasons[Now.GetMonth() % 12 / 3];
+			Out.Weather = Weather.Kind;
+			Out.Temperature = Weather.Celsius;
+			return Out;
+		}
+
+		virtual FVector2D Player() const override { return Hub.PlayerPlace(); }
+
+		virtual FName Vehicle() const override
+		{
+			const AHoamatVehicle* Driven = Cast<AHoamatVehicle>(Hub.PlayerPawn());
+			if (!Driven)
+			{
+				return NAME_None;
+			}
+			// a vehicle that stands in for another one counts as that one
+			for (const TPair<FName, FLent>& One : Lent)
+			{
+				if (One.Value.Vehicle == Driven)
+				{
+					return One.Value.Name;
+				}
+			}
+			return Names.Of(*Driven);
+		}
+
+		virtual bool IsSeenByPolice() const override { return Tasks.IsValid() && Tasks->GetPolice().SeesPlayer(); }
+
+		virtual int32 Place(const FTaskProp& Prop) override
+		{
+			FThing& Thing = Things.Add(++LastThing);
+			Thing.Prop = Prop;
+			Thing.At = Prop.At;
+			Show(Thing);
+			return LastThing;
+		}
+
+		virtual bool Where(int32 Handle, FVector2D& Out) const override
+		{
+			const FThing* Thing = Things.Find(Handle);
+			Out = Thing ? Thing->At : Out;
+			return Thing != nullptr;
+		}
+
+		virtual void Remove(int32 Handle) override
+		{
+			FThing Thing;
+			if (Things.RemoveAndCopyValue(Handle, Thing) && Thing.Actor.IsValid())
+			{
+				// it may be in the middle of telling that it was used
+				Thing.Actor->SetLifeSpan(0.01f);
+			}
+		}
+
+		virtual void LendVehicle(FName Task, FName Wanted, const FVector2D& Near) override
+		{
+			TakeVehicleBack(Task);
+			const FName Tag = TogetherLentTag(Task, Wanted);
+			if (Hub.GetWorld()->bIsTearingDown)
+			{
+				return;
+			}
+			for (TActorIterator<AHoamatVehicle> It(Hub.GetWorld()); It; ++It)
+			{
+				if (It->Tags.Contains(Tag))
+				{
+					Lent.Add(Task, { *It, Wanted });	// from a saved game
+					return;
+				}
+			}
+			FVector Ground;
+			FRotator Facing;
+			UHoamatVehicleData* Data = Names.Find(Wanted);
+			if (!Data || !FindParking(Near * 100, Data->BoxSize.Size2D() / 2 + 60, Ground, Facing))
+			{
+				UE_LOG(LogHoamatTogether, Warning, TEXT("No %s for %s: %s"), *Wanted.ToString(), *Task.ToString(), Data ? TEXT("no free place") : TEXT("no such vehicle"));
+				return;
+			}
+			const FTransform At(Facing, Ground + FVector(0, 0, Data->BoxCentre.Z + 10));
+			AHoamatVehicle* New = Hub.GetWorld()->SpawnActorDeferred<AHoamatVehicle>(AHoamatVehicle::StaticClass(), At, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+			New->Data = Data;
+			New->FinishSpawning(At);
+			New->PlaceOnGround(Ground, Facing);
+			New->SetHandbrake(true);
+			New->Tags.Add(Tag);
+			Lent.Add(Task, { New, Wanted });
+		}
+
+		virtual void TakeVehicleBack(FName Task) override
+		{
+			FLent One;
+			if (Lent.RemoveAndCopyValue(Task, One) && One.Vehicle.IsValid())
+			{
+				One.Vehicle->Tags.Remove(TogetherLentTag(Task, One.Name));
+				Return.Add(One.Vehicle);
+			}
+		}
+
+		virtual void ReportCrime(const FTaskCrime& Crime, const FVector2D& At) override
+		{
+			// HoamatPeople decides who sees it; until it is there only the radio hears of it
+			const APawn* Pawn = Hub.PlayerPawn();
+			Hub.ReportDeed(Crime.What.IsNone() ? FName(TEXT("nuisance")) : Crime.What, Pawn ? Pawn->GetActorLocation() : FVector(At * 100, 0));
+		}
+
+		// --- IHoamatTasksGame
+
+		virtual void MovePlayer(const FVector2D& To) override { MoveTo = To; }
+		virtual void SkipMinutes(int32 Minutes) override { Hub.SkipMinutes(Minutes); }
+
+		virtual void HoldPlayer(bool bHeld) override
+		{
+			APlayerController* Player = Hub.GetWorld()->GetFirstPlayerController();
+			if (!Player || bHeld == bHolding)
+			{
+				return;
+			}
+			bHolding = bHeld;
+			if (bHeld)
+			{
+				Player->DisableInput(Player);
+				if (AHoamatVehicle* Driven = Cast<AHoamatVehicle>(Player->GetPawn()))
+				{
+					Driven->SetThrottle(0);
+					Driven->SetSteering(0);
+					Driven->SetHandbrake(true);
+				}
+			}
+			else
+			{
+				Player->EnableInput(Player);
+				if (AHoamatVehicle* Driven = Cast<AHoamatVehicle>(Player->GetPawn()))
+				{
+					Driven->SetHandbrake(false);
+				}
+			}
+		}
+
+		virtual void TowVehicle(FName Name, const FVector2D& To) override
+		{
+			AHoamatVehicle* Best = nullptr;
+			double Nearest = 20000;
+			for (TActorIterator<AHoamatVehicle> It(Hub.GetWorld()); It; ++It)
+			{
+				const double Far = FVector2D::Distance(FVector2D(It->GetActorLocation()) / 100, Hub.PlayerPlace());
+				if (Names.Of(**It) == Name && Far < Nearest)
+				{
+					Best = *It;
+					Nearest = Far;
+				}
+			}
+			FVector Ground;
+			// the yard may not be loaded; then it stays where it is
+			if (Best && Hub.FindGround(To * 100, Ground, Best))
+			{
+				Best->PlaceOnGround(Ground, FRotator(0, Best->GetActorRotation().Yaw, 0));
+			}
+		}
+
+		virtual void ReportDeed(FName What, const FVector2D& At) override { Hub.ReportDeed(What, FVector(At * 100, 0)); }
+
+		virtual void RepairThings(const TArray<int64>& Ids) override
+		{
+#if WITH_HOAMAT_SAVE
+			if (UHoamatDamageSubsystem* Damage = UHoamatDamageSubsystem::Get(&Hub))
+			{
+				for (const int64 Id : Ids)
+				{
+					Damage->Repair(Id);
+				}
+			}
+#endif
+		}
+
+	private:
+		struct FThing
+		{
+			FTaskProp Prop;
+			/** Metres */
+			FVector2D At = FVector2D::ZeroVector;
+			TWeakObjectPtr<AActor> Actor;
+			int32 CoursePoint = 0;
+			float Used = 0;
+			bool bOnGround = false;
+		};
+		struct FLent
+		{
+			TWeakObjectPtr<AHoamatVehicle> Vehicle;
+			FName Name;
+		};
+
+		TWeakObjectPtr<UHoamatTasksSubsystem> Tasks;
+		FVehicleNames Names;
+		TMap<int32, FThing> Things;
+		int32 LastThing = 0;
+		TMap<FName, FLent> Lent;
+		/** To be taken away when nobody looks */
+		TArray<TWeakObjectPtr<AHoamatVehicle>> Return;
+		TOptional<FVector2D> MoveTo;
+		bool bHolding = false;
+
+		void Watch(AHoamatVehicle& Vehicle)
+		{
+#if WITH_HOAMAT_DRIVING
+			struct FArgs { AHoamatVehicle* Vehicle; FHoamatImpact Impact; };
+			Hub.Listen<FArgs>(Vehicle.OnImpact, [this](const FArgs& In)
+			{
+				if (Tasks.IsValid() && In.Vehicle && In.Vehicle == Hub.PlayerPawn())
+				{
+					Tasks->ReportImpact(In.Impact.Strength);
+				}
+			});
+#endif
+		}
+
+		/** A plain shape until there are models for the things of the tasks */
+		void Show(FThing& Thing) const
+		{
+			if (Hub.GetWorld()->bIsTearingDown)
+			{
+				return;	// the other links let go now, and the jobs lay out their things again after each
+			}
+			const bool bAlive = Thing.Prop.Behaviour == TEXT("visitor") || Thing.Prop.Behaviour == TEXT("lead") || Thing.Prop.Behaviour == TEXT("flee");
+			AActor* New = Hub.GetWorld()->SpawnActor<AActor>();
+			UStaticMeshComponent* Mesh = NewObject<UStaticMeshComponent>(New, TEXT("Thing"));
+			Mesh->SetMobility(EComponentMobility::Movable);
+			Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, bAlive ? TEXT("/Engine/BasicShapes/Cylinder.Cylinder") : TEXT("/Engine/BasicShapes/Cube.Cube")));
+			Mesh->SetRelativeScale3D(bAlive ? FVector(0.4, 0.4, 1.6) : FVector(0.5));
+			Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			New->SetRootComponent(Mesh);
+			Mesh->RegisterComponent();
+			Thing.Actor = New;
+			Put(Thing);
+		}
+
+		void Put(FThing& Thing) const
+		{
+			FVector Ground;
+			AActor* Actor = Thing.Actor.Get();
+			if (!Actor)
+			{
+				return;
+			}
+			Thing.bOnGround = Hub.FindGround(Thing.At * 100, Ground, Actor);
+			const float Half = Actor->GetActorScale3D().Z * 50;
+			Actor->SetActorLocation(Thing.bOnGround ? Ground + FVector(0, 0, Half) : FVector(Thing.At * 100, Actor->GetActorLocation().Z));
+			Actor->SetActorHiddenInGame(!Thing.bOnGround);
+		}
+
+		void MoveThings(float Seconds)
+		{
+			const FVector2D Me = Hub.PlayerPlace();
+			const APawn* Pawn = Hub.PlayerPawn();
+			const FVector2D Speed = Pawn ? FVector2D(Pawn->GetVelocity()) / 100 : FVector2D::ZeroVector;
+			int32 Used = 0;
+			for (TPair<int32, FThing>& Pair : Things)
+			{
+				FThing& Thing = Pair.Value;
+				const FName How = Thing.Prop.Behaviour;
+				const double Far = FVector2D::Distance(Me, Thing.At);
+				FVector2D To = Thing.At;
+				float Pace = 0;
+				if (How == TEXT("flee") || How == TEXT("lead"))
+				{
+					const FTaskCourse* Course = Tasks->GetData().Courses.Find(Thing.Prop.Course);
+					To = Course && Course->Points.Num() > 0 ? Course->Points[Thing.CoursePoint % Course->Points.Num()] : Thing.Prop.To;
+					Thing.CoursePoint += FVector2D::Distance(Thing.At, To) < 3 ? 1 : 0;
+					// who flees is a little slower than the player; who leads goes on by himself
+					Pace = How == TEXT("lead") ? 7 : Far < 80 ? 9 : 0;
+				}
+				else if (How == TEXT("visitor"))
+				{
+					To = Thing.Prop.To;
+					Pace = 1.4f;
+				}
+				else if (Far < PushReach && Speed.Size() > 0.2)
+				{
+					// push, tow, herd: goes where the player goes
+					if (How == TEXT("push") || How == TEXT("tow") || How == TEXT("herd"))
+					{
+						To = Thing.At + Speed.GetSafeNormal() * 10;
+						Pace = FMath::Min(Speed.Size(), How == TEXT("tow") ? 14.0 : 3.0);
+					}
+				}
+				const double Way = FVector2D::Distance(Thing.At, To);
+				if (Pace > 0 && Way > 0.1)
+				{
+					Thing.At += (To - Thing.At) * FMath::Min(1.0, Pace * Seconds / Way);
+					Put(Thing);
+				}
+				else if (!Thing.bOnGround && Far < 400)
+				{
+					// the place has been loaded in the meantime
+					Put(Thing);
+				}
+#if !WITH_HOAMAT_PLAYER
+				// no hands yet: standing beside it for as long as the use takes
+				const bool bUses = Far < UseReach && Speed.Size() < UseSpeed;
+				Thing.Used = bUses ? Thing.Used + Seconds : 0;
+				if (Thing.Used > FMath::Max(0.5f, Thing.Prop.Seconds))
+				{
+					Thing.Used = 0;
+					Used = Pair.Key;
+				}
+#endif
+			}
+			if (Used)
+			{
+				Tasks->UseThing(Used);
+			}
+		}
+
+		/** After an arrest or in hospital the player is put somewhere that may not be loaded yet */
+		void FinishMove()
+		{
+			APawn* Pawn = Hub.PlayerPawn();
+			if (!MoveTo || !Pawn)
+			{
+				return;
+			}
+			FVector Ground;
+			const FRotator Facing(0, Pawn->GetActorRotation().Yaw, 0);
+			const bool bThere = FVector2D::Distance(Hub.PlayerPlace(), *MoveTo) < 30;
+			if (!bThere)
+			{
+				Pawn->SetActorLocation(FVector(*MoveTo * 100, Pawn->GetActorLocation().Z), false, nullptr, ETeleportType::ResetPhysics);
+				return;
+			}
+			if (!Hub.FindGround(*MoveTo * 100, Ground, Pawn))
+			{
+				// it must not fall while it waits for the ground
+				if (UPrimitiveComponent* Root = Cast<UPrimitiveComponent>(Pawn->GetRootComponent()); Root && Root->IsSimulatingPhysics())
+				{
+					Root->SetPhysicsLinearVelocity(FVector::ZeroVector);
+				}
+				return;
+			}
+			if (AHoamatVehicle* Driven = Cast<AHoamatVehicle>(Pawn))
+			{
+				Driven->PlaceOnGround(Ground, Facing);
+			}
+			else
+			{
+				Pawn->SetActorLocation(Ground + FVector(0, 0, 100), false, nullptr, ETeleportType::ResetPhysics);
+			}
+			MoveTo.Reset();
+		}
+
+		/** A free and level place near the point, best on a road */
+		bool FindParking(const FVector2D& Near, float Radius, FVector& Out, FRotator& Facing) const
+		{
+			for (const float Away : { 600.f, 900.f, 1300.f, 1800.f, 2500.f })
+			{
+				for (int32 Angle = 0; Angle < 360; Angle += 30)
+				{
+					FVector Ground;
+					const FVector Side = FRotator(0, Angle, 0).Vector();
+					if (!Hub.FindGround(Near + FVector2D(Side) * Away, Ground))
+					{
+						continue;
+					}
+					// the same height all around, and nothing above it
+					bool bLevel = true;
+					for (int32 Edge = 0; Edge < 360 && bLevel; Edge += 90)
+					{
+						FVector At;
+						bLevel = Hub.FindGround(FVector2D(Ground + FRotator(0, Edge, 0).Vector() * Radius), At) && FMath::Abs(At.Z - Ground.Z) < Radius * 0.2f;
+					}
+					const FVector Middle = Ground + FVector(0, 0, Radius * 0.2f + 110);
+					const FCollisionObjectQueryParams Solid(FCollisionObjectQueryParams::AllObjects);
+					if (bLevel && !Hub.GetWorld()->OverlapAnyTestByObjectType(Middle, FQuat::Identity, Solid, FCollisionShape::MakeBox(FVector(Radius * 0.7f, Radius * 0.7f, 80))))
+					{
+						Out = Ground;
+						Facing = FRotator(0, Angle + 90, 0);
+						return true;
+					}
+				}
+			}
+			return false;
+		}
+	};
+}
+
+TUniquePtr<FTogetherLink> MakeTasksLink(UHoamatTogetherSubsystem& Hub)
+{
+	UHoamatTasksSubsystem* Tasks = UHoamatTasksSubsystem::Get(&Hub);
+	if (!Tasks || !Tasks->IsReady())
+	{
+		return nullptr;
+	}
+	return MakeUnique<FTasksLink>(Hub, *Tasks);
+}
+
+#else
+
+TUniquePtr<FTogetherLink> MakeTasksLink(UHoamatTogetherSubsystem& Hub) { return nullptr; }
+
+#endif

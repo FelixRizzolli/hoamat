@@ -1,0 +1,10 @@
+{
+"pass_road": {"via": ["r_bus", "k_farm"], "every": 350, "radius": 14},
+"grand_prix": {"via": ["a_square", "m_square"], "every": 300, "radius": 14},
+"sign_drive": {"via": ["a_square", "a_station", "a_pizzeria", "a_garage"], "every": 220, "radius": 14},
+"white_line": {"via": ["r_road", "r_bus"], "metres": 100, "every": 10, "radius": 5},
+"snow_road": {"via": ["m_square", "k_farm"], "every": 300, "radius": 12},
+"barrel_run": {"via": ["m_winery", "m_square", "r_post"], "every": 160, "radius": 14},
+"night_road": {"via": ["r_road", "k_meadow"], "every": 300, "radius": 14},
+"narrow_row": {"at": "m_vineyard", "rows": 4, "long": 80, "gap": 6, "radius": 4}
+}

@@ -1,0 +1,12 @@
+{
+ "_": "Horns and sirens, see HoamatSound/Private/Dsp/ToneSynth.h. RescueSiren: decree of the Italian transport ministry of 17 October 1980 (Gazzetta Ufficiale 310/1980): 392 and 660 Hz, cycle of 3 s made of parts 6-1-1-1-6-1-1-1 of 18. VillageSiren: fire alarm of the South Tyrolean volunteer fire brigades, three tones of 15 s with 7 s between; test: one tone of 15 s on Saturday at 12 (stol.it). PoliceSiren: pitch and rhythm are assumed.",
+ "HornSingle":   { "hz": [415], "harmonics": [0.6, 1, 0.9, 0.7, 0.6, 0.45, 0.35, 0.25, 0.18, 0.12], "ringHz": 2100, "ringGain": 0.35, "rough": 0.01, "level": 0.7 },
+ "HornTwin":     { "hz": [420], "second": 1.2, "harmonics": [0.6, 1, 0.9, 0.7, 0.6, 0.45, 0.35, 0.25, 0.18, 0.12], "ringHz": 2300, "ringGain": 0.35, "rough": 0.01, "level": 0.8 },
+ "HornTwinDeep": { "hz": [335], "second": 1.25, "harmonics": [0.8, 1, 0.8, 0.6, 0.45, 0.35, 0.25, 0.18, 0.1, 0.08], "ringHz": 1700, "ringGain": 0.3, "rough": 0.008, "level": 0.85 },
+ "HornBuzz":     { "hz": [290], "harmonics": [0.25, 0.5, 0.7, 0.9, 1, 1, 0.8, 0.7, 0.5, 0.4], "ringHz": 2800, "ringGain": 0.6, "rough": 0.05, "level": 0.5 },
+ "RescueSiren":  { "hz": [392, 660, 392, 660, 392, 660, 392, 660], "ms": [1000, 166.7, 166.7, 166.7, 1000, 166.7, 166.7, 166.7], "harmonics": [1, 0.8, 0.7, 0.5, 0.45, 0.35, 0.25, 0.15, 0.1, 0.08], "ringHz": 2500, "ringGain": 0.5, "glideMs": 2, "rough": 0.006, "level": 1 },
+ "PoliceSiren":  { "hz": [466, 622], "ms": [450, 450], "harmonics": [1, 0.8, 0.7, 0.5, 0.45, 0.35, 0.25, 0.15, 0.1, 0.08], "ringHz": 2700, "ringGain": 0.5, "glideMs": 2, "rough": 0.006, "level": 1 },
+ "VillageSiren": { "hz": [420, 0, 420, 0, 420, 0], "ms": [15000, 7000, 15000, 7000, 15000, 7000], "repeats": 1, "harmonics": [1, 0.7, 0.55, 0.35, 0.2, 0.14, 0.08], "spinUp": 1.6, "spinDown": 2.6, "glideMs": 40, "ringHz": 900, "ringGain": 0.2, "rough": 0.015, "level": 1 },
+ "VillageSirenTest": { "hz": [420, 0], "ms": [15000, 6000], "repeats": 1, "harmonics": [1, 0.7, 0.55, 0.35, 0.2, 0.14, 0.08], "spinUp": 1.6, "spinDown": 2.6, "glideMs": 40, "ringHz": 900, "ringGain": 0.2, "rough": 0.015, "level": 1 },
+ "CivilAlarm":   { "hz": [420, 230, 420, 230, 420, 230, 420, 230, 420, 230, 420, 0], "ms": [5500, 5000, 5500, 5000, 5500, 5000, 5500, 5000, 5500, 5000, 5500, 6000], "repeats": 1, "harmonics": [1, 0.7, 0.55, 0.35, 0.2, 0.14, 0.08], "spinUp": 1.6, "spinDown": 2.6, "glideMs": 1500, "ringHz": 900, "ringGain": 0.2, "rough": 0.015, "level": 1 }
+}
