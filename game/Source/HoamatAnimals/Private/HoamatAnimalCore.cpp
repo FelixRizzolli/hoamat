@@ -231,7 +231,10 @@ void FAnimalCore::Make(int32 GroupIndex)
 		Animal.Species = i < Group.Count || Group.Young == INDEX_NONE ? Group.Species : Group.Young;
 		const FAnimalSpecies& Species = Data.Species[Animal.Species];
 		const float Wide = FMath::Min(Species.Spread * 0.7f * FMath::Sqrt(float(Number)), Group.Radius * 0.8f);
-		Animal.At = Group.PullInside(Middle + Direction(Rand(0, 360)) * double(Wide * FMath::Sqrt(Rand())), FMath::Min(1.f, Group.Radius * 0.2f));
+		for (int32 Try = 0; Try < 12 && (Try == 0 || !IsFree(Herd, Animal, Animal.At)); ++Try)
+		{
+			Animal.At = Group.PullInside(Middle + Direction(Rand(0, 360)) * double(Wide * FMath::Sqrt(Rand())), FMath::Min(1.f, Group.Radius * 0.2f));
+		}
 		if (Old && Old->Outside.IsValidIndex(i) && Old->Outside[i].Size() > 0)
 		{
 			Animal.At = Old->Outside[i];
@@ -251,10 +254,11 @@ void FAnimalCore::Make(int32 GroupIndex)
 	if (Group.bRoad && !Herd.bEscaped && ((Old && Old->bOnRoad) || Rand() < 0.7f))
 	{
 		Herd.bOnRoad = true;
+		const float Turn = Rand(0, 360);
 		for (int32 i = 0; i < FMath::Min(3, Group.Count); ++i)
 		{
 			FAnimal& Animal = Herd.Animals[i];
-			Animal.At = Group.Road + Direction(Rand(0, 360)) * double(Rand(0.3f, 2.2f));
+			Animal.At = Group.Road + Direction(Turn + i * 120 + Rand(-15, 15)) * double(Rand(1.4f, 2.2f));
 			Animal.bOut = Animal.bOnRoad = true;
 			Animal.Left = 1e6f;
 			Animal.bGrounded = false;
@@ -702,6 +706,30 @@ FVector2D FAnimalCore::Somewhere(const FAnimalHerd& Herd, const FAnimal& Animal)
 	return Group.PullInside(Middle + Direction(Rand(0, 360)) * double(Wide * FMath::Sqrt(Rand())), 1);
 }
 
+bool FAnimalCore::IsFree(const FAnimalHerd& Herd, const FAnimal& Animal, const FVector2D& At) const
+{
+	const float Length = SpeciesOf(Animal).Length;
+	for (const FAnimal& Other : Herd.Animals)
+	{
+		const double Room = (Length + SpeciesOf(Other).Length) * 0.45;
+		if (Other.Id != Animal.Id && (FVector2D::Distance(Other.At, At) < Room || (Other.Doing == FAnimal::EDoing::Go && FVector2D::Distance(Other.Goal, At) < Room)))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+FVector2D FAnimalCore::SomewhereFree(const FAnimalHerd& Herd, const FAnimal& Animal)
+{
+	FVector2D At = Somewhere(Herd, Animal);
+	for (int32 i = 0; i < 8 && !IsFree(Herd, Animal, At); ++i)
+	{
+		At = Somewhere(Herd, Animal);
+	}
+	return At;
+}
+
 void FAnimalCore::Next(FAnimalHerd& Herd, int32 Index)
 {
 	FAnimal& Animal = Herd.Animals[Index];
@@ -714,6 +742,26 @@ void FAnimalCore::Next(FAnimalHerd& Herd, int32 Index)
 		Animal.Doing = FAnimal::EDoing::HomeWards;
 		Animal.Left = 90;
 		return;
+	}
+	if (Animal.bOut && !Herd.bGap && !Herd.bEscaped && Group.Area.Num() >= 3)
+	{
+		// was on the road, a second hoot frightened it on the way home
+		Animal.Doing = FAnimal::EDoing::Go;
+		Animal.Goal = Group.PullInside(Animal.At, 4);
+		Animal.Left = 90;
+		return;
+	}
+	if (Species.Kind != EAnimalKind::Cat && !IsFree(Herd, Animal, Animal.At))
+	{
+		// not on top of another one; in a pen that is too full it stays
+		const FVector2D Goal = SomewhereFree(Herd, Animal);
+		if (IsFree(Herd, Animal, Goal))
+		{
+			Animal.Doing = FAnimal::EDoing::Go;
+			Animal.Goal = Goal;
+			Animal.Left = 40;
+			return;
+		}
 	}
 	const float Dice = Rand();
 	const bool bTogether = Index == 0 || Animal.bOut || FVector2D::Distance(Animal.At, Herd.Animals[0].At) < Species.Spread * FMath::Sqrt(float(Herd.Animals.Num())) * 1.4f + 3;
@@ -732,7 +780,7 @@ void FAnimalCore::Next(FAnimalHerd& Herd, int32 Index)
 	else
 	{
 		Animal.Doing = FAnimal::EDoing::Go;
-		Animal.Goal = Somewhere(Herd, Animal);
+		Animal.Goal = SomewhereFree(Herd, Animal);
 		Animal.Left = 40;
 	}
 }

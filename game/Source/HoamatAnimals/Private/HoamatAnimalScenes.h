@@ -17,6 +17,7 @@ private:
 	void Check(bool bOk, const FString& What);
 	void Vehicles();
 	void Cows();
+	void Room();
 	void Fence();
 	void Goats();
 	void Dogs();
