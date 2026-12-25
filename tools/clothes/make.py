@@ -3,13 +3,23 @@
     blender -b --python tools/clothes/make.py -- <Man_body.json> <Man_clothes.json> [garment keys ...]
 
 Next to the result, a folder "textures" gets the fabric and garment textures.
+
+Several Blenders share the work, and what was made before is taken from a folder "cache": a garment is made
+again only when the body, its settings or the code it uses have changed. HOAMAT_CLOTHES_CACHE names another
+folder for that, HOAMAT_CLOTHES_JOBS the number of Blenders.
 """
 
+import hashlib
 import json
+import os
+import re
+import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
 
+import bpy
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -127,18 +137,19 @@ def report_stretch(key, garment):
     pieces = [p for p in garment.pieces if any(n in ('front', 'back', 'arm_l', 'arm_r') for n in p.panel[:1])
               or len(p.cloth.triangles) > 2000]
     if not pieces:
-        return
+        return ''
     values, scales = zip(*(shape.stretch(p.cloth, p.uv) for p in pieces))
     values, scales = np.concatenate(values), np.concatenate(scales)
-    print(f'CLOTHES stretch {key}: median {np.median(values):.2f}, 95% below {np.percentile(values, 95):.2f}, '
-          f'over 1.3 on {np.mean(values > 1.3) * 100:.1f}% of triangles, texel size {np.percentile(scales, 5):.2f} to '
-          f'{np.percentile(scales, 95):.2f}')
+    return (f'CLOTHES stretch {key}: median {np.median(values):.2f}, 95% below {np.percentile(values, 95):.2f}, '
+            f'over 1.3 on {np.mean(values > 1.3) * 100:.1f}% of triangles, texel size {np.percentile(scales, 5):.2f} to '
+            f'{np.percentile(scales, 95):.2f}')
 
 
-def main(body_file, out_file, *only):
-    start = time.time()
-    definitions = json.loads((Path(__file__).parent / 'clothes.json').read_text())
-    entries = definitions['garments'] + json.loads((Path(__file__).parent / 'accessories.json').read_text())['garments']
+def load_entries(person):
+    """The garments of one person in order, with the values of the one they are like"""
+    here = Path(__file__).parent
+    definitions = json.loads((here / 'clothes.json').read_text())
+    entries = definitions['garments'] + json.loads((here / 'accessories.json').read_text())['garments']
     by_key = {f"{e['slot']}_{e['id']}": e for e in entries}
     # "like": a variant of another garment, with a few values changed
     for entry in entries:
@@ -147,89 +158,248 @@ def main(body_file, out_file, *only):
             changed = dict(entry, shape=dict(base.get('shape', {}), **entry.get('shape', {})))
             entry.clear()
             entry.update(dict(base, **changed))
-    body = Body(body_file)
-    out_file = Path(out_file)
-    person = out_file.name.split('_')[0]
-    folder = out_file.parent / 'textures'
-    textures.write(folder, definitions['fabrics'])
+    return definitions, {key: entry for key, entry in by_key.items() if person in entry.get('for', [person])}, by_key
 
-    built = {}
-    result = []
-    for entry in entries:
-        key = f"{entry['slot']}_{entry['id']}"
-        if only and key not in only:
-            continue
-        if person not in entry.get('for', [person]):
-            continue
-        began = time.time()
-        spec = dict(entry.get('shape', {}), **entry.get('people', {}).get(person, {}))
-        kinds = dict(garments.KINDS, **extras.KINDS, **tracht.KINDS, **accessories.KINDS, shoes=shoes.shoes)
-        if entry['kind'] == 'braces':
-            spec['shirt'] = dict(by_key['shirt_checked']['shape'], **by_key['shirt_checked'].get('people', {}).get(person, {}))
-        garment = kinds[entry['kind']](body, spec)
-        trees = [shape.tree_of(piece.cloth) for piece in garment.pieces]
-        report_stretch(key, garment)
-        detail.SIZE = entry.get('texture', 1024)
-        uv1 = detail.paint(garment, entry.get('stitch', {}), trees, folder, f'{person}_{key}')
-        # the edges get their thickness after painting, which works on the flat panels
-        for i, piece in enumerate(garment.pieces):
-            if piece.rim:
-                shape.edge_rows(piece, piece.rim, piece.thickness, uv1[i], lambda extra, k=i: uv1.__setitem__(k, extra))
-        data = export(body, garment, uv1)
-        data.update(key=key, slot=entry['slot'], id=entry['id'], layer=entry['layer'], lift=garment.lift,
-                    hat=garment.hat or 'None', looks=entry['materials'], detail=f'{person}_{key}')
-        result.append(data)
-        built[key] = (entry['layer'], garment, entry)
-        print(f"CLOTHES {person} {key}: {len(data['verts']) // 3} vertices, {len(data['tris']) // 4} triangles, "
-              f"{time.time() - began:.0f} s")
 
-    skin_neighbours = body.triangles
-    hide = {}
-    # shirts that can be worn inside the trousers
-    for key, (layer, garment, entry) in built.items():
-        if not entry.get('tuck'):
-            continue
-        points = np.concatenate([p.cloth.points for p in garment.pieces])
-        over = np.concatenate([np.full(len(p.cloth.points), p.over) for p in garment.pieces])
-        moved = garments.tucked(body, points, over)
-        chosen = np.where(np.linalg.norm(moved - points, axis=1) > 0.02)[0]
-        hide.setdefault('tuck', {})[key] = [x for v in chosen for x in [int(v)] + flat(moved[v] - points[v], 3)]
+KINDS = dict(garments.KINDS, **extras.KINDS, **tracht.KINDS, **accessories.KINDS, shoes=shoes.shoes)
 
-    for key, (layer, garment, own) in built.items():
-        points, triangles = joined(garment)
+
+def spec_of(entry, by_key, person):
+    spec = dict(entry.get('shape', {}), **entry.get('people', {}).get(person, {}))
+    if entry['kind'] == 'braces':
+        shirt = by_key['shirt_checked']
+        spec['shirt'] = dict(shirt['shape'], **shirt.get('people', {}).get(person, {}))
+    return spec
+
+
+def sources(module, found=None):
+    """The own files a module needs, itself included"""
+    found = {} if found is None else found
+    file = Path(__file__).parent / f'{module}.py'
+    if module not in found and file.exists():
+        found[module] = file.read_bytes().replace(b'\r\n', b'\n')
+        for name in re.findall(rb'^(?:from|import) (\w+)', found[module], re.M):
+            sources(name.decode(), found)
+    return found
+
+
+def digest(*parts):
+    out = hashlib.sha1()
+    for part in parts:
+        out.update(part if isinstance(part, bytes) else json.dumps(part, sort_keys=True).encode())
+        out.update(b'|')
+    return out.hexdigest()[:20]
+
+
+def stamps(body_file, person, entries, by_key):
+    """One name per garment that changes with everything the garment is made from"""
+    body = Path(body_file).read_bytes()
+    own = {module: digest(*(code for _, code in sorted(sources(module).items()))) for module in
+           {KINDS[e['kind']].__module__ for e in entries.values()} | {'make', 'detail'}}
+    return {key: digest(body, person, key, entry, spec_of(entry, by_key, person), own['detail'],
+                        own['make'], own[KINDS[entry['kind']].__module__]) for key, entry in entries.items()}
+
+
+def write_whole(file, write):
+    """Another Blender never sees half a file"""
+    part = file.with_name(f'{os.getpid()}_{file.name}')
+    write(part)
+    os.replace(part, file)
+
+
+def make_garment(body, person, key, entry, by_key, place):
+    """Models one garment and keeps the result, its pictures and what the others need to know of it"""
+    began = time.time()
+    said = []
+    garment = KINDS[entry['kind']](body, spec_of(entry, by_key, person))
+    trees = [shape.tree_of(piece.cloth) for piece in garment.pieces]
+    stretch = report_stretch(key, garment)
+    if stretch:
+        said.append(stretch)
+    detail.SIZE = entry.get('texture', 1024)
+    shutil.rmtree(place, ignore_errors=True)
+    (place / 'pictures').mkdir(parents=True)
+    uv1 = detail.paint(garment, entry.get('stitch', {}), trees, place / 'pictures', f'{person}_{key}')
+    # the edges get their thickness after painting, which works on the flat panels
+    for i, piece in enumerate(garment.pieces):
+        if piece.rim:
+            shape.edge_rows(piece, piece.rim, piece.thickness, uv1[i], lambda extra, k=i: uv1.__setitem__(k, extra))
+    data = export(body, garment, uv1)
+    data.update(key=key, slot=entry['slot'], id=entry['id'], layer=entry['layer'], lift=garment.lift,
+                hat=garment.hat or 'None', looks=entry['materials'], detail=f'{person}_{key}')
+    points, triangles = joined(garment)
+    np.savez(place / 'cloth.npz', points=points, triangles=triangles,
+             normals=np.concatenate([p.cloth.normals() for p in garment.pieces]),
+             over=np.concatenate([np.full(len(p.cloth.points), p.over) for p in garment.pieces]),
+             # a collar stays whole: half of it drawn in would leave a saw edge
+             collar=np.concatenate([np.full(len(p.cloth.points), p.panel[0] == 'collar') for p in garment.pieces]))
+    said.append(f"CLOTHES {person} {key}: {len(data['verts']) // 3} vertices, {len(data['tris']) // 4} triangles, "
+                f"{time.time() - began:.0f} s")
+    (place / 'said.txt').write_text('\n'.join(said))
+    # written last: a garment with this file is complete
+    write_whole(place / 'garment.json', lambda file: file.write_text(json.dumps(data, separators=(',', ':'))))
+
+
+def under(body, cloths, names, key, entries, file):
+    """What one garment hides: the skin below it, and what is worn below it is drawn towards the skin"""
+    known = json.loads(file.read_text()) if file.exists() else {}
+    if not entries[key].get('hides', True):
+        return
+    points, triangles = cloths(key)['points'], cloths(key)['triangles']
+    tree = None
+    before = len(known)
+    if 'skin' not in known:
         tree = BVHTree.FromPolygons(points.tolist(), triangles.tolist())
-        entry = hide.setdefault(key, {})
         near = np.where(((body.points >= points.min(0) - 7) & (body.points <= points.max(0) + 7)).all(1))[0]
         mask = np.zeros(len(body.points), bool)
         mask[near] = covered(body.points[near], body.normals[near], tree)
-        mask = erode(mask, skin_neighbours, 2)
-        if not own.get('hides', True):
-            continue
-        chosen = np.where(mask)[0]
+        chosen = np.where(erode(mask, body.triangles, 2))[0]
         room = body.room(body.points[chosen], -body.normals[chosen], 6)
-        depth = np.minimum(1.2, room * 0.4)
-        delta = -body.normals[chosen] * depth[:, None]
-        entry['skin'] = [x for v, d in zip(chosen, delta) for x in [int(v)] + flat(d, 3)]
-        # what is worn below this one is drawn towards the skin where it is covered
-        for other, (below, inner, _entry) in built.items():
-            if below >= layer:
-                continue
-            p, t = joined(inner)
-            n = np.concatenate([piece.cloth.normals() for piece in inner.pieces])
-            # seen from the body, so that cords and loops count too
-            outward = body.heights(p)[1]
-            mask = erode(covered(p, outward, tree, below=3.0), t, 1)
-            # a collar stays whole: half of it drawn in would leave a saw edge
-            names = np.concatenate([np.full(len(piece.cloth.points), piece.panel[0] == 'collar') for piece in inner.pieces])
-            chosen = np.where(mask & ~names)[0]
-            if not len(chosen):
-                continue
+        delta = -body.normals[chosen] * np.minimum(1.2, room * 0.4)[:, None]
+        known['skin'] = [x for v, d in zip(chosen, delta) for x in [int(v)] + flat(d, 3)]
+    for other, entry in entries.items():
+        if entry['layer'] >= entries[key]['layer'] or names[other] in known:
+            continue
+        tree = tree or BVHTree.FromPolygons(points.tolist(), triangles.tolist())
+        inner = cloths(other)
+        p = inner['points']
+        # seen from the body, so that cords and loops count too
+        outward = body.heights(p)[1]
+        mask = erode(covered(p, outward, tree, below=3.0), inner['triangles'], 1)
+        chosen = np.where(mask & ~inner['collar'])[0]
+        found = []
+        if len(chosen):
             height, outward = body.heights(p[chosen])
             delta = -outward * np.clip(height + 0.5, 0, 3.0)[:, None]
-            entry[other] = [x for v, d in zip(chosen, delta) for x in [int(v)] + flat(d, 3)]
+            found = [x for v, d in zip(chosen, delta) for x in [int(v)] + flat(d, 3)]
+        known[names[other]] = found
+    if len(known) != before:
+        write_whole(file, lambda part: part.write_text(json.dumps(known, separators=(',', ':'))))
 
-    out_file.write_text(json.dumps({'garments': result, 'hide': hide}, separators=(',', ':')))
+
+def share(task, keys, arguments, claims):
+    """Lets several Blenders work on the keys, each takes the next free one"""
+    count = min(len(keys), int(os.environ.get('HOAMAT_CLOTHES_JOBS') or max(1, min(8, (os.cpu_count() or 2) // 2))))
+    if not count:
+        return
+    folder = claims / f'{os.getpid()}_{task}'
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True)
+    # the numbers library would start one thread per core in every Blender
+    environment = dict(os.environ, OPENBLAS_NUM_THREADS='2', OMP_NUM_THREADS='2')
+    command = [bpy.app.binary_path, '-b', '--factory-startup', '--python-exit-code', '1', '--python', __file__, '--',
+               f'--{task}', str(folder), *arguments, *keys]
+    logs = [open(folder / f'{index}.log', 'w+', encoding='utf-8', errors='replace') for index in range(count)]
+    running = [subprocess.Popen(command, env=environment, stdout=log, stderr=subprocess.STDOUT) for log in logs]
+    failed = [index for index, one in enumerate(running) if one.wait()]
+    for log in logs:
+        log.seek(0)
+    text = logs[failed[0]].read()[-4000:] if failed else ''
+    for log in logs:
+        log.close()
+    if failed:
+        raise RuntimeError(f'{task} failed:\n{text}')
+    shutil.rmtree(folder, ignore_errors=True)
+
+
+def claimed(folder, keys):
+    for key in keys:
+        try:
+            os.close(os.open(Path(folder) / f'{key}.taken', os.O_CREAT | os.O_EXCL))
+        except FileExistsError:
+            continue
+        yield key
+
+
+def cloth_reader(cache, names):
+    kept = {}
+
+    def read(key):
+        if key not in kept:
+            with np.load(cache / names[key] / 'cloth.npz') as file:
+                kept[key] = {name: file[name] for name in file.files}
+        return kept[key]
+    return read
+
+
+def prune(cache, days=5):
+    """Throws away what no run has used for some days"""
+    for old in cache.iterdir():
+        if time.time() - old.stat().st_mtime > days * 86400:
+            shutil.rmtree(old, ignore_errors=True) if old.is_dir() else old.unlink(missing_ok=True)
+
+
+def main(*arguments):
+    task = folder = None
+    if arguments[0] in ('--model', '--cover'):
+        task, folder, *arguments = arguments
+    body_file, out_file, *only = arguments
+    start = time.time()
+    out_file = Path(out_file)
+    person = out_file.name.split('_')[0]
+    definitions, entries, by_key = load_entries(person)
+    names = stamps(body_file, person, entries, by_key)
+    cache = Path(os.environ.get('HOAMAT_CLOTHES_CACHE') or out_file.parent / 'cache')
+    cache.mkdir(parents=True, exist_ok=True)
+    cloths = cloth_reader(cache, names)
+    if task:
+        body = Body(body_file)
+        for key in claimed(folder, only):
+            if task == '--model':
+                make_garment(body, person, key, entries[key], by_key, cache / names[key])
+            else:
+                under(body, cloths, names, key, entries, cache / f'{names[key]}.hide.json')
+        return
+
+    if only:
+        entries = {key: entry for key, entry in entries.items() if key in only}
+    textures.write(out_file.parent / 'textures', definitions['fabrics'])
+    missing = [key for key in entries if not (cache / names[key] / 'garment.json').exists()]
+    share('model', missing, [body_file, str(out_file)], cache / 'claims')
+    print(f'CLOTHES {person}: {len(missing)} of {len(entries)} garments made, the others were there, {time.time() - start:.0f} s')
+    for key in entries:
+        place = cache / names[key]
+        os.utime(place)
+        for picture in (place / 'pictures').iterdir():
+            shutil.copyfile(picture, out_file.parent / 'textures' / picture.name)
+        if key in missing:
+            print((place / 'said.txt').read_text())
+
+    hide = {}
+    # shirts that can be worn inside the trousers
+    body = Body(body_file)
+    for key, entry in entries.items():
+        if not entry.get('tuck'):
+            continue
+        points = cloths(key)['points']
+        moved = garments.tucked(body, points, cloths(key)['over'])
+        chosen = np.where(np.linalg.norm(moved - points, axis=1) > 0.02)[0]
+        hide.setdefault('tuck', {})[key] = [x for v in chosen for x in [int(v)] + flat(moved[v] - points[v], 3)]
+
+    def lacking(key):
+        file = cache / f'{names[key]}.hide.json'
+        known = json.loads(file.read_text()) if file.exists() else {}
+        below = [names[other] for other, entry in entries.items() if entry['layer'] < entries[key]['layer']]
+        return entries[key].get('hides', True) and not all(name in known for name in ['skin', *below])
+    share('cover', [key for key in entries if lacking(key)], [body_file, str(out_file)], cache / 'claims')
+    for key, entry in entries.items():
+        own = hide.setdefault(key, {})
+        if not entry.get('hides', True):
+            continue
+        file = cache / f'{names[key]}.hide.json'
+        os.utime(file)
+        known = json.loads(file.read_text())
+        own['skin'] = known['skin']
+        for other, inner in entries.items():
+            if inner['layer'] < entry['layer'] and known[names[other]]:
+                own[other] = known[names[other]]
+
+    # put together as text, the garments are large
+    result = ','.join((cache / names[key] / 'garment.json').read_text() for key in entries)
+    out_file.write_text('{"garments":[' + result + '],"hide":' + json.dumps(hide, separators=(',', ':')) + '}')
+    prune(cache)
     print(f'CLOTHES {person}: {time.time() - start:.0f} s')
 
 
-main(*sys.argv[sys.argv.index('--') + 1:])
+if __name__ == '__main__':
+    main(*sys.argv[sys.argv.index('--') + 1:])
