@@ -26,7 +26,14 @@
       "l_straight": "Hair_L_Straight",
       "l_straight_bangs": "Hair_L_StraightBangs",
       "l_messy_clumps": "Hair_L_MessyClumps",
-      "l_afro_curly": "Hair_L_AfroCurly"
+      "l_afro_curly": "Hair_L_AfroCurly",
+      "t_crown_braid": "own:crown",
+      "t_two_plaits": "own:plaits",
+      "t_long_ponytail": "own:tail",
+      "t_crown_braid_hat": "own:crown_hat",
+      "t_two_plaits_hat": "own:plaits_hat",
+      "t_long_ponytail_hat": "own:tail_hat",
+      "t_short_hat": "own:short_hat"
     },
     "beard": {
       "s_full": "Beard_S_Full",
@@ -113,11 +120,26 @@
     "Intensity": 0.025, "TRTIntensity": 0.05, "RIntensity": 0.09,
     "MelaninVariationFine": 0.82, "MelaninVariationRough": 0.55, "RedVariation": 0.1
   },
-  "underHat": {
-    "s_buzz_cut": "s_buzz_cut", "s_balding_stubble": "s_balding_stubble", "s_coil_buzz_cut": "s_coil_buzz_cut",
-    "s_360_waves": "s_360_waves", "s_cornrows": "s_cornrows",
-    "s_hair_loss": "s_buzz_cut", "s_pulled_back": "s_buzz_cut",
-    "m_mohawk": "s_buzz_cut", "s_afro_fade": "s_coil_buzz_cut", "l_afro_curly": "s_coil_buzz_cut"
+  "tune": {"browDarker": 0.45, "browMin": 0.45, "browDarkSkin": 0.92, "browGrey": 0.6, "lowlights": 0.45,
+           "lowlightsDarker": 0.28},
+  "groomTune": {
+    "stubble/short": {"width": 0.85, "shadow": 0.4}, "stubble/heavy": {"shadow": 0.5},
+    "beard/s_pencil_thin": {"width": 0.75, "shadow": 0.4}, "moustache/s_pencil_thin": {"width": 0.8, "shadow": 0.5},
+    "brows/m_shaded": {"width": 1.5}, "brows/s_shaded": {"width": 1.6}, "brows/l_shaded": {"width": 1.35}
   },
-  "hats": {"cap": {"front": 6.5, "back": 1.0}, "brim": {"front": 5.5, "back": 0.0}, "beanie": {"front": 5.5, "back": -1.0}, "felt": {"front": 5.2, "back": 0.2}}
+  "ownImport": {"rotation": [90, 0, 0], "scale": [1, -1, 1]},
+  "underHat": {
+    "t_crown_braid": "t_crown_braid_hat", "t_two_plaits": "t_two_plaits_hat", "t_long_ponytail": "t_long_ponytail_hat",
+    "t_crown_braid_hat": "t_crown_braid_hat", "t_two_plaits_hat": "t_two_plaits_hat",
+    "t_long_ponytail_hat": "t_long_ponytail_hat",
+    "s_buzz_cut": "s_buzz_cut", "s_balding_stubble": "s_balding_stubble", "s_coil_buzz_cut": "s_coil_buzz_cut",
+    "s_360_waves": "s_360_waves", "s_cornrows": "s_cornrows", "t_short_hat": "t_short_hat",
+    "s_hair_loss": "t_short_hat", "s_recede_messy": "t_short_hat", "s_clean": "t_short_hat",
+    "s_side_swept_fringe": "t_short_hat", "s_slick_back": "t_short_hat", "s_pulled_back": "t_short_hat",
+    "s_pixie": "t_short_hat", "s_coil": "t_short_hat", "m_mohawk": "t_short_hat",
+    "s_low_ponytail": "t_long_ponytail_hat", "s_updo": "t_long_ponytail_hat", "s_updo_braids": "t_long_ponytail_hat",
+    "m_bob_curly": "m_bob_straight", "l_messy_clumps": "l_straight",
+    "s_afro_fade": "s_coil_buzz_cut", "l_afro_curly": "s_coil_buzz_cut"
+  },
+  "hats": {"cap": {"front": 4.6, "back": -1.6}, "brim": {"front": 4.4, "back": -0.8}}
 }

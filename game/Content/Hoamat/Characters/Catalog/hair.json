@@ -75,7 +75,10 @@
           "id": "l_messy_clumps",
           "label": {"en": "Long tousled", "de": "Lang und zerzaust", "it": "Lunghi spettinati"}
         },
-        {"id": "l_afro_curly", "label": {"en": "Long curls", "de": "Lange Locken", "it": "Lunghi ricci"}}
+        {"id": "l_afro_curly", "label": {"en": "Long curls", "de": "Lange Locken", "it": "Lunghi ricci"}},
+        {"id": "t_crown_braid", "label": {"en": "Crown braid", "de": "Gretelfrisur", "it": "Corona di trecce"}},
+        {"id": "t_two_plaits", "label": {"en": "Two plaits", "de": "Zwei Zöpfe", "it": "Due trecce"}},
+        {"id": "t_long_ponytail", "label": {"en": "Long ponytail", "de": "Langer Pferdeschwanz", "it": "Coda lunga"}}
       ]
     },
     {

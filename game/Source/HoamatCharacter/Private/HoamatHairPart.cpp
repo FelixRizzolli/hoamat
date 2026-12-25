@@ -6,6 +6,9 @@
 #include "Engine/Texture.h"
 #include "GroomAsset.h"
 #include "GroomBindingAsset.h"
+#if WITH_EDITOR
+#include "GroomBindingCompiler.h"
+#endif
 #include "GroomComponent.h"
 #include "HoamatCharacter.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -72,6 +75,7 @@ void UHoamatHairPart::Build(AHoamatCharacter& Character)
 		Grooms[Slot]->EmptyOverrideMaterials();
 		Grooms[Slot]->SetGroomAsset(nullptr);
 	}
+	bFirst = true;
 	Data = Cast<UHoamatHairData>(Character.GetData()->Hair);
 }
 
@@ -107,6 +111,19 @@ void UHoamatHairPart::Apply(AHoamatCharacter& Character, const FHoamatLook& Look
 			Id = Data->UnderHat.FindRef(Id);
 		}
 		Choose(Slot, Id);
+	}
+	// a person must not appear bald: the first hair of a face is loaded before anything is drawn
+	if (bFirst)
+	{
+		bFirst = false;
+		for (int32 Slot = 0; Slot < SlotCount; ++Slot)
+		{
+			if (Slots[Slot].Wanted != Slots[Slot].Shown)
+			{
+				Finish(Slot);
+				Show(Character, Slot);
+			}
+		}
 	}
 
 	// the head jumps when its shape changes, simulated hair would be flung about by that
@@ -163,6 +180,23 @@ void UHoamatHairPart::Choose(int32 Slot, FName Id)
 	}
 }
 
+/** Waits for the groom of a slot */
+void UHoamatHairPart::Finish(int32 Slot)
+{
+	FSlot& State = Slots[Slot];
+	if (State.Loading)
+	{
+		State.Loading->WaitUntilComplete();
+	}
+#if WITH_EDITOR
+	const FHoamatHairAsset* Asset = Data->Find(SlotNames[Slot], State.Wanted);
+	if (UGroomBindingAsset* Binding = Asset ? Asset->Binding.Get() : nullptr)
+	{
+		FGroomBindingCompilingManager::Get().FinishCompilation({ Binding });
+	}
+#endif
+}
+
 bool UHoamatHairPart::IsReady(int32 Slot) const
 {
 	const FSlot& State = Slots[Slot];
@@ -193,6 +227,20 @@ void UHoamatHairPart::Show(AHoamatCharacter& Character, int32 Slot)
 	// without this the dynamic materials of the last groom would stay on the new one
 	Groom->EmptyOverrideMaterials();
 	Groom->SetGroomAsset(Asset ? Asset->Groom.Get() : nullptr, Asset ? Asset->Binding.Get() : nullptr);
+	// the overrides of the last groom would stay, so both are set every time
+	if (const UGroomAsset* Shown = Groom->GroomAsset)
+	{
+		const TArray<FHairGroupsRendering>& Rendering = const_cast<UGroomAsset*>(Shown)->GetHairGroupsRendering();
+		for (int32 Index = 0; Index < Groom->GroomGroupsDesc.Num() && Rendering.IsValidIndex(Index); ++Index)
+		{
+			FHairGroupDesc& Desc = Groom->GroomGroupsDesc[Index];
+			Desc.HairWidth_Override = Asset->WidthScale != 1;
+			Desc.HairWidth = Rendering[Index].GeometrySettings.HairWidth * Asset->WidthScale;
+			Desc.HairShadowDensity_Override = Asset->ShadowDensity > 0;
+			Desc.HairShadowDensity = Asset->ShadowDensity;
+		}
+		Groom->UpdateHairGroupsDescAndInvalidateRenderState();
+	}
 	for (int32 Index = 0; Index < Groom->GetNumMaterials(); ++Index)
 	{
 		Groom->CreateDynamicMaterialInstance(Index);
@@ -238,10 +286,13 @@ void UHoamatHairPart::Colour(const AHoamatCharacter& Character, const FHoamatLoo
 	{
 		Melanin = FMath::Lerp(Melanin, FMath::Min(Melanin, 0.15f), (Strongest - Dye.GetMin()) / Strongest);
 	}
-	// brows are darker than the hair of the same head, lashes much darker
+	// brows are darker than the hair of the same head and never pale on dark skin, lashes are much darker
 	if (Slot == Brows && bLinked)
 	{
-		Melanin = FMath::Lerp(Melanin, 1.f, 0.25f);
+		const float DarkSkin = FMath::Clamp((Character.GetSlider(TEXT("skin_tone")) - 0.25f) / 0.45f, 0.f, 1.f);
+		const float Floor = FMath::Lerp(Data->Tune.FindRef(TEXT("browMin")), Data->Tune.FindRef(TEXT("browDarkSkin")), DarkSkin);
+		Melanin = FMath::Max(FMath::Lerp(Melanin, 1.f, Data->Tune.FindRef(TEXT("browDarker"))), Floor);
+		Grey *= Data->Tune.FindRef(TEXT("browGrey"));
 	}
 	if (Slot == Lashes)
 	{
@@ -260,7 +311,17 @@ void UHoamatHairPart::Colour(const AHoamatCharacter& Character, const FHoamatLoo
 	// tips and highlights are for the head alone
 	const bool bHead = Slot == Hair && bLinked;
 	const float Tips = bHead ? Character.GetSlider(TEXT("hair_tips")) : 0;
-	const float Highlights = bHead ? Character.GetSlider(TEXT("hair_highlights")) : 0;
+	float Highlights = bHead ? Character.GetSlider(TEXT("hair_highlights")) : 0;
+	float HighlightsMelanin = Character.GetSlider(TEXT("hair_highlights_melanin"));
+	FLinearColor HighlightsDye = Character.GetColour(TEXT("hair_highlights_dye"));
+	// very light hair of one tone looks like plastic, so without own highlights it gets some darker strands
+	const float Platinum = bHead ? FMath::Clamp((0.3f - Melanin) / 0.25f, 0.f, 1.f) * (1 - Grey) : 0;
+	if (Highlights == 0 && Platinum > 0)
+	{
+		Highlights = Platinum * Data->Tune.FindRef(TEXT("lowlights"));
+		HighlightsMelanin = Melanin + Data->Tune.FindRef(TEXT("lowlightsDarker"));
+		HighlightsDye = Dye;
+	}
 	// light and grey hair shines like a wig with the values that suit dark hair
 	const float Light = FMath::Max(FMath::Clamp((0.6f - Melanin) / 0.35f, 0.f, 1.f), Grey);
 
@@ -291,9 +352,9 @@ void UHoamatHairPart::Colour(const AHoamatCharacter& Character, const FHoamatLoo
 
 		Set(TEXT("Highlights"), Highlights > 0 ? 1 : 0);
 		Set(TEXT("HighlightsIntensity"), Highlights);
-		Set(TEXT("HighlightsMelanin"), Character.GetSlider(TEXT("hair_highlights_melanin")));
+		Set(TEXT("HighlightsMelanin"), HighlightsMelanin);
 		Set(TEXT("HighlightsRedness"), Redness);
-		Material->SetVectorParameterValue(TEXT("HighlightsHairDye"), Character.GetColour(TEXT("hair_highlights_dye")));
+		Material->SetVectorParameterValue(TEXT("HighlightsHairDye"), HighlightsDye);
 		if (UTexture* Mask = Asset->HighlightMask.Get())
 		{
 			Set(TEXT("HighlightsRootDistance"), Asset->HighlightRootDistance);

@@ -5,6 +5,8 @@ softly, so that all of them are cooked but only the chosen ones are loaded.
 """
 
 import json
+import os
+import subprocess
 from pathlib import Path
 
 import unreal
@@ -15,6 +17,9 @@ GROOMS = '/MetaHumanCharacter/Optional/Grooms'
 MATERIALS = '/MetaHumanCharacter/Materials'
 FOLDERS = {'Hair': 'Hair', 'Beard': 'Beards', 'Goatee': 'Beards', 'Mustache': 'Mustaches', 'Eyebrows': 'Eyebrows',
            'Eyelashes': 'Eyelashes', 'Peachfuzz': 'Peachfuzz'}
+# grooms named "own:x" are not from the plugin: tools/hair/braids.py makes them for each head
+OWN = 'own:'
+BLENDER = os.environ.get('HOAMAT_BLENDER', r'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe')
 
 
 def asset(path):
@@ -22,8 +27,53 @@ def asset(path):
     return found
 
 
+def make_braids(data, folder, person):
+    """The plaited styles on the head of this person, imported as grooms"""
+    root = GAME.parent
+    work = root / 'build/character/hair' / person
+    work.mkdir(parents=True, exist_ok=True)
+    body = work / 'body.json'
+    if not unreal.HoamatCharacterClothesBaker.export_body(data, str(body)):
+        raise RuntimeError(f'cannot write {body}')
+    command = [BLENDER, '-b', '--factory-startup', '--python-exit-code', '1',
+               '--python', str(root / 'tools/hair/braids.py'), '--', str(body), str(work)]
+    done = subprocess.run(command, capture_output=True, text=True, errors='replace')
+    for line in done.stdout.splitlines():
+        if line.startswith('BRAIDS'):
+            unreal.log('CHARACTER ' + line)
+    if done.returncode:
+        raise RuntimeError('Blender failed:\n' + done.stdout[-4000:] + done.stderr[-4000:])
+    # the material of the plugin's hairstyles; a groom without slot names takes the first one
+    model = unreal.load_asset(f'{GROOMS}/GroomAssets/Hair/Hair_M_Layered/Hair_M_Layered')
+    for file in sorted(work.glob('*.abc')):
+        options = unreal.GroomImportOptions()
+        conversion = SETTINGS['ownImport']
+        options.set_editor_property('conversion_settings', unreal.GroomConversionSettings(
+            rotation=unreal.Vector(*conversion['rotation']), scale=unreal.Vector(*conversion['scale'])))
+        task = unreal.AssetImportTask()
+        for key, value in (('filename', str(file)), ('destination_path', f'{folder}/Grooms'),
+                           ('destination_name', f'G_{file.stem}'), ('automated', True), ('replace_existing', True),
+                           ('options', options), ('factory', unreal.HairStrandsFactory())):
+            task.set_editor_property(key, value)
+        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+        groom = asset(f'{folder}/Grooms/G_{file.stem}')
+        if not groom:
+            raise RuntimeError(f'cannot import {file}')
+        groom.set_editor_property('hair_groups_materials', model.get_editor_property('hair_groups_materials'))
+        unreal.EditorAssetLibrary.save_loaded_asset(groom)
+
+
 def bind(folder, name, face):
-    """A groom of the plugin on our face. The plugin's binding tells which head it was made on."""
+    """A groom of the plugin on our face. The plugin's binding tells which head it was made on.
+    Our own grooms are made on the face itself."""
+    if name.startswith(OWN):
+        name = name[len(OWN):]
+        groom = unreal.load_asset(f'{folder}/Grooms/G_{name}')
+        binding = unreal.GroomLibrary.create_new_groom_binding_asset_with_path(
+            f'{folder}/Grooms/GB_{name}', groom, face, 100, None, 0)
+        if not binding:
+            raise RuntimeError(f'no binding for {name}')
+        return groom, binding
     kind = FOLDERS[name.split('_')[0]]
     # "folder/asset" where the plugin names the two differently
     folder_name, name = name.split('/') if '/' in name else (name, name)
@@ -41,6 +91,8 @@ def bind(folder, name, face):
 
 def highlights(name):
     """The mask that says which strands of a groom become highlights, as the plugin has it"""
+    if name.startswith(OWN):
+        return None, 0.0
     name = name.split('/')[-1]
     kind = FOLDERS[name.split('_')[0]]
     item = asset(f'{GROOMS}/Bindings/{kind}/WI_{name}')
@@ -106,9 +158,11 @@ def hat_materials(folder):
 def entry(slot, option, name, folder, face):
     groom, binding = bind(folder, name, face)
     mask, distance = highlights(name)
+    tune = SETTINGS['groomTune'].get(f'{slot}/{option}', {})
     result = unreal.HoamatHairAsset()
     for key, value in (('slot', slot), ('id', option), ('groom', groom), ('binding', binding),
-                       ('highlight_mask', mask), ('highlight_root_distance', distance)):
+                       ('highlight_mask', mask), ('highlight_root_distance', distance),
+                       ('width_scale', tune.get('width', 1.0)), ('shadow_density', tune.get('shadow', 0.0))):
         result.set_editor_property(key, value)
     return result
 
@@ -117,6 +171,7 @@ def bake(settings, person, data, face):
     name = person['name']
     folder = f"{settings['folder']}/{name}"
     mine = SETTINGS['people'][name]
+    make_braids(data, folder, name)
     entries = []
     for slot, options in SETTINGS['grooms'].items():
         if slot not in mine['slots']:
@@ -141,4 +196,5 @@ def bake(settings, person, data, face):
         hats.append(shape)
     hair.set_editor_property('hats', hats)
     hair.set_editor_property('under_hat', SETTINGS['underHat'])
+    hair.set_editor_property('tune', SETTINGS['tune'])
     data.set_editor_property('hair', hair)

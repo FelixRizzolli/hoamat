@@ -35,6 +35,14 @@ struct FHoamatHairAsset
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hair")
 	float HighlightRootDistance = 0;
+
+	/** Width of the strands as a factor of what the groom has, for grooms that look too heavy or too faint */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hair")
+	float WidthScale = 1;
+
+	/** Self shadowing of the strands, 0 leaves it as it is */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hair")
+	float ShadowDensity = 0;
 };
 
 /** Where a hat ends, measured at the head in the rest pose: centimetres from the point between the eyes */
@@ -81,6 +89,10 @@ public:
 	/** Values for light hair, blended in as the melanin goes down. Each one needs a value in Look too. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hair")
 	TMap<FName, float> LightLook;
+
+	/** Single numbers of the colour rules, see "tune" in hair.json */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hair")
+	TMap<FName, float> Tune;
 
 	/** Material of cards to the same material that cuts off what is above a hat */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hair")
