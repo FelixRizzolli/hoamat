@@ -173,7 +173,12 @@ namespace
 			if (UHoamatStandingSubsystem* Standing = UHoamatStandingSubsystem::Get(&Hub); Standing && Tasks.IsValid() && Tasks->IsReady())
 			{
 				const FHoamatPolice& Police = Tasks->GetPolice();
-				Standing->SetAttention(Police.GetAttention());
+				// only changes: the attention may come from a saved game or from somebody else
+				if (Police.GetAttention() != Attention)
+				{
+					Attention = Police.GetAttention();
+					Standing->SetAttention(Attention);
+				}
 				if (Police.SeesPlayer())
 				{
 					const APawn* Pawn = Hub.PlayerPawn();
@@ -385,6 +390,8 @@ namespace
 		}
 
 	private:
+		/** Of the police, as it was passed on last */
+		float Attention = 0;
 		struct FThing
 		{
 			FTaskProp Prop;
