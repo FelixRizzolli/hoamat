@@ -56,6 +56,18 @@
    "links": [
     "https://threejs.org"
    ]
+  },
+  {
+   "source": "Unreal Engine 5.9 template content (mannequin skeleton, idle and walk animation) in game/Content/Characters/",
+   "used": "Character test animation",
+   "licence": "Unreal Engine EULA; for use in Unreal Engine projects only",
+   "links": []
+  },
+  {
+   "source": "Epic Games MetaHuman content of the engine plugin (face presets, skin and face textures and materials, eye and iris textures, make-up and freckle masks, hair grooms, default garment)",
+   "used": "Character test",
+   "licence": "Unreal Engine EULA and MetaHuman licence terms; check them before release",
+   "links": []
   }
  ]
 }
