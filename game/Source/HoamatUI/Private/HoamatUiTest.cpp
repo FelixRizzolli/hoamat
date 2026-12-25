@@ -11,6 +11,7 @@
 #include "HoamatSaveFormat.h"
 #include "HoamatSaveSubsystem.h"
 #include "HoamatSettings.h"
+#include "HoamatSoundSubsystem.h"
 #include "HoamatStanding.h"
 #include "HoamatUiLog.h"
 #include "HoamatUiPaint.h"
@@ -543,6 +544,41 @@ void FHoamatUiTest::BuildShots()
 
 // --- the real world
 
+void FHoamatUiTest::CheckVolumes(const FString& Where)
+{
+	struct FSlider { const TCHAR* Id; float FHoamatSoundSettings::* Group; };
+	static const FSlider Sliders[] = {
+		{ TEXT("volume_vehicles"), &FHoamatSoundSettings::Engine }, { TEXT("volume_ambience"), &FHoamatSoundSettings::World },
+		{ TEXT("volume_voice"), &FHoamatSoundSettings::Speech }, { TEXT("volume_music"), &FHoamatSoundSettings::Music } };
+	Add([this] { Root().Open(EHoamatScreen::Settings); });
+	Add([this] { Root().SelectTab(1); }, 20);
+	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Sliders); ++Index)
+	{
+		Add([this, Index]
+		{
+			// each one to another value, so that no two can be mixed up
+			Root().FocusItem(FString(TEXT("set.")) + Sliders[Index].Id);
+			for (int32 Time = 0; Time <= Index; ++Time)
+			{
+				Press(EKeys::Left);
+			}
+		}, 8);
+	}
+	Add([this, Where]
+	{
+		const UWorld* World = Ui->GetWorld();
+		const UHoamatSoundSubsystem* Sound = World ? World->GetSubsystem<UHoamatSoundSubsystem>() : nullptr;
+		Check(Sound != nullptr, Where + TEXT(": the sound module runs"));
+		for (const FSlider& Slider : Sliders)
+		{
+			const float Want = Settings().GetNumber(Slider.Id);
+			const float Is = Sound ? Sound->GetSettings().*Slider.Group : -1;
+			Check(Sound && !Settings().IsDefault(Slider.Id) && FMath::IsNearlyEqual(Want, Is, 0.001f), FString::Printf(TEXT("%s: %s is %.2f, the sound has %.2f"), *Where, Slider.Id, Want, Is));
+		}
+		Check(Sound && Sound->GetSettings().Master == 1, Where + TEXT(": the whole volume is applied only once"));
+	}, 8);
+}
+
 void FHoamatUiTest::BuildPlay()
 {
 	const auto InWorld = [this] { return Ui->GetScreen() == EHoamatScreen::None && Ui->GetDrive().Vehicle; };
@@ -551,6 +587,15 @@ void FHoamatUiTest::BuildPlay()
 		Add(Do);
 		Shot(Name);
 	};
+	CheckVolumes(TEXT("title"));
+	Add([this]
+	{
+		for (const TCHAR* Id : { TEXT("volume_vehicles"), TEXT("volume_ambience"), TEXT("volume_voice"), TEXT("volume_music") })
+		{
+			Settings().Reset(Id);
+		}
+		Root().Open(EHoamatScreen::Title, true);
+	});
 	Click(TEXT("title.new"));
 	Click(TEXT("new.go"));
 	WaitFor(TEXT("a new game starts"), InWorld);
@@ -577,6 +622,7 @@ void FHoamatUiTest::BuildPlay()
 	Then(TEXT("61-play-drive"), [this] { Check(Ui->GetDrive().Rpm > 500, FString::Printf(TEXT("engine speed %.0f"), Ui->GetDrive().Rpm)); });
 	Add([this] { Hold(EKeys::W, false); });
 	Then(TEXT("62-play-pause"), [this] { Press(EKeys::Escape); });
+	CheckVolumes(TEXT("game"));
 	Then(TEXT("63-play-map"), [this] { Root().Open(EHoamatScreen::Map); });
 	Then(TEXT("64-play-garage"), [this] { Root().Open(EHoamatScreen::Garage); });
 	Then(TEXT("65-play-photo"), [this] { Root().CloseAll(); Root().Open(EHoamatScreen::Photo); });

@@ -85,6 +85,8 @@ private:
 	void BuildTest();
 	void BuildShots();
 	void BuildPlay();
+	/** Moves every volume slider in the world that is open now and looks at the sound module */
+	void CheckVolumes(const FString& Where);
 	/** Every item can be reached with the arrow keys alone */
 	void CheckReach(const FString& Where);
 	void Reach(const FString& Where, TSharedRef<TSet<FString>> Seen, TSharedRef<TArray<FString>> Open);
