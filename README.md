@@ -14,6 +14,7 @@ The map is split so that players only download the towns they want:
 | `pipeline/fetch.py` | Downloads the open source data into `raw/` (about 500 MB, not in Git) | Works |
 | `pipeline/build.py` | Generates the base pack and the town packs | Works |
 | `pipeline/fetch_dtm.py`, `pipeline/build_area.py` | Build a detailed area for Unreal (listed in `pipeline/areas.json`) | Works |
+| `pipeline/fetch_detail.py`, `pipeline/measured/` | Surveyed roads (SS48, Auer, Montan): line, height, width and cross slope from measurements instead of the map, see its README | Works |
 | `pipeline/towns.json` | The towns to build: currently Bozen/Bolzano and Meran/Merano | |
 | `game/` | The game: Unreal Engine 5.9 C++ project | Auer/Ora and Montan/Montagna: terrain, roads, railway, rivers, three drivable vehicles. No buildings yet |
 | `pipeline/build_animals.py` | Places herds, pets, birds and other animals of an area from the nature and house data | Works |
@@ -148,6 +149,7 @@ py -3 -m venv .venv
 .venv\Scripts\python pipeline\build.py
 .venv\Scripts\python pipeline\fetch_dtm.py
 .venv\Scripts\python pipeline\fetch_osm.py
+.venv\Scripts\python pipeline\fetch_detail.py
 .venv\Scripts\python pipeline\build_area.py
 .venv\Scripts\python pipeline\check_lanes.py
 powershell -ExecutionPolicy Bypass -File tools\import-area.ps1 auer-montan

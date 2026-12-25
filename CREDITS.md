@@ -9,6 +9,7 @@ These credits must also appear in the game.
 | [ESA WorldCover 2021 v200](https://esa-worldcover.org): © ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium | Land cover | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) (Mapzen/Tilezen) | Elevation | Several open sources; see [attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) |
 | [Autonomous Province of Bolzano/Bozen](https://geonetwork1.civis.bz.it/geonetwork/srv/api/records/p_bz:Elevation:DigitalTerrainModel-2.5m), digital terrain model 2.5 m | Detailed terrain | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Autonomous Province of Bolzano/Bozen, open data: terrain model 0.5 m, road areas, orthophoto, register of rockfall barriers | Measured roads in `pipeline/measured/` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | [three.js](https://threejs.org) 0.170.0 | 3D library | MIT, see `web/vendor/three-LICENSE.txt` |
 | Unreal Engine 5.9 template content (mannequin skeleton, idle and walk animation) in `game/Content/Characters/` | Character test animation | Unreal Engine EULA; for use in Unreal Engine projects only |
 | Epic Games MetaHuman content of the engine plugin (face presets, skin and face textures and materials, eye and iris textures, make-up and freckle masks, hair grooms, default garment) | Character test | Unreal Engine EULA and MetaHuman licence terms; check them before release |
