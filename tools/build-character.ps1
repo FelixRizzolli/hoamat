@@ -1,9 +1,10 @@
 # Builds the test character and its level: game/Content/Hoamat/Characters/Test.
 #   tools\build-character.ps1             everything
 #   tools\build-character.ps1 -HairOnly   only the hair, on people that are there already
+#   tools\build-character.ps1 -ClothesOnly   only the clothes, on people that are there already
 #   tools\build-character.ps1 -Person Woman   only this person, the other one stays as it is
 # Needs a built HoamatEditor target and the optional MetaHuman content of the engine. Close the editor first.
-param([string]$Engine = '', [switch]$LevelOnly, [switch]$HairOnly, [string]$Person = '', [string]$Python = '', [int]$MaxMemoryGB = 90)
+param([string]$Engine = '', [switch]$LevelOnly, [switch]$HairOnly, [switch]$ClothesOnly, [string]$Person = '', [string]$Python = '', [int]$MaxMemoryGB = 90)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
@@ -13,10 +14,10 @@ if (-not $Engine) {
 }
 New-Item -ItemType Directory -Force "$root\build\character" | Out-Null
 # every run starts from an empty folder; the old assets are in git
-if (-not ($LevelOnly -or $HairOnly)) {
+if (-not ($LevelOnly -or $HairOnly -or $ClothesOnly)) {
     Remove-Item -Recurse -Force "$root\game\Content\Hoamat\Characters\Test\Generated\$Person" -ErrorAction SilentlyContinue
 }
-if (-not ($LevelOnly -or $HairOnly)) {
+if (-not ($LevelOnly -or $HairOnly -or $ClothesOnly)) {
     # the pictures for tattoos and skin marks, drawn by script (needs numpy and pillow)
     if (-not $Python) {
         $main = Split-Path (git -C $root rev-parse --path-format=absolute --git-common-dir)
@@ -25,6 +26,11 @@ if (-not ($LevelOnly -or $HairOnly)) {
     }
     & $Python "$root\tools\make_skin_art.py" "$root\build\character\skin_art"
     if ($LASTEXITCODE) { throw 'The skin pictures could not be drawn, pass a Python with numpy and pillow with -Python.' }
+}
+if ($ClothesOnly) {
+    foreach ($one in @('Man', 'Woman') | Where-Object { -not $Person -or $_ -eq $Person }) {
+        Remove-Item -Recurse -Force "$root\game\Content\Hoamat\Characters\Test\Generated\$one\Clothes" -ErrorAction SilentlyContinue
+    }
 }
 if ($HairOnly) {
     # existing assets cannot be created again
@@ -38,6 +44,7 @@ $arguments = @("`"$root\game\Hoamat.uproject`"", '/Engine/Maps/Entry', '-ExecCmd
     # reads the braids that tools/hair/braids.py writes
     '-EnablePlugins=AlembicHairImporter')
 if ($HairOnly) { $arguments += '-HairOnly' }
+if ($ClothesOnly) { $arguments += '-ClothesOnly' }
 # One editor for each person and one for the level. A person takes tens of GB of memory, and the swap file
 # that this fills takes the disk with it; all of it is free again when the process ends.
 $steps = @('level')
