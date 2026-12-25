@@ -23,7 +23,7 @@ from scipy import ndimage as nd
 from scipy.spatial import cKDTree
 
 from glb import Mesh
-import check_lanes, far, measured_portals, osm_roads, places, road_textures, roadheights, roadmesh, roadnet, tunnels
+import check_lanes, far, measured_portals, measured_steps, osm_roads, places, road_textures, roadheights, roadmesh, roadnet, tunnels
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW, DATA, BUILD = HERE + '/../raw', HERE + '/../web/data', HERE + '/../build'
@@ -358,6 +358,8 @@ def build(area, survey=None, distant=True):
     tiles, origin, lamps, gaps = build_parallel(builder, sites, tubes)
     if survey:
         survey.finish(tiles, origin)
+        ends = collections.Counter(tuple(np.round(l['p'][k], 1)) for l in lines if l['cls'] not in (roadnet.RIVER, 'rail') for k in (0, -1))
+        measured_steps.level(tiles, origin, np.array([at for at, n in ends.items() if n > 2]))
         G = measured_walls.below_asphalt(G, area, tiles, origin, holes)
         G = measured_portals.under_cover(G, holes, cover)
     if distant:
