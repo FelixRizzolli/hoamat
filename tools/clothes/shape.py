@@ -222,8 +222,93 @@ def unwrap(cloth, mode, name=None):
     return uv, panel
 
 
+def flatten(cloth, uv, panel):
+    """
+    Lays the panels of a top flat with even texel size: the threads run down the body, over the shoulders from
+    back to front or front to back, and along the sleeves. Solves for the coordinates whose slope on every
+    triangle comes closest to that, starting from the cylinder coordinates.
+    """
+    body = cloth.body
+    points = cloth.points
+    corners = points[cloth.triangles]
+    face = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+    area = np.linalg.norm(face, axis=1) / 2
+    normal = unit(face)
+    # per triangle the gradient of each corner
+    edges = np.stack([corners[:, 2] - corners[:, 1], corners[:, 0] - corners[:, 2], corners[:, 1] - corners[:, 0]], 1)
+    gradient = np.cross(normal[:, None, :], edges) / np.maximum(2 * area, 1e-9)[:, None, None]
+    out = uv.copy()
+    for name in sorted({p for p in panel if p is not None}):
+        chosen = np.where((panel == name) & (area > 1e-7))[0]
+        if not len(chosen):
+            continue
+        # a point on the seam of a sleeve counts twice: the start coordinates differ there
+        keys = np.column_stack([cloth.triangles[chosen].ravel(), np.round(uv[chosen][:, :, 0].ravel(), 2)])
+        used, local = np.unique(keys, axis=0, return_inverse=True)
+        local = local.reshape(-1, 3)
+        n = normal[chosen]
+        if name.startswith('arm_'):
+            side = name[-1]
+            down = np.tile(unit(body.bone[f'hand_{side}'] - body.bone[f'upperarm_{side}']), (len(chosen), 1))
+        else:
+            forward = {'front': 1.0, 'back': -1.0}.get(name, 0.0)
+            up = np.clip(n[:, 2], 0, 1)
+            down = np.stack([np.zeros(len(chosen)), forward * up, -(1 - 0.9 * up)], 1)
+        down = unit(down - n * (down * n).sum(1)[:, None])
+        across = np.cross(down, n)
+        g = gradient[chosen]
+        weight = area[chosen]
+        stiffness = np.einsum('tik,tjk->tij', g, g) * weight[:, None, None]
+        count = len(used)
+        diagonal = np.bincount(local.ravel(), np.einsum('tii->ti', stiffness).ravel(), count) + 1e-9
+
+        def apply(x):
+            return np.bincount(local.ravel(), np.einsum('tij,tj->ti', stiffness, x[local]).ravel(), count)
+
+        for axis, target in ((0, across), (1, down)):
+            rhs = np.bincount(local.ravel(), (np.einsum('tik,tk->ti', g, target) * weight[:, None]).ravel(), count)
+            x = np.zeros(count)
+            x[local] = uv[chosen][:, :, axis]
+            start = x.copy()
+            r = rhs - apply(x)
+            z = r / diagonal
+            d = z.copy()
+            rz = r @ z
+            for _ in range(900):
+                q = apply(d)
+                step_length = rz / max(d @ q, 1e-12)
+                x += step_length * d
+                r -= step_length * q
+                z = r / diagonal
+                fresh = r @ z
+                if fresh < 1e-9:
+                    break
+                d = z + d * (fresh / rz)
+                rz = fresh
+            x += np.median(start - x)
+            out[chosen, :, axis] = x[local]
+    return out
+
+
+def stretch(cloth, uv):
+    """Per triangle how much longer one direction of the fabric is drawn than the other (1 is even)"""
+    corners = cloth.points[cloth.triangles]
+    e1, e2 = corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0]
+    x = unit(e1)
+    n = unit(np.cross(e1, e2))
+    y = np.cross(n, x)
+    flat = np.zeros((len(corners), 2, 2))
+    flat[:, 0, 0], flat[:, 0, 1], flat[:, 1, 1] = (e1 * x).sum(1), (e2 * x).sum(1), (e2 * y).sum(1)
+    fabric = np.stack([uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]], 2)
+    good = np.abs(np.linalg.det(flat)) > 0.02
+    values = np.linalg.svd(fabric[good] @ np.linalg.inv(flat[good]), compute_uv=False)
+    return values[:, 0] / np.maximum(values[:, 1], 1e-6), np.sqrt(values[:, 0] * values[:, 1])
+
+
 def piece(cloth, material, mode, name=None):
     uv, panel = unwrap(cloth, mode, name)
+    if mode in ('upper', 'trousers'):
+        uv = flatten(cloth, uv, panel)
     return Piece(cloth, material, uv, panel)
 
 

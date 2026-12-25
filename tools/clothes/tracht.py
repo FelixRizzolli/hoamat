@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from garments import Garment, button, near_anchor, nearest_anchor, take, upper
+from garments import Garment, button, near_anchor, nearest_anchor, take, tucked, upper, waist_of
 from shape import Piece, disc, noise, patch, step, surface_point, tree_of, tube
 from cloth import Cloth
 
@@ -15,35 +15,40 @@ def trunk_tree(body):
 # ---------------------------------------------------------------- braces
 
 def braces(body, spec):
-    """Two leather straps over the shoulders with a band across the chest"""
+    """Two leather straps from the waistband over the shoulders, with a band across the chest"""
     g = Garment(body)
-    waist = body.bone['pelvis'][2] + spec.get('rise', 10) - 7
+    waist = waist_of(body)
     neck = body.bone['neck_01']
     small = 0.86 if body.height < 172 else 1.0
-    out = spec.get('gap', 2.3)
-    tree = trunk_tree(body)
+    skin = trunk_tree(body)
+    # they lie on a shirt that is tucked in
+    shirt = upper(body, spec['shirt']).pieces[0].cloth
+    shirt.points = tucked(body, shirt.points)
+    arm = shirt.weight('arm_l', 'arm_r', 'hand_l', 'hand_r')
+    shirt.compact(~(arm[shirt.triangles] > 0.6).all(1))
+    under = tree_of(shirt)
 
     def on(x, z, front):
-        hit = surface_point(tree, (x, 100 if front else -100, z), (0, -1 if front else 1, 0))
-        return None if hit is None else hit[0] + (0, out if front else -out, 0)
+        origin, direction = (x, 100 if front else -100, z), (0, -1 if front else 1, 0)
+        best = None
+        for tree, gap in ((skin, float(np.interp(z - waist, [-3, 1], [0.95, 0.9]))), (under, 0.45)):
+            hit = surface_point(tree, origin, direction)
+            if hit is not None:
+                y = hit[0][1] + (gap if front else -gap)
+                if best is None or (y > best[1]) == front:
+                    best = np.array([x, y, z])
+        return best
 
     for sign in (1, -1):
-        x = sign * 8.0 * small
-        front = [p for p in (on(x, z, True) for z in np.linspace(waist, neck[2] - 9, 40)) if p is not None]
+        front = [p for p in (on(sign * 8.0 * small, z, True) for z in np.linspace(waist - 2.6, neck[2] - 9, 48)) if p is not None]
         back = [p for p in (on(sign * np.interp(z, [waist, neck[2] - 9], [5.0, 8.0]) * small, z, False)
-                            for z in np.linspace(neck[2] - 9, waist, 40)) if p is not None]
+                            for z in np.linspace(neck[2] - 9, waist - 2.6, 48)) if p is not None]
         over = []
-        for y in np.linspace(front[-1][1] - out, back[0][1] + out, 12)[1:-1]:
-            hit = surface_point(tree, (x, y, neck[2] + 8), (0, 0, -1))
-            if hit:
-                over.append(np.array([x, y, np.clip(hit[0][2], neck[2] - 10, neck[2] + 3) + out]))
-        front, back = np.array(front), np.array(back)
-        # what hangs over them (a shirt) falls from the chest and the shoulder blades
-        for part, side, order in ((front, 1, range(len(front) - 2, -1, -1)), (back, -1, range(1, len(back)))):
-            for k in order:
-                before = k + 1 if side > 0 else k - 1
-                reach = part[before, 1] * side - 0.1 * abs(part[before, 2] - part[k, 2])
-                part[k, 1] = side * max(part[k, 1] * side, reach)
+        x = sign * 8.0 * small
+        for y in np.linspace(front[-1][1], back[0][1], 12)[1:-1]:
+            hits = [surface_point(tree, (x, y, neck[2] + 8), (0, 0, -1)) for tree in (skin, under)]
+            z = max(hit[0][2] + gap for hit, gap in zip(hits, (0.9, 0.45)) if hit)
+            over.append(np.array([x, y, np.clip(z, neck[2] - 10, neck[2] + 4)]))
         path = np.concatenate([front, np.array(over).reshape(-1, 3), back])
         for _ in range(3):
             path[1:-1] = (path[:-2] + 2 * path[1:-1] + path[2:]) / 4
@@ -51,16 +56,18 @@ def braces(body, spec):
         for p in path:
             near = np.array(body.tree.find_nearest(p.tolist())[0])
             ups.append(p - near)
-        g.add(tube(body, path, 1.9 * small, [near_anchor(body, p) for p in path], 'main', f'strap{sign}', 10, ups, 0.14))
+        g.add(tube(body, path, 1.7 * small, [near_anchor(body, p) for p in path], 'main', f'strap{sign}', 10, ups, 0.16))
+        # each end is buttoned to the waistband
+        for end, facing in ((path[0], 1), (path[-1], -1)):
+            for up in (0.7, 2.2):
+                g.add(disc(body, end + (0, facing * 0.25, up), (0, facing, 0), 0.75, 0.45, near_anchor(body, end), 'button',
+                           f'button{len(g.pieces)}'))
     z = neck[2] - spec.get('band_down', 20)
     path = np.array([p for p in (on(x, z, True) for x in np.linspace(-8, 8, 18) * small) if p is not None])
     path[:, 1] = np.maximum(path[:, 1], np.percentile(path[:, 1], 85)) + 0.35
     g.add(tube(body, path, 2.6 * small, [near_anchor(body, p) for p in path], 'main', 'band', 10, [(0, 1, 0)] * len(path), 0.12))
     for sign in (1, -1):
         g.lines.append((path + (0, 0.4, sign * 1.7), 'stitch'))
-        hit = on(sign * 7.6 * small, waist + 1.5, True)
-        if hit is not None:
-            g.add(disc(body, hit + (0, 0.3, 0), (0, 1, 0), 1.0, 0.6, near_anchor(body, hit), 'button', f'button{sign}'))
     g.folds = lambda p, fine=True: 0.05 * noise(p, 2, 61) + (0.02 * noise(p, 0.6, 62) if fine else 0)
     g.wear = lambda p: np.clip(noise(p, 3, 63), 0, 1) * 0.6
     return g
@@ -158,6 +165,25 @@ def skirt(body, spec):
     g.add(band, rim=0.5, thickness=0.25)
     g.folds = lambda p, fine=True: 0.15 * noise(p, 6, 64) + (0.05 * noise(p, 2, 65) if fine else 0)
     g.wear = lambda p: np.clip(0.6 * step(bottom + 8, bottom, p[:, 2]) * (0.5 + noise(p, 4, 66)), 0, 1)
+    g.loose = lambda p: step(waist - 2, waist - 13, p[:, 2])
+    g.sigma = 6.0
+    return g
+
+
+# ---------------------------------------------------------------- summer dress
+
+def dress(body, spec):
+    """A sleeveless bodice and a light skirt from the waist, in one"""
+    g = upper(body, spec['bodice'])
+    lower = skirt(body, spec['skirt'])
+    g.pieces += lower.pieces
+    waist = body.bone['pelvis'][2] + spec['skirt'].get('rise', 13)
+    top_wear = g.wear
+    g.wear = lambda p: np.where(p[:, 2] < waist, lower.wear(p), top_wear(p))
+    top_folds = g.folds
+    g.folds = lambda p, fine=True: np.where(p[:, 2] < waist, lower.folds(p, fine), top_folds(p, fine))
+    g.loose = lower.loose
+    g.sigma = 6.0
     return g
 
 
@@ -191,4 +217,4 @@ def dirndl(body, spec):
     return g
 
 
-KINDS = {'braces': braces, 'skirt': skirt, 'dirndl': dirndl}
+KINDS = {'braces': braces, 'skirt': skirt, 'dirndl': dirndl, 'dress': dress}

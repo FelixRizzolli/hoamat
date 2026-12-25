@@ -23,12 +23,20 @@ class Garment:
         self.wear = lambda p: np.zeros(len(p))
         self.lift = 0
         self.hat = None
+        # loose cloth: share 0..1 per point of a smooth offset for the sliders instead of the skin's, its radius
+        # in cm, and the garment below whose offsets it takes over
+        self.loose = None
+        self.sigma = 5.0
+        self.calm_from = None
 
     def add(self, piece, rim=0.0, thickness=0.25):
         if piece is None:
             return None
         piece.rim = rim
         piece.thickness = thickness
+        # hard things: pieces of one group keep their shape under the sliders, held where hold(points) is high
+        piece.group = -1
+        piece.hold = None
         self.pieces.append(piece)
         return piece
 
@@ -122,6 +130,29 @@ def shaped(cloth, folds, gap, share=0.8):
     height, _out = cloth.body.heights(cloth.points)
     cloth.push(np.maximum(folds(cloth.points, False) * np.where(cloth.border(), 0, share), gap - 0.15 - height))
     cloth.smooth(2, 0.3)
+
+
+def waist_of(body):
+    """Height of the trouser waistband"""
+    return body.bone['pelvis'][2] + (11 if body.height < 172 else 10)
+
+
+def tucked(body, points, over=0.0):
+    """Where the points of a shirt go when it is worn inside the trousers: flat below the band, bloused above"""
+    waist = waist_of(body)
+    share = sum(np.array(body.weight[g]) for g in ('arm_l', 'arm_r', 'hand_l', 'hand_r'))
+    out = points.copy()
+    over = np.broadcast_to(over, len(points))
+    near = np.where(points[:, 2] < waist + 19)[0]
+    height, outward = body.heights(points[near])
+    for i, h, n in zip(near, height, outward):
+        z = points[i, 2] - waist
+        if z > 0 and share[body.triangles[body.tree.find_nearest(Vector(points[i]))[2]][0]] > 0.5:
+            continue
+        target = float(np.interp(z, [-2.5, 0.5, 4, 8], [0.08, 0.45, 1.1, 1.5])) + over[i]
+        amount = max(h - target, 0) * float(step(19, 8, z))
+        out[i] = points[i] - n * amount
+    return out
 
 
 # ---------------------------------------------------------------- trousers
@@ -354,20 +385,32 @@ def collar(g, cloth, spec, neck):
     out = unit((path - (0, neck[1], 0)) * (1, 1, 0))
     up = np.array([0, 0, 1.0])
     tree = tree_of(cloth)
-    stand = spec.get('stand', 3.0)
+    stand = spec.get('stand', 2.4)
     if spec['collar'] == 'stand':
         rows = [path, path + up * stand * 0.6 - out * 0.15, path + up * stand - out * 0.35, path + up * (stand + 0.25) - out * 0.05,
                 path + up * (stand - 0.1) + out * 0.25, path + up * stand * 0.45 + out * 0.45]
     else:
+        body = g.body
         front = bump(angle, 0.75)
-        leaf = spec.get('leaf', 3.8) * (1 + 0.55 * front)
-        fold = path + up * stand - out * 0.2
-        edge = path + out * (leaf * 0.72)[:, None] + up * (stand - leaf * 0.85)[:, None]
-        edge = lie_on(tree, edge, 0.55)
-        middle = lie_on(tree, (fold + edge) / 2 + out * 0.7 + up * 0.3, 0.6)
-        rows = [path, path + up * stand * 0.6 - out * 0.1, fold, fold + out * 0.55 + up * 0.15, middle, edge]
+        leaf = spec.get('leaf', 3.6) * (1 + 0.6 * front)
+        lift = float(np.median(body.heights(path)[0]))
+
+        def lay(points, above):
+            """Onto the garment below: a given height over the skin, the line evened out so that no notch is left"""
+            for _ in range(3):
+                height, outward = body.heights(points)
+                points = points + outward * (above - height)[:, None]
+                points[1:-1] = (points[:-2] + 2 * points[1:-1] + points[2:]) / 4
+            height, outward = body.heights(points)
+            return points + outward * np.maximum(above - 0.1 - height, 0)[:, None]
+
+        fold = path + up * stand - out * 0.1
+        edge = lay(path + out * (leaf * 0.85)[:, None] + up * (0.6 - leaf * 0.45)[:, None], lift + 0.45)
+        roll = fold + out * 0.7 - up * 0.15
+        middle = lay(roll * 0.45 + edge * 0.55, lift + 0.85)
+        rows = [path, path + up * stand * 0.65 - out * 0.12, fold, fold + out * 0.35 + up * 0.28, roll, middle, edge]
     piece_ = strip(g.body, rows, anchors, spec.get('collar_material', 'main'), 'collar')
-    g.add(piece_, rim=0.5, thickness=0.2)
+    g.add(piece_, rim=0.6, thickness=0.3)
 
 
 def hood(g, cloth, spec, neck):
@@ -615,6 +658,31 @@ def upper(body, spec):
         return np.clip(out * (0.7 + 0.6 * noise(points, 2.5, 15)), 0, 1)
 
     g.wear = wear
+    if spec.get('roll'):
+        share, _s = arm_values(cloth)
+        for loop in cloth.loops():
+            if share[loop].mean() > 0.5:
+                ring = cloth.points[loop + loop[:1]]
+                for _ in range(3):
+                    ring[1:-1] = (ring[:-2] + 2 * ring[1:-1] + ring[2:]) / 4
+                normals = cloth.normals()[loop + loop[:1]]
+                for k, shift in enumerate((0.25, 0.45)):
+                    path = resample(ring + normals * shift, 48)
+                    arm = body.arm['l' if (path[:, 0].mean() > 0) == (body.bone['upperarm_l'][0] > 0) else 'r']
+                    along = unit(arm.joints[1] - arm.joints[0])
+                    path = path - along * (0.4 + 1.5 * k)
+                    g.add(tube(body, path, 0.95, [nearest_anchor(cloth, p) for p in path], 'main', f'roll{len(g.pieces)}',
+                               10, normals[np.linspace(0, len(normals) - 1, 48).astype(int)], 0.55))
+
+    def loose_share(points):
+        arm = np.zeros(len(points))
+        for letter in 'lr':
+            along, _a, radius, _x = body.arm[letter].coordinates(points)
+            arm = np.maximum(arm, step(9, 7, radius) * step(8, 14, along))
+        return step(hem + 24, hem + 6, points[:, 2]) * (1 - arm)
+
+    g.loose = loose_share
+    g.sigma = 4.0
     return g
 
 

@@ -16,13 +16,18 @@
 namespace
 {
 	const FName SlotNames[] = { TEXT("underwear"), TEXT("socks"), TEXT("shoes"), TEXT("legs"), TEXT("top"), TEXT("shirt"),
-		TEXT("belt"), TEXT("jacket"), TEXT("apron"), TEXT("hat"), TEXT("glasses"), TEXT("gloves"), TEXT("watch") };
+		TEXT("belt"), TEXT("jacket"), TEXT("apron"), TEXT("hat"),
+		// the page "accessories"
+		TEXT("glasses"), TEXT("earring_l"), TEXT("earring_r"), TEXT("nose"), TEXT("brow"), TEXT("necklace"), TEXT("scarf"),
+		TEXT("watch"), TEXT("bracelet"), TEXT("rings"), TEXT("gloves") };
+	constexpr int32 ClothesSlots = 10;
 
 	const TCHAR* HidePrefix = TEXT("hide_");
 
 	FName Entry(FName Slot, const TCHAR* Suffix = TEXT(""))
 	{
-		return FName(*(TEXT("clothes_") + Slot.ToString() + Suffix));
+		const bool bClothes = MakeArrayView(SlotNames, ClothesSlots).Contains(Slot);
+		return FName(*(FString(bClothes ? TEXT("clothes_") : TEXT("accessories_")) + Slot.ToString() + Suffix));
 	}
 }
 
@@ -48,8 +53,31 @@ const FHoamatGarment* UHoamatClothesPart::Wanted(const AHoamatCharacter& Charact
 	{
 		return nullptr;
 	}
-	const FName Id = Character.GetChoice(Entry(Slot));
+	FName Id = Character.GetChoice(Entry(Slot));
+	// a summer dress is its own top; short trousers stay on under it
+	const bool bDress = Character.GetChoice(Entry(TEXT("shirt"))) == TEXT("summer") && Look.bTop
+		&& Data->Garments.ContainsByPredicate([](const FHoamatGarment& Garment) { return Garment.Slot == TEXT("shirt") && Garment.Id == TEXT("summer"); });
+	if (bDress && (Slot == TEXT("top") || Slot == TEXT("belt")))
+	{
+		return nullptr;
+	}
+	if (bDress && Slot == TEXT("legs"))
+	{
+		Id = TEXT("shorts");
+	}
 	return Data->Garments.FindByPredicate([&](const FHoamatGarment& Garment) { return Garment.Slot == Slot && Garment.Id == Id; });
+}
+
+/** Whether the shirt is worn inside the trousers */
+bool UHoamatClothesPart::Tucked(const AHoamatCharacter& Character) const
+{
+	const FName Choice = Character.GetChoice(Entry(TEXT("shirt"), TEXT("_tuck")));
+	if (Choice == TEXT("in") || Choice == TEXT("out"))
+	{
+		return Choice == TEXT("in");
+	}
+	const FName Legs = Character.GetChoice(Entry(TEXT("legs")));
+	return Worn.Contains(TEXT("belt")) || Legs == TEXT("leather") || Legs == TEXT("skirt");
 }
 
 /** Colours, pattern and wear of the look; what the look leaves open stays as the garment was made */
@@ -93,6 +121,11 @@ void UHoamatClothesPart::Colour(const AHoamatCharacter& Character, const FHoamat
 			const FName Choice = Character.GetChoice(Entry(Slot, TEXT("_pattern")));
 			Pattern = Choice == TEXT("plain") ? 0 : Choice == TEXT("checked") ? 1 : Choice == TEXT("striped") ? 2 : Pattern;
 			Material->SetScalarParameterValue(TEXT("Pattern"), Pattern);
+		}
+		if (Part == TEXT("lens"))
+		{
+			const bool bSun = Character.GetChoice(Entry(Slot, TEXT("_lens"))) == TEXT("sun");
+			Material->SetScalarParameterValue(TEXT("Opacity"), bSun ? 0.9f : 0.1f);
 		}
 		Material->SetScalarParameterValue(TEXT("Wear"), Character.GetSlider(Entry(Slot, TEXT("_wear"))));
 	}
@@ -154,22 +187,27 @@ void UHoamatClothesPart::Apply(AHoamatCharacter& Character, const FHoamatLook& L
 		}
 	}
 
+	const bool bTucked = Tucked(Character);
 	// skin and lower layers under a garment are drawn in, so that they cannot poke through
-	const auto Hide = [&](USkeletalMeshComponent* Mesh, int32 Layer)
+	const auto Hide = [&](USkeletalMeshComponent* Mesh, int32 Layer, bool bLegs)
 	{
 		for (const FHoamatGarment& Garment : Data->Garments)
 		{
-			const bool bOver = Garment.Layer > Layer && On.Contains(&Garment);
+			// trousers are not drawn in under a shirt that is tucked into them
+			const bool bInside = bLegs && bTucked && (Garment.Slot == TEXT("top") || Garment.Slot == TEXT("shirt"));
+			const bool bOver = Garment.Layer > Layer && On.Contains(&Garment) && !bInside;
 			Mesh->SetMorphTarget(FName(*(HidePrefix + Garment.Slot.ToString() + TEXT("_") + Garment.Id.ToString())), bOver ? 1.0f : 0.0f, false);
 		}
 	};
-	Hide(Body, -1);
-	Hide(Face, -1);
+	Hide(Body, -1, false);
+	Hide(Face, -1, false);
 	for (const FHoamatGarment* Garment : On)
 	{
 		USkeletalMeshComponent* Mesh = Slots[Garment->Slot];
 		Character.ApplyShape(Mesh);
-		Hide(Mesh, Garment->Layer);
+		Hide(Mesh, Garment->Layer, Garment->Slot == TEXT("legs"));
+		const bool bShirt = Garment->Slot == TEXT("top") || Garment->Slot == TEXT("shirt");
+		Mesh->SetMorphTarget(TEXT("hide_tuck"), bShirt && bTucked ? 1.0f : 0.0f, false);
 	}
 
 	// the character sets these offsets anew on every change of the look; the root is joint 0
