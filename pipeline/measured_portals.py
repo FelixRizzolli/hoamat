@@ -78,7 +78,8 @@ def banks(bare, G, holes, kept, lines, portals, area, style, houses=None, fall=1
     the verges of all open roads free. Before the wall they start lower: a point as high as the wall would be a sharp
     pyramid beside the road, so points that were raised above the `bare` land for the tube come down too. The height that is
     added runs out to nothing at the outer edge, also on falling land. Nothing is raised beside a house (`kept`, and 3 m from
-    the foot points in `houses`) and under or beside a bridge."""
+    the foot points in `houses`) and under or beside a bridge. The land over a tube is not
+    lowered into or through it: at double portals the wall of one ends above the other."""
     if not portals:
         return G
     st, cell = style['tunnel'], area['cell']
@@ -89,6 +90,13 @@ def banks(bare, G, holes, kept, lines, portals, area, style, houses=None, fall=1
     deck_tree = cKDTree(decks[:, :2])
     tree, G, count, less = cKDTree(roads[:, :2]), G.copy(), 0, 0
     filled = G > bare + .05
+    tubes = dense([l for l in lines if l['tunnel']], lambda l: walk_width(l, st))
+    tube_tree = cKDTree(tubes[:, :2])
+
+    def cuts_tube(q, old, new):
+        t = tubes[tube_tree.query_ball_point(q, tubes[:, 3].max() + .5)]
+        t = t[np.hypot(*(t[:, :2] - q).T) < t[:, 3] + .5]
+        return ((t[:, 2] < old) & (new < t[:, 2] + st['height'])).any()
     near_house = nd.binary_dilation(kept, iterations=2)
     land, feet = G.copy(), None if houses is None else cKDTree(houses[:, :2])
     for p in portals:
@@ -118,7 +126,9 @@ def banks(bare, G, holes, kept, lines, portals, area, style, houses=None, fall=1
                     if want > G[r, c]:
                         G[r, c], count, filled[r, c] = want, count + 1, False
                     elif filled[r, c] and (q - end) @ p['t'] < 1.5 * cell and np.hypot(*(q - end)) < reach:
-                        G[r, c], less = max(down, bare[r, c]), less + 1
+                        low = max(down, bare[r, c])
+                        if not cuts_tube(q, G[r, c], low):
+                            G[r, c], less = low, less + 1
     print('banks at tunnel portals:', count, 'terrain points raised,', less, 'lowered')
     return G
 
