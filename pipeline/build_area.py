@@ -315,6 +315,8 @@ def build(area, survey=None, distant=True):
     if survey:
         survey.values(lines, nodes, style)
     roadheights.solve(lines, nodes, chains, survey.ground(ground) if survey else ground, style, ground)
+    for l in lines:      # heights as below the other road, but no tube: the terrain is cut open
+        l['tunnel'] = l['tunnel'] and not l.get('open')
     builder = (survey.builder if survey else roadmesh.Builder)(lines, nodes, area, style, built_up(area), ground)
     builder.settle_heights()
     sites = places.Places(builder, area, RAW)

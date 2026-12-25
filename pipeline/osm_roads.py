@@ -2,7 +2,7 @@
 
 Ways are cut wherever they meet, so that every junction is a common end point.
 """
-import collections, json
+import collections, json, os
 import numpy as np
 from pyproj import Transformer
 
@@ -62,7 +62,12 @@ def in_circles(p, circles):
 def load(area, raw):
     """Lines with cls, name, width, p (metres, x east and z south), bridge, tunnel, layer, link and oneway.
 
-    "railway": false in the area leaves the railway out."""
+    "railway": false in the area leaves the railway out. "crossings" names a file in measured/ with single ways of the map:
+    openRoads are open although the map says tunnel, heights are measured."""
+    special = dict(openRoads={}, heights={})
+    if area.get('crossings'):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'measured', area['crossings']), encoding='utf-8') as f:
+            special.update(json.load(f))
     data = json.load(open(f"{raw}/osm_{area.get('data', area['id'])}.json", encoding='utf-8'))['elements']
     to_local = Transformer.from_crs('EPSG:4326', CRS, always_xy=True)
     x0, z0 = area['x0'] + 15, area['z0'] + 15
@@ -94,6 +99,8 @@ def load(area, raw):
             continue
         layer = number(t.get('layer', ''))
         o['layer'] = int(layer) if layer is not None else 1 if o['bridge'] else -1 if o['tunnel'] else 0
+        way = str(e['id'])
+        o.update({k: v for k, v in dict(open=way in special['openRoads'], fixed=special['heights'].get(way)).items() if v})
         if t.get('oneway') == '-1':
             p, e['nodes'] = p[::-1], e['nodes'][::-1]
         group = min(o['cls'], RAIL) if o['cls'] >= RAIL else 0

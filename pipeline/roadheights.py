@@ -156,6 +156,17 @@ def solve(lines, nodes, chains, ground, style, land=None):
         data.append(add(index[i][:, None], np.ones((len(g), 1)), g, share * (1e-7 if free else 1)))
         ix = np.c_[index[i][:-1], index[i][1:]]
         grade.append((add(ix, np.c_[-1 / ds, 1 / ds], 0., 0.), limit_of(l), ds))
+    for i in solid:      # measured heights of single roads, rows of x, z, y, also for the road before and after them
+        if not lines[i].get('fixed'):
+            continue
+        same, used = [j for j in solid if lines[j]['chain'] == lines[i]['chain']], 0
+        for x, z, y in lines[i]['fixed']:
+            far, j = min((np.hypot(*(lines[j]['p'] - [x, z]).T).min(), j) for j in same)
+            if far < 3:
+                k = np.hypot(*(lines[j]['p'] - [x, z]).T).argmin()
+                add(index[j][[k]][:, None], np.ones((1, 1)), y - style['lift'], 1e3)
+                used += 1
+        print('measured heights of', lines[i]['name'], used, 'of', len(lines[i]['fixed']))
     for chain in chains:
         if lines[chain[0][0]]['cls'] == RIVER:
             continue

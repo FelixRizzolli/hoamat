@@ -36,6 +36,9 @@ surveys; `build_area.py` asks it at every stage.
 `feet/<town>.geojson`: lines along the outer walls of the houses with the height of the ground there (EPSG:25832). The terrain in front of a house is cut to 5 cm below them, never filled, and never under a road.
 `areas.json`: small areas for trying things out. They use the downloads of `data`, and with `test` they get their own map in `/Game/Hoamat/Test`, which git ignores. More keys, for test areas and for `pipeline/areas.json`:
 * `"railway": false` leaves out the railway, its bridges and the levelling below it, for maps with the railway of the valley module.
+* `"crossings": "crossings.json"` uses the file below.
+
+`crossings.json`: single ways of the map where railway and river are crossed. `openRoads`: the map says tunnel, really an open cutting below a short bridge; the reason stands beside each. `heights`: measured heights of the road surface (x, z, y), also for the road before and after a bridge.
 
 
 `null` means not known: the pipeline fills it as before. `tilt` is the rise to the right per metre, seen in the direction of the stations. `structure`: 0 open road, 1 bridge, 2 tunnel; a change to or from 2 is a tunnel mouth. The value `basis` says how sure a barrier is; `rule` means nobody has seen it there.

@@ -1,5 +1,5 @@
 [
   {"id": "ss48", "data": "auer-montan", "test": true, "towns": ["auer", "montan-an-der-weinstrasse"], "x0": -4950, "z0": 16300, "cell": 3.3, "components": [6, 3], "quads": 510, "routes": {"ss48": [[-4187, 17131], [3595, 21066], ["motorway"]], "ss48-back": [[3595, 21066], [-4187, 17131], ["motorway"]]}, "service": [[-3760, 18570, 60]]},
   {"id": "neumarkt", "data": "auer-montan", "test": true, "towns": ["neumarkt", "montan-an-der-weinstrasse"], "x0": -6400, "z0": 18300, "cell": 3.3, "components": [3, 4], "quads": 510, "service": []},
-  {"id": "etsch", "data": "auer-montan", "test": true, "towns": ["auer"], "x0": -6400, "z0": 14300, "cell": 3.3, "components": [2, 4], "quads": 510, "service": [], "railway": false}
+  {"id": "etsch", "data": "auer-montan", "test": true, "towns": ["auer"], "x0": -6400, "z0": 14300, "cell": 3.3, "components": [2, 4], "quads": 510, "service": [], "railway": false, "crossings": "crossings.json"}
 ]
