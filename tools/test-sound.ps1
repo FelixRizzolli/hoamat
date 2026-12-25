@@ -22,7 +22,7 @@ $run = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" -PassT
 $null = $run.Handle
 try { $run.PriorityClass = 'BelowNormal' } catch { }
 if (-not $run.WaitForExit($Minutes * 60000)) { $run.Kill(); throw "Test took longer than $Minutes minutes, see $log" }
-Select-String -Path $log -Pattern 'LogAutomationController: |LogHoamatSound: Error|Assertion failed|Fatal error' | ForEach-Object { $_.Line -replace '^\[[^\]]*\]\[[^\]]*\]', '' }
+Select-String -Path $log -Pattern 'LogAutomationController: |: Error: |Assertion failed|Fatal error' | ForEach-Object { $_.Line -replace '^\[[^\]]*\]\[[^\]]*\]', '' }
 if (-not (Select-String -Path $log -Pattern 'Test Completed. Result=\{Success\}' -Quiet)) { throw "No test succeeded, see $log" }
 if (Select-String -Path $log -Pattern 'Test Completed. Result=\{Fail' -Quiet) { Write-Host "Tests failed, see $log"; exit 1 }
 # also after the last test, when the game quits
