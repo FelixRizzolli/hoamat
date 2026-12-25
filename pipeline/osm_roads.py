@@ -61,7 +61,7 @@ def in_circles(p, circles):
 
 def load(area, raw):
     """Lines with cls, name, width, p (metres, x east and z south), bridge, tunnel, layer, link and oneway."""
-    data = json.load(open(f"{raw}/osm_{area['id']}.json", encoding='utf-8'))['elements']
+    data = json.load(open(f"{raw}/osm_{area.get('data', area['id'])}.json", encoding='utf-8'))['elements']
     to_local = Transformer.from_crs('EPSG:4326', CRS, always_xy=True)
     x0, z0 = area['x0'] + 15, area['z0'] + 15
     x1, z1 = (a + c * area['quads'] * area['cell'] - 30 for a, c in zip((x0, z0), area['components']))
@@ -132,7 +132,7 @@ def connected(lines):
 
 def polygon(area, raw, way):
     """Corner points of one mapped area, for example a car park."""
-    data = json.load(open(f"{raw}/osm_{area['id']}.json", encoding='utf-8'))['elements']
+    data = json.load(open(f"{raw}/osm_{area.get('data', area['id'])}.json", encoding='utf-8'))['elements']
     e = next(e for e in data if e['type'] == 'way' and e['id'] == way)
     x, y = Transformer.from_crs('EPSG:4326', CRS, always_xy=True).transform(
         [g['lon'] for g in e['geometry']], [g['lat'] for g in e['geometry']])

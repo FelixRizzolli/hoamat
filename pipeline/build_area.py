@@ -4,6 +4,12 @@
     python pipeline/fetch_osm.py      once, downloads the roads
     python pipeline/build_area.py     writes build/<area>/
 
+    build_area.py [area ...] [--plain] [--no-far] [--rock]
+
+Where measured/roads/*.json has a survey of a road, its line, height, width and cross slope are used instead of the map
+(measured.py). --plain leaves the surveys out, into build/<area>-plain. Areas come from areas.json, small ones for trying
+things out from measured/areas.json. --no-far leaves out the distant land, --rock adds fine meshes for steep rock.
+
 Output: heightmap.png (16 bit), holes.png (tunnel mouths), area.json (what the Unreal import needs), roads.json (centre lines
 for placing props), meshes/*.glb and textures/*.png. Road settings are in road_style.json. Coordinates as in build.py: metres, x east, y up, z south.
 """
@@ -49,7 +55,7 @@ def base_heights(x, z):
 
 
 def terrain(area):
-    d = np.load(f"{RAW}/dtm_{area['id']}.npz")
+    d = np.load(f"{RAW}/dtm_{area.get('data', area['id'])}.npz")
     h, cell = d['h'].astype(np.float64), area['cell']
     nx, nz = (c * area['quads'] + 1 for c in area['components'])
     to_utm = Transformer.from_crs(CRS, 'EPSG:25832', always_xy=True)
@@ -244,13 +250,14 @@ def check(H, lines, area, surfaces):
     print('road gradient, 99th percentile', f'{np.percentile(np.concatenate(steep), 99):.0%}')
 
 
-def road_entry(l, style):
+def road_entry(l, style, survey=None):
     lift = RIVER_LIFT if l['cls'] == RIVER else style['lift']
     pavement = style['pavement']
     paved = l['cls'] != RIVER and not l['bridge'] and not l['tunnel'] and l['name_cls'] in pavement['classes'] and l['urban'].mean() > .5
-    return dict(cls=l['name_cls'], name=l['name'], bridge=l['bridge'], tunnel=l['tunnel'], oneway=l['oneway'], width=l['width'],
+    entry = dict(cls=l['name_cls'], name=l['name'], bridge=l['bridge'], tunnel=l['tunnel'], oneway=l['oneway'], width=l['width'],
                 urban=bool(l['urban'].mean() > .5), pavement=pavement['width'] if paved else 0,
                 points=np.round(np.c_[l['p'][:, 0], l['y'] + lift, l['p'][:, 1]], 2).tolist())
+    return dict(entry, **survey.entry(l)) if survey else entry
 
 
 def build_rows(job):
@@ -260,7 +267,8 @@ def build_rows(job):
     builder.rows = rows
     builder.build(sites, tubes)
     lanes = check_lanes.Lanes([(np.c_[l['p'][:, 0], l['y'] + builder.lift, l['p'][:, 1]], l['w'] / 2)
-                               for l in builder.roads if l['cls'] < roadnet.RAIL])
+                               for l in builder.roads if l['cls'] < roadnet.RAIL],
+                              high=getattr(builder, 'free_height', check_lanes.HIGH))
     print('  rows', rows, 'pieces taken out of lanes:', check_lanes.clear(builder.tiles, builder.origin, lanes), flush=True)
     return {k: dict(m.parts) for k, m in builder.tiles.items()}, builder.origin, tubes.lamps, builder.gaps
 
@@ -286,32 +294,44 @@ def build_parallel(builder, sites, tubes):
     return tiles, origin, lamps, gaps
 
 
-def build(area):
+def build(area, survey=None, distant=True):
     out = f"{BUILD}/{area['id']}"
     os.makedirs(out, exist_ok=True)
     H = terrain(area)
+    if survey:
+        H = survey.terrain(H, area, RAW)
     ground = Land(H, area)
     style = json.load(open(HERE + '/road_style.json'))
     lines = osm_roads.load(area, RAW)
     for l in lines:
         l['name_cls'] = CLASSES[l['cls']]
+    if survey:
+        survey.lay(lines)
     nodes = roadnet.find_nodes(lines)
     chains = roadnet.make_chains(lines, nodes)
-    roadnet.smooth_lines(lines, nodes, chains, style['smoothing'], style['step'], ground)
+    roadnet.smooth_lines(lines, nodes, chains, style['smoothing'], style['step'], ground, survey)
     roadnet.make_room(lines, nodes)
     roadnet.taper_widths(lines, nodes)
-    roadheights.solve(lines, nodes, chains, ground, style)
-    builder = roadmesh.Builder(lines, nodes, area, style, built_up(area), ground)
+    if survey:
+        survey.values(lines, nodes, style)
+    roadheights.solve(lines, nodes, chains, survey.ground(ground) if survey else ground, style, ground)
+    builder = (survey.builder if survey else roadmesh.Builder)(lines, nodes, area, style, built_up(area), ground)
     builder.settle_heights()
     sites = places.Places(builder, area, RAW)
-    G = grade(carve(H, lines, area, style['riverBed']), lines, area, style['banks'], sites.ground_points(), style['pavement'])
+    bed, extra = carve(H, lines, area, style['riverBed']), sites.ground_points()
+    G = grade(bed, survey.strips(lines) if survey else lines, area, style['banks'], extra, style['pavement'])
+    if survey:
+        G = survey.shape_land(G, bed, lines, area, extra, style['pavement'], builder)
     builder.keep_free = shapely.union_all([k['shape'] for k in sites.parks]).buffer(9)
     portals = tunnels.find_portals(lines, nodes, area['cell'], style['tunnel'])
     G, holes = tunnels.shape_terrain(G, lines, area, style['tunnel'], SINK)
     builder.land = Land(G, area)
     tubes = tunnels.Tubes(builder, portals, style['tunnel'], Land(G, area))
     tiles, origin, lamps, gaps = build_parallel(builder, sites, tubes)
-    far.build(tiles, origin, area, base_heights, G)
+    if survey:
+        survey.finish(tiles, origin)
+    if distant:
+        far.build(tiles, origin, area, base_heights, G)
     check(G, lines, area, gaps)
     v = np.round(32768 + (G - CENTRE) * 100 * 128 / ZSCALE)
     if v.min() < 0 or v.max() > 65535:
@@ -320,18 +340,35 @@ def build(area):
     Image.fromarray(holes.astype(np.uint8) * 255).save(out + '/holes.png')
     placed = save_meshes(tiles, origin, out)
     road_textures.write(out + '/textures')
+    if survey:
+        survey.textures(out + '/textures')
     start, towards = sites.start['at'], sites.start['towards']
     level = float(nd.map_coordinates(G, [[(start[1] - area['z0']) / area['cell']], [(start[0] - area['x0']) / area['cell']]], order=1)[0])
     with open(out + '/area.json', 'w') as f:
         json.dump(dict(area, start=start, startTowards=towards, startHeight=round(level, 1), tunnelLamps=lamps, blocked=sites.outlines(), zCentre=CENTRE, zScale=ZSCALE, meshes=placed), f, indent=1)
     with open(out + '/roads.json', 'w', encoding='utf-8') as f:
-        json.dump([road_entry(l, style) for l in lines], f, ensure_ascii=False, separators=(',', ':'))
+        json.dump([road_entry(l, style, survey) for l in lines], f, ensure_ascii=False, separators=(',', ':'))
     km = collections.Counter()
     for l in lines:
         km[CLASSES[l['cls']]] += l['s'][-1] / 1000
     print({k: round(x, 1) for k, x in km.items()}, 'meshes', len(placed))
 
 
+def chosen(args):
+    """The areas and the survey that the command line asks for."""
+    import measured
+    areas = json.load(open(HERE + '/areas.json'))
+    names = [a for a in args if not a.startswith('--')] or [a['id'] for a in areas]
+    small = HERE + '/measured/areas.json'
+    if os.path.exists(small):
+        areas += json.load(open(small))
+    plain = '--plain' in args
+    survey = None if plain else measured.load(rock='--rock' in args)
+    for a in areas:
+        if a['id'] in names:
+            yield dict(a, id=a['id'] + '-plain', data=a.get('data', a['id'])) if plain else a, survey, '--no-far' not in args
+
+
 if __name__ == '__main__':
-    for a in json.load(open(HERE + '/areas.json')):
-        build(a)
+    for choice in chosen(sys.argv[1:]):
+        build(*choice)

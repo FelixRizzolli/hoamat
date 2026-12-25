@@ -185,8 +185,8 @@ def onto_ledge(p, held, ground, reach=8, every=10.):
     return p + move * np.clip(near / 25, 0, 1)[:, None]
 
 
-def smooth_lines(lines, nodes, chains, style, step, ground=None):
-    """Smooth every chain and cut it back into its pieces, sampled every step metres."""
+def smooth_lines(lines, nodes, chains, style, step, ground=None, survey=None):
+    """Smooth every chain and cut it back into its pieces, sampled every step metres. Measured roads stay on their survey."""
     junction = {k for k, n in enumerate(nodes) if len(n['ends']) > 2}
     for c, chain in enumerate(chains):
         raw, ends = [], [0]
@@ -206,7 +206,8 @@ def smooth_lines(lines, nodes, chains, style, step, ground=None):
             for k, (i, _) in enumerate(chain):
                 if lines[i]['tunnel'] or lines[i]['bridge'] or lines[i]['oneway']:
                     fixed |= set(range(cuts[k], cuts[k + 1] + 1))
-            pts = onto_ledge(pts, sorted(fixed), ground)
+            moved = onto_ledge(pts, sorted(fixed), ground)
+            pts = survey.hold(pts, moved) if survey else moved
         q = relax(pts, pinned, tune, half)
         s = arc(q)
         # directions come from the whole chain, so that neighbouring pieces get the same end cross section
@@ -215,7 +216,7 @@ def smooth_lines(lines, nodes, chains, style, step, ground=None):
         for k, (i, direction) in enumerate(chain):
             a, b = cuts[k], cuts[k + 1]
             part, u = q[a:b + 1], s[a:b + 1] - s[a]
-            want = sample(part, u, step)
+            want = sample(part, u, lines[i].get('step', step))
             p = np.c_[np.interp(want, u, part[:, 0]), np.interp(want, u, part[:, 1])]
             t = np.c_[np.interp(want, u, tq[a:b + 1, 0]), np.interp(want, u, tq[a:b + 1, 1])]
             t /= np.maximum(np.hypot(*t.T), 1e-6)[:, None]
