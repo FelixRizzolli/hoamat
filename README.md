@@ -16,6 +16,8 @@ The map is split so that players only download the towns they want:
 | `pipeline/fetch_dtm.py`, `pipeline/build_area.py` | Build a detailed area for Unreal (listed in `pipeline/areas.json`) | Works |
 | `pipeline/towns.json` | The towns to build: currently Bozen/Bolzano and Meran/Merano | |
 | `game/` | The game: Unreal Engine 5.9 C++ project | Auer/Ora and Montan/Montagna: terrain, roads, railway, rivers, three drivable vehicles. No buildings yet |
+| `pipeline/build_animals.py` | Places herds, pets, birds and other animals of an area from the nature and house data | Works |
+| `tools/test-animals.ps1` | Tests the animals without a window; `-Look` takes pictures of real herds | Works |
 | `tools/import-area.ps1` | Imports a detailed area into Unreal | Works |
 | `web/data/` | The generated packs. Their pictures are not in Git: `pipeline/fetch.py` and `pipeline/build.py` make them | Generated, not yet checked in a game |
 | `web/js/` | Browser preview: pack downloads, map streaming, materials | Unfinished; syntax-checked only, never run |
