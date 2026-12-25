@@ -56,7 +56,7 @@ namespace
 			const FString File = FPaths::ProjectContentDir() / TEXT("Hoamat/Together/names.json");
 			if (!FFileHelper::LoadFileToString(Text, *File) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Json) || !Json)
 			{
-				UE_LOG(LogHoamatTogether, Warning, TEXT("%s cannot be read"), *File);
+				UE_LOG(LogHoamatTogether, Error, TEXT("%s cannot be read"), *File);
 				return;
 			}
 			Read(*Json, TEXT("vehicles"), ToTask);
@@ -118,7 +118,7 @@ namespace
 			const FString File = FPaths::ProjectContentDir() / TEXT("Hoamat/Together/verbs.json");
 			if (!FFileHelper::LoadFileToString(Text, *File) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Json) || !Json || !Json->TryGetObjectField(TEXT("verbs"), Found))
 			{
-				UE_LOG(LogHoamatTogether, Warning, TEXT("%s cannot be read"), *File);
+				UE_LOG(LogHoamatTogether, Error, TEXT("%s cannot be read"), *File);
 				return TSharedPtr<FJsonObject>();
 			}
 			return *Found;
