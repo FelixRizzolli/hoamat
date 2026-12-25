@@ -2,8 +2,12 @@
 
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "HoamatAnimalModel.h"
 #include "HoamatAnimalsSubsystem.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -21,12 +25,43 @@ namespace
 		float Far;
 		/** 1: a bang before the picture */
 		bool bBang;
+		/** 1, 2: five motions each, in front with a skeleton, behind the far version; 3: one of each breed */
+		int32 Parade = 0;
+		float Fov = 90;
+		/** Height of the camera, share of the distance */
+		float High = 0.35f;
 	};
 	const FShot Shots[] = {
 		{ TEXT("cows"), TEXT("cow"), 11, 14, false }, { TEXT("goats"), TEXT("goats_obexer"), 11, 11, false }, { TEXT("castelfeder"), TEXT("castelfeder_sheep"), 16, 10, false },
 		{ TEXT("horses"), TEXT("haflinger"), 10, 11, false }, { TEXT("hens"), TEXT("hen"), 9, 5, false }, { TEXT("hens_flee"), TEXT("hen"), 9, 6, true },
 		{ TEXT("dog"), TEXT("farm_dog"), 12, 4, false }, { TEXT("pigeons"), TEXT("pigeon"), 12, 5, false }, { TEXT("bees"), TEXT("bees_ploner"), 14, 5, false },
+		{ TEXT("cows_low"), TEXT("cow"), 16, 17, false, 0, 45, 0.13f }, { TEXT("cows_far"), TEXT("cow"), 11, 75, false, 0, 22 }, { TEXT("cow_motions_1"), TEXT("cow"), 11, 11, false, 1 }, { TEXT("cow_motions_2"), TEXT("cow"), 11, 11, false, 2 },
+		{ TEXT("cow_breeds"), TEXT("cow"), 11, 5, false, 3, 70 },
 	};
+
+	/** Puts cows on a floor in the air, all in the middle of their motion */
+	void Parade(FAnimalModel& Model, UWorld& World, int32 Which, const FVector& At)
+	{
+		AStaticMeshActor* Floor = World.SpawnActor<AStaticMeshActor>(At - FVector(0, 0, 10), FRotator::ZeroRotator);
+		Floor->SetMobility(EComponentMobility::Movable);
+		Floor->GetStaticMeshComponent()->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+		Floor->SetActorScale3D(FVector(24, 14, 0.2));
+		const TCHAR* const Motions[] = { TEXT("Stand"), TEXT("Graze"), TEXT("Walk"), TEXT("Run"), TEXT("Alert"), TEXT("Lie"), TEXT("LieDown"), TEXT("GetUp"), TEXT("Jump"), TEXT("Tumble") };
+		const int32 Number = Which == 3 ? Model.CountVariants() : 10;
+		for (int32 i = 0; i < Number; ++i)
+		{
+			FAnimalModel::FShown One;
+			One.Id = -10 - Which * 100 - i;
+			One.Motion = Model.Find(Which == 3 ? TEXT("Stand") : Motions[(Which - 1) * 5 + i % 5]);
+			One.bFar = Which != 3 && i >= 5;
+			One.Variant = i % (Which == 3 ? Number : 5) % Model.CountVariants();
+			One.Time = Model.Get(One.Motion).Seconds * 0.4f;
+			One.bBell = i % 5 == 0;
+			One.bHorns = One.bFar || i % 5 != 1;
+			One.At = Which == 3 ? FTransform(FRotator(0, 50, 0), At + FVector((i - 1) * 260, 0, 0)) : FTransform(FRotator::ZeroRotator, At + FVector((i % 5 - 2) * 340, One.bFar ? -300 : 150, 0));
+			Model.Extra.Add(One);
+		}
+	}
 }
 
 bool UHoamatAnimalsLook::ShouldCreateSubsystem(UObject* Outer) const
@@ -52,6 +87,10 @@ void UHoamatAnimalsLook::Tick(float DeltaTime)
 		++Shot;
 		Time = 0;
 		bTaken = bPlaced = false;
+		if (FAnimalModel* Model = Animals->GetModel(TEXT("cow")))
+		{
+			Model->Extra.Reset();
+		}
 		Frames = Think = Draw = 0;
 	};
 	if (Shot < 0)
@@ -72,7 +111,7 @@ void UHoamatAnimalsLook::Tick(float DeltaTime)
 	}
 	const FShot& Now = Shots[Shot];
 	FString Only;
-	if (FParse::Value(FCommandLine::Get(), TEXT("HoamatAnimalsOnly="), Only) && Only != Now.Name)
+	if (FParse::Value(FCommandLine::Get(), TEXT("HoamatAnimalsOnly="), Only) && !FString(Now.Name).StartsWith(Only))
 	{
 		Next();
 		return;
@@ -128,12 +167,23 @@ void UHoamatAnimalsLook::Tick(float DeltaTime)
 		FVector Best = Middle + FVector(-Now.Far, 0, Now.Far * 0.4) * 100;
 		for (int32 i = 0; i < 12; ++i)
 		{
-			const FVector Try = Middle + FRotator(0, i * 30, 0).RotateVector(FVector(-Now.Far, 0, Now.Far * 0.35)) * 100;
+			const FVector Try = Middle + FRotator(0, i * 30, 0).RotateVector(FVector(-Now.Far, 0, Now.Far * Now.High)) * 100;
 			if (!GetWorld()->LineTraceTestByObjectType(Try, Middle + FVector(0, 0, 80), FCollisionObjectQueryParams(ECC_WorldStatic)))
 			{
 				Best = Try;
 				break;
 			}
+		}
+		Camera->GetCameraComponent()->SetFieldOfView(Now.Fov);
+		if (Now.Parade)
+		{
+			Middle.Z += 6000;
+			Best = Middle + FVector(0, Now.Far, Now.Far * (Now.Parade == 3 ? 0.3 : 0.45)) * 100;
+			if (FAnimalModel* Model = Animals->GetModel(TEXT("cow")))
+			{
+				Parade(*Model, *GetWorld(), Now.Parade, Middle);
+			}
+			Middle.Z += 60;
 		}
 		Camera->SetActorLocationAndRotation(Best, (Middle + FVector(0, 0, 30) - Best).Rotation());
 		if (Now.bBang && !bPlaced)

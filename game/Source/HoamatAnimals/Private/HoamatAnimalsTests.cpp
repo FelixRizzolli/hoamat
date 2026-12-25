@@ -1,6 +1,8 @@
+#include "HoamatAnimalModel.h"
 #include "HoamatAnimalScenes.h"
 #include "HoamatAnimalsSubsystem.h"
 
+#include "Animation/AnimSequence.h"
 #include "Components/BoxComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -103,6 +105,58 @@ bool FHoamatAnimalsScenesTest::RunTest(const FString& Parameters)
 		AddError(Fail);
 	}
 	UE_LOG(LogTemp, Display, TEXT("HOAMAT %d of %d checks failed"), Scenes.Failed.Num(), Scenes.Checks);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHoamatAnimalsModelTest, "Hoamat.Animals.Model", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+/** The real cow: complete, near ones with a skeleton, and it lies down and gets up instead of jumping between poses */
+bool FHoamatAnimalsModelTest::RunTest(const FString& Parameters)
+{
+	FAnimalTestWorld Test;
+	FAnimalModel* Model = Test.Animals->GetModel(TEXT("cow"));
+	if (!TestNotNull(TEXT("the cow has a model"), Model) || !TestNotNull(TEXT("the calf has one too"), Test.Animals->GetModel(TEXT("calf"))))
+	{
+		return false;
+	}
+	TestEqual(TEXT("breeds"), Model->CountVariants(), 3);
+	for (const TCHAR* Name : { TEXT("Stand"), TEXT("Graze"), TEXT("Lie"), TEXT("Walk"), TEXT("Run"), TEXT("Alert"), TEXT("Jump"), TEXT("Tumble"), TEXT("GetUp"), TEXT("LieDown") })
+	{
+		const int32 Index = Model->Find(Name);
+		if (TestTrue(FString::Printf(TEXT("motion %s"), Name), Index != INDEX_NONE))
+		{
+			const FAnimalModel::FMotion& Motion = Model->Get(Index);
+			TestTrue(FString::Printf(TEXT("%s is as long as the far version: %.2f and %.2f s"), Name, Motion.Clip->GetPlayLength(), Motion.Seconds), FMath::Abs(Motion.Clip->GetPlayLength() - Motion.Seconds) < 0.07f);
+		}
+	}
+	FAnimal Cow;
+	Cow.Id = 1;
+	const auto Run = [&](EAnimalPose Pose, float Seconds)
+	{
+		Cow.Pose = Pose;
+		for (float Left = Seconds; Left > 0; Left -= 1 / 30.f)
+		{
+			Model->Begin(1 / 30.f);
+			Model->Add(Cow, 0, true, FVector(1000, 0, 0), 1.42f, FVector::ZeroVector);
+			Model->End();
+		}
+		return Model->GetShown()[0].Motion;
+	};
+	TestEqual(TEXT("stands"), Run(EAnimalPose::Stand, 1), Model->Find(TEXT("Stand")));
+	TestEqual(TEXT("lies down first"), Run(EAnimalPose::Lie, 1), Model->Find(TEXT("LieDown")));
+	TestEqual(TEXT("then lies"), Run(EAnimalPose::Lie, 4), Model->Find(TEXT("Lie")));
+	TestEqual(TEXT("gets up first"), Run(EAnimalPose::Graze, 1), Model->Find(TEXT("GetUp")));
+	TestEqual(TEXT("then grazes"), Run(EAnimalPose::Graze, 2), Model->Find(TEXT("Graze")));
+	TestEqual(TEXT("one with a skeleton"), Model->CountNear(), 1);
+	Model->Begin(0);
+	for (int32 i = 0; i < 60; ++i)
+	{
+		Cow.Id = i + 1;
+		Model->Add(Cow, i, false, FVector(i * 200, 0, 0), 1.42f, FVector::ZeroVector);
+	}
+	Model->End();
+	TestEqual(TEXT("only the nearest have a skeleton"), Model->CountNear(), Model->NearMost);
+	TestEqual(TEXT("all others are drawn too"), Model->CountFar(), 60 - Model->NearMost);
 	return true;
 }
 

@@ -1,6 +1,6 @@
 # Tests of the animals. Needs a built HoamatEditor target.
-#   tools\test-animals.ps1 [-Only Scenes|World|Cost]     without a window
-#   tools\test-animals.ps1 -Look [-Only dog]                         pictures of real herds on L_AuerMontan, in build\animals
+#   tools\test-animals.ps1 [-Only Scenes|World|Model|Cost]     without a window
+#   tools\test-animals.ps1 -Look [-Only cow]                         pictures of real herds on L_AuerMontan, in build\animals
 [CmdletBinding(PositionalBinding = $false)]
 param([string]$Only = '', [switch]$Look, [string]$Engine = '')
 $ErrorActionPreference = 'Stop'
@@ -17,7 +17,7 @@ New-Item -ItemType Directory -Force $out | Out-Null
 $log = "$out\$(if ($Look) { 'look' } else { 'test' }).log"
 $arguments = @("`"$root\game\Hoamat.uproject`"")
 if ($Look) {
-    Remove-Item "$out\$(if ($Only) { $Only } else { '*' }).png" -ErrorAction SilentlyContinue
+    Remove-Item "$out\$(if ($Only) { "$Only*" } else { '*' }).png" -ErrorAction SilentlyContinue
     $arguments += '/Game/Hoamat/Maps/L_AuerMontan', '-game', '-RenderOffscreen', '-ResX=1280', '-ResY=720', "-HoamatAnimalsLook=`"$($out -replace '\\', '/')`""
     if ($Only) { $arguments += "-HoamatAnimalsOnly=$Only" }
 } else {
