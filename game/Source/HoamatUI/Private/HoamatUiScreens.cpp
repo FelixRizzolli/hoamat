@@ -647,7 +647,9 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildSettings()
 	}
 	if (PageName == TEXT("controls"))
 	{
-		const auto Column = [this](const TCHAR* Key) { return SNew(SBox).WidthOverride(200).HAlign(HAlign_Center)[Words(T(Key), Size::Small, C().Muted)]; };
+		// narrower on a large scale, so that the names keep their room
+		const float Wide = Virtual.X < 1700 ? 150 : 200;
+		const auto Column = [this, Wide](const TCHAR* Key) { return SNew(SBox).WidthOverride(Wide).HAlign(HAlign_Center)[Words(T(Key), Size::Small, C().Muted)]; };
 		List->AddSlot().AutoHeight().Padding(20, 30, 0, 6)
 		[
 			SNew(SHorizontalBox)
@@ -693,7 +695,7 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildSettings()
 						SNew(SBox).MinDesiredHeight(54).HAlign(HAlign_Center).VAlign(VAlign_Center)[Sign], Do([this, Id = Cell->Id] { Listen(Id); }), false, FHoamatStep(),
 						Do([this] { ShowAbout(FString()); }));
 				}
-				Line->AddSlot().AutoWidth()[SNew(SBox).WidthOverride(200).Padding(4, 2)[Inner]];
+				Line->AddSlot().AutoWidth()[SNew(SBox).WidthOverride(Wide).Padding(4, 2)[Inner]];
 			}
 			List->AddSlot().AutoHeight()[Line];
 			++Row;

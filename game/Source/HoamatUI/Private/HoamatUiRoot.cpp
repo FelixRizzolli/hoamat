@@ -163,6 +163,15 @@ void SHoamatUiRoot::Tick(const FGeometry& Geometry, const double InNow, const fl
 		const float Goal = 0.25f * float(Phase);
 		LoadPart = bStill ? Goal : FMath::Min(Goal, FMath::Max(LoadPart, Goal - 0.25f) + Step * 0.12f);
 	}
+	if (ScrollAgain > 0)
+	{
+		// texts that wrap get their height only when they are seen for the first time
+		--ScrollAgain;
+		if (const TSharedPtr<SHoamatUiItem> Item = Find(FocusId))
+		{
+			ScrollTo(Item.ToSharedRef());
+		}
+	}
 	if (bRefresh)
 	{
 		Rebuild();
@@ -384,6 +393,12 @@ void SHoamatUiRoot::Sound(FName Id)
 void SHoamatUiRoot::ItemFocused(const TSharedRef<SHoamatUiItem>& Item)
 {
 	FocusId = Item->GetId();
+	ScrollAgain = 3;
+	ScrollTo(Item);
+}
+
+void SHoamatUiRoot::ScrollTo(const TSharedRef<SHoamatUiItem>& Item)
+{
 	for (TSharedPtr<SWidget> Around = Item->GetParentWidget(); Around; Around = Around->GetParentWidget())
 	{
 		if (Around->GetType() == TEXT("SScrollBox"))
