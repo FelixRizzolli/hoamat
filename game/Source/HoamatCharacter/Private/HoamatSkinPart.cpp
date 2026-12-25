@@ -215,6 +215,12 @@ void UHoamatSkinPart::Build(AHoamatCharacter& Character)
 	}
 	Body->SetScalarParameterValue(TEXT("HoamatTop"), Top);
 	Body->SetScalarParameterValue(TEXT("HoamatIsBody"), 1);
+	// the strands repeat every 8 cm: head and body have 47 and 142 cm per unit of texture space
+	for (UMaterialInstanceDynamic* Material : Head)
+	{
+		Material->SetScalarParameterValue(TEXT("HoamatHairTiles"), 5.8f);
+	}
+	Body->SetScalarParameterValue(TEXT("HoamatHairTiles"), 17.7f);
 	Anchors.Read(Character.GetBody()->GetSkeletalMeshAsset(), Face->GetSkeletalMeshAsset());
 }
 
@@ -229,7 +235,7 @@ void UHoamatSkinPart::Apply(AHoamatCharacter& Character, const FHoamatLook& Look
 	Surface(Character);
 	Eyes(Character);
 	Makeup(Character, bCheap);
-	Layers(Character, bCheap);
+	Layers(Character, Look, bCheap);
 	// a new body shows up complete
 	if (Shown < 0)
 	{
@@ -711,6 +717,82 @@ void UHoamatSkinPart::Makeup(AHoamatCharacter& Character, bool bCheap)
 	}
 }
 
+/** How much hair grows where goes into the blue of the pigment texture, the material puts the strands there */
+void UHoamatSkinPart::BodyHair(AHoamatCharacter& Character, const FHoamatLook& Look, TArray<FHoamatSkinMark>& Marks)
+{
+	const float Chest = Character.GetSlider(TEXT("skin_hair_chest"));
+	const float Belly = Character.GetSlider(TEXT("skin_hair_belly"));
+	const float Arms = Character.GetSlider(TEXT("skin_hair_arms"));
+	const float Legs = Character.GetSlider(TEXT("skin_hair_legs"));
+	if (FMath::Max(FMath::Max(Chest, Belly), FMath::Max(Arms, Legs)) <= 0)
+	{
+		return;
+	}
+
+	// the colour of the hair on the head, unless one is chosen for the body
+	FLinearColor Colour = FMath::Lerp(FLinearColor(0.23f, 0.15f, 0.065f), FLinearColor(0.055f, 0.027f, 0.013f),
+		FMath::Clamp(Look.HairMelanin * 2, 0.f, 1.f));
+	Colour = FMath::Lerp(Colour, FLinearColor(0.007f, 0.005f, 0.004f), FMath::Clamp(Look.HairMelanin * 2 - 1, 0.f, 1.f));
+	Colour = FMath::Lerp(Colour, FLinearColor(0.2f, 0.048f, 0.012f), FMath::Clamp(Look.HairRedness - 0.3f, 0.f, 0.7f) * (1 - Look.HairMelanin * 0.6f));
+	Colour = Colour * Look.HairDye;
+	// with dark skin the body hair is as good as black, a lighter brown would not be seen on it
+	Colour = Colour * FMath::Clamp(SkinColour(Character).GetLuminance() * 4.f, 0.15f, 1.f);
+	if (const FLinearColor* Chosen = Look.Colours.Find(TEXT("skin_hair_colour")))
+	{
+		Colour = *Chosen;
+	}
+	Vector(TEXT("HoamatHairColour"), Colour);
+	Map(TEXT("HoamatHair"), Texture(TEXT("bodyhair_strands")));
+	Body->SetTextureParameterValue(TEXT("HoamatHair"), Texture(TEXT("bodyhair_strands")));
+
+	const auto Grow = [&Marks](const TCHAR* Picture, const FHoamatProjection& Where, float Amount, bool bHead)
+	{
+		FHoamatSkinMark Mark;
+		Mark.Picture = Picture;
+		Mark.Where = Where;
+		Mark.Ink = FLinearColor(0, 0, 1);
+		Mark.Strength = Amount;
+		Mark.bPigment = true;
+		Mark.bHead = bHead;
+		Mark.bBody = true;
+		Marks.Add(Mark);
+	};
+	FHoamatProjection Where;
+	float Width = 0;
+	if (Chest > 0 && Zone(Anchors, TEXT("chest"), 0, 0, Where, Width))
+	{
+		Where.Size = FVector2D(36, 30);
+		Grow(TEXT("bodyhair_chest"), Where, Chest, true);
+	}
+	if (Belly > 0)
+	{
+		const FVector Navel = Anchors.Bones.FindRef(TEXT("spine_02"));
+		Where = FHoamatProjection::Flat(Navel + FVector(0, 11, -2), FVector(0, 1, 0), FVector2D(28, 32), 0, 14);
+		Grow(TEXT("bodyhair_belly"), Where, Belly, false);
+	}
+	const auto Limb = [this, &Grow](const TCHAR* Name, float Amount)
+	{
+		for (const TCHAR* Side : { TEXT("_l"), TEXT("_r") })
+		{
+			FHoamatProjection Round;
+			float Around = 0;
+			if (Amount > 0 && Zone(Anchors, *(FString(Name) + Side), 0, 0, Round, Around))
+			{
+				const TSharedPtr<FJsonObject> Ends = HoamatSkinStamp::Option(TEXT("tattoos.json"), TEXT("tattoos_1_zone"), *(FString(Name) + Side));
+				const double Length = FVector::Dist(Anchors.Bones.FindRef(*Ends->GetStringField(TEXT("bone"))),
+					Anchors.Bones.FindRef(*Ends->GetStringField(TEXT("to"))));
+				Round.Repeat = 1;
+				Round.Size = FVector2D(UE_TWO_PI * Round.Radius, Length * 1.05);
+				Grow(TEXT("bodyhair_limb"), Round, Amount, false);
+			}
+		}
+	};
+	Limb(TEXT("forearm"), Arms);
+	Limb(TEXT("upperarm"), Arms * 0.45f);
+	Limb(TEXT("calf"), Legs);
+	Limb(TEXT("thigh"), Legs * 0.75f);
+}
+
 /** Vitiligo and birthmarks change the colour of the skin itself, so the pores stay as they are */
 void UHoamatSkinPart::Pigment(AHoamatCharacter& Character, TArray<FHoamatSkinMark>& Marks)
 {
@@ -767,7 +849,8 @@ void UHoamatSkinPart::Pigment(AHoamatCharacter& Character, TArray<FHoamatSkinMar
 				}
 				else if (Site == TEXT("mouth") && (bLeft || !Only.IsEmpty()))
 				{
-					Patch(OnFace(Anchors, 0, 1.18, 1.9, 1.5, 0), 2, false, true, false);
+					// one side only: the patch stops short of the middle of the lips
+					Patch(OnFace(Anchors, Only.IsEmpty() ? 0 : Side * 0.45, 1.18, Only.IsEmpty() ? 1.9 : 1.4, 1.5, 0), 2, false, true, false);
 				}
 				else if (Site == TEXT("forehead"))
 				{
@@ -872,7 +955,7 @@ void UHoamatSkinPart::Pigment(AHoamatCharacter& Character, TArray<FHoamatSkinMar
 }
 
 /** Everything that is drawn into the skin: tattoos, face paint, scars, moles, stubble dots and lip liner */
-void UHoamatSkinPart::Layers(AHoamatCharacter& Character, bool bCheap)
+void UHoamatSkinPart::Layers(AHoamatCharacter& Character, const FHoamatLook& Look, bool bCheap)
 {
 	TArray<FHoamatSkinMark> Marks;
 	const auto Value = [&Character](const FString& Id) { return Character.GetSlider(*Id); };
@@ -1042,6 +1125,7 @@ void UHoamatSkinPart::Layers(AHoamatCharacter& Character, bool bCheap)
 	}
 
 	Pigment(Character, Marks);
+	BodyHair(Character, Look, Marks);
 
 	const float Liner = Value(TEXT("makeup_lipliner"));
 	const FLinearColor LinerColour = Character.GetColour(TEXT("makeup_lipliner_colour"));

@@ -118,7 +118,9 @@ private:
 	void Surface(AHoamatCharacter& Character);
 	void Eyes(AHoamatCharacter& Character);
 	void Makeup(AHoamatCharacter& Character, bool bCheap);
-	void Layers(AHoamatCharacter& Character, bool bCheap);
+	void Layers(AHoamatCharacter& Character, const FHoamatLook& Look, bool bCheap);
+	/** Hair on chest, belly, arms and legs, drawn as how much grows where */
+	void BodyHair(AHoamatCharacter& Character, const FHoamatLook& Look, TArray<FHoamatSkinMark>& Marks);
 	/** Vitiligo and birthmarks as marks to draw */
 	void Pigment(AHoamatCharacter& Character, TArray<FHoamatSkinMark>& Marks);
 	/** Draws for about this many milliseconds, then shows the textures if all is drawn */

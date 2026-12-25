@@ -188,7 +188,12 @@ def textures(values, folder):
         texture.set_editor_property('srgb', False)
         # they are drawn from once after loading, the small mips of a texture still streaming in would stay
         texture.set_editor_property('never_stream', True)
-        texture.set_editor_property('compression_settings', unreal.TextureCompressionSettings.TC_GRAYSCALE)
+        # the hair strands come in three sets, one per channel, and are seen through their smaller mips
+        texture.set_editor_property('compression_settings', unreal.TextureCompressionSettings.TC_MASKS
+                                    if path.stem == 'bodyhair_strands' else unreal.TextureCompressionSettings.TC_GRAYSCALE)
+        if path.stem == 'bodyhair_strands':
+            texture.set_editor_property('address_x', unreal.TextureAddress.TA_WRAP)
+            texture.set_editor_property('address_y', unreal.TextureAddress.TA_WRAP)
         found[path.stem] = texture
 
     def plugin(name, asset):

@@ -1072,7 +1072,7 @@ def birthmark(kind, seed):
         value = smooth(0.72, 0.66, smoother) * np.clip(0.85 + (fine - 0.5) * 0.35, 0, 1)
     elif kind == 'nevus':
         oval = np.sqrt(x * x + (y * 1.3) ** 2) + (coarse - 0.5) * 0.3 + (fine - 0.5) * 0.14
-        value = smooth(0.74, 0.62, oval) * np.clip(0.8 + (mottle(seed + 2, 40, 2) - 0.5) * 0.9, 0.35, 1)
+        value = smooth(0.74, 0.62, oval) * np.clip(0.85 + (mottle(seed + 2, 19, 3) - 0.5) * 0.6, 0.4, 1)
     else:  # speckled: a faint ground with many darker dots
         value = smooth(0.74, 0.62, wavy) * 0.3
         rng = np.random.default_rng(seed)
@@ -1081,6 +1081,63 @@ def birthmark(kind, seed):
             d = np.sqrt((x - far * math.cos(angle)) ** 2 + (y - far * math.sin(angle) * 0.7) ** 2) + (fine - 0.5) * 0.02
             value = np.maximum(value, smooth(1.0, 0.7, d / rng.uniform(0.012, 0.045)) * rng.uniform(0.6, 1.0))
     return grey(value * smooth(1.0, 0.9, np.maximum(np.abs(x), np.abs(y))))
+
+
+def hair_strands(seed=61):
+    """Single body hairs, tiling in both directions; 8 cm of skin. Three sets in red, green and blue:
+    the game shows one, two or all of them, so that more hair comes strand by strand."""
+    size = 2048
+    channels = []
+    for channel in range(3):
+        rng = np.random.default_rng(seed + channel)
+        big = Image.new('L', (size, size), 0)
+        draw = ImageDraw.Draw(big)
+        for _ in range(720):
+            x, y = rng.uniform(0, size, 2)
+            angle = math.pi / 2 + rng.normal(0, 0.55)
+            bend = rng.normal(0, 0.11)
+            length = rng.uniform(100, 330)
+            points = [(x, y)]
+            for _ in range(10):
+                angle += bend + rng.normal(0, 0.07)
+                x, y = x + math.cos(angle) * length / 10, y + math.sin(angle) * length / 10
+                points.append((x, y))
+            dark = rng.uniform(150, 255)
+            xs, ys = [q[0] for q in points], [q[1] for q in points]
+            for ox in (-size, 0, size):
+                for oy in (-size, 0, size):
+                    if min(xs) + ox > size or max(xs) + ox < 0 or min(ys) + oy > size or max(ys) + oy < 0:
+                        continue
+                    # thick at the root, running out to a fine tip
+                    for i in range(10):
+                        width = max(1, round(5.0 * (1 - i / 11)))
+                        draw.line([points[i][0] + ox, points[i][1] + oy, points[i + 1][0] + ox, points[i + 1][1] + oy],
+                                  fill=int(dark * (1 - i * 0.04)), width=width)
+                    r = 3.2
+                    draw.ellipse([points[0][0] + ox - r, points[0][1] + oy - r, points[0][0] + ox + r, points[0][1] + oy + r], fill=int(dark))
+        channels.append(big.resize((SIZE * 2, SIZE * 2), Image.LANCZOS))
+    return Image.merge('RGB', channels)
+
+
+def hair_region(kind, seed):
+    """Where body hair grows and how much of it"""
+    x, y = square()
+    patchy = 0.75 + (mottle(seed, 7) - 0.5) * 1.4
+    ragged = (mottle(seed + 1, 12) - 0.5) * 0.35
+    def blob(cx, cy, rx, ry, soft=0.55):
+        return smooth(1.0 + soft / 2, 1.0 - soft, np.sqrt(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2) + ragged)
+    if kind == 'chest':
+        # both breast muscles, thicker towards the middle, and up towards the throat
+        value = np.maximum.reduce([blob(-0.36, 0.0, 0.42, 0.34), blob(0.36, 0.0, 0.42, 0.34),
+                                   blob(0, 0.05, 0.3, 0.6), blob(0, -0.45, 0.45, 0.28) * 0.6, blob(0, 0.7, 0.14, 0.4) * 0.8])
+        value *= 1 - 0.75 * (blob(-0.46, 0.14, 0.11, 0.11) + blob(0.46, 0.14, 0.11, 0.11))
+    elif kind == 'belly':
+        # a line up from the waistband with a thinner field round it
+        line = blob(0, 0.25, 0.1, 0.75, 0.9)
+        value = np.maximum.reduce([line * 1.2, blob(0, 0.3, 0.45, 0.55, 0.8) * 0.6, blob(0, 0.75, 0.3, 0.35)])
+    else:  # a limb, all the way round: x goes round it, y along it
+        value = smooth(1.0, 0.6, np.abs(y)) * (0.72 + 0.28 * np.cos(x * math.pi))
+    return grey(value * np.clip(patchy, 0.35, 1.15))
 
 
 def make(out):
@@ -1109,6 +1166,9 @@ def make(out):
     # the large mole stands a little out of the skin; grey is level
     raised = np.asarray(pictures['birthmark_nevus'].filter(ImageFilter.GaussianBlur(4)), float) / 255
     pictures['birthmarkh_nevus'] = grey((128 + raised * 110) / 255)
+    pictures['bodyhair_strands'] = hair_strands()
+    for index, kind in enumerate(('chest', 'belly', 'limb')):
+        pictures[f'bodyhair_{kind}'] = hair_region(kind, 900 + index * 10)
     for name, picture in pictures.items():
         picture.save(out / f'{name}.png')
     return pictures

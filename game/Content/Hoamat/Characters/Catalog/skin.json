@@ -37,6 +37,11 @@
     {"id": "skin_birthmark_y", "kind": "slider", "page": "skin", "group": "marks", "view": "torso", "min": -1, "max": 1, "default": 0, "label": {"en": "Birthmark up and down", "de": "Höhe", "it": "Verticale"}},
     {"id": "skin_birthmark_size", "kind": "slider", "page": "skin", "group": "marks", "view": "torso", "min": 0, "max": 1, "default": 0.4, "label": {"en": "Birthmark size", "de": "Größe", "it": "Grandezza"}},
     {"id": "skin_birthmark_turn", "kind": "slider", "page": "skin", "group": "marks", "view": "torso", "min": -1, "max": 1, "default": 0, "label": {"en": "Birthmark turn", "de": "Drehung", "it": "Rotazione"}},
-    {"id": "skin_birthmark_strength", "kind": "slider", "page": "skin", "group": "marks", "view": "torso", "min": 0, "max": 1, "default": 0.8, "label": {"en": "Birthmark strength", "de": "Stärke", "it": "Intensità"}}
+    {"id": "skin_birthmark_strength", "kind": "slider", "page": "skin", "group": "marks", "view": "torso", "min": 0, "max": 1, "default": 0.8, "label": {"en": "Birthmark strength", "de": "Stärke", "it": "Intensità"}},
+    {"id": "skin_hair_chest", "kind": "slider", "page": "skin", "group": "body_hair", "view": "torso", "min": 0, "max": 1, "default": 0, "label": {"en": "Chest hair", "de": "Brusthaar", "it": "Peli sul petto"}},
+    {"id": "skin_hair_belly", "kind": "slider", "page": "skin", "group": "body_hair", "view": "torso", "min": 0, "max": 1, "default": 0, "label": {"en": "Belly hair", "de": "Bauchhaar", "it": "Peli sulla pancia"}},
+    {"id": "skin_hair_arms", "kind": "slider", "page": "skin", "group": "body_hair", "view": "torso", "min": 0, "max": 1, "default": 0, "label": {"en": "Arm hair", "de": "Armbehaarung", "it": "Peli sulle braccia"}},
+    {"id": "skin_hair_legs", "kind": "slider", "page": "skin", "group": "body_hair", "view": "torso", "min": 0, "max": 1, "default": 0, "label": {"en": "Leg hair", "de": "Beinbehaarung", "it": "Peli sulle gambe"}},
+    {"id": "skin_hair_colour", "kind": "colour", "page": "skin", "group": "body_hair", "view": "torso", "label": {"en": "Body hair colour", "de": "Farbe Körperhaar", "it": "Colore dei peli"}, "default": [0.035, 0.022, 0.015]}
   ]
 }

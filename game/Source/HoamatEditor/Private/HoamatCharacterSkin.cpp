@@ -161,19 +161,41 @@ float3 pigment = Texture2DSample(Pigment, PigmentSampler, UV).rgb * PigmentOn * 
 float light = dot(In, float3(0.3, 0.59, 0.11)) / max(Lum, 0.01);
 float3 colour = lerp(In, Pale.rgb * clamp(light, 0.65, 1.3), saturate(pigment.r));
 colour *= lerp(float3(1, 1, 1), Mark.rgb, saturate(pigment.g));
-return lerp(colour, colour * ink.a + ink.rgb, On * shown);
+colour = lerp(colour, colour * ink.a + ink.rgb, On * shown);
+// body hair lies over everything: blue says how much, the three sets of strands come one after the other
+float3 sets = Texture2DSample(Hair, HairSampler, UV * Tiles).rgb * saturate(pigment.b * 3 - float3(0, 1, 2));
+float strand = max(sets.r, max(sets.g, sets.b));
+return lerp(colour * (1 - 0.06 * pigment.b), HairColour.rgb, strand * 0.88);
 )");
 
 	const TCHAR* RoughnessCode = TEXT(R"(
 float height = (Texture2DSample(Map, MapSampler, UV).r - 128.0 / 255.0) * On;
-return saturate(In - abs(height) * 0.3);
+float hair = Texture2DSample(Pigment, PigmentSampler, UV).b * PigmentOn;
+return saturate(In - abs(height) * 0.3 + hair * 0.06);
 )");
 
 	const TCHAR* NormalCode = TEXT(R"(
 float2 texel = float2(1.0 / 1024.0, 0);
 float across = Texture2DSample(Map, MapSampler, UV + texel.xy).r - Texture2DSample(Map, MapSampler, UV - texel.xy).r;
 float down = Texture2DSample(Map, MapSampler, UV + texel.yx).r - Texture2DSample(Map, MapSampler, UV - texel.yx).r;
-return normalize(In + float3(-across, -down, 0) * 5.0 * On);
+float3 slope = float3(-across, -down, 0) * 5.0 * On;
+float3 worn = Texture2DSample(Cover, CoverSampler, UV).rgb;
+float shown = 1 - saturate(IsBody > 0.5 ? worn.r * Top + worn.g : worn.b * Top);
+float much = Texture2DSample(Pigment, PigmentSampler, UV).b * PigmentOn * shown;
+if (much > 0)
+{
+    float3 sets = saturate(much * 3 - float3(0, 1, 2));
+    float2 at = UV * Tiles, dx = ddx(at), dy = ddy(at);
+    float around[4];
+    for (int i = 0; i < 4; ++i)
+    {
+        float2 step_ = (i < 2 ? float2(1, 0) : float2(0, 1)) * ((i & 1) ? -1.0 : 1.0) / 1024.0;
+        float3 strands = Hair.SampleGrad(HairSampler, at + step_, dx, dy).rgb * sets;
+        around[i] = max(strands.r, max(strands.g, strands.b));
+    }
+    slope += float3(around[1] - around[0], around[3] - around[2], 0) * 0.35;
+}
+return normalize(In + slope);
 )");
 
 	/**
@@ -243,45 +265,64 @@ return normalize(In + float3(-across, -down, 0) * 5.0 * On);
 			Set->Inputs.AddDefaulted_GetRef().Connect(0, Custom);
 			return Custom;
 		};
-		UMaterialExpressionCustom* Colour = Change(MP_BaseColor, ColourCode, CMOT_Float3, Ink, InkOn);
+		const auto Object = [&Make](const TCHAR* Name, UTexture* Texture)
 		{
-			auto* Cover = CastChecked<UMaterialExpressionTextureObjectParameter>(Make(UMaterialExpressionTextureObjectParameter::StaticClass()));
-			Cover->ParameterName = TEXT("HoamatCover");
-			Cover->Texture = LoadObject<UTexture>(nullptr, TEXT("/MetaHumanCharacter/Textures/Shared/1K/T_Underwear_M.T_Underwear_M"));
-			Cover->SamplerType = MaterialExpressionUtils::GetSamplerTypeForTexture(Cover->Texture);
-			FCustomInput& Added = Colour->Inputs.AddDefaulted_GetRef();
-			Added.InputName = TEXT("Cover");
-			Added.Input.Connect(0, Cover);
-			for (const TCHAR* Name : { TEXT("IsBody"), TEXT("Top") })
-			{
-				auto* Value = CastChecked<UMaterialExpressionScalarParameter>(Make(UMaterialExpressionScalarParameter::StaticClass()));
-				Value->ParameterName = *(FString(TEXT("Hoamat")) + Name);
-				FCustomInput& Input = Colour->Inputs.AddDefaulted_GetRef();
-				Input.InputName = Name;
-				Input.Input.Connect(0, Value);
-			}
-			const auto Extra = [Colour](const TCHAR* Name, UMaterialExpression* From)
-			{
-				FCustomInput& Input = Colour->Inputs.AddDefaulted_GetRef();
-				Input.InputName = Name;
-				Input.Input.Connect(0, From);
-			};
-			Extra(TEXT("Pigment"), Pigment);
-			Extra(TEXT("PigmentOn"), PigmentOn);
-			auto* Lum = CastChecked<UMaterialExpressionScalarParameter>(Make(UMaterialExpressionScalarParameter::StaticClass()));
-			Lum->ParameterName = TEXT("HoamatLum");
-			Lum->DefaultValue = 0.2f;
-			Extra(TEXT("Lum"), Lum);
-			for (const TCHAR* Name : { TEXT("Pale"), TEXT("Mark") })
-			{
-				auto* Value = CastChecked<UMaterialExpressionVectorParameter>(Make(UMaterialExpressionVectorParameter::StaticClass()));
-				Value->ParameterName = *(FString(TEXT("Hoamat")) + Name);
-				Value->DefaultValue = FLinearColor::White;
-				Extra(Name, Value);
-			}
-		}
-		Change(MP_Roughness, RoughnessCode, CMOT_Float1, Relief, ReliefOn);
-		Change(MP_Normal, NormalCode, CMOT_Float3, Relief, ReliefOn);
+			auto* Out = CastChecked<UMaterialExpressionTextureObjectParameter>(Make(UMaterialExpressionTextureObjectParameter::StaticClass()));
+			Out->ParameterName = Name;
+			Out->Texture = Texture;
+			Out->SamplerType = MaterialExpressionUtils::GetSamplerTypeForTexture(Texture);
+			return Out;
+		};
+		const auto Scalar = [&Make](const TCHAR* Name, float Default)
+		{
+			auto* Out = CastChecked<UMaterialExpressionScalarParameter>(Make(UMaterialExpressionScalarParameter::StaticClass()));
+			Out->ParameterName = Name;
+			Out->DefaultValue = Default;
+			return Out;
+		};
+		const auto Vector = [&Make](const TCHAR* Name)
+		{
+			auto* Out = CastChecked<UMaterialExpressionVectorParameter>(Make(UMaterialExpressionVectorParameter::StaticClass()));
+			Out->ParameterName = Name;
+			Out->DefaultValue = FLinearColor::White;
+			return Out;
+		};
+		UMaterialExpression* Cover = Object(TEXT("HoamatCover"),
+			LoadObject<UTexture>(nullptr, TEXT("/MetaHumanCharacter/Textures/Shared/1K/T_Underwear_M.T_Underwear_M")));
+		UMaterialExpression* IsBody = Scalar(TEXT("HoamatIsBody"), 0);
+		UMaterialExpression* Top = Scalar(TEXT("HoamatTop"), 0);
+		UMaterialExpression* Hair = Object(TEXT("HoamatHair"), Black);
+		UMaterialExpression* Tiles = Scalar(TEXT("HoamatHairTiles"), 1);
+		const auto Extra = [](UMaterialExpressionCustom* To, const TCHAR* Name, UMaterialExpression* From)
+		{
+			FCustomInput& Input = To->Inputs.AddDefaulted_GetRef();
+			Input.InputName = Name;
+			Input.Input.Connect(0, From);
+		};
+
+		UMaterialExpressionCustom* Colour = Change(MP_BaseColor, ColourCode, CMOT_Float3, Ink, InkOn);
+		Extra(Colour, TEXT("Cover"), Cover);
+		Extra(Colour, TEXT("IsBody"), IsBody);
+		Extra(Colour, TEXT("Top"), Top);
+		Extra(Colour, TEXT("Pigment"), Pigment);
+		Extra(Colour, TEXT("PigmentOn"), PigmentOn);
+		Extra(Colour, TEXT("Lum"), Scalar(TEXT("HoamatLum"), 0.2f));
+		Extra(Colour, TEXT("Pale"), Vector(TEXT("HoamatPale")));
+		Extra(Colour, TEXT("Mark"), Vector(TEXT("HoamatMark")));
+		Extra(Colour, TEXT("Hair"), Hair);
+		Extra(Colour, TEXT("Tiles"), Tiles);
+		Extra(Colour, TEXT("HairColour"), Vector(TEXT("HoamatHairColour")));
+		UMaterialExpressionCustom* Rough = Change(MP_Roughness, RoughnessCode, CMOT_Float1, Relief, ReliefOn);
+		Extra(Rough, TEXT("Pigment"), Pigment);
+		Extra(Rough, TEXT("PigmentOn"), PigmentOn);
+		UMaterialExpressionCustom* Normal = Change(MP_Normal, NormalCode, CMOT_Float3, Relief, ReliefOn);
+		Extra(Normal, TEXT("Cover"), Cover);
+		Extra(Normal, TEXT("IsBody"), IsBody);
+		Extra(Normal, TEXT("Top"), Top);
+		Extra(Normal, TEXT("Pigment"), Pigment);
+		Extra(Normal, TEXT("PigmentOn"), PigmentOn);
+		Extra(Normal, TEXT("Hair"), Hair);
+		Extra(Normal, TEXT("Tiles"), Tiles);
 		Editor->MaterialAttributes.Connect(0, Set);
 	}
 
