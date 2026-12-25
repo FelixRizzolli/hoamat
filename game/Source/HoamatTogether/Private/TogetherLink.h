@@ -33,4 +33,6 @@ TUniquePtr<FTogetherLink> MakeSoundLink(UHoamatTogetherSubsystem& Hub);
 TUniquePtr<FTogetherLink> MakePlayerLink(UHoamatTogetherSubsystem& Hub);
 TUniquePtr<FTogetherLink> MakePeopleLink(UHoamatTogetherSubsystem& Hub);
 TUniquePtr<FTogetherLink> MakeDestructionLink(UHoamatTogetherSubsystem& Hub);
+TUniquePtr<FTogetherLink> MakeScreensLink(UHoamatTogetherSubsystem& Hub);
 TUniquePtr<FTogetherLink> MakeAnimalsLink(UHoamatTogetherSubsystem& Hub);
+TUniquePtr<FTogetherLink> MakeSaveLink(UHoamatTogetherSubsystem& Hub);
