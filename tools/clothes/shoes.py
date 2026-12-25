@@ -97,10 +97,11 @@ def upper(foot, spec, top):
     width = np.ptp(foot.s[(foot.t > foot.toe - 6) & (foot.points[:, 2] < 6)])
     centre = foot.s[(foot.t > foot.toe - 6) & (foot.points[:, 2] < 6)].mean()
     box = []
+    narrow = spec.get('toe_wide', 1.0)
     for t, w, h in ((foot.toe - 6, 0.5, spec.get('toe_height', 4.6) + 0.8), (foot.toe - 2.5, 0.49, spec.get('toe_height', 4.6)),
                     (foot.toe + 0.2, 0.36, spec.get('toe_height', 4.6) - 1.0), (foot.toe + spec.get('beyond', 1.1), 0.2, 2.4)):
         for a in np.linspace(0, np.pi, 12):
-            box.append(foot.at(t, centre - np.cos(a) * (width * w + ease), 0.2 + np.sin(a) ** 0.7 * h))
+            box.append(foot.at(t, centre - np.cos(a) * (width * w * narrow + ease), 0.2 + np.sin(a) ** 0.7 * h))
     chosen = (foot.t > foot.toe - 9) & (foot.points[:, 2] < 7)
     parts.append(np.concatenate([foot.slice(chosen, ease), np.array(box[:12])]))
     parts.append(np.array(box[:24]))
@@ -173,6 +174,9 @@ def sole(foot, spec, garment, cloth_above):
             t, s = outline[i] + normals[i] * out
             lug = 0.45 if k <= 2 and spec.get('lugs', False) and (length[i] % 2.6) < 0.9 and k > 0 else 0
             zz = z + toe_spring(t) * spring * (1 if k < 6 else 0.8) + lug
+            # a heel of its own: the sole rises under the arch of the foot
+            if k < 3:
+                zz += spec.get('arch', 0.0) * step(foot.heel + 5.5, foot.heel + 6.5, t) * step(foot.toe - 8.5, foot.toe - 12.5, t)
             p = foot.at(t - normals[i][0] * lug * 0.6, s - normals[i][1] * lug * 0.6, zz)
             points.append(p)
             anchors.append(foot.anchor(p))

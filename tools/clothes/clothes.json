@@ -45,6 +45,7 @@
     {
       "slot": "shoes", "id": "boots", "layer": 2, "kind": "shoes",
       "shape": {"lift": 2.4, "top": 8.5, "ease": 0.6, "lugs": true, "lip": 0.45, "band": 0.55, "spring": 1.4},
+      "people": {"Woman": {"lift": 2.6, "arch": 1.2, "lugs": false, "lip": 0.2, "ease": 0.38, "toe_wide": 0.8, "toe_height": 3.7, "beyond": 1.7, "spring": 0.9, "top": 11.0, "shaft": 0.05, "padding": 0.3, "tongue": 0.5, "tab": 0.3, "lace": 0.19}},
       "stitch": {"seam": [], "hem": [0.7], "patch": [0.18, 0.42]},
       "materials": {
         "main": {"fabric": "leather", "colour": [0.105, 0.052, 0.024], "worn": [0.2, 0.13, 0.08], "rough": 0.55, "cloth": 0.1, "stitch": [0.28, 0.18, 0.08], "wear": 0.6, "tile": 9},
@@ -57,6 +58,7 @@
     {
       "slot": "shoes", "id": "trainers", "layer": 2, "kind": "shoes",
       "shape": {"lift": 1.9, "top": 0.8, "ease": 0.45, "lip": 0.35, "band": 0.62, "spring": 1.7, "toe_height": 4.0, "cap": 3.6, "heel_height": 7.5, "side_panel": true, "tongue": 2.4, "tab": 1.0, "padding": 0.55, "creases": 0.5, "lace": 0.27, "lace_end": 9.0},
+      "people": {"Woman": {"lift": 1.6, "lip": 0.2, "ease": 0.32, "toe_wide": 0.84, "toe_height": 3.2, "cap": 2.8, "heel_height": 6.5, "tongue": 1.2, "tab": 0.5, "padding": 0.35, "lace": 0.2, "band": 0.5, "shaft": 0.1}},
       "stitch": {"seam": [], "hem": [0.6], "patch": [0.18, 0.4]},
       "materials": {
         "main": {"fabric": "canvas", "colour": [0.16, 0.17, 0.19], "thread": [0.06, 0.06, 0.07], "threads": 0.6, "rough": 0.85, "cloth": 0.4, "wear": 0.3, "tile": 3},
@@ -177,6 +179,7 @@
     {
       "slot": "shoes", "id": "hay", "layer": 2, "kind": "shoes",
       "shape": {"lift": 2.8, "top": 13.0, "ease": 0.6, "lugs": true, "lip": 0.45, "band": 0.55, "spring": 1.8},
+      "people": {"Woman": {"lift": 2.6, "arch": 1.0, "lip": 0.28, "ease": 0.42, "toe_wide": 0.86, "toe_height": 3.9, "spring": 1.2, "top": 12.0, "shaft": 0.08, "padding": 0.35, "lace": 0.2}},
       "stitch": {"seam": [], "hem": [0.7], "patch": [0.18, 0.42]},
       "materials": {
         "main": {"fabric": "leather", "colour": [0.028, 0.017, 0.011], "worn": [0.11, 0.075, 0.05], "rough": 0.5, "cloth": 0.1, "stitch": [0.28, 0.18, 0.08], "wear": 0.75, "tile": 9},
