@@ -26,6 +26,13 @@ if (-not ($LevelOnly -or $HairOnly)) {
     & $Python "$root\tools\make_skin_art.py" "$root\build\character\skin_art"
     if ($LASTEXITCODE) { throw 'The skin pictures could not be drawn, pass a Python with numpy and pillow with -Python.' }
 }
+if ($HairOnly) {
+    # existing assets cannot be created again
+    foreach ($person in 'Man', 'Woman') {
+        $folder = "$root\game\Content\Hoamat\Characters\Test\Generated\$person"
+        Remove-Item -Recurse -Force "$folder\Grooms", "$folder\DA_Hair.uasset" -ErrorAction SilentlyContinue
+    }
+}
 $arguments = @("`"$root\game\Hoamat.uproject`"", '/Engine/Maps/Entry', '-ExecCmds="py bake_character.py"',
     '-RenderOffscreen', '-unattended', '-nosplash', "-abslog=`"$log`"")
 if ($LevelOnly) { $arguments += '-LevelOnly' }
