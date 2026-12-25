@@ -149,7 +149,7 @@ def tucked(body, points, over=0.0):
         z = points[i, 2] - waist
         if z > 0 and share[body.triangles[body.tree.find_nearest(Vector(points[i]))[2]][0]] > 0.5:
             continue
-        target = float(np.interp(z, [-2.5, 0.5, 4, 8], [0.08, 0.45, 1.1, 1.5])) + over[i]
+        target = float(np.interp(z, [-6, -2.5, 0.5, 4, 8], [-0.9, 0.05, 0.45, 1.1, 1.5])) + over[i] * step(-6, -2, z)
         amount = max(h - target, 0) * float(step(19, 8, z))
         out[i] = points[i] - n * amount
     return out
