@@ -37,6 +37,8 @@ class HOAMATPEOPLE_API IPeopleOffers
 public:
 	virtual ~IPeopleOffers() = default;
 	virtual TArray<FPeopleOffer> Offers(FName Person) const = 0;
+	/** The player has a reason to meet this person now. These get a body even while the stand-in figures are off. */
+	virtual bool IsAwaited(FName Person) const { return Offers(Person).Num() > 0; }
 	/** False if it is not possible now; Answer then says why */
 	virtual bool Accept(FName Offer, FText& Answer) = 0;
 };

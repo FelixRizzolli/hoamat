@@ -293,13 +293,17 @@ void FPeopleSim::CheckLevels(float Seconds)
 
 void FPeopleSim::TryAppear(int32 Person)
 {
-	if (bWithoutBodies || Data->Persons[Person].Home < 0 || Hiding.Contains(Person))
+	if (Data->Persons[Person].Home < 0 || Hiding.Contains(Person))
 	{
 		return;
 	}
 	const FPeopleWhere Where = Planner.Where(Person, Now, *Movement);
 	const float Distance = FVector2D::Distance(Where.Pos, Flat(View.Player));
 	if (Distance > (Where.bIndoor ? Settings->IndoorDistance : Settings->AppearDistance) * M)
+	{
+		return;
+	}
+	if (bOnlyAwaited && (!Offers || !Offers->IsAwaited(Data->Persons[Person].Id)))
 	{
 		return;
 	}

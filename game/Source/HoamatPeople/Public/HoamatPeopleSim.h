@@ -240,8 +240,8 @@ public:
 	// --- state
 
 	bool HasBody(int32 Person) const { return LiveIndex.IsValidIndex(Person) && LiveIndex[Person] >= 0; }
-	/** Nobody gets a body: there is nothing to show them with */
-	bool bWithoutBodies = false;
+	/** Only those get a body whom the player has a reason to meet, see IPeopleOffers::IsAwaited */
+	bool bOnlyAwaited = false;
 
 	/** The real position of a visible person, otherwise the one from the plan */
 	FVector PositionOf(int32 Person) const;

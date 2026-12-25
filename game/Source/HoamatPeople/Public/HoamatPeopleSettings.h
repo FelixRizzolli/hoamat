@@ -81,7 +81,7 @@ public:
 
 	/**
 	 * Shows the stand-in figures as long as there are no other bodies. Off: everybody lives the day as planned,
-	 * but nobody is to be seen, spoken to or run over.
+	 * but only those are to be seen and spoken to who have a job for the player or are part of one.
 	 */
 	UPROPERTY(Config, EditAnywhere, Category = "Detail")
 	bool bShowStandIns = true;

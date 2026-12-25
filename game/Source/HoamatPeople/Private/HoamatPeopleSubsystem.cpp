@@ -110,7 +110,7 @@ bool UHoamatPeopleSubsystem::StartPeople(const FString& Folder)
 		Bodies ? *Bodies : *StandInBodies, Settings->Seed);
 
 	Sim->ConnectOffers(Offers);
-	Sim->bWithoutBodies = !Bodies && !ShowsStandIns();
+	Sim->bOnlyAwaited = !Bodies && !ShowsStandIns();
 
 	auto Name = [this](int32 Person) { return Data->Persons[Person].Id; };
 	Sim->OnSaid.AddWeakLambda(this, [this, Name](const FPeopleLine& Line) { OnRemark.Broadcast(Name(Line.Person), GetPersonName(Name(Line.Person)), Line.Text); });
@@ -133,7 +133,7 @@ void UHoamatPeopleSubsystem::Reconnect()
 {
 	if (Sim)
 	{
-		Sim->bWithoutBodies = !Bodies && !ShowsStandIns();
+		Sim->bOnlyAwaited = !Bodies && !ShowsStandIns();
 		Sim->Connect(PeopleWorld ? *PeopleWorld : *StandInWorld, Movement ? *Movement : *StandInMovement, Bodies ? *Bodies : *StandInBodies);
 	}
 }

@@ -865,6 +865,50 @@ bool FPeoplePosesTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPeopleAwaitedTest, "Hoamat.People.Awaited", Flags)
+bool FPeopleAwaitedTest::RunTest(const FString&)
+{
+	// without stand-in figures only those get a body who have a job for the player
+	struct FOneGiver final : FTestOffers
+	{
+		FName Giver;
+		virtual TArray<FPeopleOffer> Offers(FName Person) const override { return Person == Giver ? FTestOffers::Offers(Person) : TArray<FPeopleOffer>(); }
+	};
+	FTestPeople T;
+	if (!TestTrue(TEXT("data loads"), T.Load()))
+	{
+		return false;
+	}
+	T.Start(FDateTime(2026, 6, 13, 11), 4, 1);
+	T.StandAt(T.Square());
+	T.Sim.Resync();
+	T.Run(3);
+	const int32 Giver = T.FindAdult([](const FPeoplePerson&) { return true; }, 60);
+	if (!TestTrue(TEXT("somebody is at the square"), Giver >= 0))
+	{
+		return false;
+	}
+	T.Sim.bOnlyAwaited = true;
+	T.Sim.Resync();
+	T.Run(3);
+	TestEqual(TEXT("without jobs nobody has a body"), T.Sim.Stats.Bodies, 0);
+
+	FOneGiver Jobs;
+	Jobs.Giver = T.Data.Persons[Giver].Id;
+	T.Sim.ConnectOffers(&Jobs);
+	T.StandAt(FVector2D(T.Sim.PositionOf(Giver)) - FVector2D(150, 0));
+	T.Sim.Resync();
+	T.Run(1);
+	TestTrue(TEXT("the giver has one"), T.Sim.HasBody(Giver));
+	TestEqual(TEXT("and nobody else"), T.Sim.Stats.Bodies, 1);
+	T.StandAt(FVector2D(T.Sim.PositionOf(Giver)) - FVector2D(150, 0));
+	T.Tick(0.05f);
+	TestTrue(TEXT("and can be talked to"), T.Sim.StartTalk(Giver));
+	T.Sim.EndTalk();
+	T.Sim.ConnectOffers(nullptr);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPeopleTalkTest, "Hoamat.People.Talk", Flags)
 bool FPeopleTalkTest::RunTest(const FString&)
 {

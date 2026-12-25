@@ -3,6 +3,7 @@
 #if WITH_HOAMAT_PEOPLE
 
 #include "Engine/World.h"
+#include "GameFramework/Controller.h"
 #include "HoamatPeopleData.h"
 #include "HoamatPeopleInterfaces.h"
 #include "HoamatPeopleSubsystem.h"
@@ -12,6 +13,7 @@
 #include "HoamatVehicleTypes.h"
 #endif
 #if WITH_HOAMAT_PLAYER
+#include "HoamatInteractable.h"
 #include "HoamatPerson.h"
 #include "HoamatPlayerWorld.h"
 #endif
@@ -166,20 +168,28 @@ namespace
 		}
 		virtual bool WherePerson(FName Person, FVector2D& Out) const override
 		{
+			// the tasks only ask for persons who are part of a job
+			AskedAt.Add(Person, FPlatformTime::Seconds());
 			const FVector At = People.GetPersonLocation(Person);
 			Out = FVector2D(At) / 100;
 			return !At.IsZero();
 		}
+		bool WasAskedFor(FName Person) const
+		{
+			const double* At = AskedAt.Find(Person);
+			return At && FPlatformTime::Seconds() - *At < 60;
+		}
 
 	private:
 		UHoamatPeopleSubsystem& People;
+		mutable TMap<FName, double> AskedAt;
 	};
 
 	/** Jobs as answers in talks */
 	class FTaskOffers final : public IPeopleOffers
 	{
 	public:
-		explicit FTaskOffers(UHoamatTasksSubsystem& In) : Tasks(In) {}
+		FTaskOffers(UHoamatTasksSubsystem& In, const FTaskPeople& InFacts) : Tasks(In), Facts(InFacts) {}
 		virtual TArray<FPeopleOffer> Offers(FName Person) const override
 		{
 			TArray<FPeopleOffer> Out;
@@ -189,6 +199,7 @@ namespace
 			}
 			return Out;
 		}
+		virtual bool IsAwaited(FName Person) const override { return Facts.WasAskedFor(Person) || Tasks.GetOffers(Person).Num() > 0; }
 		virtual bool Accept(FName Offer, FText& Answer) override
 		{
 			const bool bStarted = Tasks.StartJob(Offer);
@@ -198,6 +209,7 @@ namespace
 
 	private:
 		UHoamatTasksSubsystem& Tasks;
+		const FTaskPeople& Facts;
 	};
 #endif
 
@@ -219,7 +231,7 @@ namespace
 			{
 				Facts = MakeUnique<FTaskPeople>(InPeople);
 				Tasks->ConnectPeople(Facts.Get());
-				Offers = MakeUnique<FTaskOffers>(*Tasks);
+				Offers = MakeUnique<FTaskOffers>(*Tasks, *Facts);
 				InPeople.ConnectOffers(Offers.Get());
 				struct FSeen { FHoamatCrimeSeen Seen; };
 				Hub.Listen<FSeen>(InPeople.OnCrimeSeen, [this](const FSeen& In)
@@ -280,6 +292,10 @@ namespace
 		virtual ~FPeopleLink() override
 		{
 #if WITH_HOAMAT_PLAYER
+			if (AActor* Old = Talker.IsValid() ? Talker->GetOwner() : nullptr)
+			{
+				Old->Destroy();
+			}
 			if (UHoamatPlayerWorld* Persons = Hub.GetWorld()->GetSubsystem<UHoamatPlayerWorld>())
 			{
 				Persons->OnDanger.Remove(Danger);
@@ -304,6 +320,9 @@ namespace
 			if (People.IsValid())
 			{
 				People->SetPlayerInVehicle(Cast<AHoamatVehicle>(Hub.PlayerPawn()) != nullptr);
+#if WITH_HOAMAT_PLAYER
+				OfferTalk();
+#endif
 			}
 		}
 
@@ -324,6 +343,57 @@ namespace
 #endif
 		FDelegateHandle Danger;
 		FName TalksWith;
+#if WITH_HOAMAT_PLAYER
+		/** One thing to use, it goes along with the person whom the player could talk to */
+		TWeakObjectPtr<UHoamatInteractable> Talker;
+		FName Partner;
+
+		void OfferTalk()
+		{
+			const AHoamatPerson* Me = Cast<AHoamatPerson>(Hub.PlayerPawn());
+			if (!Me || !Me->GetController())
+			{
+				Partner = NAME_None;
+			}
+			else
+			{
+				FVector Eye;
+				FRotator View;
+				Me->GetController()->GetPlayerViewPoint(Eye, View);
+				Partner = People->GetTalk().Person.IsNone() ? People->FindTalkPartner(Me->GetBodyLocation(), View.Vector()) : FName();
+				if (!Talker.IsValid() && !Partner.IsNone())
+				{
+					AActor* Owner = Hub.GetWorld()->SpawnActor<AActor>();
+					UHoamatInteractable* New = NewObject<UHoamatInteractable>(Owner, TEXT("Talk"));
+					New->SetMobility(EComponentMobility::Movable);
+					New->Kind = TEXT("person");
+					New->bMoves = true;
+					New->OnUsed.AddLambda([this](UHoamatInteractable&, AHoamatPerson&)
+					{
+						if (People.IsValid() && !Partner.IsNone())
+						{
+							People->StartTalk(Partner);
+						}
+					});
+					Owner->SetRootComponent(New);
+					New->RegisterComponent();
+					Talker = New;
+				}
+			}
+			if (!Talker.IsValid())
+			{
+				return;
+			}
+			Talker->bEnabled = !Partner.IsNone();
+			if (Talker->bEnabled)
+			{
+				// a little in front of the chest, so that the body itself is not in the way
+				const FVector Chest = People->GetPersonLocation(Partner) + FVector(0, 0, 125);
+				Talker->SetWorldLocation(Chest + (Me->GetBodyLocation() - Chest).GetSafeNormal2D() * 40);
+				Talker->Subject = People->GetPersonName(Partner);
+			}
+		}
+#endif
 
 		void ShowTalk()
 		{
