@@ -90,6 +90,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Save")
 	void SaveTo(const FString& Slot, const FString& Name);
 
+	/** Every started game has its own quick save */
 	UFUNCTION(BlueprintCallable, Category = "Save")
 	void QuickSave();
 
@@ -121,6 +122,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Save")
 	void LoadSlot(const FString& Slot);
 
+	/** Loads the quick save of the running game, never that of another one */
 	UFUNCTION(BlueprintCallable, Category = "Save")
 	void QuickLoad();
 
@@ -319,6 +321,7 @@ private:
 	void Save(const FString& Slot, EHoamatSlotKind Kind, const FString& Name);
 	void WritePending(const TSharedPtr<FPending>& Pending);
 	FString NextAutoSlot() const;
+	FString OwnQuickSlot() const;
 	void WatchSafety(float DeltaSeconds);
 	void WatchAutoSave(float DeltaSeconds);
 

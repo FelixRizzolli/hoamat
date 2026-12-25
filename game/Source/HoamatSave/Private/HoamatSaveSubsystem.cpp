@@ -30,7 +30,9 @@
 namespace
 {
 	const TCHAR* Extension = TEXT(".hsave");
+	/** The only quick save of all games in older versions, and of a map that was opened without a game */
 	const TCHAR* QuickSlot = TEXT("quick");
+	const TCHAR* QuickPrefix = TEXT("quick-");
 	const TCHAR* AutoPrefix = TEXT("auto-");
 	const TCHAR* ManualPrefix = TEXT("slot-");
 	const FName WorldBlock = TEXT("world");
@@ -39,9 +41,14 @@ namespace
 	/** Speed is compared over this time, so that single frames on a bump are no crash */
 	constexpr float MotionStep = 0.1f;
 
+	FString ShortId(const FGuid& Game)
+	{
+		return Game.ToString(EGuidFormats::DigitsLower).Left(8);
+	}
+
 	EHoamatSlotKind KindOf(const FString& Slot)
 	{
-		return Slot == QuickSlot ? EHoamatSlotKind::Quick : Slot.StartsWith(AutoPrefix) ? EHoamatSlotKind::Auto : EHoamatSlotKind::Manual;
+		return Slot == QuickSlot || Slot.StartsWith(QuickPrefix) ? EHoamatSlotKind::Quick : Slot.StartsWith(AutoPrefix) ? EHoamatSlotKind::Auto : EHoamatSlotKind::Manual;
 	}
 
 	FString MapOf(const UWorld* World)
@@ -420,7 +427,12 @@ void UHoamatSaveSubsystem::SaveTo(const FString& Slot, const FString& Name)
 
 void UHoamatSaveSubsystem::QuickSave()
 {
-	Save(QuickSlot, EHoamatSlotKind::Quick, FString());
+	Save(OwnQuickSlot(), EHoamatSlotKind::Quick, FString());
+}
+
+FString UHoamatSaveSubsystem::OwnQuickSlot() const
+{
+	return Game.IsValid() ? QuickPrefix + ShortId(Game) : FString(QuickSlot);
 }
 
 void UHoamatSaveSubsystem::RequestAutoSave(FName Reason)
@@ -454,7 +466,7 @@ void UHoamatSaveSubsystem::BlockAutoSave(FName Who, bool bBlock)
 
 FString UHoamatSaveSubsystem::NextAutoSlot() const
 {
-	const FString Prefix = AutoPrefix + (Game.IsValid() ? Game.ToString(EGuidFormats::DigitsLower).Left(8) + TEXT("-") : FString());
+	const FString Prefix = AutoPrefix + (Game.IsValid() ? ShortId(Game) + TEXT("-") : FString());
 	FString Oldest;
 	FDateTime When = FDateTime::MaxValue();
 	for (int32 i = 1; i <= Tuning.AutoSlots; ++i)
@@ -691,7 +703,13 @@ bool UHoamatSaveSubsystem::GetContinueSlot(FHoamatSlotInfo& Out) const
 
 void UHoamatSaveSubsystem::QuickLoad()
 {
-	LoadSlot(QuickSlot);
+	// the slots are sorted, the newest first
+	const FString Own = OwnQuickSlot();
+	const FHoamatSlotInfo* Found = Slots.FindByPredicate([this, &Own](const FHoamatSlotInfo& S)
+	{
+		return S.CanLoad() && (S.Slot == Own || (S.Slot == QuickSlot && S.Game == Game));
+	});
+	LoadSlot(Found ? Found->Slot : Own);
 }
 
 void UHoamatSaveSubsystem::Continue()

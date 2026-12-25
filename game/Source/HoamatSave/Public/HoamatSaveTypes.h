@@ -35,7 +35,7 @@ enum class EHoamatSlotKind : uint8
 {
 	/** Made and named by the player */
 	Manual,
-	/** The one quick save */
+	/** The quick save of a game */
 	Quick,
 	/** One of the automatic saves, which replace each other in turn */
 	Auto
@@ -62,7 +62,7 @@ struct HOAMATSAVE_API FHoamatSlotInfo
 {
 	GENERATED_BODY()
 
-	/** Name of the slot in all calls: "quick", "auto-<game>-1", "slot-..." */
+	/** Name of the slot in all calls: "quick-<game>", "auto-<game>-1", "slot-..." */
 	UPROPERTY(BlueprintReadOnly, Category = "Save")
 	FString Slot;
 

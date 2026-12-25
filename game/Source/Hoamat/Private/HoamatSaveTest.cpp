@@ -734,6 +734,45 @@ void UHoamatSaveTest::BuildTravel()
 	});
 	LoadAnd([](UHoamatSaveSubsystem& S) { S.Continue(); }, EHoamatSaveResult::Ok, TEXT("continue the new game"));
 	Do([this] { Check(Save().GetGameName() == TEXT("Zweiter Anlauf") && Save().GetGameNumber() == 1, TEXT("the name is loaded with it")); });
+
+	// the quick save of every game
+	const TSharedRef<FString> Own = MakeShared<FString>();
+	LoadAnd([](UHoamatSaveSubsystem& S) { S.QuickLoad(); }, EHoamatSaveResult::NotFound, TEXT("no quick load from another game"));
+	Until(TEXT("safe for the quick save"), 30, [this] { return Save().IsSafe(); });
+	Wait(1.5f);
+	SaveAnd([this](UHoamatSaveSubsystem& S)
+	{
+		Money.Cents = 501;
+		S.QuickSave();
+	}, EHoamatSaveResult::Ok, TEXT("quick save of the new game"));
+	Do([this, Own]
+	{
+		FHoamatSlotInfo Mine, Old;
+		Save().GetContinueSlot(Mine);
+		*Own = Mine.Slot;
+		Check(Mine.Kind == EHoamatSlotKind::Quick && Mine.Slot.StartsWith(TEXT("quick-")), TEXT("it has its own slot: ") + Mine.Slot);
+		Check(Save().FindSlot(TEXT("quick"), Old) && Old.Game != Mine.Game, TEXT("the quick save of the other game is still there"));
+		Money.Cents = 0;
+	});
+	LoadAnd([](UHoamatSaveSubsystem& S) { S.QuickLoad(); }, EHoamatSaveResult::Ok, TEXT("quick load of the new game"));
+	Do([this, Own]
+	{
+		Check(Money.Cents == 501, TEXT("it is its own save"));
+		// as an older version has left it: this game in the shared slot
+		Save().Flush();
+		TArray<uint8> Bytes;
+		Check(FFileHelper::LoadFileToArray(Bytes, *Save().FileOf(*Own)) && FFileHelper::SaveArrayToFile(Bytes, *Save().FileOf(TEXT("quick"))), TEXT("a save of an older version"));
+		Save().DeleteSlot(*Own);
+		Save().RefreshSlots();
+		Save().Flush();
+		Money.Cents = 0;
+	});
+	LoadAnd([](UHoamatSaveSubsystem& S) { S.QuickLoad(); }, EHoamatSaveResult::Ok, TEXT("the old shared slot is still read"));
+	Do([this]
+	{
+		FHoamatSlotInfo Old;
+		Check(Money.Cents == 501 && Save().FindSlot(TEXT("quick"), Old) && Old.Kind == EHoamatSlotKind::Quick, TEXT("with what was in it"));
+	});
 }
 
 // --- settings and keys
