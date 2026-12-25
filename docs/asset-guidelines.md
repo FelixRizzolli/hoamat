@@ -14,6 +14,7 @@ Every asset follows these rules, so that work done in parallel fits together.
 |---|---|---|
 | `HoamatWorld` | Terrain, roads, streaming | Engine only |
 | `HoamatVehicles` | Vehicle physics | Engine only |
+| `HoamatSound` | Generated sound: engines, tyres, steps, breaking, animals, bells, volume groups | Engine only |
 | `Hoamat` | Game rules, player | `HoamatWorld`, `HoamatVehicles` |
 | `HoamatEditor` | Import tools, never shipped | `HoamatWorld` |
 

@@ -50,6 +50,11 @@ The vehicles are described in `game/Content/Python/vehicles.json`. After changin
 `tools/vehicles/`, close the editor and run `tools\import-vehicles.ps1`. Models made elsewhere are described in `docs/asset-guidelines.md`. `tools\test-vehicles.ps1` drives
 every vehicle without a window and logs speeds and wheel contact.
 
+All sounds are generated while the game runs. Engines, grounds, breaking things, animals and bells are
+described in `game/Content/Hoamat/Sound/*.json`. `tools\test-sound.ps1` checks them without a window and
+writes every sound to `build\sound-test` for listening. The vehicle radio plays the scores in `music.json` and
+shows the spoken items of `radio.json` as subtitles.
+
 ## Rebuild a detailed area
 
 Road widths, smoothing, pavements and bridges are tuned in `pipeline/road_style.json`.
