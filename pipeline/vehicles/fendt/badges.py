@@ -36,7 +36,7 @@ def text(body, size, origin, right, up, mat='Letter', width=None, shear=0.0):
     me.materials.append(materials.get(mat))
     ob = bpy.data.objects.new('text', me)
     bpy.context.collection.objects.link(ob)
-    geo.PARTS.setdefault('Badges', []).append(ob)
+    geo.put(ob, 'Badges')
     return ob
 
 
@@ -67,25 +67,57 @@ def wrap(tree, mesh, s, lift):
         v.co = side_point(tree, v.co.x, v.co.z, s, lift + max(s * v.co.y - 1.0, 0.0))
 
 
+def stripe_z(x):
+    return 1.470 - 0.030 * x ** 2 - 0.012 * x
+
+
+def drop_slivers(mesh):
+    """Font outlines leave triangles without area; they show nothing and disturb the shading in the game."""
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_area() < 1e-10], context='FACES')
+    bm.to_mesh(mesh)
+    bm.free()
+
+
 def build():
+    with geo.part('Bonnet'):
+        on_bonnet()
+    text('BZ  211 F', 0.108, (-1.5975, 0.010, 2.269), (0, -1, 0), (0, 0, 1), 'Trim', width=0.370)
+    for group in ('Badges', 'BonnetBadges'):
+        for o in geo.PARTS[group]:
+            if o.name.startswith('text'):
+                drop_slivers(o.data)
+
+
+def on_bonnet():
     tree = surface()
     for s in (1, -1):
-        # white and red stripe along the hood
-        for x0, x1, mat in ((0.09, 0.42, 'Letter'), (0.42, 0.86, 'Stripe'), (0.86, 1.00, 'Stripe')):
+        # white and red stripe along the hood, both with slanted ends
+        for x0, x1, mat in ((0.075, 0.405, 'White'), (0.415, 0.770, 'Stripe')):
             rows = []
-            for i in range(13):
-                x = x0 + (x1 - x0) * i / 12
-                z = 1.487 - 0.030 * x ** 2
-                half = 0.024 if x < 0.86 else 0.024 * (1.01 - x) / 0.15
-                rows.append([side_point(tree, x, z + half * f, s, 0.003) for f in (-1, -0.5, 0, 0.5, 1)])
+            for i in range(17):
+                row = []
+                for f in (-1, -0.5, 0, 0.5, 1):
+                    a0 = x0 + (0.0 if mat == 'White' else 0.022 * f)
+                    a1 = x1 + (0.022 * f if mat == 'White' else 0.045 * f)
+                    x = a0 + (a1 - a0) * i / 16
+                    row.append(side_point(tree, x, stripe_z(x) + 0.0235 * f, s, 0.002))
+                rows.append(row)
             geo.grid('stripe', rows, mat, group='Badges')
         # text is made on a flat plane at |y| = 1 and then laid onto the surface
-        for body, size, x, z, width, mat, shear in (('FENDT', 0.050, 0.625, 1.475, 0.26, 'Letter', 0.25),
-                                                     ('211 F  VARIO', 0.036, 0.255, 1.485, 0.25, 'Stripe', 0.0)):
+        for body, size, x, z, width, mat, shear in (('FENDT', 0.066, 0.590, stripe_z(0.59) + 0.004, 0.245, 'White', 0.22),
+                                                     ('211', 0.038, 0.165 if s < 0 else 0.325, stripe_z(0.165 if s < 0 else 0.325), 0.066, 'Trim', 0.0),
+                                                     ('F  VARIO', 0.026, 0.290 if s < 0 else 0.200, stripe_z(0.29 if s < 0 else 0.20) - 0.003, 0.135, 'Trim', 0.0)):
+            if s > 0 and body == 'FENDT':
+                continue
             o = text(body, size, (x, s, z), (-s, 0, s * 0.030), (0, 0, 1), mat, width=width, shear=shear)
             wrap(tree, o.data, s, 0.0065)
     # name on the grille and the triangle emblem above it
-    text('FENDT', 0.056, (1.492, 0, 1.180), (0, 1, 0), (-0.14, 0, 1), 'Letter', width=0.235, shear=0.12)
-    pts = [(1.508, 0.0, 1.405), (1.514, -0.048, 1.316), (1.514, 0.048, 1.316), (1.526, 0.0, 1.346)]
+    text('FENDT', 0.056, (1.507, 0, 1.196), (0, 1, 0), (0.24, 0, 1), 'Letter', width=0.215, shear=0.12)
+    pts = [(1.553, 0.0, 1.388), (1.535, -0.050, 1.300), (1.535, 0.050, 1.300), (1.560, 0.0, 1.330)]
     geo.obj('triangle', pts, [(0, 1, 3), (1, 2, 3), (2, 0, 3), (0, 2, 1)], 'Letter', group='Badges',
             smooth=False, bevel=0.003)
