@@ -228,6 +228,9 @@ class Builder:
         probe = Point(q)
         return any(o.contains(probe) for cover in covers for o in cover.near(probe.buffer(.05), None, 0, y))
 
+    def pavement_skirt(self, a, b, ya, yb, out):
+        self.skirt(a, b, ya, yb, out, out)
+
     def outer_skirt(self, l, k, side, width):
         """The skirt along the outer side of the verge of piece k."""
         edge = offsets(l['p'][k:k + 2], l['t'][k:k + 2], l['w'][k:k + 2] / 2 + width, side)
@@ -500,7 +503,7 @@ class Builder:
                 if road:
                     self.wall('Road', 'M_Kerb', a, b, base[0] - .03, base[1] - .03, kerb + .03, out, float(ends[0] % WRAP))
                 else:
-                    self.skirt(a, b, base[0] + kerb, base[1] + kerb, out, out)
+                    self.pavement_skirt(a, b, base[0] + kerb, base[1] + kerb, out)
 
     def gravel(self, l, k, side, width):
         quad = self.band(l, k, side, 0, width)

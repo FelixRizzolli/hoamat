@@ -514,6 +514,12 @@ class Builder(roadmesh.Builder):
 
     survey_walls = {}
 
+    def pavement_skirt(self, a, b, ya, yb, out):
+        """The outer side of a pavement is a plain edge, without the grass that grows into gravel."""
+        q = np.array([a, b, a + out * .7, b + out * .7])
+        foot = min(ya - 1.5, yb - 1.5, self.land(q[:, 0], q[:, 1]).min() - .6)
+        self.wall('Road', 'M_Concrete', a, b, foot, foot, 1., out, tops=(ya, yb))
+
     def skirt(self, a, b, ya, yb, out_a, out_b):
         """Where the measured land falls away right at the edge there is a retaining wall: with stones or joints."""
         if self.wall_at is None:
