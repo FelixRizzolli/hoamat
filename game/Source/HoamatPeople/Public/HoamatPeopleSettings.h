@@ -79,6 +79,13 @@ public:
 
 	// --- levels of detail
 
+	/**
+	 * Shows the stand-in figures as long as there are no other bodies. Off: everybody lives the day as planned,
+	 * but nobody is to be seen, spoken to or run over.
+	 */
+	UPROPERTY(Config, EditAnywhere, Category = "Detail")
+	bool bShowStandIns = true;
+
 	UPROPERTY(Config, EditAnywhere, Category = "Detail")
 	int32 MostBodies = 60;
 	/** Full simulation with senses */

@@ -293,7 +293,7 @@ void FPeopleSim::CheckLevels(float Seconds)
 
 void FPeopleSim::TryAppear(int32 Person)
 {
-	if (Data->Persons[Person].Home < 0 || Hiding.Contains(Person))
+	if (bWithoutBodies || Data->Persons[Person].Home < 0 || Hiding.Contains(Person))
 	{
 		return;
 	}

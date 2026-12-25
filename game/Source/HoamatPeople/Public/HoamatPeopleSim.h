@@ -240,6 +240,9 @@ public:
 	// --- state
 
 	bool HasBody(int32 Person) const { return LiveIndex.IsValidIndex(Person) && LiveIndex[Person] >= 0; }
+	/** Nobody gets a body: there is nothing to show them with */
+	bool bWithoutBodies = false;
+
 	/** The real position of a visible person, otherwise the one from the plan */
 	FVector PositionOf(int32 Person) const;
 	EHoamatReaction ReactionOf(int32 Person) const;

@@ -17,6 +17,18 @@ namespace
 {
 	/** Added to half the angle of the camera: a person at the edge of the picture counts as seen */
 	constexpr float ViewMargin = 8;
+
+	bool ShowsStandIns()
+	{
+#if !UE_BUILD_SHIPPING
+		// the pictures of tools/test-people.ps1 need them
+		if (FString(FCommandLine::Get()).Contains(TEXT("-PeopleLook")))
+		{
+			return true;
+		}
+#endif
+		return GetDefault<UHoamatPeopleSettings>()->bShowStandIns;
+	}
 }
 
 UHoamatPeopleSubsystem::UHoamatPeopleSubsystem() = default;
@@ -98,6 +110,7 @@ bool UHoamatPeopleSubsystem::StartPeople(const FString& Folder)
 		Bodies ? *Bodies : *StandInBodies, Settings->Seed);
 
 	Sim->ConnectOffers(Offers);
+	Sim->bWithoutBodies = !Bodies && !ShowsStandIns();
 
 	auto Name = [this](int32 Person) { return Data->Persons[Person].Id; };
 	Sim->OnSaid.AddWeakLambda(this, [this, Name](const FPeopleLine& Line) { OnRemark.Broadcast(Name(Line.Person), GetPersonName(Name(Line.Person)), Line.Text); });
@@ -120,6 +133,7 @@ void UHoamatPeopleSubsystem::Reconnect()
 {
 	if (Sim)
 	{
+		Sim->bWithoutBodies = !Bodies && !ShowsStandIns();
 		Sim->Connect(PeopleWorld ? *PeopleWorld : *StandInWorld, Movement ? *Movement : *StandInMovement, Bodies ? *Bodies : *StandInBodies);
 	}
 }
