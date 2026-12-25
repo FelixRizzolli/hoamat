@@ -12,6 +12,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
+#include "HoamatAnimalModel.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -188,6 +189,8 @@ void UHoamatAnimalsSubsystem::MakeLooks(const FString& Json)
 {
 	Looks.Reset();
 	Looks.SetNum(Core.Data.Species.Num());
+	Models.Reset();
+	Models.SetNum(Core.Data.Species.Num());
 	TSharedPtr<FJsonObject> Root;
 	const TSharedPtr<FJsonObject>* List = nullptr;
 	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json), Root) || !Root->TryGetObjectField(TEXT("species"), List))
@@ -218,6 +221,16 @@ void UHoamatAnimalsSubsystem::MakeLooks(const FString& Json)
 			continue;
 		}
 		const FJsonObject& J = **Item;
+		const TSharedPtr<FJsonObject>* Real = nullptr;
+		if (J.TryGetObjectField(TEXT("model"), Real))
+		{
+			Models[i] = FAnimalModel::Load(**Real, *Holder, S.View);
+			if (Models[i])
+			{
+				continue;
+			}
+			UE_LOG(LogHoamatAnimals, Warning, TEXT("%s: the model is not complete, a stand-in is drawn"), *S.Id.ToString());
+		}
 		FString Look, Mesh;
 		J.TryGetStringField(TEXT("look"), Look);
 		double Legs = 0.4;
@@ -302,9 +315,19 @@ void UHoamatAnimalsSubsystem::MakeLooks(const FString& Json)
 	}
 }
 
+FAnimalModel* UHoamatAnimalsSubsystem::GetModel(FName Species) const
+{
+	const int32 Index = Core.Data.Find(Species);
+	return Models.IsValidIndex(Index) ? Models[Index].Get() : nullptr;
+}
+
 int32 UHoamatAnimalsSubsystem::CountDrawn() const
 {
 	int32 Number = 0;
+	for (const TSharedPtr<FAnimalModel>& Model : Models)
+	{
+		Number += Model ? Model->CountDrawn() : 0;
+	}
 	for (const TArray<FPart>& Look : Looks)
 	{
 		Number += Look.Num() && Look[0].Mesh.IsValid() ? Look[0].Mesh->GetInstanceCount() : 0;
@@ -521,6 +544,13 @@ void UHoamatAnimalsSubsystem::Draw()
 			Part.Places.Reset();
 		}
 	}
+	for (const TSharedPtr<FAnimalModel>& Model : Models)
+	{
+		if (Model)
+		{
+			Model->Begin(GetWorld()->GetDeltaSeconds());
+		}
+	}
 	const float Time = GetWorld()->GetTimeSeconds();
 	for (const FAnimalHerd& Herd : Core.GetHerds())
 	{
@@ -534,8 +564,13 @@ void UHoamatAnimalsSubsystem::Draw()
 			{
 				continue;
 			}
-			TArray<FPart>& Look = Looks[Animal.Species];
 			const FVector2D At = Core.Shown(Herd, Animal);
+			if (FAnimalModel* Model = Models[Animal.Species].Get())
+			{
+				Model->Add(Animal, Herd.Group, Index == 0, ToCm(At, Animal.Up + Animal.Lift), S.Height, ViewerAt);
+				continue;
+			}
+			TArray<FPart>& Look = Looks[Animal.Species];
 			const bool bFar = Herd.Distance > S.Detail && FVector2D::Distance(At, ToMetres(ViewerAt)) > S.Detail;
 			// the pose of the stand-in: a few angles and heights
 			const EAnimalPose Pose = Animal.Pose;
@@ -600,6 +635,13 @@ void UHoamatAnimalsSubsystem::Draw()
 				}
 				Part.Places.Add(FTransform(Own, Place * Cm, Part.Size) * Whole);
 			}
+		}
+	}
+	for (const TSharedPtr<FAnimalModel>& Model : Models)
+	{
+		if (Model)
+		{
+			Model->End();
 		}
 	}
 	for (TArray<FPart>& Look : Looks)

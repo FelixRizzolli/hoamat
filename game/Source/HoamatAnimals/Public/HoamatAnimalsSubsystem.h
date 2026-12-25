@@ -6,6 +6,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "HoamatAnimalsSubsystem.generated.h"
 
+class FAnimalModel;
 class UBoxComponent;
 class UInstancedStaticMeshComponent;
 
@@ -218,6 +219,8 @@ public:
 	// --- for tests and tools
 
 	const FAnimalCore& GetCore() const { return Core; }
+	/** Null while the species is drawn as a stand-in */
+	FAnimalModel* GetModel(FName Species) const;
 	/** Other groups than those of the map */
 	void UseGroups(const TArray<FAnimalGroupData>& Groups, uint32 Seed = 1);
 	/** Looks from here instead of from the camera */
@@ -255,6 +258,8 @@ private:
 
 	FAnimalCore Core;
 	TArray<TArray<FPart>> Looks;
+	/** Per species, empty for the stand-ins */
+	TArray<TSharedPtr<FAnimalModel>> Models;
 	TArray<FMoverActor> Actors;
 	TArray<FAnimalMover> Movers;
 	float LookLeft = 0;
