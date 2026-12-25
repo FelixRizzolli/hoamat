@@ -40,6 +40,11 @@
 			"LoadingPhase": "Default"
 		},
 		{
+			"Name": "HoamatPeople",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "HoamatPlayer",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
