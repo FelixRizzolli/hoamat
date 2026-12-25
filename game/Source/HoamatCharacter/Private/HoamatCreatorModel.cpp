@@ -370,6 +370,7 @@ void FHoamatCreatorModel::Randomise(int32 Seed)
 	const TSharedPtr<FJsonObject> Limits = Child(Config, TEXT("random"));
 	const TSharedPtr<FJsonObject> Spreads = Child(Limits, TEXT("spreadById"));
 	const TSharedPtr<FJsonObject> Chances = Child(Limits, TEXT("chanceByPage"));
+	const TSharedPtr<FJsonObject> ChancesById = Child(Limits, TEXT("chanceById"));
 	double Spread = 0.5;
 	TArray<FString> Keep;
 	if (Limits)
@@ -399,6 +400,11 @@ void FHoamatCreatorModel::Randomise(int32 Seed)
 		if (Chances)
 		{
 			Chances->TryGetNumberField(Entry.Page.ToString(), Chance);
+		}
+		// what is rare in a village is rare here too
+		if (ChancesById)
+		{
+			ChancesById->TryGetNumberField(Entry.Id.ToString(), Chance);
 		}
 		if (Random.FRand() >= Chance)
 		{
@@ -437,6 +443,26 @@ void FHoamatCreatorModel::Randomise(int32 Seed)
 			if (Own.Num())
 			{
 				New.Colours.Add(Entry.Id, Own[Random.RandHelper(Own.Num())]);
+			}
+		}
+	}
+	// pairs, like the two eyes, are nearly always the same
+	if (const TSharedPtr<FJsonObject> Same = Child(Limits, TEXT("same")))
+	{
+		double Chance = 1;
+		Limits->TryGetNumberField(TEXT("sameChance"), Chance);
+		for (const auto& Pair : Same->Values)
+		{
+			const FName To(*FString(Pair.Key));
+			if (Keep.Contains(To.ToString()) || Random.FRand() >= Chance)
+			{
+				continue;
+			}
+			New.Choices.Remove(To);
+			if (const FName* From = New.Choices.Find(*Pair.Value->AsString()))
+			{
+				const FName Value = *From;
+				New.Choices.Add(To, Value);
 			}
 		}
 	}
