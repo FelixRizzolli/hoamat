@@ -61,6 +61,7 @@ private:
 	void Show(AHoamatCharacter& Character, int32 Slot);
 	void Colour(const AHoamatCharacter& Character, const FHoamatLook& Look, int32 Slot);
 	void WearHat(AHoamatCharacter& Character);
+	bool IsReady(int32 Slot) const;
 	void TakeOffHat();
 	void PlaceHat(AHoamatCharacter& Character);
 };

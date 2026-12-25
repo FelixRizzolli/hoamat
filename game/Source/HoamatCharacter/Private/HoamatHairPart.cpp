@@ -159,6 +159,19 @@ void UHoamatHairPart::Choose(int32 Slot, FName Id)
 	}
 }
 
+bool UHoamatHairPart::IsReady(int32 Slot) const
+{
+	const FSlot& State = Slots[Slot];
+	if (State.Loading && !State.Loading->HasLoadCompleted())
+	{
+		return false;
+	}
+	// uncooked, a binding is still being built after it has been loaded, and its groom draws nothing until then
+	const FHoamatHairAsset* Asset = Data->Find(SlotNames[Slot], State.Wanted);
+	const UGroomBindingAsset* Binding = Asset ? Asset->Binding.Get() : nullptr;
+	return !Binding || !Binding->IsCompiling();
+}
+
 bool UHoamatHairPart::IsLoading() const
 {
 	return Slots.ContainsByPredicate([](const FSlot& Slot) { return Slot.Wanted != Slot.Shown; });
@@ -394,7 +407,8 @@ void UHoamatHairPart::Tick(AHoamatCharacter& Character, float DeltaSeconds)
 	for (int32 Slot = 0; Slot < Slots.Num(); ++Slot)
 	{
 		FSlot& State = Slots[Slot];
-		if (State.Wanted != State.Shown && (!State.Loading || State.Loading->HasLoadCompleted()))
+		// the old groom stays until the new one can be drawn
+		if (State.Wanted != State.Shown && IsReady(Slot))
 		{
 			Show(Character, Slot);
 			bShown = true;

@@ -457,6 +457,9 @@ void AHoamatCharacterTestMode::TickScript(float DeltaSeconds)
 			}
 			return;
 		}
+		// "settle" takes the picture sooner, to see the first frames after a change
+		int32 Settle = SettleFrames;
+		Wanted.TryGetNumberField(TEXT("settle"), Settle);
 		if (Frames == 1)
 		{
 			ApplyShot(Wanted);
@@ -466,13 +469,13 @@ void AHoamatCharacterTestMode::TickScript(float DeltaSeconds)
 			// by now the body has taken its new shape
 			Frame(Wanted);
 		}
-		else if (Frames == SettleFrames)
+		else if (Frames == Settle)
 		{
 			bool bWithPanel = false;
 		Wanted.TryGetBoolField(TEXT("ui"), bWithPanel);
 		FScreenshotRequest::RequestScreenshot(OutDir / Wanted.GetStringField(TEXT("name")) + TEXT(".png"), bWithPanel, false);
 		}
-		else if (Frames == SettleFrames + 10)
+		else if (Frames == Settle + 10)
 		{
 			++Shot;
 			Frames = 0;
