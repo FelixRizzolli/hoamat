@@ -37,3 +37,13 @@ Four lights and ten views in a real room, undo/redo and before/after, tattoos th
 - Every garment and hair style at all-min and all-max without holes
 - Keyboard, mouse and gamepad alone are each enough; German, Italian, English; readable at 1280x720
 - Looks the same in the creator and in the game
+
+## Wishes of the other modules
+Not decided yet. Noted from their answers of 25 December 2026:
+
+- a button that ends the creator and goes back to the game with the look
+- a lighter version of the character for many passers-by
+- sitting, running, talking, waving, pointing, being frightened
+- moving around as the player's figure, with the animations of the walking module
+- children, made as such and not as small adults
+- invented uniforms for police and fire brigade

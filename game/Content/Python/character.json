@@ -9,11 +9,7 @@
       "faceTexture": 37,
       "bodyTexture": 1,
       "topUnderwear": false,
-      "garmentShape": "D",
-      "hair": [ "Hair_S_SideSweptFringe", "Hair_M_Layered", "Hair_L_Straight" ],
-      "beard": "Beard_S_Full",
-      "brows": "Eyebrows_M_Dense",
-      "lashes": "Eyelashes_S_Fine"
+      "garmentShape": "D"
     },
     {
       "name": "Woman",
@@ -27,10 +23,7 @@
       "sliders": {
         "body_height": { "low": { "body": { "Height": -13 } }, "high": { "body": { "Height": 15 } } },
         "body_belly": { "high": { "body": { "High Hip": 9, "Waist": 11 }, "swells": [{ "bone": "spine_02", "offset": [0, 0, -7], "radius": [11, 10], "depth": 4.5 }] } }
-      },
-      "hair": [ "Hair_S_Pixie", "Hair_M_BobStraight", "Hair_L_Straight" ],
-      "brows": "Eyebrows_M_Fine",
-      "lashes": "Eyelashes_L_SlightCurl"
+      }
     }
   ],
   "sliders": [

@@ -53,6 +53,7 @@ def prepare(subsystem, character, person, folder):
             commit(subsystem, character, person, u, face)
             colours.append(list(baker.save_face_maps(character, textures, True).values())[0])
         variant.set_editor_property('colours', colours)
+        variant.set_editor_property('relief', values['faceRelief'].get(str(face), 1.0))
         variants.append(variant)
         log(person['name'], 'face texture', face, 'done')
     # the first face is the one the head shape is read with
@@ -132,6 +133,9 @@ RELIEF = PLACE + '''float rest = 128.0 / 255.0;
 float cover = saturate(abs(picture - rest) * 6) * keep;
 return float4(lerp(rest, picture, Strength) * cover, 0, 0, cover);'''
 
+# What changes the colour of the skin itself, one channel each: added up where marks meet
+PIGMENT = PLACE + '''return float4(Ink.rgb * saturate(picture * Boost) * Strength * keep, 1);'''
+
 LINER = '''float low = 1, high = 0;
 for (int i = 0; i < 9; ++i)
 {
@@ -159,6 +163,7 @@ def tools(folder):
                                                                       ('ShadowOn', 'scalar', 1.0), ('LinerOn', 'scalar', 1.0)]),
         'stamp': tool_material(folder, 'M_SkinStamp', over, STAMP, stamp),
         'relief': tool_material(folder, 'M_SkinRelief', over, RELIEF, stamp),
+        'pigment': tool_material(folder, 'M_SkinPigment', unreal.BlendMode.BLEND_ADDITIVE, PIGMENT, stamp),
         'liner': tool_material(folder, 'M_SkinLipLiner', over, LINER, [uv, ('Lips', 'texture', black), ink, ('Strength', 'scalar', 1.0)]),
     }
 
@@ -184,7 +189,12 @@ def textures(values, folder):
         texture.set_editor_property('srgb', False)
         # they are drawn from once after loading, the small mips of a texture still streaming in would stay
         texture.set_editor_property('never_stream', True)
-        texture.set_editor_property('compression_settings', unreal.TextureCompressionSettings.TC_GRAYSCALE)
+        # the hair strands come in three sets, one per channel, and are seen through their smaller mips
+        texture.set_editor_property('compression_settings', unreal.TextureCompressionSettings.TC_MASKS
+                                    if path.stem == 'bodyhair_strands' else unreal.TextureCompressionSettings.TC_GRAYSCALE)
+        if path.stem == 'bodyhair_strands':
+            texture.set_editor_property('address_x', unreal.TextureAddress.TA_WRAP)
+            texture.set_editor_property('address_y', unreal.TextureAddress.TA_WRAP)
         found[path.stem] = texture
 
     def plugin(name, asset):
@@ -227,6 +237,8 @@ def finish(data, state, settings, folder):
             unreal.HoamatSkinBaker.add_overlay(material, shared)
             library.set_material_instance_static_switch_parameter_value(material, 'Basecolor Region Adjustments', True)
             library.update_material_instance(material)
+        if name.startswith('teeth'):
+            unreal.HoamatSkinBaker.add_teeth(material, shared)
         if name == 'body':
             body = material
         else:

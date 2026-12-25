@@ -169,10 +169,48 @@ class Materials:
         unreal.EditorAssetLibrary.save_loaded_asset(material)
         return material
 
+    def glass(self, look, name, folder):
+        """The lens of a pair of glasses: see-through, tinted, mirroring a little"""
+        master = self.glass_master()
+        instance = self.tools.create_asset(name, folder, unreal.MaterialInstanceConstant,
+                                           unreal.MaterialInstanceConstantFactoryNew())
+        library = self.library
+        library.set_material_instance_parent(instance, master)
+        library.set_material_instance_vector_parameter_value(instance, 'Colour', unreal.LinearColor(*look['colour'], 1))
+        library.set_material_instance_scalar_parameter_value(instance, 'Opacity', look['opacity'])
+        library.set_material_instance_scalar_parameter_value(instance, 'Rough', look['rough'])
+        library.update_material_instance(instance)
+        return instance
+
+    def glass_master(self):
+        path = f'{self.folder}/M_Lens'
+        if unreal.EditorAssetLibrary.does_asset_exist(path):
+            return unreal.load_asset(path)
+        library = self.library
+        material = self.tools.create_asset('M_Lens', self.folder, unreal.Material, unreal.MaterialFactoryNew())
+        material.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT)
+        material.set_editor_property('translucency_lighting_mode', unreal.TranslucencyLightingMode.TLM_SURFACE)
+        material.set_editor_property('two_sided', True)
+        library.set_material_usage(material, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH)
+        library.set_material_usage(material, unreal.MaterialUsage.MATUSAGE_MORPH_TARGETS)
+        for kind, name, value, output, y in (
+                ('VectorParameter', 'Colour', unreal.LinearColor(0.02, 0.02, 0.03, 1), unreal.MaterialProperty.MP_BASE_COLOR, 0),
+                ('ScalarParameter', 'Opacity', 0.1, unreal.MaterialProperty.MP_OPACITY, 200),
+                ('ScalarParameter', 'Rough', 0.04, unreal.MaterialProperty.MP_ROUGHNESS, 300)):
+            made = library.create_material_expression(material, getattr(unreal, 'MaterialExpression' + kind), -300, y)
+            made.set_editor_property('parameter_name', name)
+            made.set_editor_property('default_value', value)
+            library.connect_material_property(made, '', output)
+        library.recompile_material(material)
+        unreal.EditorAssetLibrary.save_loaded_asset(material)
+        return material
+
     def instance(self, entry, slot, folder):
         """The material of one slot of one garment"""
         look = entry['looks'][slot]
         fabric = look['fabric']
+        if fabric == 'glass':
+            return self.glass(look, f"MI_{entry['key']}_{slot}", folder)
         weave = self.texture(f'{fabric}_w', False)
         weave_normal = self.texture(f'{fabric}_n', True)
         detail = self.texture(f"{entry['detail']}_d", False, False)

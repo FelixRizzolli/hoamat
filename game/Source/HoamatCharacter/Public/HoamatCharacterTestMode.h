@@ -42,6 +42,8 @@ private:
 	FString OutDir;
 	int32 Shot = -1;
 	int32 Frames = 0;
+	int32 LoadingFrames = 0;
+	float LongestLoadingFrame = 0;
 	TArray<FString> Report;
 	TArray<double> FrameTimes;
 	TArray<double> GpuTimes;

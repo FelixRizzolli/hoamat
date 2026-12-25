@@ -911,6 +911,25 @@ void FHoamatCreatorDriver::BuildShots()
 		Add([this, Slider] { Widget->SetPage(TEXT("face")); });
 		Take(TEXT("face"));
 	}
+	// every preset on both people, and some people by chance, whole and close
+	for (int32 Person = 0; Person < M->NumPeople(); ++Person)
+	{
+		for (int32 Index = 0; Index < M->NumPresets() + 4; ++Index)
+		{
+			Add([this, Person, Index]
+			{
+				Model->SetPerson(Person);
+				if (Index < Model->NumPresets()) { Model->ApplyPreset(Index); }
+				else { Model->Randomise(100 + Index); }
+				Widget->SetPage(TEXT("body"));
+				Widget->FocusItem(TEXT("tab.body"));
+			});
+			Take(FString::Printf(TEXT("look_%d_%02d_full"), Person, Index));
+			Add([this] { Widget->SetPage(TEXT("face")); Widget->FocusItem(TEXT("tab.face")); });
+			Add([this] { Press(EKeys::Right); }, 10);
+			Take(FString::Printf(TEXT("look_%d_%02d_face"), Person, Index));
+		}
+	}
 	Add([this] { Model->SetPerson(1); Model->Randomise(7); Widget->SetPage(TEXT("body")); });
 	Add([this] { Widget->FocusItem(TEXT("tab.body")); }, 10);
 	Take(TEXT("woman_body"));

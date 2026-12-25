@@ -14,7 +14,7 @@
   },
   "garments": [
     {
-      "slot": "legs", "id": "jeans", "layer": 3, "kind": "trousers",
+      "slot": "legs", "id": "jeans", "texture": 2048, "layer": 3, "kind": "trousers",
       "people": {"Woman": {"thigh": 0.35, "knee": 0.8, "opening": 3.8, "rise": 11}},
       "shape": {"rise": 10, "hem": -1.6, "stack": 0.55},
       "stitch": {"seam": [0.22, 0.62], "hem": [1.9, 2.3], "patch": [0.2, 0.62]},
@@ -24,7 +24,7 @@
       }
     },
     {
-      "slot": "top", "id": "tshirt", "layer": 4, "kind": "upper",
+      "slot": "top", "id": "tshirt", "tuck": true, "layer": 4, "kind": "upper",
       "shape": {"sleeve": 0.34, "collar": "band"},
       "people": {"Woman": {"hang": 0.45, "gap": 0.35, "sleeve": 0.25, "hem": -1}},
       "stitch": {"seam": [], "hem": [1.7, 2.1], "patch": [0.2]},
@@ -67,7 +67,7 @@
       }
     },
     {
-      "slot": "shirt", "id": "shirt", "layer": 5, "kind": "upper",
+      "slot": "shirt", "id": "shirt", "texture": 2048, "tuck": true, "layer": 5, "kind": "upper",
       "shape": {"sleeve": 0.97, "hem": -8, "collar": "fold", "placket": 3.2, "pockets": ["chest"], "cuff": 5.5, "hug": 0.55, "v": 11, "neck": [7.2, 6.6, 5.8], "gap": 0.65, "hang": 0.6, "bunch": 0.45, "band_material": "main", "creases": 0.9},
       "people": {"Woman": {"hang": 0.4, "hem": -6}},
       "stitch": {"seam": [0.3], "hem": [1.2], "patch": [0.2]},
@@ -77,7 +77,7 @@
       }
     },
     {
-      "slot": "shirt", "id": "checked", "layer": 5, "kind": "upper",
+      "slot": "shirt", "id": "checked", "texture": 2048, "tuck": true, "layer": 5, "kind": "upper",
       "shape": {"sleeve": 0.6, "hem": -8, "collar": "fold", "placket": 3.2, "pockets": ["chest"], "cuff": 4.5, "hug": 0.6, "v": 12, "neck": [7.2, 6.6, 5.8], "gap": 0.65, "hang": 0.6, "bunch": 0.8, "band_material": "main"},
       "people": {"Woman": {"hang": 0.4, "hem": -6}},
       "stitch": {"seam": [0.3], "hem": [1.2], "patch": [0.2]},
@@ -124,7 +124,7 @@
       }
     },
     {
-      "slot": "legs", "id": "chino", "layer": 3, "kind": "trousers",
+      "slot": "legs", "id": "chino", "texture": 2048, "layer": 3, "kind": "trousers",
       "shape": {"rise": 10, "hem": -2, "stack": 0.25, "thigh": 0.9, "opening": 3.4, "creases": 0.7},
       "people": {"Woman": {"thigh": 0.5, "knee": 0.9, "rise": 11}},
       "stitch": {"seam": [0.25], "hem": [2.2], "patch": [0.25]},
@@ -155,7 +155,7 @@
       }
     },
     {
-      "slot": "jacket", "id": "work", "layer": 7, "kind": "upper",
+      "slot": "jacket", "id": "work", "texture": 2048, "layer": 7, "kind": "upper",
       "shape": {"sleeve": 0.98, "hem": -9, "collar": "fold", "leaf": 4.0, "stand": 3.2, "placket": 4.0, "button": "metal", "button_size": 0.9, "button_step": 11, "pockets": ["chests", "side"], "flaps": true, "cuff": 5, "band": 0, "thick": 0.6, "loose": 0.5, "gap": 0.85, "neck": [8.0, 7.4, 6.0], "bunch": 0.6, "edge": 0.35, "hug": 1.0, "band_material": "main", "creases": 0.9, "v": 14},
       "people": {"Woman": {"hang": 0.45, "loose": 0.3}},
       "stitch": {"seam": [0.3, 0.8], "hem": [1.6, 2.1], "patch": [0.25, 0.75]},
@@ -188,7 +188,7 @@
     },
     {
       "slot": "jacket", "id": "knit", "layer": 7, "kind": "upper",
-      "shape": {"sleeve": 0.98, "hem": -7, "collar": "band", "collar_width": 2.6, "placket": 3.6, "pockets": ["side"], "cuff": 6, "band": 6, "thick": 0.45, "loose": 0.3, "gap": 0.75, "neck": [7.8, 7.2, 5.8], "v": 19, "bunch": 0.6, "edge": 0.45, "hug": 0.55, "first_button": 1.5, "button_size": 0.9, "button_step": 10, "creases": 0.8},
+      "shape": {"sleeve": 0.98, "hem": -7, "collar": "band", "collar_width": 2.6, "placket": 3.6, "pockets": ["side"], "cuff": 6, "band": 6, "thick": 0.45, "loose": 0.3, "gap": 0.75, "neck": [9.4, 8.0, 6.0], "v": 19, "bunch": 0.6, "edge": 0.45, "hug": 0.55, "first_button": 1.5, "button_size": 0.9, "button_step": 10, "creases": 0.8},
       "people": {"Woman": {"hang": 0.4, "loose": 0.2}},
       "stitch": {"seam": [0.4], "hem": [0.7], "patch": [0.3]},
       "materials": {
@@ -199,7 +199,7 @@
       }
     },
     {
-      "slot": "legs", "id": "leather", "layer": 3, "kind": "trousers",
+      "slot": "legs", "id": "leather", "texture": 2048, "layer": 3, "kind": "trousers",
       "shape": {"short": true, "rise": 10, "hem": 4, "thigh": 0.9, "flap": true, "creases": 1.4, "button": "button"},
       "people": {"Woman": {"thigh": 0.5, "rise": 11, "hem": 8}},
       "stitch": {"seam": [0.3], "hem": [1.4, 2.0], "patch": [0.3, 0.8]},
@@ -237,6 +237,15 @@
       "shape": {"bib": false, "rise": 12.5, "hem": -4, "clear": 2.2, "taper": 0.12, "skirt": {}},
       "stitch": {"hem": [0.5, 1.4], "patch": [0.25]},
       "materials": {"main": {"fabric": "poplin", "colour": [0.34, 0.4, 0.55], "pattern_colour": [0.72, 0.7, 0.66], "pattern": 2, "pattern_size": 2.2, "rough": 0.7, "cloth": 0.5, "stitch": [0.3, 0.35, 0.5]}}
+    },
+    {"like": "shirt_shirt", "slot": "shirt", "id": "rolled", "shape": {"sleeve": 0.55, "cuff": 0, "roll": true}},
+    {"like": "shirt_checked", "slot": "shirt", "id": "checked_long", "shape": {"sleeve": 0.97, "cuff": 5.5, "bunch": 0.45}},
+    {
+      "slot": "shirt", "id": "summer", "layer": 6, "kind": "dress", "for": ["Woman"],
+      "shape": {"bodice": {"sleeve": 0.14, "hem": 10, "neck": [8.6, 9.0, 6.6], "loose": 0.0, "hang": 0.1, "gap": 0.35, "hug": 0.3, "creases": 0.5, "edge": 0.2},
+                "skirt": {"rise": 12.5, "hem": 1, "flare": 0.26, "pleats": 13, "depth": 1.5, "gap": 1.5, "waist": 1.1, "band": 3.0}},
+      "stitch": {"seam": [0.25], "hem": [0.7], "patch": [0.2]},
+      "materials": {"main": {"fabric": "poplin", "colour": [0.45, 0.14, 0.1], "pattern_colour": [0.75, 0.66, 0.52], "rough": 0.82, "cloth": 0.6, "stitch": [0.55, 0.25, 0.18], "wear": 0.05, "pattern_size": 4}}
     }
   ]
 }

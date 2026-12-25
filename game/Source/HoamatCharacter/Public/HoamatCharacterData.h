@@ -254,6 +254,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hair")
 	FHoamatGroom Lashes;
 
+	/** A UHoamatHairData with every hair of the catalog, written by bake_hair.py */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hair")
+	TObjectPtr<UDataAsset> Hair;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Animation")
 	TObjectPtr<UAnimSequence> Idle;
 

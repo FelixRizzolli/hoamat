@@ -1,6 +1,7 @@
 #include "HoamatCharacterClothesBaker.h"
 
 #include "AssetRegistry/AssetRegistryModule.h"
+#include "Async/ParallelFor.h"
 #include "BoneWeights.h"
 #include "DNAAssetUserData.h"
 #include "Engine/SkeletalMesh.h"
@@ -222,6 +223,293 @@ namespace
 		Mesh->PostEditChange();
 		Mesh->MarkPackageDirty();
 	}
+}
+
+namespace
+{
+	TArray<FName> SliderMorphs(const FMeshDescription& Mesh)
+	{
+		TArray<FName> Out = FSkeletalMeshConstAttributes(Mesh).GetMorphTargetNames();
+		Out.RemoveAll([](FName Name) { return Name.ToString().StartsWith(TEXT("hide_")); });
+		return Out;
+	}
+
+	/** For each point of a level of detail the nearest point of the finest */
+	TArray<int32> NearestFine(const FMeshDescription& Lod, const TArray<FVector3f>& Fine)
+	{
+		TArray<int32> Out;
+		Out.SetNumZeroed(Lod.Vertices().GetArraySize());
+		for (const FVertexID Vertex : Lod.Vertices().GetElementIDs())
+		{
+			const FVector3f P = Lod.GetVertexPositions()[Vertex];
+			float Best = MAX_flt;
+			for (int32 Other = 0; Other < Fine.Num(); ++Other)
+			{
+				const float Distance = FVector3f::DistSquared(P, Fine[Other]);
+				if (Distance < Best)
+				{
+					Best = Distance;
+					Out[Vertex.GetValue()] = Other;
+				}
+			}
+		}
+		return Out;
+	}
+
+	TArray<FVector3f> VertexList(const FMeshDescription& Mesh)
+	{
+		TArray<FVector3f> Out;
+		Out.Init(FVector3f(1e9f), Mesh.Vertices().GetArraySize());
+		for (const FVertexID Vertex : Mesh.Vertices().GetElementIDs())
+		{
+			Out[Vertex.GetValue()] = Mesh.GetVertexPositions()[Vertex];
+		}
+		return Out;
+	}
+
+	/** Changes the offsets of one morph target and lets its normals change by Keep (per point) of what they did */
+	void SetOffsets(FMeshDescription& Mesh, FName Name, const TArray<FVector3f>& Offsets, const TArray<float>& Keep)
+	{
+		FSkeletalMeshAttributes Attributes(Mesh);
+		// a coarser level can have lost a morph that moved none of its points
+		if (!Attributes.GetMorphTargetNames().Contains(Name))
+		{
+			Attributes.RegisterMorphTargetAttribute(Name, false);
+		}
+		TVertexAttributesRef<FVector3f> Positions = Attributes.GetVertexMorphPositionDelta(Name);
+		const bool bNormals = Attributes.HasMorphTargetNormalsAttribute(Name);
+		for (const FVertexID Vertex : Mesh.Vertices().GetElementIDs())
+		{
+			Positions[Vertex] = Offsets[Vertex.GetValue()];
+			if (bNormals)
+			{
+				TVertexInstanceAttributesRef<FVector3f> Normals = Attributes.GetVertexInstanceMorphNormalDelta(Name);
+				for (const FVertexInstanceID Instance : Mesh.GetVertexVertexInstanceIDs(Vertex))
+				{
+					Normals[Instance] = Normals[Instance] * Keep[Vertex.GetValue()];
+				}
+			}
+		}
+	}
+
+	TArray<FVector3f> Offsets(const FMeshDescription& Mesh, FName Name)
+	{
+		TArray<FVector3f> Out;
+		Out.SetNumZeroed(Mesh.Vertices().GetArraySize());
+		const FSkeletalMeshConstAttributes Attributes(Mesh);
+		if (Attributes.GetMorphTargetNames().Contains(Name))
+		{
+			const TVertexAttributesConstRef<FVector3f> Delta = Attributes.GetVertexMorphPositionDelta(Name);
+			for (const FVertexID Vertex : Mesh.Vertices().GetElementIDs())
+			{
+				Out[Vertex.GetValue()] = Delta[Vertex];
+			}
+		}
+		return Out;
+	}
+
+	void Finish(USkeletalMesh* Mesh)
+	{
+		Mesh->PostEditChange();
+		Mesh->MarkPackageDirty();
+	}
+}
+
+bool UHoamatCharacterClothesBaker::Calm(USkeletalMesh* Mesh, USkeletalMesh* Source, const TArray<float>& Loose, float Sigma)
+{
+	if (!Mesh || !Source || Sigma <= 0 || Loose.Num() != Mesh->GetMeshDescription(0)->Vertices().Num())
+	{
+		return false;
+	}
+	// copies, because the source may be the mesh that is being changed
+	const FMeshDescription From = *Source->GetMeshDescription(0);
+	const FMeshDescription Fine = *Mesh->GetMeshDescription(0);
+	const TArray<FVector3f> FromPoints = VertexList(From);
+	const TArray<FVector3f> FinePoints = VertexList(Fine);
+	const TArray<FName> Names = SliderMorphs(Fine);
+	// all morphs of a point side by side, they are read together
+	const int32 Count = Names.Num();
+	TArray<FVector3f> FromOffsets;
+	FromOffsets.SetNumZeroed(FromPoints.Num() * Count);
+	for (int32 Morph = 0; Morph < Count; ++Morph)
+	{
+		const TArray<FVector3f> Of = Offsets(From, Names[Morph]);
+		for (int32 At = 0; At < FromPoints.Num(); ++At)
+		{
+			FromOffsets[At * Count + Morph] = Of[At];
+		}
+	}
+
+	// the smooth field at every point of the finest level
+	const float Reach = 2 * Sigma;
+	const auto Cell = [Reach](const FVector3f& P)
+	{
+		return FIntVector(FMath::FloorToInt32(P.X / Reach), FMath::FloorToInt32(P.Y / Reach), FMath::FloorToInt32(P.Z / Reach));
+	};
+	TMap<FIntVector, TArray<int32>> Grid;
+	for (int32 At = 0; At < FromPoints.Num(); ++At)
+	{
+		Grid.FindOrAdd(Cell(FromPoints[At])).Add(At);
+	}
+	TArray<TArray<FVector3f>> Smooth;
+	Smooth.SetNum(Names.Num());
+	for (TArray<FVector3f>& List : Smooth)
+	{
+		List.SetNumZeroed(FinePoints.Num());
+	}
+	ParallelFor(FinePoints.Num(), [&](int32 Point)
+	{
+		if (Loose[Point] <= 0)
+		{
+			return;
+		}
+		float Total = 0;
+		TArray<FVector3f> Sum;
+		Sum.SetNumZeroed(Count);
+		const FIntVector Home = Cell(FinePoints[Point]);
+		for (int32 X = -1; X <= 1; ++X)
+		{
+			for (int32 Y = -1; Y <= 1; ++Y)
+			{
+				for (int32 Z = -1; Z <= 1; ++Z)
+				{
+					if (const TArray<int32>* Near = Grid.Find(Home + FIntVector(X, Y, Z)))
+					{
+						for (const int32 Other : *Near)
+						{
+							const float Square = FVector3f::DistSquared(FinePoints[Point], FromPoints[Other]);
+							if (Square < Reach * Reach)
+							{
+								const float Weight = FMath::Exp(-Square / (Sigma * Sigma));
+								Total += Weight;
+								const FVector3f* Of = FromOffsets.GetData() + Other * Count;
+								for (int32 Morph = 0; Morph < Count; ++Morph)
+								{
+									Sum[Morph] += Of[Morph] * Weight;
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+		for (int32 Morph = 0; Morph < Count; ++Morph)
+		{
+			Smooth[Morph][Point] = Sum[Morph] / FMath::Max(Total, 1e-6f);
+		}
+	});
+
+	const int32 Lods = Mesh->GetImportedModel()->LODModels.Num();
+	for (int32 Lod = 0; Lod < Lods; ++Lod)
+	{
+		if (!Mesh->HasMeshDescription(Lod))
+		{
+			continue;
+		}
+		FMeshDescription Description = *Mesh->GetMeshDescription(Lod);
+		const TArray<int32> Nearest = NearestFine(Description, FinePoints);
+		TArray<float> Keep;
+		Keep.SetNumZeroed(Description.Vertices().GetArraySize());
+		for (const FVertexID Vertex : Description.Vertices().GetElementIDs())
+		{
+			Keep[Vertex.GetValue()] = 1 - FMath::Clamp(Loose[Nearest[Vertex.GetValue()]], 0.f, 1.f);
+		}
+		for (int32 Morph = 0; Morph < Names.Num(); ++Morph)
+		{
+			TArray<FVector3f> Out = Offsets(Description, Names[Morph]);
+			for (const FVertexID Vertex : Description.Vertices().GetElementIDs())
+			{
+				const int32 At = Vertex.GetValue();
+				const float Share = 1 - Keep[At];
+				if (Share > 0)
+				{
+					Out[At] = FMath::Lerp(Out[At], Smooth[Morph][Nearest[At]], Share);
+				}
+			}
+			SetOffsets(Description, Names[Morph], Out, Keep);
+		}
+		Commit(Mesh, Lod, Description);
+	}
+	Finish(Mesh);
+	return true;
+}
+
+bool UHoamatCharacterClothesBaker::Stiffen(USkeletalMesh* Mesh, const TArray<int32>& Groups, const TArray<float>& Weights)
+{
+	if (!Mesh || Groups.Num() != Mesh->GetMeshDescription(0)->Vertices().Num() || Weights.Num() != Groups.Num())
+	{
+		return false;
+	}
+	const TArray<FVector3f> FinePoints = VertexList(*Mesh->GetMeshDescription(0));
+	const int32 Lods = Mesh->GetImportedModel()->LODModels.Num();
+	TMap<FName, TMap<int32, TPair<FVector3f, float>>> Fits;
+	TMap<int32, FVector3f> Centres;
+	{
+		TMap<int32, float> Sums;
+		for (int32 At = 0; At < FinePoints.Num(); ++At)
+		{
+			Centres.FindOrAdd(Groups[At]) += FinePoints[At] * Weights[At];
+			Sums.FindOrAdd(Groups[At]) += Weights[At];
+		}
+		for (TPair<int32, FVector3f>& Centre : Centres)
+		{
+			Centre.Value /= FMath::Max(Sums[Centre.Key], 1e-6f);
+		}
+		// the common move and growth of each group, per slider
+		const FMeshDescription& Fine = *Mesh->GetMeshDescription(0);
+		for (const FName Name : SliderMorphs(Fine))
+		{
+			const TArray<FVector3f> Delta = Offsets(Fine, Name);
+			TMap<int32, TPair<FVector3f, float>>& Fit = Fits.Add(Name);
+			for (int32 At = 0; At < FinePoints.Num(); ++At)
+			{
+				Fit.FindOrAdd(Groups[At], TPair<FVector3f, float>(FVector3f::ZeroVector, 0)).Key += Delta[At] * (Weights[At] / FMath::Max(Sums[Groups[At]], 1e-6f));
+			}
+			TMap<int32, float> Spread;
+			for (int32 At = 0; At < FinePoints.Num(); ++At)
+			{
+				const FVector3f Arm = FinePoints[At] - Centres[Groups[At]];
+				Fit[Groups[At]].Value += Weights[At] * FVector3f::DotProduct(Arm, Delta[At] - Fit[Groups[At]].Key);
+				Spread.FindOrAdd(Groups[At]) += Weights[At] * Arm.SizeSquared();
+			}
+			for (TPair<int32, TPair<FVector3f, float>>& One : Fit)
+			{
+				One.Value.Value = FMath::Clamp(One.Value.Value / FMath::Max(Spread[One.Key], 1e-6f), -0.3f, 0.3f);
+			}
+		}
+	}
+	for (int32 Lod = 0; Lod < Lods; ++Lod)
+	{
+		if (!Mesh->HasMeshDescription(Lod))
+		{
+			continue;
+		}
+		FMeshDescription Description = *Mesh->GetMeshDescription(Lod);
+		const TArray<int32> Nearest = NearestFine(Description, FinePoints);
+		TArray<float> Keep;
+		Keep.Init(1, Description.Vertices().GetArraySize());
+		for (const FVertexID Vertex : Description.Vertices().GetElementIDs())
+		{
+			Keep[Vertex.GetValue()] = Groups[Nearest[Vertex.GetValue()]] < 0 ? 1.0f : 0.0f;
+		}
+		for (const TPair<FName, TMap<int32, TPair<FVector3f, float>>>& Fit : Fits)
+		{
+			TArray<FVector3f> Out = Offsets(Description, Fit.Key);
+			for (const FVertexID Vertex : Description.Vertices().GetElementIDs())
+			{
+				const int32 Group = Groups[Nearest[Vertex.GetValue()]];
+				if (Group >= 0)
+				{
+					const TPair<FVector3f, float>& One = Fit.Value[Group];
+					Out[Vertex.GetValue()] = One.Key + (Description.GetVertexPositions()[Vertex] - Centres[Group]) * One.Value;
+				}
+			}
+			SetOffsets(Description, Fit.Key, Out, Keep);
+		}
+		Commit(Mesh, Lod, Description);
+	}
+	Finish(Mesh);
+	return true;
 }
 
 bool UHoamatCharacterClothesBaker::ExportBody(UHoamatCharacterData* Data, const FString& File)

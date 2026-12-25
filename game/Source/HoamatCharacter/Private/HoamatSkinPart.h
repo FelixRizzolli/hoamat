@@ -22,8 +22,12 @@ struct FHoamatSkinMark
 	float Strength = 1;
 	float Blur = 0;
 	float Cut = 0;
+	/** Raises a faint picture to full cover, 0 takes what fits the kind of picture */
+	float Boost = 0;
 	FVector2D Tiles = FVector2D(1, 1);
 	bool bRelief = false;
+	/** Changes the colour of the skin itself: Ink says which way, one channel each */
+	bool bPigment = false;
 	bool bHead = true;
 	bool bBody = false;
 	FHoamatProjection Where;
@@ -76,6 +80,10 @@ private:
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UTexture2D>> Loaded;
 
+	/** Textures asked for and not here yet, and whether a group of work is waiting for one */
+	TMap<FName, TSharedPtr<struct FStreamableHandle>> Loading;
+	bool bTextureWaits = false;
+
 	/** What each group of work was last done with, to do it again only after a change */
 	TMap<FName, uint32> Done;
 
@@ -96,7 +104,7 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> Stamp;
 
-	/** The textures drawn into, by name: ink and relief of head and body */
+	/** The textures drawn into, by name: ink, relief and pigment of head and body */
 	UPROPERTY(Transient)
 	TMap<FName, TObjectPtr<UTextureRenderTarget2D>> Used;
 
@@ -111,17 +119,28 @@ private:
 	bool bToneWaits = false;
 
 	void Tone(AHoamatCharacter& Character, bool bCheap);
+	/** Which of the face textures is chosen */
+	int32 FaceVariant(const AHoamatCharacter& Character) const;
 	void Surface(AHoamatCharacter& Character);
 	void Eyes(AHoamatCharacter& Character);
 	void Makeup(AHoamatCharacter& Character, bool bCheap);
-	void Layers(AHoamatCharacter& Character, bool bCheap);
+	void Layers(AHoamatCharacter& Character, const FHoamatLook& Look, bool bCheap);
+	/** Hair on chest, belly, arms and legs, drawn as how much grows where */
+	void BodyHair(AHoamatCharacter& Character, const FHoamatLook& Look, TArray<FHoamatSkinMark>& Marks);
+	/** The other colour of the skin over knuckles, elbows and knees */
+	void Joints(AHoamatCharacter& Character, TArray<FHoamatSkinMark>& Marks);
+	/** Vitiligo and birthmarks as marks to draw */
+	void Pigment(AHoamatCharacter& Character, TArray<FHoamatSkinMark>& Marks);
 	/** Draws for about this many milliseconds, then shows the textures if all is drawn */
 	void Draw(AHoamatCharacter& Character, double Budget);
 	/** True if the texture can be drawn from; asks for it if not */
 	bool Arrived(UTexture* Texture);
 
 	bool Changed(FName Group, uint32 Value);
+	/** An own or plugin texture by name. Nothing while it is still on its way, except on a new body. */
 	UTexture2D* Texture(FName Name);
+	/** True once the texture is here or known to be missing */
+	bool Have(FName Name);
 	UTexture2D* Load(const TSoftObjectPtr<UTexture2D>& Soft);
 	UTextureRenderTarget2D* Target(UObject* World, FName Name, int32 Size, bool bColour);
 	/** Blends two textures into a target of this character, or returns the one that is meant alone */

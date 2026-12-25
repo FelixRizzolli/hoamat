@@ -35,7 +35,7 @@ def model(body, out):
         raise RuntimeError('Blender failed:\n' + done.stdout[-4000:] + done.stderr[-4000:])
 
 
-def garment(baker, entry, meshes, materials, folder):
+def garment(baker, entry, meshes, materials, folder, calmed):
     mesh = meshes[unreal.Name(entry['key'])]
     slots = list(mesh.materials)
     for slot in slots:
@@ -48,6 +48,15 @@ def garment(baker, entry, meshes, materials, folder):
     # one morph target per slider end, on every level of detail
     if not baker.follow(mesh):
         raise RuntimeError(baker.get_log())
+    # loose cloth takes smooth offsets instead of those of the nearest skin, hard things stay in shape
+    tools = unreal.HoamatCharacterClothesBaker
+    if entry.get('loose'):
+        below = meshes.get(unreal.Name(entry.get('calm_from') or ''), mesh)
+        if not tools.calm(mesh, below, entry['loose'], entry.get('sigma', 5.0)):
+            raise RuntimeError('cannot calm ' + entry['key'])
+        calmed.append(entry['key'])
+    if entry.get('groups') and not tools.stiffen(mesh, entry['groups'], entry['weights']):
+        raise RuntimeError('cannot stiffen ' + entry['key'])
     # written out at once, so that no garment waits in memory for the others
     unreal.EditorAssetLibrary.save_loaded_asset(mesh)
     unreal.HoamatCharacterBaker.tidy(entry['key'])
@@ -78,7 +87,9 @@ def bake(baker, settings, person, data, folder):
     clothes, meshes = result
     unreal.HoamatCharacterBaker.tidy('import of the garments')
     entries = json.loads(out.read_text())['garments']
-    done = [garment(baker, entry, meshes, materials, f'{folder}/Clothes') for entry in entries]
+    calmed = []
+    done = [garment(baker, entry, meshes, materials, f'{folder}/Clothes', calmed) for entry in entries]
+    log('calmed', ' '.join(calmed))
     clothes.set_editor_property('garments', done)
     for line in baker.get_log()[-len(entries):]:
         log(line)

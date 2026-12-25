@@ -5,10 +5,8 @@
 #include "HoamatCharacterData.h"
 #include "HoamatCharacter.generated.h"
 
-class UGroomComponent;
 class UHoamatCharacterAnim;
 class UHoamatCharacterPart;
-class UMaterialInstanceDynamic;
 
 /** A character whose look can be changed while the game runs */
 UCLASS()
@@ -87,18 +85,6 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Character")
 	TObjectPtr<USkeletalMeshComponent> Bottom;
 
-	UPROPERTY(VisibleAnywhere, Category = "Character")
-	TObjectPtr<UGroomComponent> Hair;
-
-	UPROPERTY(VisibleAnywhere, Category = "Character")
-	TObjectPtr<UGroomComponent> Beard;
-
-	UPROPERTY(VisibleAnywhere, Category = "Character")
-	TObjectPtr<UGroomComponent> Brows;
-
-	UPROPERTY(VisibleAnywhere, Category = "Character")
-	TObjectPtr<UGroomComponent> Lashes;
-
 	UPROPERTY(Transient)
 	TObjectPtr<UHoamatCharacterData> Data;
 
@@ -111,8 +97,6 @@ private:
 	bool bWalk = false;
 	bool bRest = false;
 
-	int32 HairStyle = INDEX_NONE;
-	int32 ResetFrames = 0;
 	int32 Skin = INDEX_NONE;
 
 	/** Morph name to weight, of the current look */
@@ -122,7 +106,6 @@ private:
 	void Build();
 	/** The value of a slider for the shape, for the right half if asked for */
 	float ShapeValue(const struct FHoamatSlider& Slider, bool bRight) const;
-	void SetGroom(UGroomComponent* Component, const FHoamatGroom& Groom);
 	void SetSkin(int32 Index);
 	UHoamatCharacterAnim* AnimOf(USkeletalMeshComponent* Component) const;
 };

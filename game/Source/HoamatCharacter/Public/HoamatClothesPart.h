@@ -34,5 +34,6 @@ private:
 	FName HatShown;
 
 	const FHoamatGarment* Wanted(const AHoamatCharacter& Character, const FHoamatLook& Look, FName Slot) const;
+	bool Tucked(const AHoamatCharacter& Character) const;
 	void Colour(const AHoamatCharacter& Character, const FHoamatLook& Look, FName Slot, USkeletalMeshComponent* Mesh) const;
 };

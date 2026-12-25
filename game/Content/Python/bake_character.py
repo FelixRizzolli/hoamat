@@ -12,6 +12,7 @@ from pathlib import Path
 import unreal
 
 import bake_clothes
+import bake_hair
 import bake_skin
 
 GAME = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
@@ -74,21 +75,6 @@ def blend_face(subsystem, character, weights, strength=None):
     subsystem.commit_face_state(character)
 
 
-def bind(folder, name, face):
-    """A groom of the plugin on our face. The plugin's binding tells which head it was made on."""
-    kind = {'Hair': 'Hair', 'Beard': 'Beards', 'Eyebrows': 'Eyebrows', 'Eyelashes': 'Eyelashes'}[name.split('_')[0]]
-    groom = unreal.load_asset(f'{CONTENT}/Grooms/GroomAssets/{kind}/{name}/{name}')
-    theirs = unreal.load_asset(f'{CONTENT}/Grooms/Bindings/{kind}/{name}_Binding')
-    if not groom or not theirs:
-        raise RuntimeError(f'no groom {name}')
-    binding = unreal.GroomLibrary.create_new_groom_binding_asset_with_path(
-        f'{folder}/GB_{name}', groom, face, 100, theirs.get_editor_property('source_skeletal_mesh'), 0)
-    if not binding:
-        raise RuntimeError(f'no binding for {name}')
-    result = unreal.HoamatGroom()
-    result.set_editor_property('groom', groom)
-    result.set_editor_property('binding', binding)
-    return result
 
 
 def garments(settings, shape):
@@ -200,10 +186,7 @@ def sculpt(settings, person):
     cloth_materials(settings, data, folder)
     face = data.get_editor_property('face')
     bake_skin.finish(data, skin, settings, folder)
-    data.set_editor_property('hair_styles', [bind(folder, groom, face) for groom in person['hair']])
-    for key in ('beard', 'brows', 'lashes'):
-        if key in person:
-            data.set_editor_property(key, bind(folder, person[key], face))
+    bake_hair.bake(settings, person, data, face)
     data.set_editor_property('id', person['name'])
     data.set_editor_property('idle', unreal.load_asset(settings['animations']['idle']))
     data.set_editor_property('walk', unreal.load_asset(settings['animations']['walk']))
@@ -286,7 +269,15 @@ def main():
     # tools/build-character.ps1 starts one editor for each person and one for the level: what a person
     # leaves in memory is only gone with the process. Without the variable all is done in one go.
     step = os.environ.get('HOAMAT_BAKE', '')
-    if step != 'level':
+    # sys.argv holds only what follows the script's name, not the switches of the editor
+    switches = unreal.SystemLibrary.get_command_line().split()
+    if '-HairOnly' in switches:
+        for person in settings['people']:
+            folder = f"{settings['folder']}/{person['name']}"
+            data = unreal.load_asset(f'{folder}/DA_Person')
+            bake_hair.bake(settings, person, data, data.get_editor_property('face'))
+            unreal.EditorAssetLibrary.save_directory(folder, only_if_is_dirty=True, recursive=True)
+    elif step != 'level' and '-LevelOnly' not in switches:
         for person in settings['people']:
             if step in ('', person['name']):
                 sculpt(settings, person)

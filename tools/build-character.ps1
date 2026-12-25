@@ -1,7 +1,8 @@
 # Builds the test character and its level: game/Content/Hoamat/Characters/Test.
-#   tools\build-character.ps1
+#   tools\build-character.ps1             everything
+#   tools\build-character.ps1 -HairOnly   only the hair, on people that are there already
 # Needs a built HoamatEditor target and the optional MetaHuman content of the engine. Close the editor first.
-param([string]$Engine = '', [switch]$LevelOnly, [string]$Python = '', [int]$MaxMemoryGB = 90)
+param([string]$Engine = '', [switch]$LevelOnly, [switch]$HairOnly, [string]$Python = '', [int]$MaxMemoryGB = 90)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
@@ -11,10 +12,10 @@ if (-not $Engine) {
 }
 New-Item -ItemType Directory -Force "$root\build\character" | Out-Null
 # every run starts from an empty folder; the old assets are in git
-if (-not $LevelOnly) {
+if (-not ($LevelOnly -or $HairOnly)) {
     Remove-Item -Recurse -Force "$root\game\Content\Hoamat\Characters\Test\Generated" -ErrorAction SilentlyContinue
 }
-if (-not $LevelOnly) {
+if (-not ($LevelOnly -or $HairOnly)) {
     # the pictures for tattoos and skin marks, drawn by script (needs numpy and pillow)
     if (-not $Python) {
         $main = Split-Path (git -C $root rev-parse --path-format=absolute --git-common-dir)
@@ -24,12 +25,25 @@ if (-not $LevelOnly) {
     & $Python "$root\tools\make_skin_art.py" "$root\build\character\skin_art"
     if ($LASTEXITCODE) { throw 'The skin pictures could not be drawn, pass a Python with numpy and pillow with -Python.' }
 }
+if ($HairOnly) {
+    # existing assets cannot be created again
+    foreach ($person in 'Man', 'Woman') {
+        $folder = "$root\game\Content\Hoamat\Characters\Test\Generated\$person"
+        Remove-Item -Recurse -Force "$folder\Grooms", "$folder\DA_Hair.uasset" -ErrorAction SilentlyContinue
+    }
+}
 $arguments = @("`"$root\game\Hoamat.uproject`"", '/Engine/Maps/Entry', '-ExecCmds="py bake_character.py"',
-    '-RenderOffscreen', '-unattended', '-nosplash')
+    '-RenderOffscreen', '-unattended', '-nosplash',
+    # reads the braids that tools/hair/braids.py writes
+    '-EnablePlugins=AlembicHairImporter')
+if ($LevelOnly) { $arguments += '-LevelOnly' }
+if ($HairOnly) { $arguments += '-HairOnly' }
 # One editor for each person and one for the level. A person takes tens of GB of memory, and the swap file
 # that this fills takes the disk with it; all of it is free again when the process ends.
 $steps = @('level')
-if (-not $LevelOnly) {
+if ($HairOnly) {
+    $steps = @('hair')
+} elseif (-not $LevelOnly) {
     $settings = Get-Content "$root\game\Content\Python\character.json" -Raw -Encoding UTF8 | ConvertFrom-Json
     $steps = @($settings.people | ForEach-Object name) + $steps
 }

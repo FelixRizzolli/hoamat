@@ -243,7 +243,8 @@
     "makeup",
     "tattoos",
     "hair",
-    "clothes"
+    "clothes",
+    "accessories"
   ],
   "pages": {
     "body": {
@@ -280,6 +281,11 @@
       "en": "Clothes",
       "de": "Kleidung",
       "it": "Vestiti"
+    },
+    "accessories": {
+      "en": "Accessories",
+      "de": "Schmuck & Extras",
+      "it": "Accessori"
     }
   },
   "groups": {
@@ -597,6 +603,86 @@
       "en": "Tattoo 6",
       "de": "Tattoo 6",
       "it": "Tatuaggio 6"
+    },
+    "brows colour": {
+      "en": "Eyebrow colour",
+      "de": "Augenbrauenfarbe",
+      "it": "Colore sopracciglia"
+    },
+    "beard colour": {
+      "en": "Beard colour",
+      "de": "Bartfarbe",
+      "it": "Colore barba"
+    },
+    "tips": {
+      "en": "Tips",
+      "de": "Spitzen",
+      "it": "Punte"
+    },
+    "highlights": {
+      "en": "Highlights",
+      "de": "Strähnen",
+      "it": "Colpi di sole"
+    },
+    "body": {
+      "en": "Fine hair",
+      "de": "Flaum",
+      "it": "Peluria"
+    },
+    "glasses": {
+      "en": "Glasses",
+      "de": "Brille",
+      "it": "Occhiali"
+    },
+    "earring_l": {
+      "en": "Left ear",
+      "de": "Linkes Ohr",
+      "it": "Orecchio sinistro"
+    },
+    "earring_r": {
+      "en": "Right ear",
+      "de": "Rechtes Ohr",
+      "it": "Orecchio destro"
+    },
+    "brow": {
+      "en": "Eyebrow",
+      "de": "Augenbraue",
+      "it": "Sopracciglio"
+    },
+    "necklace": {
+      "en": "Necklace",
+      "de": "Halskette",
+      "it": "Collana"
+    },
+    "scarf": {
+      "en": "Scarf",
+      "de": "Schal",
+      "it": "Sciarpa"
+    },
+    "watch": {
+      "en": "Watch",
+      "de": "Uhr",
+      "it": "Orologio"
+    },
+    "bracelet": {
+      "en": "Bracelet",
+      "de": "Armband",
+      "it": "Bracciale"
+    },
+    "rings": {
+      "en": "Rings",
+      "de": "Ringe",
+      "it": "Anelli"
+    },
+    "gloves": {
+      "en": "Gloves",
+      "de": "Handschuhe",
+      "it": "Guanti"
+    },
+    "body_hair": {
+      "en": "Body hair",
+      "de": "Körperbehaarung",
+      "it": "Peli del corpo"
     }
   },
   "people": {
@@ -637,7 +723,9 @@
         "face_jaw_width": 0.3,
         "face_cheekbone_width": 0.3,
         "skin_sunburn": 0.25,
-        "skin_age": 0.35
+        "skin_age": 0.35,
+        "hair_melanin": 0.45,
+        "hair_redness": 0.25
       },
       "choices": {
         "clothes_legs": "chino",
@@ -645,7 +733,20 @@
         "clothes_hat": "beanie",
         "clothes_shoes": "boots"
       },
-      "colours": {}
+      "colours": {},
+      "byPerson": {
+        "Man": {
+          "choices": {
+            "hair_style": "s_clean",
+            "hair_stubble": "heavy"
+          }
+        },
+        "Woman": {
+          "choices": {
+            "hair_style": "s_low_ponytail"
+          }
+        }
+      }
     },
     {
       "id": "farmer",
@@ -663,7 +764,9 @@
         "face_jaw_width": 0.4,
         "face_nose_width": 0.25,
         "skin_age": 0.55,
-        "skin_redness": 0.3
+        "skin_redness": 0.3,
+        "hair_grey": 0.45,
+        "hair_melanin": 0.6
       },
       "choices": {
         "clothes_legs": "jeans",
@@ -673,7 +776,20 @@
         "clothes_shoes": "hay",
         "clothes_hat": "felt"
       },
-      "colours": {}
+      "colours": {},
+      "byPerson": {
+        "Man": {
+          "choices": {
+            "hair_style": "s_hair_loss",
+            "hair_moustache": "l_full"
+          }
+        },
+        "Woman": {
+          "choices": {
+            "hair_style": "s_updo"
+          }
+        }
+      }
     },
     {
       "id": "student",
@@ -687,14 +803,27 @@
         "body_muscles": -0.3,
         "face_jaw_width": -0.3,
         "face_nose_width": -0.15,
-        "skin_age": 0
+        "skin_age": 0,
+        "hair_melanin": 0.75
       },
       "choices": {
         "clothes_legs": "jeans",
         "clothes_jacket": "hoodie",
         "clothes_shoes": "trainers"
       },
-      "colours": {}
+      "colours": {},
+      "byPerson": {
+        "Man": {
+          "choices": {
+            "hair_style": "s_side_swept_fringe"
+          }
+        },
+        "Woman": {
+          "choices": {
+            "hair_style": "m_bob_bangs"
+          }
+        }
+      }
     },
     {
       "id": "tracht",
@@ -705,7 +834,9 @@
       },
       "sliders": {
         "body_muscles": 0.15,
-        "skin_age": 0.2
+        "skin_age": 0.2,
+        "hair_melanin": 0.4,
+        "hair_redness": 0.3
       },
       "choices": {},
       "colours": {},
@@ -717,7 +848,10 @@
             "clothes_shirt": "checked",
             "clothes_belt": "braces",
             "clothes_hat": "felt",
-            "clothes_shoes": "hay"
+            "clothes_shoes": "hay",
+            "hair_style": "s_clean",
+            "hair_beard": "s_full",
+            "hair_moustache": "s_full"
           }
         },
         "Woman": {
@@ -726,7 +860,8 @@
             "clothes_top": "none",
             "clothes_shirt": "dirndl",
             "clothes_apron": "dirndl",
-            "clothes_shoes": "hay"
+            "clothes_shoes": "hay",
+            "hair_style": "s_updo_braids"
           }
         }
       }
@@ -743,7 +878,8 @@
         "body_shoulders": 0.3,
         "body_weight": 0.1,
         "skin_age": 0.3,
-        "skin_stubble": 0.3
+        "skin_stubble": 0.3,
+        "hair_melanin": 0.8
       },
       "choices": {
         "clothes_legs": "chino",
@@ -751,7 +887,19 @@
         "clothes_hat": "cap",
         "clothes_shoes": "boots"
       },
-      "colours": {}
+      "colours": {},
+      "byPerson": {
+        "Man": {
+          "choices": {
+            "hair_style": "s_buzz_cut"
+          }
+        },
+        "Woman": {
+          "choices": {
+            "hair_style": "s_pixie"
+          }
+        }
+      }
     },
     {
       "id": "tall",
@@ -763,7 +911,8 @@
       "sliders": {
         "body_height": 0.75,
         "body_weight": -0.3,
-        "face_length": 0.3
+        "face_length": 0.3,
+        "hair_melanin": 0.85
       },
       "choices": {
         "clothes_legs": "chino",
@@ -771,7 +920,19 @@
         "clothes_shirt": "shirt",
         "clothes_shoes": "trainers"
       },
-      "colours": {}
+      "colours": {},
+      "byPerson": {
+        "Man": {
+          "choices": {
+            "hair_style": "s_slick_back"
+          }
+        },
+        "Woman": {
+          "choices": {
+            "hair_style": "l_straight"
+          }
+        }
+      }
     },
     {
       "id": "small",
@@ -783,13 +944,29 @@
       "sliders": {
         "body_height": -0.6,
         "body_weight": 0.4,
-        "body_shoulders": 0.3
+        "body_shoulders": 0.3,
+        "hair_redness": 0.7,
+        "hair_melanin": 0.5
       },
       "choices": {
         "clothes_legs": "shorts",
         "clothes_shoes": "trainers"
       },
-      "colours": {}
+      "colours": {},
+      "byPerson": {
+        "Man": {
+          "choices": {
+            "hair_style": "s_coil",
+            "hair_beard": "m_curly",
+            "hair_moustache": "m_curly"
+          }
+        },
+        "Woman": {
+          "choices": {
+            "hair_style": "m_bob_curly"
+          }
+        }
+      }
     }
   ],
   "random": {
@@ -805,9 +982,54 @@
       "hair": 1,
       "clothes": 1,
       "makeup": 0.35,
-      "tattoos": 0.15
+      "tattoos": 0.15,
+      "accessories": 0.12
     },
-    "keep": []
+    "keep": [],
+    "chanceById": {
+      "makeup_paint": 0.02,
+      "skin_scar1": 0.12,
+      "skin_scar2": 0.04,
+      "skin_scar3": 0.02,
+      "skin_vitiligo": 0.03,
+      "skin_birthmark": 0.08,
+      "skin_sunburn": 0.15,
+      "skin_redness": 0.4,
+      "skin_age": 0.6,
+      "skin_eye_red": 0.1,
+      "skin_teeth_work": 0.05,
+      "skin_teeth_gap": 0.2,
+      "skin_teeth_crooked": 0.4,
+      "hair_beard_link": 0,
+      "hair_brows_link": 0,
+      "hair_grey": 0.3,
+      "hair_dye": 0.06,
+      "hair_tips": 0.1,
+      "hair_highlights": 0.12,
+      "hair_beard": 0.4,
+      "hair_moustache": 0.35,
+      "hair_brows": 0.7,
+      "hair_fuzz": 0.1,
+      "clothes_hat": 0.25,
+      "clothes_apron": 0.08,
+      "clothes_belt": 0.12,
+      "clothes_jacket": 0.45,
+      "clothes_shirt": 0.6,
+      "clothes_legs_pattern": 0.12,
+      "clothes_top_pattern": 0.12,
+      "clothes_shirt_pattern": 0.12,
+      "clothes_jacket_pattern": 0.12,
+      "clothes_socks_pattern": 0.12,
+      "clothes_shoes_pattern": 0.12,
+      "clothes_belt_pattern": 0.12,
+      "clothes_apron_pattern": 0.12,
+      "clothes_hat_pattern": 0.12
+    },
+    "same": {
+      "skin_eye_right": "skin_eye_left",
+      "accessories_earring_r": "accessories_earring_l"
+    },
+    "sameChance": 0.97
   },
   "views": {
     "full": {

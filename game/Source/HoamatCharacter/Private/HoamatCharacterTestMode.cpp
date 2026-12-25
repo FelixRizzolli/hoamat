@@ -14,7 +14,9 @@
 #include "GroomAsset.h"
 #include "GroomBindingAsset.h"
 #include "GroomComponent.h"
+#include "GroomInstance.h"
 #include "HoamatCharacter.h"
+#include "HoamatHairPart.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
 #include "RenderTimer.h"
@@ -43,6 +45,8 @@ namespace
 	/** Frames to wait after a change, so that hair and temporal filtering have settled */
 	constexpr int32 SettleFrames = 45;
 	constexpr int32 MeasureFrames = 300;
+	/** For a single picture with "measure" */
+	constexpr int32 ShotMeasureFrames = 60;
 
 	struct FView
 	{
@@ -64,6 +68,25 @@ namespace
 	double SizeMB(UObject* Object)
 	{
 		return Object ? Object->GetResourceSizeBytes(EResourceSizeMode::EstimatedTotal) / (1024.0 * 1024.0) : 0;
+	}
+
+	/** What the automatic level of detail draws of every groom: geometry and level */
+	FString HairLods(const AHoamatCharacter& Character)
+	{
+		FString Text;
+		TInlineComponentArray<UGroomComponent*> Grooms(&Character);
+		for (UGroomComponent* Groom : Grooms)
+		{
+			for (uint32 Group = 0; Groom->GroomAsset && Group < Groom->GetGroupCount(); ++Group)
+			{
+				const FHairGroupInstance* Instance = Groom->GetGroupInstance(Group);
+				const TCHAR* Geometry = Instance->GeometryType == EHairGeometryType::Strands ? TEXT("strands")
+					: Instance->GeometryType == EHairGeometryType::Cards ? TEXT("cards")
+					: Instance->GeometryType == EHairGeometryType::Meshes ? TEXT("mesh") : TEXT("none");
+				Text += FString::Printf(TEXT(", %s/%d %s %.1f"), *Groom->GroomAsset->GetName(), Group, Geometry, Instance->Debug.LODPredictedIndex);
+			}
+		}
+		return Text;
 	}
 
 	double Average(const TArray<double>& Values)
@@ -463,6 +486,23 @@ void AHoamatCharacterTestMode::TickScript(float DeltaSeconds)
 {
 	const TArray<TSharedPtr<FJsonValue>>& Shots = Script->GetArrayField(TEXT("shots"));
 	++Frames;
+	// a picture waits until the hair it asks for has been loaded
+	const UHoamatHairPart* Hair = UHoamatHairPart::Of(*Character);
+	if (Hair && Hair->IsLoading() && Frames > 2)
+	{
+		--Frames;
+		++LoadingFrames;
+		LongestLoadingFrame = FMath::Max(LongestLoadingFrame, DeltaSeconds);
+		return;
+	}
+	if (LoadingFrames > 0)
+	{
+		// the frame in which the grooms arrived shows the hitch, if there is one
+		Report.Add(FString::Printf(TEXT("hair loaded for shot %d: %d frames, longest %.1f ms"), Shot, LoadingFrames,
+			FMath::Max(LongestLoadingFrame, DeltaSeconds) * 1000));
+		LoadingFrames = 0;
+		LongestLoadingFrame = 0;
+	}
 	if (Shot < 0)
 	{
 		int32 Warmup = 600;
@@ -489,6 +529,25 @@ void AHoamatCharacterTestMode::TickScript(float DeltaSeconds)
 			}
 			Shots[Shot]->AsObject()->RemoveField(TEXT("drag"));
 		}
+		// with "measure" the picture comes after the frame times have been taken
+		bool bMeasured = false;
+		if (Wanted.TryGetBoolField(TEXT("measure"), bMeasured) && bMeasured && Frames >= SettleFrames && Frames < SettleFrames + ShotMeasureFrames)
+		{
+			GpuTimes.Add(FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()));
+			// Frames has been counted up already, this is the last measured frame
+			if (GpuTimes.Num() == ShotMeasureFrames)
+			{
+				Report.Add(FString::Printf(TEXT("%s: gpu %.2f ms%s"), *Wanted.GetStringField(TEXT("name")), Average(GpuTimes), *HairLods(*Character)));
+				GpuTimes.Reset();
+				FFileHelper::SaveStringArrayToFile(Report, *(OutDir / TEXT("report.txt")));
+				Frames = SettleFrames - 1;
+				Script->GetArrayField(TEXT("shots"))[Shot]->AsObject()->RemoveField(TEXT("measure"));
+			}
+			return;
+		}
+		// "settle" takes the picture sooner, to see the first frames after a change
+		int32 Settle = SettleFrames;
+		Wanted.TryGetNumberField(TEXT("settle"), Settle);
 		if (Frames == 1)
 		{
 			ApplyShot(Wanted);
@@ -498,13 +557,13 @@ void AHoamatCharacterTestMode::TickScript(float DeltaSeconds)
 			// by now the body has taken its new shape
 			Frame(Wanted);
 		}
-		else if (Frames == SettleFrames)
+		else if (Frames == Settle)
 		{
 			bool bWithPanel = false;
 		Wanted.TryGetBoolField(TEXT("ui"), bWithPanel);
 		FScreenshotRequest::RequestScreenshot(OutDir / Wanted.GetStringField(TEXT("name")) + TEXT(".png"), bWithPanel, false);
 		}
-		else if (Frames == SettleFrames + 10)
+		else if (Frames == Settle + 10)
 		{
 			++Shot;
 			Frames = 0;
@@ -557,11 +616,7 @@ void AHoamatCharacterTestMode::FinishScript()
 		Character->SetActorHiddenInGame(false);
 		UHoamatCharacterData* Data = Character->GetData();
 		Report.Add(FString::Printf(TEXT("process memory: %.0f MB before the character, %.0f MB at the end"), MemoryBefore, UsedMemoryMB()));
-		TArray<UObject*> Assets = { Data->Face, Data->Body, Data->Top, Data->Bottom, Data->Beard.Groom, Data->Brows.Groom, Data->Lashes.Groom };
-		for (const FHoamatGroom& Style : Data->HairStyles)
-		{
-			Assets.Add(Style.Groom);
-		}
+		TArray<UObject*> Assets = { Data->Face, Data->Body, Data->Top, Data->Bottom };
 		for (UObject* Asset : Assets)
 		{
 			if (Asset)
