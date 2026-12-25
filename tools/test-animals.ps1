@@ -18,7 +18,7 @@ $log = "$out\$(if ($Look) { 'look' } else { 'test' }).log"
 $arguments = @("`"$root\game\Hoamat.uproject`"")
 if ($Look) {
     Remove-Item "$out\$(if ($Only) { "$Only*" } else { '*' }).png" -ErrorAction SilentlyContinue
-    $arguments += '/Game/Hoamat/Maps/L_AuerMontan', '-game', '-RenderOffscreen', '-ResX=1280', '-ResY=720', "-HoamatAnimalsLook=`"$($out -replace '\\', '/')`""
+    $arguments += '/Game/Hoamat/Maps/L_AuerMontan', '-game', '-HoamatAnimalsBoth', '-RenderOffscreen', '-ResX=1280', '-ResY=720', "-HoamatAnimalsLook=`"$($out -replace '\\', '/')`""
     if ($Only) { $arguments += "-HoamatAnimalsOnly=$Only" }
 } else {
     $arguments += "`"-ExecCmds=Automation RunTests Hoamat.Animals.$Only; Quit`"", '-nullrhi', '-TestExit="Automation Test Queue Empty"'

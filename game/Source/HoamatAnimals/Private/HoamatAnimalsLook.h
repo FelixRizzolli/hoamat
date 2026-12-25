@@ -23,4 +23,12 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<class ACameraActor> Camera;
 	double Frames = 0, Think = 0, Draw = 0;
+	/** Frame time and time of the graphics card with the models, with stand-ins and without animals */
+	double Cost[3][3] = {};
+	UPROPERTY(Transient)
+	TObjectPtr<class ACharacter> Walker;
+	FVector From = FVector::ZeroVector;
+	float Inside = 0, Longest = 0, InsideNow = 0, Nearest = 1000, HeldUp = 0, HeldUpNow = 0;
+	void Compare(class UHoamatAnimalsSubsystem& Animals, float DeltaTime);
+	void WalkThrough(class UHoamatAnimalsSubsystem& Animals, const struct FAnimalHerd& Herd, float DeltaTime, bool bSprint);
 };

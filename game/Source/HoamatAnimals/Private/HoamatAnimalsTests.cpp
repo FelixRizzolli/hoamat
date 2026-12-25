@@ -6,6 +6,7 @@
 #include "Components/BoxComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
@@ -197,6 +198,25 @@ bool FHoamatAnimalsWorldTest::RunTest(const FString& Parameters)
 		const FVector Above = Cows[0].Location + FVector(0, 0, 400);
 		TestTrue(TEXT("a cow stops things"), Test.World->LineTraceSingleByObjectType(Hit, Above, Above - FVector(0, 0, 390), FCollisionObjectQueryParams(ECC_Pawn)) && Hit.GetActor() && Hit.GetActor()->ActorHasTag(TEXT("HoamatAnimal")));
 	}
+	// a person beside it is stopped, a vehicle that comes along fast is not
+	Animals.MoreMovers = nullptr;
+	if (Cows.Num())
+	{
+		FAnimalMover Person;
+		Person.Id = 901;
+		Person.At = FVector2D(Cows[0].Location.X / 100 - 1.9, Cows[0].Location.Y / 100);
+		Person.Up = 2;
+		Animals.MoreMovers = [&Person](TArray<FAnimalMover>& Out) { Out.Add(Person); };
+		Test.Run(1 / 30.f);
+		TestTrue(TEXT("a cow is solid for a person"), Animals.CountBodies() > 0);
+		int32 Wrong = 0;
+		for (TActorIterator<AHoamatAnimalBody> It(Test.World); It; ++It)
+		{
+			Wrong += It->Animal != INDEX_NONE && (It->Box->GetCollisionResponseToChannel(ECC_Vehicle) != ECR_Ignore || It->Box->GetCollisionResponseToChannel(ECC_Pawn) != ECR_Block);
+		}
+		TestEqual(TEXT("but not for vehicles"), Wrong, 0);
+	}
+	Animals.MoreMovers = [&Car](TArray<FAnimalMover>& Out) { Out.Add(Car); };
 	Car.Velocity = FVector2D(20, 0);
 	Test.Run(1 / 30.f);
 	TestEqual(TEXT("nobody drives fast into a solid cow"), Animals.CountBodies(), 0);
