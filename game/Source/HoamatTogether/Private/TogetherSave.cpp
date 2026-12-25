@@ -187,6 +187,7 @@ namespace
 				}
 			}, &Hub);
 #endif
+			bRegistering = false;
 		}
 
 		virtual ~FSaveLink() override
@@ -208,6 +209,11 @@ namespace
 	private:
 		TWeakObjectPtr<UHoamatSaveSubsystem> Save;
 		TArray<FName> Names;
+		/**
+		 * What was loaded last is offered again to everybody who registers. The links begin anew with each map, and by then
+		 * that is the past or another game. A real load restores all blocks later, when the vehicles are there.
+		 */
+		bool bRegistering = true;
 
 		template <typename T>
 		void Add(FName Name, TFunction<T()> Capture, TFunction<void(const T*)> Restore, UObject* Owner)
@@ -216,7 +222,7 @@ namespace
 			Names.Add(Name);
 			Save->RegisterStruct<T>(Name, 1,
 				[Weak, Capture] { return Weak.IsValid() ? Capture() : T(); },
-				[Weak, Restore](const T* In, int32) { if (Weak.IsValid()) { Restore(In); } });
+				[this, Weak, Restore](const T* In, int32) { if (Weak.IsValid() && !bRegistering) { Restore(In); } });
 		}
 
 #if WITH_HOAMAT_PLAYER
