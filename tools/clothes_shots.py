@@ -23,18 +23,35 @@ OUTFITS = {
     'summer': {'legs': 'shorts', 'top': 'tshirt', 'socks': 'socks', 'shoes': 'trainers', 'hat': 'cap'},
     'lederhosen': {'legs': 'leather', 'belt': 'braces', 'top': 'none', 'shirt': 'checked', 'socks': 'socks', 'shoes': 'hay', 'hat': 'felt'},
     'dirndl': {'legs': 'skirt', 'top': 'none', 'shirt': 'dirndl', 'apron': 'dirndl', 'socks': 'socks', 'shoes': 'boots'},
+    'dress': {'shirt': 'summer', 'socks': 'socks', 'shoes': 'trainers'},
+    'rolled': {'legs': 'chino', 'top': 'none', 'shirt': 'rolled', 'shirt_tuck': 'in', 'socks': 'socks', 'shoes': 'boots'},
+    'long': {'legs': 'jeans', 'top': 'none', 'shirt': 'checked_long', 'socks': 'socks', 'shoes': 'boots'},
+}
+WOMAN_ONLY = ('dirndl', 'dress')
+# accessories, each set worn over a plain outfit
+SETS = {
+    'round': {'glasses': 'round', 'earring_l': 'hoop', 'nose': 'ring', 'brow': 'ring', 'necklace': 'chain'},
+    'square': {'glasses': 'square', 'glasses_lens': 'sun', 'earring_r': 'drop', 'necklace': 'beads'},
+    'oval': {'glasses': 'oval', 'earring_l': 'stud', 'earring_r': 'stud', 'scarf': 'knit'},
+    'browline': {'glasses': 'browline', 'gloves': 'knit', 'scarf': 'knit'},
+    'hands': {'watch': 'watch', 'rings': 'three', 'bracelet': 'beads'},
+    'gloves': {'gloves': 'work', 'rings': 'band'},
 }
 # eye, target; heights count from the ground
 VIEWS = {
     'front': ([0, 750, 105], [0, 0, 96], 32), 'side': ([750, 0, 105], [0, 0, 96], 32), 'back': ([0, -750, 105], [0, 0, 96], 32),
     'chest': ([55, 190, 150], [0, 0, 130], 24), 'waist': ([55, 170, 120], [0, 0, 98], 22), 'seat': ([-30, -180, 110], [0, 0, 88], 22),
+    'head': ([70, 120, 168], [0, 0, 163], 16), 'profile': ([140, 15, 163], [0, 0, 162], 16), 'neck': ([40, 170, 155], [0, 0, 142], 20),
+    'hand': ([120, 120, 115], [40, 0, 88], 16), 'hand2': ([-120, 120, 115], [-40, 0, 88], 16),
     'feet': ([90, 150, 55], [0, 5, 9], 20), 'cloth': ([20, 80, 140], [8, 0, 132], 16), 'face': ([60, 130, 165], [0, 0, 162], 22),
 }
 
 
 def picture(name, view, outfit, person, sliders=None, **extra):
     eye, target, fov = VIEWS[view]
-    base = shot(name, 'full', sliders, person=person, choices={f'clothes_{k}': v for k, v in outfit.items()}, **extra)
+    choices = {f'clothes_{k}': v for k, v in outfit.items()}
+    choices.update({f'accessories_{k}': v for k, v in extra.pop('accessories', {}).items()})
+    base = shot(name, 'full', sliders, person=person, choices=choices, **extra)
     base.update(eye=eye, target=target, fov=fov, still=not extra.get('walk'))
     return base
 
@@ -43,7 +60,7 @@ def shots():
     out = []
     for person, p in ((0, 'man'), (1, 'woman')):
         for name, outfit in OUTFITS.items():
-            if name == 'dirndl' and person == 0:
+            if name in WOMAN_ONLY and person == 0:
                 continue
             for view in ('front', 'side', 'back', 'chest'):
                 out.append(picture(f'{p}_{name}_{view}', view, outfit, person))
@@ -58,6 +75,19 @@ def shots():
             for name in ('basic', 'checked', 'work', 'apron'):
                 for view in ('front', 'side'):
                     out.append(picture(f'{p}_{end}_{name}_{view}', view, OUTFITS[name], person, sliders))
+        for name, worn in SETS.items():
+            views = ('hand', 'hand2') if name in ('hands', 'gloves') else ('head', 'profile', 'neck')
+            for view in views:
+                out.append(picture(f'{p}_acc_{name}_{view}', view, OUTFITS['basic'], person, accessories=worn))
+        for end, value in (('allmin', -1), ('allmax', 1)):
+            for name in ('round', 'square'):
+                out.append(picture(f'{p}_acc_{end}_{name}_head', 'head', OUTFITS['basic'], person, {s: value for s in SLIDERS},
+                                   accessories=SETS[name]))
+        if person:
+            for view in ('front', 'side'):
+                out.append(picture(f'{p}_allmax_dress_{view}', view, OUTFITS['dress'], person, {s: 1 for s in SLIDERS}))
+                out.append(picture(f'{p}_allmin_dress_{view}', view, OUTFITS['dress'], person, {s: -1 for s in SLIDERS}))
+            out.append(picture(f'{p}_dress_walk', 'side', OUTFITS['dress'], person, walk=True, time=0.2))
         bare = {'legs': 'jeans', 'top': 'none', 'socks': 'socks', 'shoes': 'boots'}
         for end, sliders in (('', {}), ('allmin_', {s: -1 for s in SLIDERS}), ('allmax_', {s: 1 for s in SLIDERS})):
             for view in ('waist', 'side'):
