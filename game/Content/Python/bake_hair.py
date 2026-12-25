@@ -43,9 +43,8 @@ def make_braids(data, folder, person):
             unreal.log('CHARACTER ' + line)
     if done.returncode:
         raise RuntimeError('Blender failed:\n' + done.stdout[-4000:] + done.stderr[-4000:])
-    # the material and its slot as the hairstyles of the plugin have them
+    # the material of the plugin's hairstyles; a groom without slot names takes the first one
     model = unreal.load_asset(f'{GROOMS}/GroomAssets/Hair/Hair_M_Layered/Hair_M_Layered')
-    slot = model.get_editor_property('hair_groups_rendering')[0].get_editor_property('material_slot_name')
     for file in sorted(work.glob('*.abc')):
         options = unreal.GroomImportOptions()
         conversion = SETTINGS['ownImport']
@@ -61,12 +60,6 @@ def make_braids(data, folder, person):
         if not groom:
             raise RuntimeError(f'cannot import {file}')
         groom.set_editor_property('hair_groups_materials', model.get_editor_property('hair_groups_materials'))
-        groups = groom.get_editor_property('hair_groups_rendering')
-        for index in range(len(groups)):
-            group = groups[index]
-            group.set_editor_property('material_slot_name', slot)
-            groups[index] = group
-        groom.set_editor_property('hair_groups_rendering', groups)
         unreal.EditorAssetLibrary.save_loaded_asset(groom)
 
 
