@@ -23,6 +23,8 @@ The map is split so that players only download the towns they want:
 | `pipeline/lanes.py` | Works out lanes, junctions, foot paths and parking places of an area for the traffic | Works |
 | `tools/test-traffic.ps1` | Simulates an hour of traffic at several places, without a window | Works |
 | `tools/look-traffic.ps1` | Visits the traffic in the game without a window, measures it and takes pictures | Works |
+| `game/Content/Hoamat/Fields/` | Vineyards, orchards and trees of Montan, Auer and Neumarkt in tiles, made by `tools/mk_fields.py` from field data that is not in Git | In test; the plant models are not in the repo yet |
+| `tools/test-fields.ps1` | Tests the fields without a window; `tools/look-fields.ps1` takes pictures in the real map | In test |
 | `tools/import-area.ps1` | Imports a detailed area into Unreal | Works |
 | `tools/run-job.ps1`, `tools/jobs.ps1` | One queue for all heavy jobs on the PC, see [docs/job-queue.md](docs/job-queue.md) | Works |
 | `web/data/` | The generated packs. Their pictures are not in Git: `pipeline/fetch.py` and `pipeline/build.py` make them | Generated, not yet checked in a game |
