@@ -790,6 +790,7 @@ void AHoamatDestructionView::Sweep()
 		Erase(One.Place);
 	}
 	Resting.Reset();
+	Small.Clear();
 }
 
 // --- small things

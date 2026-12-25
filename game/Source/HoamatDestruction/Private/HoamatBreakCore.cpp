@@ -1005,6 +1005,15 @@ void FBreakSmall::Throw(FName Name, int32 Count, const FVector& At, const FVecto
 	}
 }
 
+void FBreakSmall::Clear()
+{
+	for (FOne& One : All)
+	{
+		One.Life = 0;
+	}
+	Alive = 0;
+}
+
 void FBreakSmall::Tick(float Seconds)
 {
 	Alive = 0;

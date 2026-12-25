@@ -264,6 +264,8 @@ public:
 	/** Scale makes dust bigger and lets it stay longer */
 	void Throw(FName Kind, int32 Count, const FVector& At, const FVector& Extent, const FVector& Dir, float Speed, float Ground, const FVector& Colour, float Scale = 1);
 	void Tick(float Seconds);
+	/** Takes all away at once */
+	void Clear();
 	int32 Num() const { return Alive; }
 
 	TArray<FOne> All;
