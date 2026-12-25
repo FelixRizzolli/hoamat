@@ -92,6 +92,7 @@ def load(folder=HERE + '/measured/roads', only=None, rock=False):
 
 class Survey:
     def __init__(self, folder=HERE + '/measured/roads', only=None, rock=False):
+        self.leave_rock = False
         self.roads, self.rock, self.known = [], rock, None      # rock: build steep sides as fine meshes
         for path in sorted(glob.glob(folder + '/*.json')):
             data = json.load(open(path, encoding='utf-8'))
@@ -324,15 +325,19 @@ class Survey:
             builder.survey_walls = {j: r.walls for j, r in enumerate(self.roads) if r.walls}
             builder.fences = [part for r in self.roads if r.used for f in r.barriers if f['type'] == 'rockfall_fence'
                               for part in measured_rock.beside_lanes(f, lines)]
-        pads, feet = HERE + '/measured/pads.json', {}
+        pads, feet = [], {}
         for path in sorted(glob.glob(HERE + '/measured/feet/*.geojson')):
             with open(path, encoding='utf-8') as f:
                 feet[os.path.basename(path)] = json.load(f)
-        if os.path.exists(pads):
-            with open(pads, encoding='utf-8') as f:
-                cut_pads(G, area, json.load(f), feet)
+        if os.path.exists(HERE + '/measured/pads.json'):
+            with open(HERE + '/measured/pads.json', encoding='utf-8') as f:
+                pads = json.load(f)
+        cut_pads(G, area, pads, feet)
         for name, data in feet.items():
             cut_feet(G, area, data, lines, name)
+        stand_walls(G, H, area, pads)
+        points = [p for data in feet.values() for p in foot_points(data)]
+        self.house_feet = np.concatenate(points) if points else None
         return G
 
     @staticmethod
@@ -758,6 +763,8 @@ def cut_pads(G, area, pads, feet=None, skirt=2.5):
     walls = [p for data in (feet or {}).values() for p in foot_points(data)]
     walls = np.concatenate(walls) if walls else np.zeros((0, 3))
     for pad in pads:
+        if pad.get('way') == 'wall':
+            continue
         shape, way = shapely.Polygon(pad['outline']), pad.get('way')
         c, r = [np.floor((np.array(v) - o) / cell).astype(int) for v, o in zip(np.array(pad['outline']).T, (area['x0'], area['z0']))]
         if min(c.min(), r.min()) < 1 or c.max() > G.shape[1] - 3 or r.max() > G.shape[0] - 3:
@@ -770,7 +777,11 @@ def cut_pads(G, area, pads, feet=None, skirt=2.5):
             near = shapely.intersects(shapely.buffer(shape, cell / 2, join_style='mitre'),
                                       shapely.box(x - cell / 2, z - cell / 2, x + cell / 2, z + cell / 2))
         cc, rr = cc[near], rr[near]
-        floor = np.full(len(cc), float(pad['y']))
+        floor = np.full(len(cc), float(np.max(pad['y'])))
+        if np.ndim(pad['y']):       # a height for every corner of the outline: the plane through them
+            o, y = np.array(pad['outline'], float), np.array(pad['y'], float)
+            plane = np.linalg.lstsq(np.c_[o - o.mean(0), np.ones(len(o))], y, rcond=None)[0]
+            floor = np.clip(np.c_[np.c_[x[near], z[near]] - o.mean(0), np.ones(len(cc))] @ plane, y.min(), y.max())
         if way == 'inside' and len(cc):
             here = walls[np.hypot(walls[:, 0] - x[near].mean(), walls[:, 1] - z[near].mean()) < np.ptp(x[near]) + np.ptp(z[near]) + 10]
             for k, i in enumerate(cKDTree(here[:, :2]).query_ball_point(np.c_[x[near], z[near]], 1.42 * cell) if len(here) else ()):
@@ -779,6 +790,41 @@ def cut_pads(G, area, pads, feet=None, skirt=2.5):
         G[rr, cc] = pad['y'] if way == 'level' else np.minimum(G[rr, cc], floor)
         print(f"pad {pad['name']}: {(cut > 0).sum()} of {len(cut)} terrain points cut, at most {max(cut.max(initial=0), 0):.1f} m"
               + (f", filled up to {max(-cut.min(initial=0), 0):.1f} m" if way == 'level' else ''))
+
+
+def stand_walls(G, H, area, pads):
+    """Ground at a wall of the landmark models (way `wall`; `line`: x, z, height on top, height at the foot along the outer
+    face; `inward`: a point behind it). The squares under the face stay at the height of the foot, and right behind them the
+    ground is back at the measured height H. The slope between is covered by the paving of the model, `strip` metres wide."""
+    cell = area['cell']
+    for pad in pads:
+        if pad.get('way') != 'wall':
+            continue
+        line = np.array(pad['line'], float)
+        face, s = shapely.LineString(line[:, :2]), roadnet.arc(line[:, :2])
+        lo, hi = line[:, :2].min(0) - pad['strip'] - cell, line[:, :2].max(0) + pad['strip'] + cell
+        c0, r0 = np.floor((lo - [area['x0'], area['z0']]) / cell).astype(int)
+        c1, r1 = np.ceil((hi - [area['x0'], area['z0']]) / cell).astype(int)
+        if min(c0, r0) < 0 or c1 >= G.shape[1] or r1 >= G.shape[0]:
+            continue
+        cc, rr = [v.ravel() for v in np.meshgrid(np.arange(c0, c1), np.arange(r0, r1))]
+        x, z = area['x0'] + cc * cell, area['z0'] + rr * cell
+        inner = [shapely.buffer(face, d, single_sided=True, join_style='mitre') for d in (pad['strip'], -pad['strip'])]
+        inner = next(p for p in inner if p.contains(shapely.Point(pad['inward'])))
+        behind = shapely.contains_xy(inner, x, z)
+        low = np.zeros(G.shape, bool)
+        squares = shapely.intersects(face, shapely.box(x, z, x + cell, z + cell))
+        for a in (0, 1):
+            for b in (0, 1):
+                low[rr[squares] + a, cc[squares] + b] = True
+        foot = np.interp(shapely.line_locate_point(face, shapely.points(x, z)), s, line[:, 3])
+        down = low[rr, cc]
+        up = behind & ~down
+        before = G[rr, cc].copy()
+        G[rr[down], cc[down]] = np.minimum(before, foot)[down]
+        G[rr[up], cc[up]] = H[rr, cc][up] - .05
+        print(f"wall {pad['name']}: {down.sum()} points at the foot, cut up to {(before - G[rr, cc])[down].max():.1f} m, "
+              f"{up.sum()} behind it, filled up to {(G[rr, cc] - before)[up].max(initial=0):.1f} m")
 
 
 def cut_feet(G, area, data, lines, name, reach=.6, below=.05, around=2.):

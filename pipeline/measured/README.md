@@ -17,6 +17,7 @@ surveys; `build_area.py` asks it at every stage.
   one-way halves keep their line and width from the map, are level, and take their height from the survey.
 * Heights are evened out over about 10 m, cross slopes over 5 m.
 * `--rock` also builds steep sides as fine meshes with their own materials. `tools/import-area.ps1` does not know these.
+* `--leave-rock` (for `build_area.py` and `build_props.py`) builds no stone walls on measured steep sides. Use it only together with a stage that builds the rock there.
 
 ## roads/<place>.json
 
@@ -32,7 +33,7 @@ surveys; `build_area.py` asks it at every stage.
 | roads[].barriers | guard_rail (side, start, end, model, basis) and steep_side (side, start, step, offsets, heights: the shape of the land every metre, too steep for the terrain grid; rock_above: a rock face or high wall was found there), rockfall_fence (points, code, model from the official register; height and post distance are ASSUMED), rock_net (side, start, end; ASSUMED by rule: rock over 7 m high right beside the road) |
 | roads[].walls | look (`stone` or `concrete`) of the retaining walls and its basis; the look is ASSUMED |
 
-`pads.json`: places where a landmark model needs the ground cut to a level (outline in x, z). With `"way": "inside"` the ground beside a wall stays within 2.5 m of its foot line. Ground is only cut, not filled, except with `"way": "level"`.
+`pads.json`: places where a landmark model needs the ground cut to a level (outline in x, z). With `"way": "inside"` the ground beside a wall stays within 2.5 m of its foot line. Ground is only cut, not filled, except with `"way": "level"`. `y` can also be a list with a height for every corner. With `"way": "wall"` the ground stays at the foot of a wall (`line`: x, z, top, foot) and is back at its measured height 3.3 to 4.7 m behind it; the paving of the model has to cover the slope between.
 `feet/<town>.geojson`: lines along the outer walls of the houses with the height of the ground there (EPSG:25832). The terrain in front of a house is cut to 5 cm below them, never filled, and never under a road.
 `areas.json`: small areas for trying things out. They use the downloads of `data`, and with `test` they get their own map in `/Game/Hoamat/Test`, which git ignores. More keys, for test areas and for `pipeline/areas.json`:
 * `"railway": false` leaves out the railway, its bridges and the levelling below it, for maps with the railway of the valley module.
@@ -51,3 +52,7 @@ surveys; `build_area.py` asks it at every stage.
 * Lanes are cleared of walls and kerbs of other roads up to 4 m, the height of a lorry (2 m without a survey).
 * `props/barriers.json`: every rail beam, post, end piece and wall module with its instance in `placement.json`, its neighbours (`run`, `number`) and what it stands up to (`barriers.json` here). With this the game can swap one instance for a moving or bent piece.
 * With `--rock`: steep sides as meshes of the kind `Rock`, nets, fences and the materials `M_Rock`, `M_WallStone`, `M_WallConcrete`, `M_RockNet`.
+
+## Ground at walls and tunnels
+
+The terrain squares are 3.3 m wide, too coarse for walls and portals. With a survey `measured_walls.py` keeps the terrain low up to and behind every stone wall of the props and lays a strip of ground from the crest to the land behind. `ground.png` keeps the ground before that step, so that all props stand where they stood. `measured_portals.py` closes the squares that are cut out behind tunnel mouths. Unreal splits a terrain square from corner (row, column) to (row + 1, column + 1); height checks have to use the same diagonal.
