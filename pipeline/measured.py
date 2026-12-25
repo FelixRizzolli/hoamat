@@ -794,7 +794,7 @@ def cut_pads(G, area, pads, feet=None, skirt=2.5):
 
 def stand_walls(G, H, area, pads):
     """Ground at a wall of the landmark models (way `wall`; `line`: x, z, height on top, height at the foot along the outer
-    face; `inward`: a point behind it). The squares under the face stay at the height of the foot, and right behind them the
+    face; `inward`: a point behind it). The terrain triangles under the face stay at the height of the foot, and right behind them the
     ground is back at the measured height H. The slope between is covered by the paving of the model, `strip` metres wide."""
     cell = area['cell']
     for pad in pads:
@@ -813,10 +813,11 @@ def stand_walls(G, H, area, pads):
         inner = next(p for p in inner if p.contains(shapely.Point(pad['inward'])))
         behind = shapely.contains_xy(inner, x, z)
         low = np.zeros(G.shape, bool)
-        squares = shapely.intersects(face, shapely.box(x, z, x + cell, z + cell))
-        for a in (0, 1):
-            for b in (0, 1):
-                low[rr[squares] + a, cc[squares] + b] = True
+        for corners in (((0, 0), (0, 1), (1, 1)), ((0, 0), (1, 0), (1, 1))):      # the triangles of Unreal
+            shape = shapely.polygons(np.stack([np.c_[x + b * cell, z + a * cell] for a, b in corners], 1))
+            touched = shapely.intersects(face, shape)
+            for a, b in corners:
+                low[rr[touched] + a, cc[touched] + b] = True
         foot = np.interp(shapely.line_locate_point(face, shapely.points(x, z)), s, line[:, 3])
         down = low[rr, cc]
         up = behind & ~down
