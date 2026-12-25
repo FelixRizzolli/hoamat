@@ -121,6 +121,8 @@ private:
 	void Layers(AHoamatCharacter& Character, const FHoamatLook& Look, bool bCheap);
 	/** Hair on chest, belly, arms and legs, drawn as how much grows where */
 	void BodyHair(AHoamatCharacter& Character, const FHoamatLook& Look, TArray<FHoamatSkinMark>& Marks);
+	/** The other colour of the skin over knuckles, elbows and knees */
+	void Joints(AHoamatCharacter& Character, TArray<FHoamatSkinMark>& Marks);
 	/** Vitiligo and birthmarks as marks to draw */
 	void Pigment(AHoamatCharacter& Character, TArray<FHoamatSkinMark>& Marks);
 	/** Draws for about this many milliseconds, then shows the textures if all is drawn */

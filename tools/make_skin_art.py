@@ -1140,6 +1140,30 @@ def hair_region(kind, seed):
     return grey(value * np.clip(patchy, 0.35, 1.15))
 
 
+def knuckles(seed=71):
+    """The creased skin over the joints of the back of a hand, seen in a square 16 cm wide around a point
+    two thirds down the hand: fingers point down"""
+    x, y = square()
+    rng = np.random.default_rng(seed)
+    fine = mottle(seed, 28, 3)
+    value = np.zeros_like(x)
+    # the knuckles at the root of the fingers, then the middle joints
+    for row, spots, rx, ry, strength in ((0.25, (-0.33, -0.11, 0.11, 0.32), 0.085, 0.07, 1.0), (0.66, (-0.36, -0.12, 0.13, 0.36), 0.065, 0.085, 0.8)):
+        for at in spots:
+            d = np.sqrt(((x - at) / rx) ** 2 + ((y - row - abs(at) * 0.12) / ry) ** 2) + (fine - 0.5) * 1.4
+            value = np.maximum(value, smooth(1.4, 0.2, d) * strength * rng.uniform(0.8, 1.0))
+    return grey(value * np.clip(0.55 + fine * 0.9, 0, 1))
+
+
+def joint(seed=73):
+    """The rougher skin of an elbow or a knee: a soft blotch with a grain of fine creases across"""
+    x, y = square()
+    coarse, fine = mottle(seed, 6, 4), mottle(seed + 1, 36, 2)
+    d = np.sqrt((x / 0.75) ** 2 + (y / 0.6) ** 2) + (coarse - 0.5) * 1.1
+    creases = 0.75 + 0.25 * np.sin(y * 42 + coarse * 14 + x * 5)
+    return grey(smooth(1.15, 0.2, d) * np.clip(0.4 + fine * 1.1, 0, 1) * creases)
+
+
 def make(out):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -1169,6 +1193,7 @@ def make(out):
     pictures['bodyhair_strands'] = hair_strands()
     for index, kind in enumerate(('chest', 'belly', 'limb')):
         pictures[f'bodyhair_{kind}'] = hair_region(kind, 900 + index * 10)
+    pictures['knuckles'], pictures['joint'] = knuckles(), joint()
     for name, picture in pictures.items():
         picture.save(out / f'{name}.png')
     return pictures

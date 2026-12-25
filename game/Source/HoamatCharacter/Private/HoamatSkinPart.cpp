@@ -479,7 +479,9 @@ void UHoamatSkinPart::Tone(AHoamatCharacter& Character, bool bCheap)
 		Scalar(*FString::Printf(TEXT("%sgain"), Channels[Channel]), Gain[Channel]);
 	}
 	const FLinearColor Tint = FMath::Lerp(FLinearColor::White,
-		FMath::Lerp(Undertone > 0 ? From.Warm : From.Cool, Undertone > 0 ? To.Warm : To.Cool, Alpha), FMath::Abs(Undertone));
+		FMath::Lerp(Undertone > 0 ? From.Warm : From.Cool, Undertone > 0 ? To.Warm : To.Cool, Alpha),
+		// dark skin is warm enough as it is
+		FMath::Abs(Undertone) * (Undertone > 0 ? 1 - 0.55f * FMath::Lerp(From.At, To.At, Alpha) : 1));
 	Vector(TEXT("Basecolor Global Multiply"), Tint);
 
 	UTexture* Colour = Blend(&Character, TEXT("face"), Load(Face.Colours[A]), Load(Face.Colours[B]), Alpha);
@@ -505,8 +507,8 @@ void UHoamatSkinPart::Surface(AHoamatCharacter& Character)
 	const float Age = Years(Character);
 	// blood and sunburn show much less through dark skin
 	const float Tone = Value(TEXT("skin_tone"));
-	const float Shows = 1 - 0.75f * Tone;
-	const float NoseShows = 1 - 0.55f * Tone;
+	const float Shows = 1 - 0.9f * Tone;
+	const float NoseShows = 1 - 0.75f * Tone;
 	const float Red = Value(TEXT("skin_redness")) * Shows;
 	const float Burn = Value(TEXT("skin_sunburn")) * Shows;
 	const float Circles = Value(TEXT("skin_circles"));
@@ -535,6 +537,10 @@ void UHoamatSkinPart::Surface(AHoamatCharacter& Character)
 	Accent(TEXT("Ears"), 0.5f + Red * 0.25f + Burn * 0.15f, 0.5f, 0.5f);
 	Accent(TEXT("Forehead"), 0.5f + Red * 0.1f + Burn * 0.1f, 0.5f, 0.5f - Burn * 0.04f);
 	Accent(TEXT("UnderEye"), 0.5f + Circles * 0.2f, 0.5f - Circles * 0.15f, 0.5f - Circles * 0.45f);
+	// light skin has pink lips, the lips of dark skin are darker above than below
+	const float Light = FMath::Clamp((0.45f - Tone) / 0.45f, 0.f, 1.f);
+	const float Dark = FMath::Clamp((Tone - 0.4f) / 0.5f, 0.f, 1.f);
+	Accent(TEXT("Lips"), 0.5f + Light * 0.1f, 0.5f + Light * 0.06f, 0.5f);
 
 	// colour per region of the body and face, white leaves it alone
 	const auto Region = [this](std::initializer_list<const TCHAR*> Names, const FLinearColor& Colour)
@@ -550,6 +556,12 @@ void UHoamatSkinPart::Surface(AHoamatCharacter& Character)
 	Region({ TEXT("Face Frontal Main"), TEXT("Face Temporal Cheeks"), TEXT("Body Arms Main"), TEXT("Body Hands Main") }, Towards(Burnt, Burn * 0.6f));
 	Region({ TEXT("Body Neck Main"), TEXT("Body Chest") }, Towards(Burnt, Burn * 0.45f));
 	Region({ TEXT("Face Orbital Eyebags") }, Towards(FLinearColor(0.72f, 0.66f, 0.74f), Circles));
+	const auto Both = [&](const FLinearColor& OnLight, const FLinearColor& OnDark) { return Towards(OnLight, Light) * Towards(OnDark, Dark); };
+	Region({ TEXT("Face Oral Lip Upper") }, Both(FLinearColor(1.0f, 0.9f, 0.93f), FLinearColor(0.72f, 0.66f, 0.72f)));
+	Region({ TEXT("Face Oral Lip Lower") }, Both(FLinearColor(1.0f, 0.9f, 0.92f), FLinearColor(1.12f, 0.98f, 1.02f)));
+	Region({ TEXT("Face Oral Lip Corners") }, Both(FLinearColor::White, FLinearColor(0.75f, 0.68f, 0.7f)));
+	Region({ TEXT("Face Auricular Main"), TEXT("Face Auricular Inner"), TEXT("Face Auricular Outer") },
+		Both(FLinearColor(1.02f, 0.88f, 0.87f), FLinearColor(0.82f, 0.78f, 0.8f)));
 
 	const TCHAR* Masks = Pattern == TEXT("b") ? TEXT("freckles_2") : Pattern == TEXT("c") ? TEXT("freckles_3") : TEXT("freckles_1");
 	Scalar(TEXT("Freckles"), Freckles > 0 ? 1 : 0);
@@ -557,7 +569,7 @@ void UHoamatSkinPart::Surface(AHoamatCharacter& Character)
 	{
 		Map(TEXT("FrecklesMask"), Texture(Masks));
 		Scalar(TEXT("FrecklesDensity"), 0.35f + Freckles * 0.5f);
-		Scalar(TEXT("FrecklesStrength"), FMath::Min(Freckles * 0.75f, 1.f));
+		Scalar(TEXT("FrecklesStrength"), FMath::Min(Freckles * 0.75f, 1.f) * (1 - 0.6f * Tone));
 		Scalar(TEXT("FrecklesSaturation"), 0.6f);
 		Scalar(TEXT("FrecklesToneShift"), 0.65f);
 	}
@@ -714,6 +726,48 @@ void UHoamatSkinPart::Makeup(AHoamatCharacter& Character, bool bCheap)
 				Material->SetVectorParameterValue(TEXT("hairDye"), FMath::Lerp(Character.GetLook().HairDye, FLinearColor(0.08f, 0.08f, 0.08f), Lashes));
 			}
 		}
+	}
+}
+
+/** Over the joints dark skin is darker still and light skin pinker, without that both look like plastic */
+void UHoamatSkinPart::Joints(AHoamatCharacter& Character, TArray<FHoamatSkinMark>& Marks)
+{
+	const float Tone = Character.GetSlider(TEXT("skin_tone"));
+	const float Dark = FMath::Clamp((Tone - 0.25f) / 0.6f, 0.f, 1.f);
+	const float Light = FMath::Clamp((0.45f - Tone) / 0.45f, 0.f, 1.f);
+	const FLinearColor Skin = SkinColour(Character);
+	const FLinearColor Ink = Skin * FMath::Lerp(FMath::Lerp(FLinearColor(0.9f, 0.82f, 0.8f), FLinearColor(1.05f, 0.62f, 0.6f), Light),
+		FLinearColor(0.42f, 0.36f, 0.36f), Dark);
+	const float Strength = 0.2f + 0.2f * Light + 0.35f * Dark;
+	const auto Shade = [&](const TCHAR* Picture, const FHoamatProjection& Where, float Amount)
+	{
+		FHoamatSkinMark Mark;
+		Mark.Picture = Picture;
+		Mark.Where = Where;
+		Mark.Ink = Ink;
+		Mark.Strength = Strength * Amount;
+		Mark.bHead = false;
+		Mark.bBody = true;
+		Marks.Add(Mark);
+	};
+	for (const int32 Side : { 1, -1 })
+	{
+		const TCHAR* Suffix = Side > 0 ? TEXT("_l") : TEXT("_r");
+		const auto Bone = [this, Suffix](const TCHAR* Name) { return Anchors.Bones.FindRef(*(FString(Name) + Suffix)); };
+		FHoamatProjection Where;
+		float Width = 0;
+		if (Zone(Anchors, *(FString(TEXT("hand")) + Suffix), 0, 0, Where, Width))
+		{
+			Where.Size = FVector2D(16);
+			Where.Reach = 5;
+			Where.Facing = -0.1f;
+			Shade(TEXT("knuckles"), Where, 1);
+		}
+		Where = FHoamatProjection::Flat(Bone(TEXT("lowerarm")), FVector(Side * 0.4, -1, 0), FVector2D(11), 0, 8);
+		Where.Facing = 0;
+		Shade(TEXT("joint"), Where, 0.9f);
+		Where = FHoamatProjection::Flat(Bone(TEXT("calf")), FVector(0, 1, 0), FVector2D(14), 0, 11);
+		Shade(TEXT("joint"), Where, 0.8f);
 	}
 }
 
@@ -961,6 +1015,8 @@ void UHoamatSkinPart::Layers(AHoamatCharacter& Character, const FHoamatLook& Loo
 	const auto Value = [&Character](const FString& Id) { return Character.GetSlider(*Id); };
 	const auto Choice = [&Character](const FString& Id) { return Character.GetChoice(*Id); };
 	const FLinearColor Skin = SkinColour(Character);
+
+	Joints(Character, Marks);
 
 	// age: folds where a face gets them, as relief with a little shade in them
 	const float Old = Years(Character);
