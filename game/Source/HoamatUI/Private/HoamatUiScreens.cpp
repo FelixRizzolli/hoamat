@@ -1106,7 +1106,9 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildHelp()
 		for (const FHoamatControl& Other : Controls)
 		{
 			const FKey Key = Other.What == Control.What && Other.bGamepad == bHelpPad ? Settings()->GetKey(Other.Id) : EKeys::Invalid;
-			if (Key.IsValid())
+			// on foot a button of walking opens no menu
+			const bool bTaken = bHelpFoot && bHelpPad && Control.Group == TEXT("general") && Settings()->IsUsedOnFoot(Key);
+			if (Key.IsValid() && !bTaken)
 			{
 				Keys.Add(Key);
 			}
