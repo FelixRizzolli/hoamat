@@ -557,7 +557,8 @@ bool FPeopleTroubleTest::RunTest(const FString&)
 		for (int32 i = 0; i < Wet.Data.Persons.Num(); ++i)
 		{
 			const int32 Activity = Wet.Sim.ActivityOf(i);
-			Count += Activity >= 0 && Wet.Data.Activities[Activity].bOutdoor;
+			// the police on patrol and the water guard stay out in any weather
+			Count += Activity >= 0 && Wet.Data.Activities[Activity].bOutdoor && !Wet.Data.Activities[Activity].bAnyWeather;
 		}
 		return Count;
 	};
@@ -758,13 +759,17 @@ bool FPeopleNoticeTest::RunTest(const FString&)
 	FHoamatCrime Damage;
 	Damage.Kind = EHoamatCrime::Damage;
 	Damage.Severity = 4;
-	Damage.Location = FVector(T.Square(), 0);
-	T.Sim.Crime(Damage);
+	// around the square, so that it is behind the back of some of them
+	for (const FVector2D& Side : { FVector2D(16, 0), FVector2D(-16, 0), FVector2D(0, 16), FVector2D(0, -16) })
+	{
+		Damage.Location = FVector(T.Square() + Side * M, 0);
+		T.Sim.Crime(Damage);
+	}
 	const int32 Heard = Seen.FilterByPredicate([](const FHoamatCrimeSeen& S) { return S.bHeard; }).Num();
 	const bool bSure = Seen.ContainsByPredicate([](const FHoamatCrimeSeen& S) { return S.bHeard && S.Certainty > 0.2f; });
 	const int32 Before = Seen.Num();
 	T.Sim.Crime(Damage);
-	AddInfo(FString::Printf(TEXT("HOAMAT damage in the square: %d saw it, %d only heard it"), Before - Heard, Heard));
+	AddInfo(FString::Printf(TEXT("HOAMAT damage at four corners of the square: seen %d times, %d persons only heard it"), Before - Heard, Heard));
 	TestTrue(TEXT("somebody only hears it"), Heard > 0);
 	TestFalse(TEXT("who only heard it is not sure"), bSure);
 	TestTrue(TEXT("the same noise again is not reported by the same persons"), Seen.Num() - Before < Before);
