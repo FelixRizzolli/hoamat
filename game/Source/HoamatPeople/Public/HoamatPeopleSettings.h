@@ -84,7 +84,7 @@ public:
 	 * but only those are to be seen and spoken to who have a job for the player or are part of one.
 	 */
 	UPROPERTY(Config, EditAnywhere, Category = "Detail")
-	bool bShowStandIns = true;
+	bool bShowStandIns = false;
 
 	UPROPERTY(Config, EditAnywhere, Category = "Detail")
 	int32 MostBodies = 60;

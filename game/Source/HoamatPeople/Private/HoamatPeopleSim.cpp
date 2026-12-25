@@ -453,7 +453,8 @@ void FPeopleSim::Walk(FLive& L, const FVector& Goal, float Speed)
 FVector FPeopleSim::PointOf(int32 Spot, float Near) const
 {
 	const FPeopleSpot& S = Data->Spots[Spot];
-	return FVector(S.Pos, S.bIndoor && S.Height ? *S.Height : World->Ground(S.Pos, S.Height.Get(Near)));
+	// indoors, too: the ground is there even while the house is missing
+	return FVector(S.Pos, World->Ground(S.Pos, S.Height.Get(Near)));
 }
 
 void FPeopleSim::StepsIn(int32 Spot, bool bFromDoor, TArray<FStep>& Out) const
@@ -467,7 +468,7 @@ void FPeopleSim::StepsIn(int32 Spot, bool bFromDoor, TArray<FStep>& Out) const
 	const float Height = S.Height.Get(Path.Num() > 0 ? Path.Last().Z : 0);
 	for (const FVector2D& Corner : S.Via)
 	{
-		Out.Add({ FVector(Corner, Height), S.bIndoor });
+		Out.Add({ FVector(Corner, World->Ground(Corner, Height)), S.bIndoor });
 	}
 	Out.Add({ PointOf(Spot, Height), S.bIndoor });
 }
