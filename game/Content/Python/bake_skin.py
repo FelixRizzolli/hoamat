@@ -53,6 +53,7 @@ def prepare(subsystem, character, person, folder):
             commit(subsystem, character, person, u, face)
             colours.append(list(baker.save_face_maps(character, textures, True).values())[0])
         variant.set_editor_property('colours', colours)
+        variant.set_editor_property('relief', values['faceRelief'].get(str(face), 1.0))
         variants.append(variant)
         log(person['name'], 'face texture', face, 'done')
     # the first face is the one the head shape is read with

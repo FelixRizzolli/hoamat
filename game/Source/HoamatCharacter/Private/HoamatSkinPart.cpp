@@ -416,6 +416,13 @@ void UHoamatSkinPart::Map(FName Parameter, UTexture* Value)
 	}
 }
 
+int32 UHoamatSkinPart::FaceVariant(const AHoamatCharacter& Character) const
+{
+	FString Choice = Character.GetChoice(TEXT("skin_face")).ToString();
+	Choice.RemoveFromStart(TEXT("face"));
+	return FMath::Clamp(FCString::Atoi(*Choice) - 1, 0, Data->Faces.Num() - 1);
+}
+
 /** Tone, undertone and face texture: the same values on head and body, so that there is no seam */
 void UHoamatSkinPart::Tone(AHoamatCharacter& Character, bool bCheap)
 {
@@ -428,9 +435,7 @@ void UHoamatSkinPart::Tone(AHoamatCharacter& Character, bool bCheap)
 		Alpha = 0;
 	}
 	const float Undertone = FMath::Clamp(Character.GetSlider(TEXT("skin_undertone")), -1.f, 1.f);
-	FString Choice = Character.GetChoice(TEXT("skin_face")).ToString();
-	Choice.RemoveFromStart(TEXT("face"));
-	const int32 Variant = FMath::Clamp(FCString::Atoi(*Choice) - 1, 0, Data->Faces.Num() - 1);
+	const int32 Variant = FaceVariant(Character);
 	// ask for every tone of this face at once, so that pulling the slider finds them there
 	const FHoamatFaceVariant& Face = Data->Faces[Variant];
 	if (Changed(TEXT("face"), GetTypeHash(Variant)))
@@ -515,12 +520,17 @@ void UHoamatSkinPart::Surface(AHoamatCharacter& Character)
 	const float Oil = Value(TEXT("skin_roughness"));
 	const float Freckles = Value(TEXT("skin_freckles"));
 	const FName Pattern = Character.GetChoice(TEXT("skin_freckle_type"));
-	if (!Changed(TEXT("surface"), HashCombine(Hash({ Age, Red, Burn, Circles, Oil, Freckles, Tone }), GetTypeHash(Pattern))))
+	const float Relief = Data->Faces[FaceVariant(Character)].Relief;
+	if (!Changed(TEXT("surface"), HashCombine(Hash({ Age, Red, Burn, Circles, Oil, Freckles, Tone, Relief }), GetTypeHash(Pattern))))
 	{
 		return;
 	}
 
 	Scalar(TEXT("Normal Global Strength"), 1 + Age * 0.35f);
+	for (UMaterialInstanceDynamic* Material : Head)
+	{
+		Material->SetScalarParameterValue(TEXT("Normal Global Strength"), (1 + Age * 0.35f) * Relief);
+	}
 	// below zero the skin is oily and shines, above it is dry and matt
 	Scalar(TEXT("Roughness UI Multiply"), 1.06f + Oil * (Oil < 0 ? 0.3f : 0.2f) + Age * 0.04f);
 

@@ -115,6 +115,8 @@ private:
 	bool bToneWaits = false;
 
 	void Tone(AHoamatCharacter& Character, bool bCheap);
+	/** Which of the face textures is chosen */
+	int32 FaceVariant(const AHoamatCharacter& Character) const;
 	void Surface(AHoamatCharacter& Character);
 	void Eyes(AHoamatCharacter& Character);
 	void Makeup(AHoamatCharacter& Character, bool bCheap);
