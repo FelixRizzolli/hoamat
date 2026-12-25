@@ -1,0 +1,1232 @@
+{
+ "note": "Made by tools/mk_fields.py from the tiles of the fields topic. Distances in metres, times in milliseconds.",
+ "rings": {
+  "near": 150,
+  "near_leave": 175,
+  "cells": 400,
+  "cells_leave": 440,
+  "cards": 950,
+  "cards_leave": 1030,
+  "far": 3000,
+  "far_leave": 3200,
+  "solid": 100,
+  "solid_leave": 125,
+  "ground": 380
+ },
+ "budget": {
+  "apply_ms": 1.0,
+  "ground_ms": 0.4,
+  "jobs": 3,
+  "reads": 3,
+  "instances_per_step": 400,
+  "things_per_frame": 80
+ },
+ "roles": {
+  "plants": {
+   "lean": 14,
+   "broken": 82,
+   "swap": true,
+   "seconds": 0.5
+  },
+  "post": {
+   "lean": 14,
+   "broken": 82,
+   "swap": true,
+   "seconds": 0.5
+  },
+  "wires": {
+   "lean": 14,
+   "hide": true,
+   "seconds": 0.5
+  },
+  "net": {
+   "lean": 10,
+   "broken": 16,
+   "drop": 2.6,
+   "seconds": 0.9
+  },
+  "sidenet": {
+   "lean": 14,
+   "broken": 84,
+   "seconds": 0.5
+  },
+  "end": {
+   "lean": 20,
+   "broken": 78,
+   "seconds": 0.5
+  },
+  "pole": {
+   "lean": 25,
+   "broken": 84,
+   "swap": true,
+   "seconds": 0.3
+  },
+  "gate": {
+   "lean": 12,
+   "broken": 84,
+   "swap": true,
+   "seconds": 0.4
+  },
+  "tree": {
+   "lean": 9,
+   "broken": 80,
+   "seconds": 1.8
+  },
+  "shrub": {
+   "lean": 20,
+   "broken": 74,
+   "seconds": 0.4
+  }
+ },
+ "trees": [
+  {
+   "to": 9,
+   "thing": "field_tree_young"
+  },
+  {
+   "to": 18,
+   "thing": "field_tree_small"
+  },
+  {
+   "to": 32,
+   "thing": "field_tree"
+  },
+  {
+   "to": 1000,
+   "thing": "field_tree_big"
+  }
+ ],
+ "kinds": [
+  {
+   "name": "vine_section_steel",
+   "thing": "field_vine_steel"
+  },
+  {
+   "name": "vine_section_wood",
+   "thing": "field_vine_wood"
+  },
+  {
+   "name": "vine_section_concrete",
+   "thing": "field_vine_concrete"
+  },
+  {
+   "name": "row_end",
+   "thing": "field_vine_end"
+  },
+  {
+   "name": "apple_section",
+   "thing": "field_apple_row"
+  },
+  {
+   "name": "apple_section_net",
+   "thing": "field_apple_row_net"
+  },
+  {
+   "name": "pergola_section",
+   "thing": "field_pergola"
+  },
+  {
+   "name": "gate",
+   "thing": "field_gate_yard"
+  },
+  {
+   "name": "sprinkler",
+   "thing": "field_sprinkler"
+  },
+  {
+   "name": "tree",
+   "thing": ""
+  },
+  {
+   "name": "shrub",
+   "thing": "field_hedge"
+  }
+ ],
+ "types": [
+  {
+   "name": "SM_VineRow_Young_A",
+   "role": "plants",
+   "length": 5,
+   "start": false,
+   "height": 2.05,
+   "width": 0.6,
+   "broken": [
+    "SM_VineRow_Broken_Flat_A",
+    "SM_VineRow_Broken_Flat_B",
+    "SM_VineRow_Broken_Leaning_A"
+   ],
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_VineRow_Young_B",
+   "role": "plants",
+   "length": 5,
+   "start": false,
+   "height": 2.05,
+   "width": 0.6,
+   "broken": [
+    "SM_VineRow_Broken_Flat_A",
+    "SM_VineRow_Broken_Flat_B",
+    "SM_VineRow_Broken_Leaning_A"
+   ],
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_VineRow_Middle_A",
+   "role": "plants",
+   "length": 5,
+   "start": false,
+   "height": 2.05,
+   "width": 0.6,
+   "broken": [
+    "SM_VineRow_Broken_Flat_A",
+    "SM_VineRow_Broken_Flat_B",
+    "SM_VineRow_Broken_Leaning_A"
+   ],
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_VineRow_Middle_B",
+   "role": "plants",
+   "length": 5,
+   "start": false,
+   "height": 2.05,
+   "width": 0.6,
+   "broken": [
+    "SM_VineRow_Broken_Flat_A",
+    "SM_VineRow_Broken_Flat_B",
+    "SM_VineRow_Broken_Leaning_A"
+   ],
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_VineRow_Old_A",
+   "role": "plants",
+   "length": 5,
+   "start": false,
+   "height": 2.05,
+   "width": 0.6,
+   "broken": [
+    "SM_VineRow_Broken_Flat_A",
+    "SM_VineRow_Broken_Flat_B",
+    "SM_VineRow_Broken_Leaning_A"
+   ],
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_VineRow_Old_B",
+   "role": "plants",
+   "length": 5,
+   "start": false,
+   "height": 2.05,
+   "width": 0.6,
+   "broken": [
+    "SM_VineRow_Broken_Flat_A",
+    "SM_VineRow_Broken_Flat_B",
+    "SM_VineRow_Broken_Leaning_A"
+   ],
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_VineRow_Gnarled_A",
+   "role": "plants",
+   "length": 5,
+   "start": false,
+   "height": 2.05,
+   "width": 0.6,
+   "broken": [
+    "SM_VineRow_Broken_Flat_A",
+    "SM_VineRow_Broken_Flat_B",
+    "SM_VineRow_Broken_Leaning_A"
+   ],
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_VineRow_Gnarled_B",
+   "role": "plants",
+   "length": 5,
+   "start": false,
+   "height": 2.05,
+   "width": 0.6,
+   "broken": [
+    "SM_VineRow_Broken_Flat_A",
+    "SM_VineRow_Broken_Flat_B",
+    "SM_VineRow_Broken_Leaning_A"
+   ],
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Trellis_Steel_Post",
+   "role": "post",
+   "length": 0,
+   "start": false,
+   "broken": [
+    "SM_Trellis_Steel_PostBroken"
+   ],
+   "far": 260
+  },
+  {
+   "name": "SM_Trellis_Wood_Post",
+   "role": "post",
+   "length": 0,
+   "start": false,
+   "broken": [
+    "SM_Trellis_Wood_PostBroken"
+   ],
+   "far": 260
+  },
+  {
+   "name": "SM_Trellis_Concrete_Post",
+   "role": "post",
+   "length": 0,
+   "start": false,
+   "broken": [
+    "SM_Trellis_Concrete_PostBroken"
+   ],
+   "far": 260
+  },
+  {
+   "name": "SM_Trellis_Steel_Wires",
+   "role": "wires",
+   "length": 5,
+   "start": true,
+   "far": 90
+  },
+  {
+   "name": "SM_Trellis_Wood_Wires",
+   "role": "wires",
+   "length": 5,
+   "start": true,
+   "far": 90
+  },
+  {
+   "name": "SM_Trellis_Concrete_Wires",
+   "role": "wires",
+   "length": 5,
+   "start": true,
+   "far": 90
+  },
+  {
+   "name": "SM_TrellisEnd_Wood",
+   "role": "end",
+   "length": 0,
+   "start": false,
+   "far": 260
+  },
+  {
+   "name": "SM_TrellisEnd_Concrete",
+   "role": "end",
+   "length": 0,
+   "start": false,
+   "far": 260
+  },
+  {
+   "name": "SM_Pergola_A",
+   "role": "plants",
+   "length": 5,
+   "start": false,
+   "height": 2.2,
+   "width": 2.6,
+   "broken": [
+    "SM_Pergola_Broken_A",
+    "SM_Pergola_Broken_B"
+   ],
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Pergola_B",
+   "role": "plants",
+   "length": 5,
+   "start": false,
+   "height": 2.2,
+   "width": 2.6,
+   "broken": [
+    "SM_Pergola_Broken_A",
+    "SM_Pergola_Broken_B"
+   ],
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Pergola_C",
+   "role": "plants",
+   "length": 5,
+   "start": false,
+   "height": 2.2,
+   "width": 2.6,
+   "broken": [
+    "SM_Pergola_Broken_A",
+    "SM_Pergola_Broken_B"
+   ],
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Pergola_D",
+   "role": "plants",
+   "length": 5,
+   "start": false,
+   "height": 2.2,
+   "width": 2.6,
+   "broken": [
+    "SM_Pergola_Broken_A",
+    "SM_Pergola_Broken_B"
+   ],
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Pergola_EndPost",
+   "role": "end",
+   "length": 5,
+   "start": false,
+   "far": 260
+  },
+  {
+   "name": "SM_AppleRow_A",
+   "role": "plants",
+   "length": 7.2,
+   "start": false,
+   "height": 3.4,
+   "width": 1.3,
+   "broken": [
+    "SM_AppleRow_Broken_A",
+    "SM_AppleRow_Broken_B"
+   ],
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_AppleRow_B",
+   "role": "plants",
+   "length": 7.2,
+   "start": false,
+   "height": 3.4,
+   "width": 1.3,
+   "broken": [
+    "SM_AppleRow_Broken_A",
+    "SM_AppleRow_Broken_B"
+   ],
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_AppleRow_C",
+   "role": "plants",
+   "length": 7.2,
+   "start": false,
+   "height": 3.4,
+   "width": 1.3,
+   "broken": [
+    "SM_AppleRow_Broken_A",
+    "SM_AppleRow_Broken_B"
+   ],
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_AppleRow_D",
+   "role": "plants",
+   "length": 7.2,
+   "start": false,
+   "height": 3.4,
+   "width": 1.3,
+   "broken": [
+    "SM_AppleRow_Broken_A",
+    "SM_AppleRow_Broken_B"
+   ],
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_OrchardFrame_Post",
+   "role": "post",
+   "length": 0,
+   "start": false,
+   "far": 260
+  },
+  {
+   "name": "SM_OrchardFrame_Wires",
+   "role": "wires",
+   "length": 7.2,
+   "start": false,
+   "far": 90
+  },
+  {
+   "name": "SM_OrchardFrame_NetOpen",
+   "role": "net",
+   "length": 7.2,
+   "start": false,
+   "winter": "SM_OrchardFrame_NetFolded",
+   "far": 0
+  },
+  {
+   "name": "SM_OrchardEnd",
+   "role": "end",
+   "length": 0,
+   "start": false,
+   "far": 260
+  },
+  {
+   "name": "SM_Trellis_Steel_SideNet",
+   "role": "sidenet",
+   "length": 5,
+   "start": true,
+   "far": 260
+  },
+  {
+   "name": "SM_SprinklerPole",
+   "role": "pole",
+   "length": 0,
+   "start": false,
+   "broken": [
+    "SM_SprinklerPole_Broken"
+   ],
+   "far": 200
+  },
+  {
+   "name": "SM_FieldGate",
+   "role": "gate",
+   "length": 3.6,
+   "start": false,
+   "broken": [
+    "SM_FieldGate_Broken"
+   ],
+   "far": 300
+  },
+  {
+   "name": "SM_Alder_Old_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 12.0,
+   "width": 5.76,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Alder_Old_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 15.0,
+   "width": 6.87,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Alder_Young_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 4.5,
+   "width": 1.94,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Beech_Old_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 21.0,
+   "width": 17.15,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Beech_Old_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 25.0,
+   "width": 20.27,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Beech_Old_C",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 15.0,
+   "width": 19.31,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Beech_Young_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 5.73,
+   "width": 3.4,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Beech_Young_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 7.0,
+   "width": 4.79,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Birch_Old_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 16.91,
+   "width": 8.39,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Birch_Old_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 19.99,
+   "width": 10.26,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Birch_Young_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 5.48,
+   "width": 2.92,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Cherry_Old_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 9.0,
+   "width": 8.18,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Cherry_Old_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 12.0,
+   "width": 8.61,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Cherry_Old_C",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 7.5,
+   "width": 8.73,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Cherry_Young_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 3.91,
+   "width": 2.76,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Cherry_Young_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 4.23,
+   "width": 3.47,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Chestnut_Old_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 14.5,
+   "width": 17.09,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Chestnut_Old_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 18.0,
+   "width": 18.78,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Chestnut_Old_C",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 10.27,
+   "width": 8.3,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Chestnut_Young_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 4.65,
+   "width": 4.03,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Chestnut_Young_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 5.71,
+   "width": 5.21,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Cypress_Old_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 12.67,
+   "width": 1.9,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Cypress_Old_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 13.77,
+   "width": 2.21,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Cypress_Old_C",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 15.66,
+   "width": 2.48,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Cypress_Young_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 4.04,
+   "width": 0.65,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Cypress_Young_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 4.62,
+   "width": 0.83,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_DownyOak_Old_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 9.5,
+   "width": 13.22,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_DownyOak_Old_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 12.0,
+   "width": 15.7,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_DownyOak_Old_C",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 7.0,
+   "width": 8.91,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_DownyOak_Young_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 3.24,
+   "width": 2.88,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_DownyOak_Young_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 4.07,
+   "width": 4.62,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Fig_Old_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 4.6,
+   "width": 6.79,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Fig_Old_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 5.8,
+   "width": 8.03,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Fig_Old_C",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 3.8,
+   "width": 5.64,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Fig_Young_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 1.91,
+   "width": 1.86,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Fig_Young_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 2.11,
+   "width": 2.49,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Garden_Old_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 4.6,
+   "width": 3.71,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Garden_Old_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 5.6,
+   "width": 4.12,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Garden_Young_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 2.4,
+   "width": 1.83,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_HopHornbeam_Old_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 10.0,
+   "width": 7.31,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_HopHornbeam_Old_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 13.0,
+   "width": 9.46,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_HopHornbeam_Old_C",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 8.0,
+   "width": 6.77,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_HopHornbeam_Young_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 3.9,
+   "width": 2.38,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_HopHornbeam_Young_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 4.91,
+   "width": 3.54,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Larch_Old_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 21.93,
+   "width": 13.46,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Larch_Old_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 14.45,
+   "width": 15.67,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Larch_Old_C",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 25.95,
+   "width": 13.65,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Larch_Young_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 5.69,
+   "width": 2.22,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Larch_Young_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 7.37,
+   "width": 3.62,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Lime_Old_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 20.0,
+   "width": 14.39,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Lime_Old_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 24.0,
+   "width": 17.33,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Lime_Young_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 5.5,
+   "width": 3.38,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_MannaAsh_Old_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 8.0,
+   "width": 5.87,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_MannaAsh_Old_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 10.5,
+   "width": 8.03,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_MannaAsh_Old_C",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 7.0,
+   "width": 5.5,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_MannaAsh_Young_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 3.34,
+   "width": 2.43,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_MannaAsh_Young_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 4.06,
+   "width": 3.29,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Pine_Old_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 17.0,
+   "width": 5.73,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Pine_Old_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 21.0,
+   "width": 7.76,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Pine_Young_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 4.2,
+   "width": 1.57,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Robinia_Old_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 17.0,
+   "width": 10.29,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Robinia_Old_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 21.0,
+   "width": 9.16,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Robinia_Young_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 5.5,
+   "width": 3.08,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_ShrubEdge_A",
+   "role": "shrub",
+   "length": 0,
+   "start": false,
+   "height": 4.0,
+   "width": 2.86,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_ShrubEdge_B",
+   "role": "shrub",
+   "length": 0,
+   "start": false,
+   "height": 2.7,
+   "width": 2.33,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_ShrubEdge_C",
+   "role": "shrub",
+   "length": 0,
+   "start": false,
+   "height": 2.3,
+   "width": 1.83,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Spruce_Old_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 27.0,
+   "width": 8.18,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Spruce_Old_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 22.0,
+   "width": 4.35,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Spruce_Young_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 5.0,
+   "width": 2.74,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Walnut_Old_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 12.0,
+   "width": 16.64,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Walnut_Old_B",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 15.0,
+   "width": 16.44,
+   "seasons": true,
+   "far": 0
+  },
+  {
+   "name": "SM_Walnut_Young_A",
+   "role": "tree",
+   "length": 0,
+   "start": false,
+   "height": 4.5,
+   "width": 4.48,
+   "seasons": true,
+   "far": 0
+  }
+ ],
+ "places": [
+  "auer",
+  "montan",
+  "neumarkt"
+ ]
+}

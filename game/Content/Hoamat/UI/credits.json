@@ -50,6 +50,24 @@
    ]
   },
   {
+   "source": "Autonomous Province of Bolzano/Bozen, orthophoto 2023",
+   "used": "Rows of the vineyards and orchards, crowns of the trees",
+   "licence": "CC BY 4.0",
+   "links": [
+    "https://data.civis.bz.it",
+    "https://creativecommons.org/licenses/by/4.0/"
+   ]
+  },
+  {
+   "source": "Autonomous Province of Bolzano/Bozen, terrain and surface models 0.5 m and 2.5 m, used fields, forest types",
+   "used": "Places and heights of the vineyards, orchards and trees",
+   "licence": "CC0 1.0",
+   "links": [
+    "https://data.civis.bz.it",
+    "https://creativecommons.org/publicdomain/zero/1.0/"
+   ]
+  },
+  {
    "source": "three.js 0.170.0",
    "used": "3D library",
    "licence": "MIT, see web/vendor/three-LICENSE.txt",
@@ -67,6 +85,12 @@
    "source": "Epic Games MetaHuman content of the engine plugin (face presets, skin and face textures and materials, eye and iris textures, make-up and freckle masks, hair grooms, default garment)",
    "used": "Character test",
    "licence": "Unreal Engine EULA and MetaHuman licence terms; check them before release",
+   "links": []
+  },
+  {
+   "source": "Unreal Engine 5.9 template content (mannequin bodies and the other unarmed animations), not in this repo: tools\\get-mannequin.ps1 copies it from the installed engine",
+   "used": "Stand-in body and movement of persons",
+   "licence": "Unreal Engine EULA; for use in Unreal Engine projects only",
    "links": []
   }
  ]
