@@ -77,7 +77,7 @@ bool UHoamatClothesPart::Tucked(const AHoamatCharacter& Character) const
 		return Choice == TEXT("in");
 	}
 	const FName Legs = Character.GetChoice(Entry(TEXT("legs")));
-	return Worn.Contains(TEXT("belt")) || Legs == TEXT("leather") || Legs == TEXT("skirt");
+	return Worn.Contains(TEXT("belt")) || Worn.Contains(TEXT("jacket")) || Legs == TEXT("leather") || Legs == TEXT("skirt");
 }
 
 /** Colours, pattern and wear of the look; what the look leaves open stays as the garment was made */

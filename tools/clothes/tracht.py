@@ -22,7 +22,10 @@ def braces(body, spec):
     small = 0.86 if body.height < 172 else 1.0
     skin = trunk_tree(body)
     # they lie on a shirt that is tucked in
-    shirt = upper(body, spec['shirt']).pieces[0].cloth
+    pieces = upper(body, spec['shirt']).pieces
+    shirt = pieces[0].cloth
+    # the straps lie on the collar, not through it
+    collars = [tree_of(piece.cloth) for piece in pieces[1:] if piece.cloth.points[:, 2].min() > body.bone['neck_01'][2] - 16]
     shirt.points = tucked(body, shirt.points)
     arm = shirt.weight('arm_l', 'arm_r', 'hand_l', 'hand_r')
     shirt.compact(~(arm[shirt.triangles] > 0.6).all(1))
@@ -31,7 +34,7 @@ def braces(body, spec):
     def on(x, z, front):
         origin, direction = (x, 100 if front else -100, z), (0, -1 if front else 1, 0)
         best = None
-        for tree, gap in ((skin, float(np.interp(z - waist, [-3, 1], [0.95, 0.9]))), (under, 0.45)):
+        for tree, gap in ((skin, float(np.interp(z - waist, [-3, 1], [0.95, 0.9]))), (under, 0.45), *((tree, 0.55) for tree in collars)):
             hit = surface_point(tree, origin, direction)
             if hit is not None:
                 y = hit[0][1] + (gap if front else -gap)
@@ -46,8 +49,8 @@ def braces(body, spec):
         over = []
         x = sign * 8.0 * small
         for y in np.linspace(front[-1][1], back[0][1], 12)[1:-1]:
-            hits = [surface_point(tree, (x, y, neck[2] + 8), (0, 0, -1)) for tree in (skin, under)]
-            z = max(hit[0][2] + gap for hit, gap in zip(hits, (0.9, 0.45)) if hit)
+            hits = [surface_point(tree, (x, y, neck[2] + 8), (0, 0, -1)) for tree in (skin, under, *collars)]
+            z = max(hit[0][2] + gap for hit, gap in zip(hits, (0.9, 0.45, *[0.55] * len(collars))) if hit)
             over.append(np.array([x, y, np.clip(z, neck[2] - 10, neck[2] + 4)]))
         path = np.concatenate([front, np.array(over).reshape(-1, 3), back])
         for _ in range(3):

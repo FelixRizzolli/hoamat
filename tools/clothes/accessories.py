@@ -221,7 +221,7 @@ def scarf(body, spec):
         for _ in range(12):
             path[1:-1, 1] = np.maximum(path[1:-1, 1], (path[:-2, 1] + path[2:, 1]) / 2)
         anchors = [near_anchor(body, p - (0, 3, 0)) for p in path]
-        end = g.add(tube(body, path, 3.8, anchors, 'main', f'end{k}', 18, [(0, 1, 0)] * 30, 0.17))
+        end = g.add(tube(body, path, 4.2, anchors, 'main', f'end{k}', 18, [(0, 1, 0)] * 30, 0.26))
         p = end.cloth.points
         p[:, 1] += 0.55 * np.sin(p[:, 0] * 1.9 + noise(p, 6, 73) * 2) + 0.4 * noise(p, 4, 74)
         for i in range(-3, 4):
