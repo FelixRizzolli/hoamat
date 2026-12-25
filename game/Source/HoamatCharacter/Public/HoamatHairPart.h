@@ -55,6 +55,8 @@ private:
 	FName HatOverride;
 	bool bHatOn = false;
 	int32 ResetFrames = 0;
+	/** Nothing has been shown on this face yet, so the first hair is waited for */
+	bool bFirst = true;
 	TMap<FName, float> Shape;
 
 	void Choose(int32 Slot, FName Id);
@@ -62,6 +64,7 @@ private:
 	void Colour(const AHoamatCharacter& Character, const FHoamatLook& Look, int32 Slot);
 	void WearHat(AHoamatCharacter& Character);
 	bool IsReady(int32 Slot) const;
+	void Finish(int32 Slot);
 	void TakeOffHat();
 	void PlaceHat(AHoamatCharacter& Character);
 };
