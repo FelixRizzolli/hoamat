@@ -1,0 +1,37 @@
+{
+ "about": "What a material slot does as a lamp. The longest name at the end of the slot name wins. A vehicle may differ with \"lamps\": {\"Slot\": \"use\"} in its entry; \"none\" = never lights. Front/back and left/right come from the place on the vehicle, not from the name; in the mesh Interior only displays light up.",
+ "uses": {
+  "white": "front: low beam, back: reversing lamp",
+  "whiteGlass": "as white, glass in front of the lamp, a fifth of the light",
+  "low": "low beam",
+  "high": "high beam",
+  "park": "parking light, on together with the low beam",
+  "fog": "front fog lamp",
+  "rear": "tail lamp, brighter when braking",
+  "tail": "tail lamp only",
+  "brake": "brake lamp only",
+  "reversing": "reversing lamp only",
+  "indicator": "indicator, side by the place",
+  "blue": "blue light, outside of the mesh Interior; the left and the right half flash in turn, by the place",
+  "display": "dials, clock, screens: engine on and somebody in the driver's seat",
+  "screen": "dark ground of a screen, a little brighter than the frame",
+  "none": "never lights"
+ },
+ "slots": {
+  "white": ["LampClear", "LampLight", "Bulb", "LensWhite", "HeadLens"],
+  "whiteGlass": ["Lens", "LensFluted", "LensFlute", "Flute"],
+  "low": ["BeamLow", "Projector"],
+  "high": ["BeamHigh"],
+  "park": ["BeamPark"],
+  "fog": ["FogBulb"],
+  "rear": ["LampRed", "LampRedBright", "LampRedLight", "LensRed", "LensRear", "BulbRed"],
+  "tail": ["LampTail"],
+  "brake": ["LampBrake"],
+  "reversing": ["LampReverse"],
+  "indicator": ["LampAmber", "LampAmberRear", "LampPrism", "LampPrismHot", "LensAmber", "LensAmberFront", "BulbAmber"],
+  "blue": ["LampBlue", "BlueGlass", "LensBlue", "BeaconLeft", "BeaconRight"],
+  "display": ["Dial", "DialBadge", "DialDim", "DialRed", "DialYellow", "DialWhite", "DialBlue", "DialAmber", "DialGreen", "DialLight", "DialMark", "DialFace", "DialGrey", "DialBlack", "Needle", "ClockGreen", "ScreenLit", "Display"],
+  "screen": ["Screen", "ScreenTile"],
+  "none": ["LampBowl", "LampRim", "LampSilver", "LampChrome", "LampDark", "LampRedDark", "Reflector", "LensSmoke", "DialPlate", "DialFrame", "LampGreen", "LensGreen", "BeaconSwitch", "ClothLight"]
+ }
+}

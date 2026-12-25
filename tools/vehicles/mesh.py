@@ -119,8 +119,9 @@ class Model:
                 self.add(slot, t)
                 self.add(slot, (t * [1, -1, 1])[:, ::-1])
 
-    def save(self, path, crease=40):
-        """Write a .glb with smooth normals, keeping edges sharper than crease degrees."""
+    def save(self, path, crease=40, origin=(0, 0, 0)):
+        """Write a .glb with smooth normals, keeping edges sharper than crease degrees. Parts that open
+        have their origin on the hinge."""
         all_t = np.concatenate([np.array(t) for t in self.tris.values()])
         face = np.cross(all_t[:, 1] - all_t[:, 0], all_t[:, 2] - all_t[:, 0])
         unit = face / np.linalg.norm(face, axis=1)[:, None]
@@ -154,7 +155,7 @@ class Model:
         for slot, tris in self.tris.items():
             count = len(tris) * 3
             # glTF is metres with Y up. Swapping Y and Z mirrors, so the winding is reversed too.
-            pos = np.array(tris)[:, ::-1].reshape(-1, 3)[:, [0, 2, 1]] / 100
+            pos = (np.array(tris) - origin)[:, ::-1].reshape(-1, 3)[:, [0, 2, 1]] / 100
             nor = normals[start:start + count].reshape(-1, 3, 3)[:, ::-1].reshape(-1, 3)[:, [0, 2, 1]]
             start += count
             packed, inverse = np.unique(np.c_[pos, nor].astype('<f4'), axis=0, return_inverse=True)
@@ -167,7 +168,7 @@ class Model:
             materials.append(dict(name=slot))
         name = path.replace('\\', '/').split('/')[-1][:-4]
         doc = json.dumps(dict(asset=dict(version='2.0'), scene=0, scenes=[dict(nodes=[0])],
-                              nodes=[dict(mesh=0, name=name)], meshes=[dict(name=name, primitives=prims)],
+                              nodes=[dict(mesh=0, name=name, translation=[origin[0] / 100, origin[2] / 100, origin[1] / 100])], meshes=[dict(name=name, primitives=prims)],
                               materials=materials, accessors=accessors, bufferViews=views,
                               buffers=[dict(byteLength=len(blob))])).encode()
         doc += b' ' * (-len(doc) % 4)

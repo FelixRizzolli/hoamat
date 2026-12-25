@@ -1,14 +1,17 @@
 """Build the vehicle assets from vehicles.json and the meshes of tools/vehicles/models.py.
 
 A vehicle with a "model" entry (a .glb or .fbx, path from the repository root) takes its meshes from
-that file instead; see docs/asset-guidelines.md. Run with tools/import-vehicles.ps1. Everything is updated in place: materials, meshes, wheel
-classes, one data asset per vehicle and the catalog the game reads.
+that file instead; see docs/asset-guidelines.md. Run with tools/import-vehicles.ps1. Everything is updated
+in place: materials, meshes, one data asset per vehicle, the surfaces and the catalog the game reads.
+HOAMAT_ONLY=Golf,Ape imports only these and keeps the shared materials. HOAMAT_DATA_ONLY=1 keeps meshes and materials and only writes the numbers.
 """
+import glob
 import json
-import math
 import os
 
 import unreal
+
+import vehicle_spec
 
 ROOT = '/Game/Hoamat/Vehicles'
 MATERIALS = ROOT + '/Materials'
@@ -18,8 +21,9 @@ assets = unreal.EditorAssetLibrary
 edit = unreal.MaterialEditingLibrary
 
 REPOSITORY = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../..'))
-# mesh names a model may hold, and whether each is needed
-PARTS = dict(Body=True, Glass=False, Interior=False, Badges=False, WheelFL=True, WheelFR=True, WheelRL=True, WheelRR=True)
+SURFACE_CONFIG = os.path.join(os.path.dirname(CONFIG), 'surfaces.json')
+# as many as UHoamatVehicleDamageComponent sends
+DENTS = 8
 
 # slot name: colour, roughness, metallic, glow
 SURFACES = dict(
@@ -27,6 +31,7 @@ SURFACES = dict(
     Plastic=((.011, .011, .012), .65, 0, 0),
     Trim=((.005, .005, .006), .2, 0, 0),
     Liner=((.006, .006, .006), .9, 0, 0),
+    Mirror=((.92, .92, .93), 0, 1, 0),
     Chrome=((.72, .72, .73), .12, 1, 0),
     Rim=((.42, .43, .45), .3, 1, 0),
     LampClear=((.8, .82, .85), .08, .35, 0),
@@ -36,9 +41,15 @@ SURFACES = dict(
     Interior=((.035, .033, .032), .8, 0, 0),
     Cloth=((.028, .03, .034), .95, 0, 0),
 )
+# what lights up, by the end of the slot name: the uses of lamps.json as instruments, headlamp (reversing lamp at the back),
+# tail and brake lamp, indicator; blue light is a parameter of its own
+LAMPS = json.load(open(os.path.join(os.path.dirname(CONFIG), 'lamps.json'), encoding='utf-8'))['slots']
+SHINE = dict(display=(1, 0, 0, 0), screen=(.15, 0, 0, 0), white=(0, 1, 0, 0), whiteGlass=(0, .2, 0, 0), low=(0, 1, 0, 0), high=(0, 1, 0, 0), park=(0, .03, 0, 0),
+             fog=(0, .35, 0, 0), reversing=(0, 1, 0, 0), rear=(0, 0, 1, 0), tail=(0, 0, 1, 0), brake=(0, 0, 1, 0), indicator=(0, 0, 0, 1))
 # see-through materials, slot name: colour, roughness, opacity
 CLEAR = dict(
     Glass=((.012, .02, .024), .02, .42),
+    GlassDark=((.004, .005, .006), .02, .88),     # privacy glass
     Lens=((.55, .6, .65), .02, .16),
 )
 
@@ -65,66 +76,338 @@ def parameter(material, kind, name, default, y):
     return node
 
 
-def parent_material(name, clear_coat):
+DENT_SUM = """
+float3 Sum = 0;
+float Amount = 0;
+float3 D; float F;
+%s
+"""
+# a dent: strongest in the middle, with folds that depend on the place
+DENT = """
+D = P - Dent%(i)d.xyz;
+F = saturate(1 - dot(D, D) / max(Dent%(i)d.w * Dent%(i)d.w, 1));
+F *= F;
+Sum += Push%(i)d.xyz * F * (0.8 + 0.45 * sin(P.x * 0.31 + P.z * 0.23) * sin(P.y * 0.37 - P.z * 0.29) + 0.2 * sin(P.x * 0.9 + P.y * 0.8 + P.z * 1.1));
+Amount += F * length(Push%(i)d.xyz);
+"""
+
+
+class Dents:
+    """Nodes that bend a vehicle material where it was hit. The numbers come from the damage component."""
+
+    def __init__(self, material):
+        self.m = material
+        self.inputs = []
+        for i in range(DENTS):
+            for name, default in ((f'Dent{i}', (0, 0, 0, 1)), (f'Push{i}', (0, 0, 0, 0))):
+                node = edit.create_material_expression(material, unreal.MaterialExpressionVectorParameter, -1700, len(self.inputs) * 90)
+                node.set_editor_property('parameter_name', name)
+                node.set_editor_property('group', 'Damage')
+                node.set_editor_property('default_value', unreal.LinearColor(*default))
+                self.inputs.append((name, node))
+        # where the surface was before it was bent
+        self.place = edit.create_material_expression(material, unreal.MaterialExpressionLocalPosition, -1700, -200)
+        self.place.set_editor_property('included_offsets', unreal.PositionIncludedOffsets.EXCLUDE_OFFSETS)
+
+    def custom(self, result, kind, y, extra=()):
+        node = edit.create_material_expression(self.m, unreal.MaterialExpressionCustom, -1300, y)
+        names = ['P'] + [name for name, _ in self.inputs] + [name for name, _ in extra]
+        inputs = []
+        for name in names:
+            entry = unreal.CustomInput()
+            entry.set_editor_property('input_name', name)
+            inputs.append(entry)
+        node.set_editor_property('inputs', inputs)
+        node.set_editor_property('output_type', kind)
+        node.set_editor_property('code', DENT_SUM % ''.join(DENT % dict(i=i) for i in range(DENTS)) + result)
+        edit.connect_material_expressions(self.place, '', node, 'P')
+        for name, source in self.inputs:
+            edit.connect_material_expressions(source, 'RGBA', node, name)
+        for name, source in extra:
+            edit.connect_material_expressions(source, '', node, name)
+        return node
+
+    def bend(self):
+        push = self.custom('return Sum;', unreal.CustomMaterialOutputType.CMOT_FLOAT3, 0)
+        world = edit.create_material_expression(self.m, unreal.MaterialExpressionTransform, -900, 0)
+        world.set_editor_property('transform_source_type', unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL)
+        world.set_editor_property('transform_type', unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+        edit.connect_material_expressions(push, '', world, '')
+        edit.connect_material_property(world, '', unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+
+
+def node(material, kind, x, y, **values):
+    made = edit.create_material_expression(material, kind, x, y)
+    for name, value in values.items():
+        made.set_editor_property(name, value)
+    return made
+
+
+def code(material, text, kind, x, y, **sources):
+    """Custom node with one input per keyword"""
+    made = edit.create_material_expression(material, unreal.MaterialExpressionCustom, x, y)
+    inputs = []
+    for name in sources:
+        entry = unreal.CustomInput()
+        entry.set_editor_property('input_name', name)
+        inputs.append(entry)
+    made.set_editor_property('inputs', inputs)
+    made.set_editor_property('output_type', kind)
+    made.set_editor_property('code', text)
+    for name, source in sources.items():
+        source, output = source if isinstance(source, tuple) else (source, '')
+        edit.connect_material_expressions(source, output, made, name)
+    return made
+
+
+ONE, THREE = unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutputType.CMOT_FLOAT3
+
+
+def fresh_material(name):
     path = f'{MATERIALS}/{name}'
-    if assets.does_asset_exist(path):
-        return assets.load_asset(path)
     m = asset(path, unreal.MaterialFactoryNew(), unreal.Material)
+    edit.delete_all_material_expressions(m)
+    return m
+
+
+def lights(m, colour, place, off):
+    """Light of lamps and instruments. The numbers are set per vehicle, see AHoamatVehicle::UpdateLights."""
+    vector = unreal.MaterialExpressionVectorParameter
+    kind = parameter(m, vector, 'Lights', unreal.LinearColor(0, 0, 0, 0), 1000)
+    blue = parameter(m, unreal.MaterialExpressionScalarParameter, 'BlueLight', 0., 1400)
+    tint = parameter(m, vector, 'Tint', unreal.LinearColor(1, 1, 1, 1), 1450)      # colour of the bulb
+    spot = parameter(m, vector, 'Bulb', unreal.LinearColor(0, 0, 0, 0), 1550)      # red lamps: beside the middle, height, reach (cm)
+    switched = {}
+    for i, name in enumerate(('Lamps', 'Blink', 'Zone')):
+        made = switched[name] = parameter(m, vector, 'Switched' + name, unreal.LinearColor(0, 0, 0, 0), 1100 + 100 * i)
+        made.set_editor_property('use_custom_primitive_data', True)
+        made.set_editor_property('primitive_data_index', 4 * i)
+    # red and amber lamps are equally bright on every vehicle, however dark the plastic is painted, and by day and night:
+    # they follow the exposure of the camera, because the picture turns every colour white that is far too bright
+    eye = node(m, unreal.MaterialExpressionEyeAdaptationInverse, 1000, 1500)
+    return code(m, 'float3 L = Kind.x * Lamps.x + Blink.w * (Tint * Kind.y * (P.x > Zone.x ? Lamps.y : P.x < Zone.y ? Lamps.w : 0)'
+                   ' + Blue * (P.y < Blink.z ? Zone.z : Zone.w));'
+                   'float2 D = float2(abs(P.y) - Bulb.x, P.z - Bulb.y) / max(Bulb.z, 1);'
+                   'float Fade = Bulb.z > 0 ? lerp(.3, 1, exp(-dot(D, D))) : 1;'         # brightest before the bulb
+                   'float S = Blink.w * (Kind.z * Fade * (P.x < Zone.y ? Lamps.z : 0) + Kind.w * (P.y < Blink.z ? Blink.x : Blink.y));'
+                   'return Colour.rgb * (L + S * Eye / max(max(Colour.r, max(Colour.g, Colour.b)), 0.05)) * Off;', THREE, -450, 1000, P=place, Colour=colour, Off=off,
+                Kind=(kind, 'RGBA'), Blue=blue, Tint=tint, Eye=eye, Bulb=spot, **{name: (made, 'RGBA') for name, made in switched.items()})
+
+
+def light_kind(mi, name, own=None):
+    """The longest name that ends the slot's name wins. own: exceptions of one vehicle, slot name: use."""
+    ends = {slot: use for use, slots in LAMPS.items() for slot in slots}
+    ends.update(own or {})
+    use = next((ends[end] for end in sorted(ends, key=len, reverse=True) if name.endswith(end)), 'none')
+    edit.set_material_instance_vector_parameter_value(mi, 'Lights', unreal.LinearColor(*SHINE.get(use, (0, 0, 0, 0))))
+    edit.set_material_instance_scalar_parameter_value(mi, 'BlueLight', float(use == 'blue'))
+    edit.set_material_instance_vector_parameter_value(mi, 'Tint', unreal.LinearColor(*light_kind.tint, 1))
+    edit.set_material_instance_vector_parameter_value(mi, 'Bulb', unreal.LinearColor(*light_kind.bulb, 0))
+
+
+light_kind.tint = (1, 1, 1)      # of the vehicle that is being made
+light_kind.bulb = (0, 0, 0)
+
+
+def bulb(kelvin):
+    """Colour of a white lamp, a little paler than calculated, as the eye sees it"""
+    warm = max(0, min(1, (6500 - kelvin) / 3300))
+    return 1, 1 - .28 * warm, 1 - .54 * warm
+
+
+def parent_material(name, clear_coat, grain=False):
+    m = fresh_material(name)
+    m.set_editor_property('two_sided', True)        # thin strips may face either way, and single skins need a shadow and an inside
+    m.set_editor_property('tangent_space_normal', False)
     if clear_coat:
         m.set_editor_property('shading_model', unreal.MaterialShadingModel.MSM_CLEAR_COAT)
     vector, scalar = unreal.MaterialExpressionVectorParameter, unreal.MaterialExpressionScalarParameter
     colour = parameter(m, vector, 'Color', unreal.LinearColor(.5, .5, .5, 1), 0)
-    edit.connect_material_property(colour, '', unreal.MaterialProperty.MP_BASE_COLOR)
-    for i, (key, value, to) in enumerate((('Roughness', .5, unreal.MaterialProperty.MP_ROUGHNESS),
-                                          ('Metallic', 0., unreal.MaterialProperty.MP_METALLIC))):
-        edit.connect_material_property(parameter(m, scalar, key, value, 250 + i * 120), '', to)
-    glow = edit.create_material_expression(m, unreal.MaterialExpressionMultiply, -200, 500)
-    edit.connect_material_expressions(colour, '', glow, 'A')
-    edit.connect_material_expressions(parameter(m, scalar, 'Glow', 0., 560), '', glow, 'B')
-    edit.connect_material_property(glow, '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    rough, metal = parameter(m, scalar, 'Roughness', .5, 250), parameter(m, scalar, 'Metallic', 0., 370)
+    glow, burnt = parameter(m, scalar, 'Glow', 0., 560), parameter(m, scalar, 'Burnt', 0., 680)
+    dents = Dents(m)
+    dents.bend()
+    hurt = dents.custom('return saturate(Amount / 9);', ONE, 500)
+    whole = code(m, 'return saturate(1 - 2 * Hurt) * (1 - Burnt);', ONE, -700, 900, Hurt=hurt, Burnt=burnt)
+    # scratches: bare metal and dirt on the folds. Soot when burnt.
+    noise = code(m, 'return frac(sin(dot(floor(P * 3), float3(12.9898, 78.233, 37.719))) * 43758.5453)'
+                    ' * 0.4 + 0.6 * (0.5 + 0.5 * sin(P.x * 0.7 + 3 * sin(P.z * 0.21)) * sin(P.y * 0.53 + P.z * 0.8));',
+                 ONE, -900, 700, P=dents.place)
+    scratch = code(m, 'return smoothstep(1.02 - 0.75 * Hurt, 1.1 - 0.7 * Hurt, Noise) * step(0.05, Hurt);', ONE, -700, 600,
+                   Hurt=hurt, Noise=noise)
+    base = code(m, 'float3 C = lerp(Colour.rgb, float3(0.16, 0.155, 0.15), Scratch * 0.8); C *= 1 - 0.25 * Hurt;'
+                   'return lerp(C, lerp(float3(0.012, 0.011, 0.01), float3(0.09, 0.045, 0.025), Noise * Noise), Burnt);', THREE, -250, 0,
+                Colour=colour, Scratch=scratch, Hurt=hurt, Burnt=burnt, Noise=noise)
+    edit.connect_material_property(base, '', unreal.MaterialProperty.MP_BASE_COLOR)
+    edit.connect_material_property(
+        code(m, 'return lerp(lerp(R, 0.6, 0.7 * Scratch), 0.95, Burnt);', ONE, -250, 250, R=rough, Scratch=scratch, Burnt=burnt),
+        '', unreal.MaterialProperty.MP_ROUGHNESS)
+    edit.connect_material_property(
+        code(m, 'return lerp(max(M, 0.6 * Scratch), 0, Burnt);', ONE, -250, 370, M=metal, Scratch=scratch, Burnt=burnt),
+        '', unreal.MaterialProperty.MP_METALLIC)
+    edit.connect_material_property(
+        code(m, 'return Colour.rgb * Glow * Whole + Shine;', THREE, -250, 500, Colour=colour, Glow=glow, Whole=whole,
+             Shine=lights(m, colour, dents.place, whole)), '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    if clear_coat:
+        edit.connect_material_property(code(m, 'return 1 - max(0.8 * Scratch, Burnt);', ONE, -250, 760, Scratch=scratch, Burnt=burnt),
+                                       '', unreal.MaterialProperty.MP_CUSTOM_DATA0)
+        edit.connect_material_property(node(m, unreal.MaterialExpressionConstant, -250, 860, r=.08), '',
+                                       unreal.MaterialProperty.MP_CUSTOM_DATA1)
+    # the mesh keeps its old normals when it is bent, so take them from the bent surface there
+    smooth = node(m, unreal.MaterialExpressionVertexNormalWS, -900, 950)
+    if grain:
+        picture = node(m, unreal.MaterialExpressionTextureSampleParameter2D, -1500, 950, parameter_name='Grain',
+                       texture=assets.load_asset('/Engine/EngineMaterials/DefaultNormal'), sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL)
+        strength = parameter(m, unreal.MaterialExpressionScalarParameter, 'GrainStrength', 1., 1200)
+        smooth = node(m, unreal.MaterialExpressionTransform, -900, 950,
+                      transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_TANGENT,
+                      transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+        edit.connect_material_expressions(code(m, 'return normalize(float3(T.xy * S, T.z));', THREE, -1200, 950, T=picture, S=strength), '', smooth, '')
+    bent = node(m, unreal.MaterialExpressionWorldPosition, -900, 1050)
+    edit.connect_material_property(
+        code(m, 'float3 F = normalize(cross(ddx(W), ddy(W))); F *= sign(dot(F, N));'
+                'return normalize(lerp(N, F, 0.75 * saturate(Hurt * 3)));', THREE, -250, 950, N=smooth, W=bent, Hurt=hurt),
+        '', unreal.MaterialProperty.MP_NORMAL)
     edit.set_material_usage(m, unreal.MaterialUsage.MATUSAGE_NANITE)
+    edit.set_material_usage(m, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)       # traffic
     edit.recompile_material(m)
-    assets.save_loaded_asset(m)
+    assets.save_loaded_asset(m, False)
     return m
 
 
-def glass_material():
-    path = MATERIALS + '/M_VehicleGlass'
-    if assets.does_asset_exist(path):
-        return assets.load_asset(path)
-    m = asset(path, unreal.MaterialFactoryNew(), unreal.Material)
-    m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT)
+def glass_material(name='M_VehicleGlass', full_reflection=True):
+    """With the usual translucent blending the opacity weakens the reflections too, and thin glass shows no sky.
+    Alpha composite leaves them at full strength: the colour is multiplied by the opacity here instead."""
+    m = fresh_material(name)
+    m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_ALPHA_COMPOSITE if full_reflection else unreal.BlendMode.BLEND_TRANSLUCENT)
     m.set_editor_property('two_sided', True)
     m.set_editor_property('translucency_lighting_mode',
                           unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+    scalar = unreal.MaterialExpressionScalarParameter
     colour = parameter(m, unreal.MaterialExpressionVectorParameter, 'Color', unreal.LinearColor(.1, .1, .1, 1), 0)
-    edit.connect_material_property(colour, '', unreal.MaterialProperty.MP_BASE_COLOR)
-    for i, (key, to) in enumerate((('Roughness', unreal.MaterialProperty.MP_ROUGHNESS),
-                                   ('Opacity', unreal.MaterialProperty.MP_OPACITY))):
-        node = parameter(m, unreal.MaterialExpressionScalarParameter, key, .3, 250 + i * 120)
-        edit.connect_material_property(node, '', to)
+    rough, opacity = parameter(m, scalar, 'Roughness', .3, 250), parameter(m, scalar, 'Opacity', .3, 370)
+    burnt = parameter(m, scalar, 'Burnt', 0., 490)
+    dents = Dents(m)
+    # glass does not bend: a hole in the middle of the hit, cracks around it
+    cracks = dents.custom("""
+Amount /= 5;
+float2 Q = float2(P.x * 0.13 + P.y * 0.05, P.z * 0.13 + P.y * 0.12);
+float Near = 9, Second = 9;
+for (int X = -1; X <= 1; X++) for (int Y = -1; Y <= 1; Y++)
+{
+    float2 C = floor(Q) + float2(X, Y);
+    float2 R = frac(sin(float2(dot(C, float2(127.1, 311.7)), dot(C, float2(269.5, 183.3)))) * 43758.5453);
+    float L = length(C + R - Q);
+    if (L < Near) { Second = Near; Near = L; } else if (L < Second) { Second = L; }
+}
+float Crack = 1 - smoothstep(0.0, 0.09, Second - Near);
+float Gone = step(1.35, Amount + 0.35 * Near);
+return Gone > 0 ? -1 : Crack * smoothstep(0.04, 0.5, Amount);""", ONE, 500)
+    edit.connect_material_property(
+        code(m, 'return lerp(lerp(Colour.rgb, float3(0.75, 0.8, 0.8), max(Crack, 0)), 0.01, Burnt)'
+                + (' * max(O, 0.85 * max(Crack, 0)) * step(0, Crack);' if full_reflection else ';'), THREE, -250, 0,
+             Colour=colour, Crack=cracks, Burnt=burnt, O=opacity), '', unreal.MaterialProperty.MP_BASE_COLOR)
+    edit.connect_material_property(code(m, 'return max(R, 0.6 * max(Crack, 0));', ONE, -250, 250, R=rough, Crack=cracks), '',
+                                   unreal.MaterialProperty.MP_ROUGHNESS)
+    # two surfaces of every pane reflect
+    edit.connect_material_property(code(m, 'return Crack < 0 ? 0 : 1 - Burnt;', ONE, -250, 130, Crack=cracks, Burnt=burnt), '',
+                                   unreal.MaterialProperty.MP_SPECULAR)
+    edit.connect_material_property(code(m, 'return Crack < 0 ? 0 : max(O, 0.85 * Crack);', ONE, -250, 370, O=opacity, Crack=cracks), '',
+                                   unreal.MaterialProperty.MP_OPACITY)
+    whole = code(m, 'return (1 - Burnt) * step(abs(Crack), 0.3);', ONE, -700, 900, Crack=cracks, Burnt=burnt)
+    edit.connect_material_property(lights(m, colour, dents.place, whole), '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    edit.set_material_usage(m, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
     edit.recompile_material(m)
-    assets.save_loaded_asset(m)
+    if full_reflection:
+        assets.save_loaded_asset(m, False)
     return m
 
 
-def clear_instance(name, parent, colour, roughness, opacity):
+def puff_material():
+    """Soft cloud for smoke, fire and dust. Every instance brings colour, opacity and glow."""
+    m = fresh_material('M_VehiclePuff')
+    m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_TRANSLUCENT)
+    m.set_editor_property('two_sided', True)
+    m.set_editor_property('translucency_lighting_mode', unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
+    data = [node(m, unreal.MaterialExpressionPerInstanceCustomData, -900, i * 90, data_index=i, const_default_value=.5)
+            for i in range(5)]
+    place = node(m, unreal.MaterialExpressionTextureCoordinate, -900, 500)
+    seed = node(m, unreal.MaterialExpressionPerInstanceRandom, -900, 600)
+    shape = code(m, """
+float2 Q = UV * 2 - 1;
+float R = length(Q);
+float2 S = UV * 3 + Seed * 17;
+float N = 0, A = 0.5;
+for (int i = 0; i < 4; i++)
+{
+    float2 C = floor(S), F = frac(S);
+    F = F * F * (3 - 2 * F);
+    float4 H = frac(sin(float4(dot(C, float2(127.1, 311.7)), dot(C + float2(1, 0), float2(127.1, 311.7)),
+        dot(C + float2(0, 1), float2(127.1, 311.7)), dot(C + float2(1, 1), float2(127.1, 311.7)))) * 43758.5453);
+    N += A * lerp(lerp(H.x, H.y, F.x), lerp(H.z, H.w, F.x), F.y);
+    A *= 0.5; S *= 2.1;
+}
+return smoothstep(1, 0.15, R + (N - 0.45) * 0.9);""", ONE, -600, 500, UV=place, Seed=seed)
+    colour = code(m, 'return float3(R, G, B);', THREE, -300, 0, R=data[0], G=data[1], B=data[2])
+    edit.connect_material_property(colour, '', unreal.MaterialProperty.MP_BASE_COLOR)
+    edit.connect_material_property(code(m, 'return C * G * S * S * 40;', THREE, -300, 200, C=colour, G=data[4], S=shape), '',
+                                   unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    edit.connect_material_property(code(m, 'return A * S;', ONE, -300, 400, A=data[3], S=shape), '', unreal.MaterialProperty.MP_OPACITY)
+    edit.set_material_usage(m, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
+    edit.recompile_material(m)
+    assets.save_loaded_asset(m, False)
+    return m
+
+
+def beam_material():
+    """Low beam: dark above the cut-off, which rises to the right, brightest just below it, weak in front of the bumper.
+    A spot light passes places across its cone of 42 degrees, the first number upwards, the second to the right."""
+    m = fresh_material('M_VehicleBeam')
+    m.set_editor_property('material_domain', unreal.MaterialDomain.MD_LIGHT_FUNCTION)
+    place = node(m, unreal.MaterialExpressionTextureCoordinate, -900, 0)
+    edit.connect_material_property(code(m, """
+float2 A = (UV - 0.5) * 2 * 0.9004 * 57.3;
+float Cut = -0.6 + clamp(A.y * 0.27, 0, 2.5);
+float Down = max(Cut - A.x, 0);
+float Below = 0.93 * exp(-Down / 2.4) + 0.07 * exp(-Down / 8) * smoothstep(18, 9, Down);
+return lerp(Below, 0.012, smoothstep(-0.25, 0.45, A.x - Cut)) * exp(-A.y * A.y / 560);""", ONE, -500, 0, UV=place), '',
+                                   unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    edit.recompile_material(m)
+    assets.save_loaded_asset(m, False)
+    return m
+
+
+def clear_instance(name, parent, colour, roughness, opacity, own=None):
     mi = asset(f'{MATERIALS}/{name}', unreal.MaterialInstanceConstantFactoryNew(), unreal.MaterialInstanceConstant)
     edit.set_material_instance_parent(mi, parent)
     edit.set_material_instance_vector_parameter_value(mi, 'Color', unreal.LinearColor(*colour, 1))
     edit.set_material_instance_scalar_parameter_value(mi, 'Roughness', roughness)
     edit.set_material_instance_scalar_parameter_value(mi, 'Opacity', opacity)
+    light_kind(mi, name, own)
     edit.update_material_instance(mi)
     assets.save_loaded_asset(mi, False)
     return mi
 
 
-def instance(name, parent, colour, roughness, metallic, glow=0.):
+def instance(name, parent, colour, roughness, metallic, glow=0., own=None):
     mi = asset(f'{MATERIALS}/{name}', unreal.MaterialInstanceConstantFactoryNew(), unreal.MaterialInstanceConstant)
     edit.set_material_instance_parent(mi, parent)
     edit.set_material_instance_vector_parameter_value(mi, 'Color', unreal.LinearColor(*colour, 1))
     for key, value in (('Roughness', roughness), ('Metallic', metallic), ('Glow', glow)):
         edit.set_material_instance_scalar_parameter_value(mi, key, value)
+    light_kind(mi, name, own)
+    edit.update_material_instance(mi)
+    assets.save_loaded_asset(mi, False)
+    return mi
+
+
+def grained(name, colour, roughness, metallic, picture, strength, own=None):
+    """Plain colour with the normal map of the model"""
+    if picture.get_editor_property('compression_settings') != unreal.TextureCompressionSettings.TC_NORMALMAP:
+        raise RuntimeError(f'{picture.get_name()} was not imported as a normal map')
+    mi = instance(name, assets.load_asset(MATERIALS + '/M_VehicleGrain'), colour, roughness, metallic, own=own)
+    edit.set_material_instance_texture_parameter_value(mi, 'Grain', picture)
+    edit.set_material_instance_scalar_parameter_value(mi, 'GrainStrength', strength)
     edit.update_material_instance(mi)
     assets.save_loaded_asset(mi, False)
     return mi
@@ -167,136 +450,272 @@ def dress(mesh, materials, keep_others):
     assets.save_loaded_asset(mesh, False)
 
 
-def generated_meshes(key, source, folder, materials):
+def use_nanite(mesh):
+    """Full detail for shadows and ray tracing costs much without it. Glass cannot have it, and one slot of glass
+    is enough that only the coarse fallback of the whole mesh is drawn."""
+    solid = all(slot.material_interface.get_blend_mode() in (unreal.BlendMode.BLEND_OPAQUE, unreal.BlendMode.BLEND_MASKED)
+        for slot in mesh.static_materials)
+    settings = mesh.get_editor_property('nanite_settings')
+    settings.set_editor_property('enabled', solid)
+    settings.set_editor_property('position_precision', vehicle_spec.NANITE_PRECISION)
+    settings.set_editor_property('fallback_target', unreal.NaniteFallbackTarget.PERCENT_TRIANGLES)
+    settings.set_editor_property('fallback_percent_triangles', .25)
+    unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem).set_nanite_settings(mesh, settings, True)
+    if not solid and not mesh.get_name().endswith('Glass'):
+        log(f'{mesh.get_name()}: has glass, so no Nanite, {mesh.get_num_triangles(0)} triangles')
+
+
+def check_triangles(key, mesh, expected):
+    """Nothing of the file may be missing after the import: a slot that lost more than 5 % is an error."""
+    shape = mesh.get_static_mesh_description(0)
+    now = {}
+    for i, slot in enumerate(mesh.static_materials):
+        group = unreal.PolygonGroupID()
+        group.set_editor_property('id_value', i)
+        name = str(slot.material_slot_name)
+        now[name] = now.get(name, 0) + shape.get_num_polygon_group_polygons(group)
+    for name, number in expected.items():
+        if now.get(name, 0) < .95 * number:
+            raise RuntimeError(f'{key} {mesh.get_name()}: the slot {name} has {now.get(name, 0)} of {number} triangles')
+    drawn, whole = mesh.get_num_nanite_triangles() or mesh.get_num_triangles(0), sum(expected.values())
+    if drawn < .95 * whole:
+        raise RuntimeError(f'{key} {mesh.get_name()}: {drawn} of {whole} triangles are drawn')
+    return drawn
+
+
+def pivot_of(outline, mesh, name):
+    """Origin of the object in the vehicle, and where that point is in the imported mesh. The importer
+    may keep the origin of an object or move its points into the vehicle's axes, so look."""
+    origin, middle = outline.origin[name], outline.middle[name]
+    box = mesh.get_bounding_box()
+    now = [(a + b) / 2 for a, b in zip((box.min.x, box.min.y, box.min.z), (box.max.x, box.max.y, box.max.z))]
+    moved = sum(abs(n - a - b) for n, a, b in zip(now, origin, middle)) < sum(abs(n - b) for n, b in zip(now, middle))
+    return origin, origin if moved else (0, 0, 0)
+
+
+def generated_meshes(key, v, source, folder, materials):
+    """Part names with their meshes and hinges, of a model from tools/vehicles"""
+    start = f'SM_{key}'
+    files = {os.path.basename(path)[len(start):-4]: path.replace('\\', '/') for path in glob.glob(f'{source}/{start}*.glb')}
+    files = {part: path for part, path in files.items() if part[:1].isupper()}
+    see_through = [part for part in files if part.endswith('Glass')]
     found = {}
-    for nanite, parts in ((False, ['Glass']), (True, [p for p in PARTS if p not in ('Glass', 'Badges')])):
-        found.update(import_files([f'{source}/SM_{key}{part}.glb' for part in parts],
-                                  folder + '/Generated', nanite))
-    meshes = {}
-    for part, needed in PARTS.items():
-        meshes[part] = found.get(f'SM_{key}{part}')
-        if meshes[part]:
-            dress(meshes[part], materials, False)
-        elif needed:
-            raise RuntimeError(f'mesh was not imported: SM_{key}{part}')
-    return meshes
+    for nanite, parts in ((False, see_through), (True, [p for p in files if p not in see_through])):
+        found.update(import_files([files[part] for part in parts], folder + '/Generated', nanite))
+    meshes, pivots = {}, {}
+    for part in files:
+        meshes[part] = found[start + part]
+        dress(meshes[part], materials, False)
+        use_nanite(meshes[part])
+        assets.save_loaded_asset(meshes[part], False)
+        pivots[part] = pivot_of(vehicle_spec.Outline(files[part]), meshes[part], (start + part).lower())
+    return meshes, pivots
 
 
-def external_meshes(file, folder, materials):
-    """Meshes of a model made elsewhere. Their names end in the part names.
+def external_meshes(key, v, folder, materials):
+    """The same for a model made elsewhere. The names of its meshes begin like the one of the body.
 
-    Without Nanite: its simplified fallback was drawn instead and lost the round edges and the seats.
+    Nanite only where "nanite" is set.
     """
+    path = f'{REPOSITORY}/build/vehicles/corrected/{os.path.basename(v["model"])}'.replace('\\', '/')       # by tools/vehicles/normals.py
+    if not os.path.exists(path):
+        path = os.path.join(REPOSITORY, v['model']).replace('\\', '/')
+    if v.get('reslot'):
+        path = vehicle_spec.reslot(path, v['reslot'], f'{REPOSITORY}/build/vehicles/reslot/{os.path.basename(path)}')
     folder += '/Model'
     if assets.does_directory_exist(folder):
         assets.delete_directory(folder)
-    found = import_files([os.path.join(REPOSITORY, file).replace('\\', '/')], folder, False, True)
-    meshes = {}
-    for part, needed in PARTS.items():
-        match = [m for name, m in found.items() if name.lower().endswith(part.lower())]
-        if len(match) > 1 or (needed and not match):
-            raise RuntimeError(f'{file}: need one mesh named {part}, found {sorted(found)}')
-        meshes[part] = match[0] if match else None
-        if not match:
-            log(f'{file}: no {part}')
-        if match:
-            dress(match[0], materials, True)
+    found = import_files([path], folder, False, True)
+    editor = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    corners = 0
+    for mesh in found.values():
+        build = editor.get_lod_build_settings(mesh, 0)
+        if build.get_editor_property('recompute_normals'):
+            # normals made anew give ragged reflections on large panels and turn the mirrors back
+            build.set_editor_property('recompute_normals', False)
+            editor.set_lod_build_settings(mesh, 0, build)
+        corners += editor.get_number_verts(mesh, 0)
+    log(f'{key}: {corners} corners, normals of the file {not any(editor.get_lod_build_settings(m, 0).get_editor_property("recompute_normals") for m in found.values())}')
+    outline = vehicle_spec.Outline(path)
+    # plain colours of the file get a game material, so that they can bend and burn too
+    materials = dict(materials)
+    first = next(iter(v.get('skins', {}).values()), {}).get('colours', {})
+    for slot, (colour, roughness, metallic, coat) in outline.colours.items():
+        colour = first.get(slot, colour)
+        if slot not in materials:
+            parent = f'{MATERIALS}/' + ('M_VehiclePaint' if coat else 'M_Vehicle')
+            materials[slot] = instance(f'MI_{key}{slot}', assets.load_asset(parent), colour, roughness, metallic, own=v.get('lamps'))
+    pictures = [p for p in (assets.load_asset(path) for path in assets.list_assets(folder)) if isinstance(p, unreal.Texture2D)] if outline.grain else []
+    for slot, (colour, roughness, metallic, image, strength) in outline.grain.items():
+        picture = next((p for p in pictures if image and image.lower() in p.get_name().lower()), None)
+        if not picture:
+            raise RuntimeError(f'{key}: the normal map {image} of {slot} was not imported, found {[p.get_name() for p in pictures]}')
+        colour, roughness, metallic = v.get('materials', {}).get(slot, (first.get(slot, colour), roughness, metallic))[:3]
+        materials[slot] = grained(f'MI_{key}{slot}', colour, roughness, metallic, picture, strength, v.get('lamps'))
+    meshes, pivots, drawn = {}, {}, 0
+    expected = vehicle_spec.slot_triangles(path)
+    start = vehicle_spec.name_start(found)
+    for name, mesh in found.items():
+        if not name.startswith(start):
+            raise RuntimeError(f'{v["model"]}: the mesh {name} does not begin with {start}, so nobody knows what it is')
+        dress(mesh, materials, True)
+        if v.get('nanite'):
+            use_nanite(mesh)
+        drawn += check_triangles(key, mesh, expected[name.lower()])
+        assets.save_loaded_asset(mesh, False)
+        meshes[name[len(start):]] = mesh
+        pivots[name[len(start):]] = pivot_of(outline, mesh, name.lower())
+    log(f'{key}: {drawn} triangles drawn, {sum(sum(s.values()) for s in expected.values())} in the file')
+    # materials of the file that a game material replaced stay unsaved, so they never reach the disk
+    used = {slot.material_interface.get_path_name().split('.')[0] for mesh in meshes.values() for slot in mesh.static_materials
+            if slot.material_interface}
     for path in assets.list_assets(folder):
-        assets.save_asset(path, True)
-    return meshes
+        if not isinstance(assets.load_asset(path), unreal.MaterialInterface) or path.split('.')[0] in used:
+            assets.save_asset(path, True)
+    return meshes, pivots
 
 
-def wheel_class(path, parent, spec, sprung_mass):
-    factory = unreal.BlueprintFactory()
-    factory.set_editor_property('parent_class', parent)
-    blueprint = asset(path, factory, unreal.Blueprint)
-    unreal.BlueprintEditorLibrary.compile_blueprint(blueprint)
-    cdo = unreal.get_default_object(assets.load_blueprint_class(path))
-    # spring rate and travel from the natural frequency: the weight compresses the spring by sag
-    omega = 2 * math.pi * spec['hz']
-    sag = 981 / omega ** 2
-    for key, value in dict(
-            wheel_radius=spec['radius'], wheel_width=spec['width'],
-            spring_rate=sprung_mass * omega ** 2 / 100, spring_preload=0,
-            suspension_max_drop=sag, suspension_max_raise=spec['bump'],
-            suspension_damping_ratio=spec['damping'], rollbar_scaling=spec['rollbar'],
-            friction_force_multiplier=spec['friction'], cornering_stiffness=spec['cornering'],
-            max_brake_torque=spec['brake'], max_hand_brake_torque=spec['handbrake'],
-            max_steer_angle=spec['steer']).items():
-        cdo.set_editor_property(key, float(value))
-    assets.save_loaded_asset(blueprint, False)
-    return assets.load_blueprint_class(path)
+def put(target, values):
+    """Set properties by their C++ names. Tuples are vectors."""
+    for name, value in values.items():
+        if isinstance(value, tuple):
+            value = (unreal.Vector2D if len(value) == 2 else unreal.Vector)(*value)
+        elif isinstance(value, list) and value and isinstance(value[0], tuple):
+            value = [unreal.Vector2D(*p) for p in value]
+        target.set_editor_property(name, value)
+    return target
+
+
+def write_numbers(data, key, v):
+    """Everything of the data asset except meshes. Also used by the test to try values."""
+    values = vehicle_spec.properties(key, v)
+    values['Axles'] = [put(unreal.HoamatAxle(), axle) for axle in values['Axles']]
+    values['Seats'] = [put(unreal.HoamatSeat(), seat) for seat in values['Seats']]
+    values['Gearbox'] = getattr(unreal.HoamatGearbox, values['Gearbox'].upper())
+    put(data, dict(values, DisplayName=unreal.Text(v['name']), Key=key))
 
 
 def vehicle(key, v, source, materials):
     folder = f'{ROOT}/{key}'
-    paint = instance(f'MI_{key}Paint', parent_material('M_VehiclePaint', True), v['paint'], .3, v['paintMetallic'])
-    materials = dict(materials, Paint=paint)
-    # own colours of this vehicle for shared slots: colour, roughness, metallic
-    for slot, values in v.get('materials', {}).items():
-        materials[slot] = instance(f'MI_{key}{slot}', parent_material('M_Vehicle', False), *values)
-    # meshes of the other kind from an earlier import are not used any more
-    stale = folder + ('/Generated' if v.get('model') else '/Model')
-    if assets.does_directory_exist(stale):
-        assets.delete_directory(stale)
-    if v.get('model'):
-        meshes = external_meshes(v['model'], folder, materials)
-    else:
-        meshes = generated_meshes(key, source, folder, materials)
-
-    chassis, wheels, drive, camera = v['chassis'], v['wheels'], v['drive'], v['camera']
-    front, rear = wheels['front']['position'], wheels['rear']['position']
-    front_share = (chassis['centreOfMass'][0] - rear[0]) / (front[0] - rear[0])
-    classes = [wheel_class(f'{folder}/BP_{key}Wheel{end.capitalize()}', parent, wheels[end],
-                           chassis['mass'] * share / 2)
-               for end, parent, share in (('front', unreal.HoamatFrontWheel, front_share),
-                                          ('rear', unreal.HoamatRearWheel, 1 - front_share))]
-
+    light_kind.tint = bulb(v.get('headlamps', {}).get('kelvin', 4300))
+    light_kind.bulb = v.get('bulb', (0, 0, 0))
     factory = unreal.DataAssetFactory()
     factory.set_editor_property('data_asset_class', unreal.HoamatVehicleData)
     data = asset(f'{folder}/DA_{key}', factory, unreal.HoamatVehicleData)
-    layout = dict(front=unreal.VehicleDifferential.FRONT_WHEEL_DRIVE,
-                  rear=unreal.VehicleDifferential.REAR_WHEEL_DRIVE,
-                  all=unreal.VehicleDifferential.ALL_WHEEL_DRIVE)[drive['layout']]
-    points = lambda list_: [unreal.Vector2D(a, b) for a, b in list_]
-    for name, value in dict(
-            display_name=unreal.Text(v['name']), body_mesh=meshes['Body'], glass_mesh=meshes['Glass'],
-            interior_mesh=meshes['Interior'], badges_mesh=meshes['Badges'], wheel_front_left_mesh=meshes['WheelFL'],
-            wheel_front_right_mesh=meshes['WheelFR'], wheel_rear_left_mesh=meshes['WheelRL'],
-            wheel_rear_right_mesh=meshes['WheelRR'],
-            box_size=unreal.Vector(*chassis['box']), box_centre=unreal.Vector(*chassis['centre']),
-            mass=chassis['mass'], centre_of_mass=unreal.Vector(*chassis['centreOfMass']),
-            inertia_scale=unreal.Vector(*chassis['inertia']), drag_coefficient=chassis['drag'],
-            frontal_size=unreal.Vector2D(*chassis['frontal']),
-            front_wheel=classes[0], rear_wheel=classes[1],
-            front_wheel_position=unreal.Vector(*front), rear_wheel_position=unreal.Vector(*rear),
-            torque_curve=points(drive['torque']), max_rpm=drive['maxRpm'], idle_rpm=drive['idleRpm'],
-            shift_up_rpm=drive['shiftUp'], shift_down_rpm=drive['shiftDown'], gear_ratios=drive['gears'],
-            reverse_ratio=drive['reverse'], final_ratio=drive['final'], drive=layout,
-            speed_limit_kmh=drive['speedLimit'], steering_curve=points(drive['steering']),
-            chase_distance=camera['distance'], chase_height=camera['height'],
-            driver_eye=unreal.Vector(*camera['eye'])).items():
-        data.set_editor_property(name, value)
+    # colours are numbers too, so they are written without a new model as well
+    skins = v.get('skins', {})
+    first = next(iter(skins.values()), {}).get('colours', {})
+    paint = instance(f'MI_{key}Paint', assets.load_asset(MATERIALS + '/M_VehiclePaint'), first.get('Paint', v['paint']), .3, v['paintMetallic'])
+    materials = dict(materials, Paint=paint)
+    # own colours of this vehicle for shared slots: colour, roughness, metallic
+    own = {slot: SURFACES[slot] for slot in {'LampClear', *v.get('lamps', {})} if slot in SURFACES}       # not the shared one
+    for slot, values in {**own, **v.get('materials', {})}.items():
+        name = f'{MATERIALS}/MI_{key}{slot}'
+        now = assets.load_asset(name).get_editor_property('parent') if not source and assets.does_asset_exist(name) else None
+        parent = now if now and now.get_name() == 'M_VehicleGrain' else assets.load_asset(MATERIALS + '/M_Vehicle')        # keep the normal map
+        materials[slot] = instance(f'MI_{key}{slot}', parent, *values, own=v.get('lamps'))
+    # the same for see-through slots: colour, roughness, opacity
+    for slot, values in {'Lens': CLEAR['Lens'], **v.get('clear', {})}.items():
+        materials[slot] = clear_instance(f'MI_{key}{slot}', assets.load_asset(MATERIALS + '/M_VehicleGlass'), *values, own=v.get('lamps'))
+    if source:
+        # meshes of the other kind from an earlier import are not used any more
+        stale = folder + ('/Generated' if v.get('model') else '/Model')
+        if assets.does_directory_exist(stale):
+            assets.delete_directory(stale)
+        if v.get('model'):
+            meshes, pivots = external_meshes(key, v, folder, materials)
+        else:
+            meshes, pivots = generated_meshes(key, v, source, folder, materials)
+        fixed, own = vehicle_spec.sort_parts(v, meshes)
+        described = vehicle_spec.described_parts(v, REPOSITORY)
+        parts = []
+        extras = vehicle_spec.extras(v, own)
+        own = [name for name in own if name not in extras]
+        for name in own:
+            box = meshes[name].get_bounding_box()
+            pivot, mesh_pivot = pivots[name]
+            middle = [(a + b) / 2 - c for a, b, c in zip((box.min.x, box.min.y, box.min.z), (box.max.x, box.max.y, box.max.z), mesh_pivot)]
+            look, known = vehicle_spec.part(v, name, pivot, middle, described.get(name, {}))
+            parts.append(put(unreal.HoamatPartLook(), dict(
+                look, Mesh=meshes[name], GlassMesh=meshes.get(name + 'Glass'), BadgesMesh=meshes.get(name + 'Badges'),
+                ExtraMeshes=[meshes[extra] for extra, whole in extras.items() if whole == name],
+                MeshPivot=tuple(mesh_pivot))))
+            log(f'{key} part {vehicle_spec.sentence(look)}')
+            if not known:
+                unreal.log_warning(f'HOAMAT {key}: nothing is known about the part {name}, so it is fixed and only breaks off. Describe it under "parts".')
+        for name in set(described) - set(own):
+            unreal.log_warning(f'HOAMAT {key}: the part {name} is described, but the model has no such mesh')
+        looks = dict(BodyMesh=fixed['Body'], GlassMesh=fixed['Glass'], InteriorMesh=fixed['Interior'],
+                     BadgesMesh=fixed['Badges'], SteerMesh=fixed['Steer'], Parts=parts,
+                     PuffMaterial=assets.load_asset(MATERIALS + '/M_VehiclePuff'),
+                     BeamMaterial=assets.load_asset(MATERIALS + '/M_VehicleBeam'),
+                     WheelMeshes=[fixed[name] for name in vehicle_spec.wheel_parts(v)])
+        if fixed['Steer']:
+            # the turning point is named in the file or in vehicles.json
+            origin, inside = pivots['Steer']
+            steer = tuple(v['steer']['pivot'])
+            looks['SteerMeshPivot'] = tuple(s - o + i for s, o, i in zip(steer, origin, inside))
+        looks['Skins'] = [put(unreal.HoamatVehicleSkin(), dict(
+            Name=name, Colours={slot: unreal.LinearColor(*colour, 1) for slot, colour in skin.get('colours', {}).items()},
+            HiddenMeshes=[mesh for part, mesh in meshes.items() if vehicle_spec.skin_hides(skin, part)]))
+            for name, skin in skins.items()]
+        put(data, looks)
+    write_numbers(data, key, v)
     assets.save_loaded_asset(data, False)
+    # wheel classes of the engine's vehicle component, not used any more
+    for end in ('Front', 'Rear'):
+        old = f'{folder}/BP_{key}Wheel{end}'
+        if assets.does_asset_exist(old):
+            assets.delete_asset(old)
     log(f'vehicle {key} done')
     return data
 
 
+def surfaces():
+    factory = unreal.DataAssetFactory()
+    factory.set_editor_property('data_asset_class', unreal.HoamatSurfaceTable)
+    table = asset(ROOT + '/DA_Surfaces', factory, unreal.HoamatSurfaceTable)
+    rows = []
+    for name, values in json.load(open(SURFACE_CONFIG, encoding='utf-8')).items():
+        rows.append(put(unreal.HoamatSurfaceRow(), dict(
+            Surface=getattr(unreal.HoamatSurface, name.upper()), Dry=values['dry'], Wet=values['wet'], Slide=values['slide'],
+            Slip=values.get('slip', 1), Rolling=values.get('rolling', 0), bLoose=values.get('loose', False),
+            Materials=values['materials'])))
+    table.set_editor_property('Rows', rows)
+    assets.save_loaded_asset(table, False)
+
+
 def run(source):
     config = json.load(open(CONFIG, encoding='utf-8'))
-    parent = parent_material('M_Vehicle', False)
-    if not parent.get_editor_property('two_sided'):      # thin strips and trims may face either way
-        parent.set_editor_property('two_sided', True)
-        edit.recompile_material(parent)
-        assets.save_loaded_asset(parent, False)
-    materials = {name: instance('MI_Vehicle' + name, parent, *values) for name, values in SURFACES.items()}
-    glass = glass_material()
-    materials.update({name: clear_instance('MI_Vehicle' + name, glass, *values) for name, values in CLEAR.items()})
-    datas = [vehicle(key, v, source, materials) for key, v in config.items()]
+    surfaces()
+    only = [key for key in os.environ.get('HOAMAT_ONLY', '').split(',') if key]
+    materials = {}
+    if source and only and not os.environ.get('HOAMAT_MATERIALS') and assets.does_asset_exist(MATERIALS + '/M_VehicleGrain'):
+        materials = {name: assets.load_asset(f'{MATERIALS}/MI_Vehicle{name}') for name in (*SURFACES, *CLEAR)}
+    elif source:
+        if unreal.find_object(None, ROOT + '/DA_VehicleCatalog.DA_VehicleCatalog'):
+            raise RuntimeError('The shared materials cannot be made again while the list of vehicles is loaded, the editor would crash. '
+                               'Use tools/import-vehicles.ps1 with -Materials, it puts the list aside before the start.')
+        parent = parent_material('M_Vehicle', False)
+        parent_material('M_VehiclePaint', True)
+        parent_material('M_VehicleGrain', False, True)
+        materials = {name: instance('MI_Vehicle' + name, parent, *values) for name, values in SURFACES.items()}
+        glass = glass_material()
+        materials.update({name: clear_instance('MI_Vehicle' + name, glass, *values) for name, values in CLEAR.items()})
+        puff_material()
+        beam_material()
+    datas = []
+    for key, v in config.items():
+        known = assets.does_asset_exist(f'{ROOT}/{key}/DA_{key}')
+        if (not only or key in only) and (source or known):
+            datas.append(vehicle(key, v, source, materials))
+        elif known:
+            datas.append(assets.load_asset(f'{ROOT}/{key}/DA_{key}'))
     factory = unreal.DataAssetFactory()
     factory.set_editor_property('data_asset_class', unreal.HoamatVehicleCatalog)
     catalog = asset(ROOT + '/DA_VehicleCatalog', factory, unreal.HoamatVehicleCatalog)
     catalog.set_editor_property('vehicles', datas)
+    catalog.set_editor_property('surfaces', unreal.load_asset(ROOT + '/DA_Surfaces'))
     assets.save_loaded_asset(catalog, False)
 
 
@@ -322,4 +741,4 @@ class Job:
 
 
 if __name__ == '__main__':
-    job = Job(os.environ['HOAMAT_VEHICLES'])
+    job = Job('' if os.environ.get('HOAMAT_DATA_ONLY') else os.environ['HOAMAT_VEHICLES'])
