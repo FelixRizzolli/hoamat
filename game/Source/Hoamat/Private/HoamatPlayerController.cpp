@@ -5,6 +5,8 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "HoamatGameMode.h"
+#include "HoamatSaveSubsystem.h"
+#include "HoamatSettings.h"
 #include "HoamatVehicle.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
@@ -41,6 +43,9 @@ void AHoamatPlayerController::CreateControls()
 	Reset = Action(TEXT("IA_Reset"), EInputActionValueType::Boolean);
 	SwitchVehicle = Action(TEXT("IA_SwitchVehicle"), EInputActionValueType::Boolean);
 
+	QuickSave = Action(TEXT("IA_QuickSave"), EInputActionValueType::Boolean);
+	QuickLoad = Action(TEXT("IA_QuickLoad"), EInputActionValueType::Boolean);
+
 	auto Negated = [this](UInputAction* To, const FKey& Key)
 	{
 		Controls->MapKey(To, Key).Modifiers.Add(NewObject<UInputModifierNegate>(Controls));
@@ -76,6 +81,8 @@ void AHoamatPlayerController::CreateControls()
 	Controls->MapKey(Reset, EKeys::Gamepad_FaceButton_Top);
 	Controls->MapKey(SwitchVehicle, EKeys::V);
 	Controls->MapKey(SwitchVehicle, EKeys::Gamepad_DPad_Up);
+	Controls->MapKey(QuickSave, EKeys::F5);
+	Controls->MapKey(QuickLoad, EKeys::F9);
 }
 
 void AHoamatPlayerController::SetupInputComponent()
@@ -88,6 +95,11 @@ void AHoamatPlayerController::SetupInputComponent()
 		return;
 	}
 	CreateControls();
+	if (UHoamatSettingsSubsystem* Settings = UHoamatSettingsSubsystem::Get(this))
+	{
+		// puts in the keys that the player has chosen
+		Settings->UseContext(Controls);
+	}
 	if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
 	{
 		Subsystem->AddMappingContext(Controls, 0);
@@ -101,6 +113,9 @@ void AHoamatPlayerController::SetupInputComponent()
 		Input->BindAction(Steer, Event, this, &AHoamatPlayerController::OnSteer);
 		Input->BindAction(Handbrake, Event, this, &AHoamatPlayerController::OnHandbrake);
 	}
+	Input->BindAction(Handbrake, ETriggerEvent::Started, this, &AHoamatPlayerController::OnHandbrakePressed);
+	Input->BindAction(QuickSave, ETriggerEvent::Started, this, &AHoamatPlayerController::OnQuickSave);
+	Input->BindAction(QuickLoad, ETriggerEvent::Started, this, &AHoamatPlayerController::OnQuickLoad);
 	Input->BindAction(Look, ETriggerEvent::Triggered, this, &AHoamatPlayerController::OnLook);
 	Input->BindAction(CameraSwitch, ETriggerEvent::Started, this, &AHoamatPlayerController::OnCamera);
 	Input->BindAction(Reset, ETriggerEvent::Started, this, &AHoamatPlayerController::OnReset);
@@ -138,9 +153,41 @@ void AHoamatPlayerController::OnSteer(const FInputActionValue& Value)
 
 void AHoamatPlayerController::OnHandbrake(const FInputActionValue& Value)
 {
-	if (AHoamatVehicle* Car = Vehicle())
+	AHoamatVehicle* Car = Vehicle();
+	if (Car && !HandbrakeToggles())
 	{
 		Car->SetHandbrake(Value.Get<bool>());
+	}
+}
+
+void AHoamatPlayerController::OnHandbrakePressed()
+{
+	AHoamatVehicle* Car = Vehicle();
+	if (Car && HandbrakeToggles())
+	{
+		Car->SetHandbrake(!Car->GetHandbrake());
+	}
+}
+
+bool AHoamatPlayerController::HandbrakeToggles() const
+{
+	const UHoamatSettingsSubsystem* Settings = UHoamatSettingsSubsystem::Get(this);
+	return Settings && Settings->GetValue(TEXT("handbrake_mode")) == TEXT("toggle");
+}
+
+void AHoamatPlayerController::OnQuickSave()
+{
+	if (UHoamatSaveSubsystem* Save = UHoamatSaveSubsystem::Get(this))
+	{
+		Save->QuickSave();
+	}
+}
+
+void AHoamatPlayerController::OnQuickLoad()
+{
+	if (UHoamatSaveSubsystem* Save = UHoamatSaveSubsystem::Get(this))
+	{
+		Save->QuickLoad();
 	}
 }
 

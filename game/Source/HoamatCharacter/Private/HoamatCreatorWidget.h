@@ -82,6 +82,7 @@ private:
 	FSimpleDelegate OnNextLight;
 
 	TArray<FNavItem> Items;
+	TMap<FString, TSharedPtr<FSlateBrush>> Thumbs;
 	TSharedPtr<SVerticalBox> HeaderBox;
 	TSharedPtr<SVerticalBox> TabBox;
 	TSharedPtr<SScrollBox> ContentBox;
@@ -142,6 +143,8 @@ private:
 	void BuildTabs();
 	void BuildContent();
 	void BuildSlider(const FHoamatEntry& Entry);
+	/** The small picture of a choice, null without one */
+	TSharedPtr<FSlateBrush> Thumb(FName Entry, FName Option);
 	void BuildChoice(const FHoamatEntry& Entry);
 	void BuildColour(const FHoamatEntry& Entry);
 	void BuildEntryTitle(const FHoamatEntry& Entry);

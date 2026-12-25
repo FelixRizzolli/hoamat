@@ -89,6 +89,8 @@ public:
 		/** A disabled item can still have the focus, so that navigation does not jump around */
 		SLATE_ATTRIBUTE(bool, Active)
 		SLATE_ARGUMENT(TOptional<FLinearColor>, Swatch)
+		/** Shown above the text of a tile */
+		SLATE_ARGUMENT(TSharedPtr<FSlateBrush>, Picture)
 		SLATE_EVENT(FSimpleDelegate, OnPicked)
 	SLATE_END_ARGS()
 
@@ -106,6 +108,7 @@ private:
 	TAttribute<bool> Selected;
 	TAttribute<bool> Active;
 	TOptional<FLinearColor> Swatch;
+	TSharedPtr<FSlateBrush> Picture;
 	FSimpleDelegate OnPicked;
 	bool bPressed = false;
 	bool bPrimary = false;

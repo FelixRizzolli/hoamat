@@ -1,0 +1,24 @@
+{
+  "places": [
+    {"id": "aldein", "x": 436, "y": 14865, "radius": 700},
+    {"id": "altrei", "x": 1356, "y": 24766, "radius": 700},
+    {"id": "auer", "x": -4060, "y": 16956, "radius": 900},
+    {"id": "montan-an-der-weinstrasse", "x": -3458, "y": 18739, "radius": 700},
+    {"id": "neumarkt", "x": -6174, "y": 20803, "radius": 700},
+    {"id": "pfatten", "x": -5939, "y": 15451, "radius": 700},
+    {"id": "truden-im-naturpark", "x": -127, "y": 19632, "radius": 700},
+    {"id": "kalditsch", "x": -2508, "y": 18023, "radius": 350},
+    {"id": "holen", "x": -222, "y": 16988, "radius": 350},
+    {"id": "kaltenbrunn", "x": 1863, "y": 18843, "radius": 350},
+    {"id": "unterradein", "x": 2708, "y": 17751, "radius": 350},
+    {"id": "neuradein", "x": 2474, "y": 18782, "radius": 350},
+    {"id": "oberradein", "x": 3720, "y": 17717, "radius": 350},
+    {"id": "glen", "x": -3779, "y": 20345, "radius": 350},
+    {"id": "gschnon", "x": -3186, "y": 21857, "radius": 350},
+    {"id": "hinterholen", "x": 420, "y": 17149, "radius": 350},
+    {"id": "eich", "x": -1014, "y": 16047, "radius": 350},
+    {"id": "muehlen", "x": 596, "y": 25139, "radius": 350},
+    {"id": "oberwinkl", "x": 2577, "y": 12591, "radius": 350},
+    {"id": "unterwinkl", "x": 1813, "y": 12387, "radius": 350}
+  ]
+}

@@ -16,6 +16,8 @@ The map is split so that players only download the towns they want:
 | `pipeline/fetch_dtm.py`, `pipeline/build_area.py` | Build a detailed area for Unreal (listed in `pipeline/areas.json`) | Works |
 | `pipeline/towns.json` | The towns to build: currently Bozen/Bolzano and Meran/Merano | |
 | `game/` | The game: Unreal Engine 5.9 C++ project | Auer/Ora and Montan/Montagna: terrain, roads, railway, rivers, three drivable vehicles. No buildings yet |
+| `pipeline/build_animals.py` | Places herds, pets, birds and other animals of an area from the nature and house data | Works |
+| `tools/test-animals.ps1` | Tests the animals without a window; `-Look` takes pictures of real herds | Works |
 | `tools/import-area.ps1` | Imports a detailed area into Unreal | Works |
 | `web/data/` | The generated packs. Their pictures are not in Git: `pipeline/fetch.py` and `pipeline/build.py` make them | Generated, not yet checked in a game |
 | `web/js/` | Browser preview: pack downloads, map streaming, materials | Unfinished; syntax-checked only, never run |
@@ -45,10 +47,49 @@ Build the project, open `L_AuerMontan` and press Play. You start in a car on the
 | Camera | C | right shoulder |
 | Back on the wheels | R | Y |
 | Next vehicle | V | D-pad up |
+| Quick save, quick load | F5, F9 | |
 
 The vehicles are described in `game/Content/Python/vehicles.json`. After changing it or the models in
 `tools/vehicles/`, close the editor and run `tools\import-vehicles.ps1`. Models made elsewhere are described in `docs/asset-guidelines.md`. `tools\test-vehicles.ps1` drives
 every vehicle without a window and logs speeds and wheel contact.
+
+All sounds are generated while the game runs. Engines, grounds, breaking things, animals and bells are
+described in `game/Content/Hoamat/Sound/*.json`. `tools\test-sound.ps1` checks them without a window and
+writes every sound to `build\sound-test` for listening. The vehicle radio plays the scores in `music.json` and
+shows the spoken items of `radio.json` as subtitles.
+
+The settings and keys are described in `game/Content/Hoamat/Save/settings.json` and `controls.json`, the
+numbers for saving in `save.json`. `tools\test-save.ps1` checks saving, loading and the settings.
+
+The game starts with the title screen; in the editor, Play starts in the open map. Pause, map, notebook, help and photo mode:
+Escape, M, N, F1 and P. How the interface looks and how to add to it: [docs/interface.md](docs/interface.md).
+`tools\test-ui.ps1` checks it, with `-Shots` it takes a picture of every screen.
+
+## Walk
+
+Press F to get out of the vehicle and again to get in. In a parked vehicle you take the wheel; from a
+standing one with a driver you pull the driver out. Out of a fast one you jump and roll.
+
+| Action | Keyboard | Gamepad |
+|---|---|---|
+| Walk, look | W A S D, mouse | left stick, right stick |
+| Sprint | Left Shift | press left stick |
+| Stroll on and off | Caps Lock | D-pad down |
+| Jump, climb over or onto something | Space | A |
+| Crouch | Left Ctrl | B |
+| Use, pick up, put down, stand up | E | X |
+| Get into a vehicle | F | Y |
+| Get out | F | B |
+| Punch; throw what you carry (hold for more) | left mouse button | right trigger |
+| Shove | right mouse button | left trigger |
+| First person | C | right shoulder |
+| Other shoulder | Q | press right stick |
+
+The module `HoamatPlayer` reads `game/Content/Hoamat/Player/`: `player.json` (speeds, ground, health,
+camera, poses), `rides.json` (seats and ways of getting in), `interactions.json` (kinds of things to
+use) and `texts.csv`. The body is the mannequin of the engine; `tools\get-mannequin.ps1` copies it from the installed engine, run it once. Most of it is not in the repo because of its licence.
+Another body goes to `AHoamatPerson::SetBody`, see `HoamatPersonBody.h`.
+`tools\test-walking.ps1` walks a test course without a window, `-Look` adds screenshots.
 
 ## Rebuild a detailed area
 
