@@ -274,11 +274,11 @@ def crown(head, hat):
     target = head.direction(azimuth, np.interp(np.abs(azimuth), at, height))
     target = unit(target + RANDOM.normal(0, 0.03, target.shape))
     strands = [cap(head, start, target, style)]
-    if not hat:
-        line = head.surface(ring, style['offset'])
-        line = smooth(line, 20, closed=True)
-        outward = unit(line - head.centre)
-        strands.append(braid(line, outward, style['hairs'], style['width'], style['period'], closed=True))
+    # under a hat the low part at the back of the head stays to be seen
+    line = head.surface(ring, style['offset'])
+    line = smooth(line, 20, closed=True)
+    outward = unit(line - head.centre)
+    strands.append(braid(line, outward, style['hairs'], style['width'], style['period'], closed=True))
     return strands
 
 
@@ -290,7 +290,16 @@ def short(head, hat):
     elevation = np.degrees(np.arcsin(start[:, 2]))
     reach = RANDOM.uniform(*style['length'], len(start))
     target = head.direction(azimuth + RANDOM.normal(0, 5, len(start)), elevation - reach)
-    return [cap(head, start, target, style)]
+    strands = [cap(head, start, target, style)]
+    locks = style['locks'].get(head.person)
+    if locks:
+        # locks over the ears and the nape, so that a woman under a hat does not look bald
+        for around in np.linspace(locks['from'], 360 - locks['from'], locks['count']):
+            top = head.surface(head.direction(np.array([around]), locks['elevation']), 0.5)[0]
+            drop = locks['length'] * RANDOM.uniform(0.85, 1.1)
+            line = hang(head, top, [top - [0, 0, drop / 2], top - [0, 0, drop]], 0.6)
+            strands.append(tuft(line, locks['hairs'], locks['radius'], [(0, 0.8), (0.5, 1), (1, 0.3)], 0.15))
+    return strands
 
 
 def under_rim(head, strands):
@@ -333,6 +342,8 @@ def main():
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     head = Head(body)
+    # the folder is named after the person
+    head.person = out.name
     print('BRAIDS head: eyes', round(head.eyes, 1), 'top', round(head.top, 1), 'middle y', round(head.centre[1], 1))
     for name, make, variants in (('crown', crown, (False, True)), ('plaits', plaits, (False, True)),
                                  ('tail', ponytail, (False, True)), ('short', short, (True,))):
