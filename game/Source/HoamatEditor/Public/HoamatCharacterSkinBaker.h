@@ -33,7 +33,7 @@ public:
 
 	/** Gives the teeth material nodes that move single teeth and put gold or braces on them */
 	UFUNCTION(BlueprintCallable, Category = "Hoamat")
-	static void AddTeeth(UMaterialInstanceConstant* Material, const FString& Folder);
+	static void AddTeeth(UMaterialInstanceConstant* Material, const USkeletalMesh* Face, const FString& Folder);
 
 	/** Keeps the rest shape of the skin in the data, to place tattoos and marks by */
 	UFUNCTION(BlueprintCallable, Category = "Hoamat")
