@@ -1,5 +1,6 @@
 #include "HoamatTogetherSubsystem.h"
 
+#include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
@@ -190,6 +191,10 @@ void UHoamatTogetherSubsystem::Connect()
 		Deeds->OnDeedDone().AddWeakLambda(this, [this](const FHoamatDeed& Deed) { OnDeed.Broadcast(Deed.What, Deed.Location); });
 	}
 #endif
+	if (GetWorld()->WorldType == EWorldType::Game && !FParse::Param(FCommandLine::Get(), TEXT("HoamatMessages")))
+	{
+		GAreScreenMessagesEnabled = false;	// the notes of the engine about shadows and memory are not for the player; they stay in the log
+	}
 	using FMake = TUniquePtr<FTogetherLink> (*)(UHoamatTogetherSubsystem&);
 	for (const FMake Make : { &MakeTasksLink, &MakeSoundLink, &MakePlayerLink, &MakePeopleLink, &MakeScreensLink, &MakeDestructionLink, &MakeHornLink, &MakeAnimalsLink, &MakeSaveLink })
 	{
