@@ -324,13 +324,15 @@ class Survey:
             builder.survey_walls = {j: r.walls for j, r in enumerate(self.roads) if r.walls}
             builder.fences = [part for r in self.roads if r.used for f in r.barriers if f['type'] == 'rockfall_fence'
                               for part in measured_rock.beside_lanes(f, lines)]
-        pads = HERE + '/measured/pads.json'
-        if os.path.exists(pads):
-            with open(pads, encoding='utf-8') as f:
-                cut_pads(G, area, json.load(f))
+        pads, feet = HERE + '/measured/pads.json', {}
         for path in sorted(glob.glob(HERE + '/measured/feet/*.geojson')):
             with open(path, encoding='utf-8') as f:
-                cut_feet(G, area, json.load(f), lines, os.path.basename(path))
+                feet[os.path.basename(path)] = json.load(f)
+        if os.path.exists(pads):
+            with open(pads, encoding='utf-8') as f:
+                cut_pads(G, area, json.load(f), feet)
+        for name, data in feet.items():
+            cut_feet(G, area, data, lines, name)
         return G
 
     @staticmethod
@@ -735,11 +737,26 @@ def real_land(G, H, known, lines, area, extra, pavement):
     return G
 
 
-def cut_pads(G, area, pads):
+def foot_points(data):
+    """The foot lines of houses in the game frame: x, z, y every 0.3 m, one array per line."""
+    to_game = Transformer.from_crs('EPSG:25832', GAME, always_xy=True)
+    for f in data['features']:
+        e, n, y = np.array(f['geometry']['coordinates'], float).T
+        x, z = to_game.transform(e, n)
+        p = np.c_[x, -np.asarray(z), y]
+        s = roadnet.arc(p[:, :2])
+        u = np.arange(0, s[-1] + .3, .3)
+        yield np.c_[[np.interp(u, s, p[:, k]) for k in range(3)]].T
+
+
+def cut_pads(G, area, pads, feet=None, skirt=2.5):
     """Make room in the terrain for the landmark models. Usual way: cut only, never fill, with every corner of a terrain square
     that touches the outline, so that no triangle comes through the paving. `inside`: cut only the points inside, for houses whose
-    neighbour ground is higher. `level`: cut and fill."""
+    neighbour ground is higher; beside a wall not deeper than `skirt` below its foot line, because the walls of the models go on
+    3 m below that line and the terrain slopes down to the cut points outside too. `level`: cut and fill."""
     cell = area['cell']
+    walls = [p for data in (feet or {}).values() for p in foot_points(data)]
+    walls = np.concatenate(walls) if walls else np.zeros((0, 3))
     for pad in pads:
         shape, way = shapely.Polygon(pad['outline']), pad.get('way')
         c, r = [np.floor((np.array(v) - o) / cell).astype(int) for v, o in zip(np.array(pad['outline']).T, (area['x0'], area['z0']))]
@@ -753,8 +770,13 @@ def cut_pads(G, area, pads):
             near = shapely.intersects(shapely.buffer(shape, cell / 2, join_style='mitre'),
                                       shapely.box(x - cell / 2, z - cell / 2, x + cell / 2, z + cell / 2))
         cc, rr = cc[near], rr[near]
-        cut = G[rr, cc] - pad['y']
-        G[rr, cc] = pad['y'] if way == 'level' else np.minimum(G[rr, cc], pad['y'])
+        floor = np.full(len(cc), float(pad['y']))
+        if way == 'inside' and len(cc):
+            here = walls[np.hypot(walls[:, 0] - x[near].mean(), walls[:, 1] - z[near].mean()) < np.ptp(x[near]) + np.ptp(z[near]) + 10]
+            for k, i in enumerate(cKDTree(here[:, :2]).query_ball_point(np.c_[x[near], z[near]], 1.42 * cell) if len(here) else ()):
+                floor[k] = max(floor[k], here[i, 2].max(initial=-1e9) - skirt)
+        cut = G[rr, cc] - floor
+        G[rr, cc] = pad['y'] if way == 'level' else np.minimum(G[rr, cc], floor)
         print(f"pad {pad['name']}: {(cut > 0).sum()} of {len(cut)} terrain points cut, at most {max(cut.max(initial=0), 0):.1f} m"
               + (f", filled up to {max(-cut.min(initial=0), 0):.1f} m" if way == 'level' else ''))
 
@@ -764,14 +786,7 @@ def cut_feet(G, area, data, lines, name, reach=.6, below=.05, around=2.):
     foot line of the house. A corner of a square takes the lowest line within `around` metres, or the nearest one: with the
     lowest of the whole square, twice as many points would be cut deep. Only cut, never filled, and never under a road."""
     cell, best = area['cell'], {}
-    to_game = Transformer.from_crs('EPSG:25832', GAME, always_xy=True)
-    for f in data['features']:
-        e, n, y = np.array(f['geometry']['coordinates'], float).T
-        x, z = to_game.transform(e, n)
-        p = np.c_[x, -np.asarray(z), y]
-        s = roadnet.arc(p[:, :2])
-        u = np.arange(0, s[-1] + .3, .3)
-        p = np.c_[[np.interp(u, s, p[:, k]) for k in range(3)]].T
+    for p in foot_points(data):
         t = np.gradient(p[:, :2], axis=0) if len(p) > 1 else np.zeros((1, 2))
         side = roadnet.normals_of(t / np.maximum(np.hypot(*t.T), 1e-9)[:, None])
         line = (p[:, :2] - [area['x0'], area['z0']]) / cell

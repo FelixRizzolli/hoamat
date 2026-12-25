@@ -32,7 +32,7 @@ surveys; `build_area.py` asks it at every stage.
 | roads[].barriers | guard_rail (side, start, end, model, basis) and steep_side (side, start, step, offsets, heights: the shape of the land every metre, too steep for the terrain grid; rock_above: a rock face or high wall was found there), rockfall_fence (points, code, model from the official register; height and post distance are ASSUMED), rock_net (side, start, end; ASSUMED by rule: rock over 7 m high right beside the road) |
 | roads[].walls | look (`stone` or `concrete`) of the retaining walls and its basis; the look is ASSUMED |
 
-`pads.json`: places where a landmark model needs the ground cut to a level (outline in x, z). Ground is only cut, not filled, except with `"way": "level"`.
+`pads.json`: places where a landmark model needs the ground cut to a level (outline in x, z). With `"way": "inside"` the ground beside a wall stays within 2.5 m of its foot line. Ground is only cut, not filled, except with `"way": "level"`.
 `feet/<town>.geojson`: lines along the outer walls of the houses with the height of the ground there (EPSG:25832). The terrain in front of a house is cut to 5 cm below them, never filled, and never under a road.
 `areas.json`: small areas for trying things out. They use the downloads of `data`, and with `test` they get their own map in `/Game/Hoamat/Test`, which git ignores. More keys, for test areas and for `pipeline/areas.json`:
 * `"railway": false` leaves out the railway, its bridges and the levelling below it, for maps with the railway of the valley module.
