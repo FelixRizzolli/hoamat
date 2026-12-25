@@ -225,6 +225,9 @@ public:
 	void UseGroups(const TArray<FAnimalGroupData>& Groups, uint32 Seed = 1);
 	/** Looks from here instead of from the camera */
 	void SetViewer(const FVector& Location) { bOwnViewer = true; ViewerAt = Location; }
+	/** Simple shapes instead of the models, to compare the frame time. Needs -HoamatAnimalsBoth. */
+	bool bStandIns = false;
+	bool bHidden = false;
 	int32 CountDrawn() const;
 	int32 CountBodies() const;
 	/** Milliseconds of the last frame: thinking with ground traces, and drawing */
