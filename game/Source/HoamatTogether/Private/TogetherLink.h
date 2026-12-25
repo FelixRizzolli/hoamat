@@ -28,4 +28,6 @@ protected:
 };
 
 // Null if a side is missing. In this order they are made, and their data is loaded from a saved game.
+TUniquePtr<FTogetherLink> MakeTasksLink(UHoamatTogetherSubsystem& Hub);
 TUniquePtr<FTogetherLink> MakeSoundLink(UHoamatTogetherSubsystem& Hub);
+TUniquePtr<FTogetherLink> MakePlayerLink(UHoamatTogetherSubsystem& Hub);
