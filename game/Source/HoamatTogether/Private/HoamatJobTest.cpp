@@ -1,6 +1,7 @@
 #include "HoamatJobTest.h"
 
 #include "Engine/GameInstance.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PawnMovementComponent.h"
@@ -476,8 +477,41 @@ void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
 	Tap(TEXT("F"));
 	Until(TEXT("sits in the lent tractor"), 15, [this] { return Car() && Car() == Tractor(); });
 	Wait(1);
+	Do([this]
+	{
+		// what could hold it: things that touch it, and the first thing ahead
+		if (AHoamatVehicle* Now = Car())
+		{
+			const FTransform At = Now->GetActorTransform();
+			const FVector Half = Now->Data->BoxSize / 2;
+			FCollisionQueryParams Others(NAME_None, false, Now);
+			Others.AddIgnoredActors(TArray<AActor*>{ Now });
+			TArray<FOverlapResult> Near;
+			GetGameInstance()->GetWorld()->OverlapMultiByObjectType(Near, At.GetLocation(), At.GetRotation(), FCollisionObjectQueryParams::AllObjects, FCollisionShape::MakeBox(Half + FVector(5)), Others);
+			for (const FOverlapResult& One : Near)
+			{
+				Note(FString::Printf(TEXT("     touches %s %s"), *GetNameSafe(One.GetActor()), *GetNameSafe(One.GetComponent())));
+			}
+			FHitResult Hit;
+			const FVector To = At.GetLocation() + At.GetUnitAxis(EAxis::X) * 3000;
+			const bool bHit = GetGameInstance()->GetWorld()->SweepSingleByObjectType(Hit, At.GetLocation() + FVector(0, 0, 30), To + FVector(0, 0, 30), At.GetRotation(), FCollisionObjectQueryParams::AllObjects, FCollisionShape::MakeBox(FVector(10, Half.Y, 40)), Others);
+			Note(bHit ? FString::Printf(TEXT("     ahead %.1f m: %s %s"), Hit.Distance / 100, *GetNameSafe(Hit.GetActor()), *GetNameSafe(Hit.GetComponent())) : FString(TEXT("     nothing ahead for 30 m")));
+		}
+	});
 	Do([this] { Key(TEXT("W"), true); });
-	Wait(3);
+	for (int32 i = 0; i < 6; ++i)
+	{
+		Wait(0.5f);
+		Do([this]
+		{
+			if (const AHoamatVehicle* Now = Car())
+			{
+				const FHoamatVehicleTelemetry& Is = Now->GetTelemetry();
+				Note(FString::Printf(TEXT("     at %s: %.0f km/h, throttle %.2f, brake %.2f, handbrake %d, gear %d, %.0f rpm, %d wheels on the ground"), *Now->GetActorLocation().ToCompactString(),
+					Now->GetVelocity().Size() * 0.036, Is.Throttle, Is.Brake, Is.bHandbrake, Is.Gear, Is.RPM, Now->GetWheelsOnGround()));
+			}
+		});
+	}
 	Do([this] { Check(Car() && Car()->GetVelocity().Size() > 100, FString::Printf(TEXT("it drives, %.0f km/h"), Car() ? Car()->GetVelocity().Size() * 0.036 : 0.)); });
 	Picture(TEXT("4_drives"));
 	Do([this]

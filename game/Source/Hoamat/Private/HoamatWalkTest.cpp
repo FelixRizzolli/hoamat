@@ -694,8 +694,9 @@ void AHoamatWalkTest::AddReactionCases()
 
 void AHoamatWalkTest::AddRideCases()
 {
-	struct FRide { const TCHAR* Name; double Y; FVector Start; };
-	for (const FRide& Each : { FRide{ TEXT("Golf"), 0, FVector(40, 330, 0) }, FRide{ TEXT("CityCar"), 1500, FVector(-330, 40, 0) }, FRide{ TEXT("Fendt"), 3000, FVector(0, -330, 0) } })
+	struct FRide { const TCHAR* Name; double Y; FVector Start; double Beside = 80; };
+	for (const FRide& Each : { FRide{ TEXT("Golf"), 0, FVector(40, 330, 0) }, FRide{ TEXT("CityCar"), 1500, FVector(-330, 40, 0) }, FRide{ TEXT("Fendt"), 3000, FVector(0, -330, 0) },
+		FRide{ TEXT("Vespa"), 3700, FVector(40, -250, 0), 30 } })
 	{
 		const FString Name = Each.Name;
 		Cases.Add({ TEXT("ride ") + Name,
@@ -704,7 +705,7 @@ void AHoamatWalkTest::AddRideCases()
 				Vehicle(Each.Name, FVector(0, RideY + Each.Y, 0), 0);
 				Put(FVector(0, RideY + Each.Y, 0) + Each.Start, (-Each.Start).Rotation().Yaw);
 			},
-			[this, Name](float T)
+			[this, Name, Beside = Each.Beside](float T)
 			{
 				AHoamatVehicle* Car = Cast<AHoamatVehicle>(Spawned.Last());
 				UHoamatRide* Ride = UHoamatRide::Of(Car);
@@ -763,10 +764,63 @@ void AHoamatWalkTest::AddRideCases()
 				}
 				Check(TEXT("drove"), Memo["fast"] > 5 && Memo["gap"] < 250, FString::Printf(TEXT("%.0f km/h, person %.0f cm from the middle"), Memo["fast"], Memo["gap"]));
 				const FVector Side = Car->GetActorTransform().InverseTransformPosition(Me()->GetActorLocation());
-				Check(TEXT("stands beside it"), Keys()->GetPawn() == Me() && Me()->GetPersonState() == EHoamatPersonState::OnFoot && Side.Y < -80 && FMath::Abs(Me()->GetBodyLocation().Z) < 5, FString::Printf(TEXT("y %.0f, height %.0f"), Side.Y, Me()->GetBodyLocation().Z));
+				Check(TEXT("stands beside it"), Keys()->GetPawn() == Me() && Me()->GetPersonState() == EHoamatPersonState::OnFoot && Side.Y < -Beside && FMath::Abs(Me()->GetBodyLocation().Z) < 5, FString::Printf(TEXT("y %.0f, height %.0f"), Side.Y, Me()->GetBodyLocation().Z));
 				Check(TEXT("vehicle stays"), Car->GetSpeedKmh() < 1, FString::Printf(TEXT("%.1f km/h"), Car->GetSpeedKmh()));
 				return true;
 			}, 40 });
+
+		// the engine starts again, and the handbrake is off again
+		Cases.Add({ TEXT("ride again ") + Name,
+			[this, Each]
+			{
+				Vehicle(Each.Name, FVector(0, RideY + Each.Y, 0), 0);
+				Put(FVector(0, RideY + Each.Y, 0) + Each.Start, (-Each.Start).Rotation().Yaw);
+			},
+			[this](float T)
+			{
+				AHoamatVehicle* Car = Cast<AHoamatVehicle>(Spawned.Last());
+				const EHoamatRiding Now = Me()->GetRider()->GetRiding();
+				if (!Memo.Contains("step"))
+				{
+					Memo.Add("step", 0);
+					Memo.Add("since", 0);
+					Memo.Add("from", 0);
+				}
+				const int32 Step = FMath::RoundToInt32(Memo["step"]);
+				const double Since = Memo["since"];
+				const auto Go = [&](float Later = 0) { Memo["step"] = Step + 1; Memo["since"] = T + Later; Memo["from"] = Car->GetActorLocation().X; };
+				const int32 Part = Step % 4;
+				const double Gone = (Car->GetActorLocation().X - Memo["from"]) / 100;
+				if (Part == 0 && T - Since > 0.8f)
+				{
+					Tap("F");
+					Go();
+				}
+				else if (Part == 1 && Now == EHoamatRiding::Riding && T - Since > 1)
+				{
+					Key("W", true);
+					Go();
+				}
+				else if (Part == 2 && (Gone > 50 || T - Since > 15))
+				{
+					Key("W", false);
+					Check(Step < 4 ? TEXT("drives 50 m") : TEXT("drives 50 m again"), Gone > 50 && Car->GetTelemetry().bRunning, FString::Printf(TEXT("%.0f m in %.1f s, %.0f km/h, %.0f rpm"), Gone, T - Since, Car->GetSpeedKmh(), Car->GetTelemetry().RPM));
+					Key("S", true);
+					Go();
+				}
+				else if (Part == 3 && Car->GetSpeedKmh() < 1.5 && T - Since > 0.5f)
+				{
+					Key("S", false);
+					if (Step > 4)
+					{
+						return true;
+					}
+					Tap("F");
+					// until he stands beside it
+					Go(3);
+				}
+				return false;
+			}, 70 });
 	}
 
 	Cases.Add({ TEXT("exit beside a wall"),
