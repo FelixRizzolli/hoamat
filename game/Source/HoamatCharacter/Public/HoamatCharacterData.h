@@ -7,6 +7,7 @@
 class UAnimSequence;
 class UGroomAsset;
 class UGroomBindingAsset;
+class UHoamatSkinData;
 class UMaterialInterface;
 class USkeletalMesh;
 
@@ -194,6 +195,10 @@ public:
 	/** The slider with this id steps through Skins instead of moving the shape */
 	UPROPERTY(EditAnywhere, Category = "Sliders")
 	FName SkinSlider = TEXT("skin");
+
+	/** Skin, eyes, make-up and tattoos, written by bake_skin.py */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skin")
+	TObjectPtr<UHoamatSkinData> SkinData;
 
 	/** Light to dark */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skin")

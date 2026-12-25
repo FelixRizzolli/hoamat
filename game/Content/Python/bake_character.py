@@ -11,6 +11,8 @@ from pathlib import Path
 
 import unreal
 
+import bake_skin
+
 GAME = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
 SETTINGS_FILE = GAME / 'Content/Python/character.json'
 LEVEL = '/Game/Hoamat/Characters/Test/L_CharacterTest'
@@ -67,38 +69,6 @@ def blend_face(subsystem, character, weights):
         subsystem.remove_object_to_edit(preset)
     subsystem.set_face_model_coefficients(character, total)
     subsystem.commit_face_state(character)
-
-
-def bake_skins(subsystem, character, person, tones, folder):
-    """The materials of every skin tone, with the face textures synthesized for it"""
-    unreal.HoamatCharacterBaker.show_skin(character)
-    skins = []
-    for index, (u, v) in enumerate(tones):
-        settings = character.get_editor_property('skin_settings')
-        skin = settings.skin
-        skin.u = u
-        skin.v = v
-        skin.face_texture_index = person['faceTexture']
-        skin.body_texture_index = person['bodyTexture']
-        skin.show_top_underwear = person['topUnderwear']
-        settings.skin = skin
-        subsystem.commit_skin_settings(character, settings)
-        materials = unreal.HoamatCharacterBaker.save_skin(character, folder, str(index))
-        body = None
-        face = {}
-        for slot, material in materials.items():
-            if str(slot) == 'body':
-                body = material
-            elif str(slot).startswith('eyelashes'):
-                # the lashes are a groom
-                face[slot] = unreal.load_asset('/MetaHumanCharacter/Materials/M_Hide')
-            else:
-                face[slot] = material
-        result = unreal.HoamatSkin()
-        result.set_editor_property('body', body)
-        result.set_editor_property('face', face)
-        skins.append(result)
-    return skins
 
 
 def bind(folder, name, face):
@@ -168,7 +138,7 @@ def sculpt(settings, person):
     log(name, 'after the base:', {str(c.name): round(c.target_measurement, 1) for c in subsystem.get_body_constraints(character, False)
                                   if str(c.name) in ('Height', 'Fat', 'Waist', 'Masculine/Feminine')})
     # the skin decides a little of the head shape, so it comes before the shapes are read
-    skins = bake_skins(subsystem, character, person, settings['skinTones'], folder)
+    skin = bake_skin.prepare(subsystem, character, person, folder)
 
     sliders = [dict(slider, **person.get('sliders', {}).get(slider['id'], {})) for slider in settings['sliders']]
     baker = unreal.HoamatCharacterBaker()
@@ -194,7 +164,7 @@ def sculpt(settings, person):
 
     cloth_materials(settings, data, folder)
     face = data.get_editor_property('face')
-    data.set_editor_property('skins', skins)
+    bake_skin.finish(data, skin, settings, folder)
     data.set_editor_property('hair_styles', [bind(folder, groom, face) for groom in person['hair']])
     for key in ('beard', 'brows', 'lashes'):
         if key in person:

@@ -6,6 +6,8 @@
 #include "Dom/JsonObject.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/RectLight.h"
+#include "EngineUtils.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/Texture.h"
 #include "GameFramework/PlayerController.h"
@@ -15,6 +17,7 @@
 #include "HoamatCharacter.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
+#include "RenderTimer.h"
 #include "RHI.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -296,6 +299,21 @@ void AHoamatCharacterTestMode::ApplyShot(const FJsonObject& Wanted)
 			Look.Sliders.Add(FName(*Value.Key), Value.Value->AsNumber());
 		}
 	}
+	if (Wanted.TryGetObjectField(TEXT("choices"), Object))
+	{
+		for (const auto& Value : (*Object)->Values)
+		{
+			Look.Choices.Add(FName(*Value.Key), FName(*Value.Value->AsString()));
+		}
+	}
+	if (Wanted.TryGetObjectField(TEXT("colours"), Object))
+	{
+		for (const auto& Value : (*Object)->Values)
+		{
+			const TArray<TSharedPtr<FJsonValue>>& Parts = Value.Value->AsArray();
+			Look.Colours.Add(FName(*Value.Key), FLinearColor(Parts[0]->AsNumber(), Parts[1]->AsNumber(), Parts[2]->AsNumber()));
+		}
+	}
 	Wanted.TryGetNumberField(TEXT("person"), Look.Person);
 	Wanted.TryGetNumberField(TEXT("hair"), Look.HairStyle);
 	Wanted.TryGetBoolField(TEXT("beard"), Look.bBeard);
@@ -311,6 +329,18 @@ void AHoamatCharacterTestMode::ApplyShot(const FJsonObject& Wanted)
 	int32 HairLod = -1;
 	Wanted.TryGetNumberField(TEXT("hairlod"), HairLod);
 	Character->SetHairLod(HairLod);
+
+	// the same studio seen from another side: the lights turn around the person
+	double Turn = 0;
+	Wanted.TryGetNumberField(TEXT("lightturn"), Turn);
+	static TMap<TWeakObjectPtr<ARectLight>, FTransform> Placed;
+	for (TActorIterator<ARectLight> It(Character->GetWorld()); It; ++It)
+	{
+		const FTransform At = Placed.FindOrAdd(*It, It->GetActorTransform());
+		const FQuat By(FVector::UpVector, FMath::DegreesToRadians(Turn));
+		It->GetRootComponent()->SetMobility(EComponentMobility::Movable);
+		It->SetActorLocationAndRotation(By.RotateVector(At.GetLocation()), By * At.GetRotation());
+	}
 
 	const double Start = FPlatformTime::Seconds();
 	Character->SetLook(Look);
@@ -364,6 +394,50 @@ void AHoamatCharacterTestMode::Tick(float DeltaSeconds)
 	}
 }
 
+/** A slider pulled from end to end like with the mouse, one step per frame, and what a frame costs meanwhile */
+bool AHoamatCharacterTestMode::Drag(const FJsonObject& Wanted)
+{
+	constexpr int32 Start = 90, End = 210, Rest = 300;
+	static double Worst[3], Sum[3], Call;
+	if (Frames == 1)
+	{
+		ApplyShot(Wanted);
+		FMemory::Memzero(Worst);
+		FMemory::Memzero(Sum);
+		Call = 0;
+	}
+	else if (Frames >= Start / 2)
+	{
+		// the time of the frame before this one
+		const int32 Part = Frames <= Start ? 0 : Frames <= End ? 1 : 2;
+		const double Ms = FPlatformTime::ToMilliseconds(GGameThreadTime);
+		Worst[Part] = FMath::Max(Worst[Part], Ms);
+		Sum[Part] += Ms;
+	}
+	if (Frames == SettleFrames / 2)
+	{
+		Frame(Wanted);
+	}
+	const FString Id = Wanted.GetStringField(TEXT("drag"));
+	if (Frames >= Start && Frames < End)
+	{
+		FHoamatLook Look = Character->GetLook();
+		Look.Sliders.Add(*Id, FMath::Lerp(Wanted.GetNumberField(TEXT("from")), Wanted.GetNumberField(TEXT("to")), double(Frames - Start) / (End - Start)));
+		const double Before = FPlatformTime::Seconds();
+		Character->SetLook(Look);
+		Call = FMath::Max(Call, (FPlatformTime::Seconds() - Before) * 1000);
+	}
+	if (Frames == Rest)
+	{
+		Report.Add(FString::Printf(TEXT("drag %s: game thread avg/max ms, still %.2f/%.2f, dragging %.2f/%.2f, after %.2f/%.2f; SetLook max %.2f"),
+			*Id, Sum[0] / (Start - Start / 2 + 1), Worst[0], Sum[1] / (End - Start), Worst[1], Sum[2] / (Rest - End), Worst[2], Call));
+		// from here on it is a picture like the others
+		Frames = SettleFrames - 1;
+		return true;
+	}
+	return false;
+}
+
 void AHoamatCharacterTestMode::TickScript(float DeltaSeconds)
 {
 	const TArray<TSharedPtr<FJsonValue>>& Shots = Script->GetArrayField(TEXT("shots"));
@@ -386,6 +460,14 @@ void AHoamatCharacterTestMode::TickScript(float DeltaSeconds)
 	if (Shot < Shots.Num())
 	{
 		const FJsonObject& Wanted = *Shots[Shot]->AsObject();
+		if (Wanted.HasField(TEXT("drag")))
+		{
+			if (!Drag(Wanted))
+			{
+				return;
+			}
+			Shots[Shot]->AsObject()->RemoveField(TEXT("drag"));
+		}
 		if (Frames == 1)
 		{
 			ApplyShot(Wanted);

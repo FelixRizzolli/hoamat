@@ -7,8 +7,8 @@ import json
 import sys
 from pathlib import Path
 
-SLIDERS = ['weight', 'height', 'nose', 'jaw', 'skin']
-ENDS = {'weight': (-1, 1), 'height': (-1, 1), 'nose': (-1, 1), 'jaw': (-1, 1), 'skin': (0, 1)}
+SLIDERS = ['weight', 'height', 'nose', 'jaw', 'skin_tone']
+ENDS = {'weight': (-1, 1), 'height': (-1, 1), 'nose': (-1, 1), 'jaw': (-1, 1), 'skin_tone': (0, 1)}
 POSES = {
     'blink': ['eyeBlinkL', 'eyeBlinkR'],
     'smile': ['mouthCornerPullL', 'mouthCornerPullR', 'eyeCheekRaiseL', 'eyeCheekRaiseR'],
@@ -51,10 +51,10 @@ def person_shots(person, p):
     for slider in SLIDERS:
         for side, value in zip(('min', 'max'), ENDS[slider]):
             add(f'{slider}_{side}_face', 'face', {slider: value})
-            if slider in ('weight', 'height', 'skin'):
+            if slider in ('weight', 'height', 'skin_tone'):
                 add(f'{slider}_{side}_full', 'full', {slider: value})
     for index in range(7):
-        add(f'tone{index}', 'torso', {'skin': index / 6})
+        add(f'tone{index}', 'torso', {'skin_tone': index / 6})
     for name, sliders in (('allmin', low), ('allmax', high)):
         for camera in ('full', 'face', 'face_side', 'angle', 'torso'):
             add(f'{name}_{camera}', camera, sliders)

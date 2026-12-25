@@ -1,7 +1,7 @@
 # Builds the test character and its level: game/Content/Hoamat/Characters/Test.
 #   tools\build-character.ps1
 # Needs a built HoamatEditor target and the optional MetaHuman content of the engine. Close the editor first.
-param([string]$Engine = '', [switch]$LevelOnly)
+param([string]$Engine = '', [switch]$LevelOnly, [string]$Python = '')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
@@ -14,6 +14,16 @@ $log = "$root\build\character\bake.log"
 # every run starts from an empty folder; the old assets are in git
 if (-not $LevelOnly) {
     Remove-Item -Recurse -Force "$root\game\Content\Hoamat\Characters\Test\Generated" -ErrorAction SilentlyContinue
+}
+if (-not $LevelOnly) {
+    # the pictures for tattoos and skin marks, drawn by script (needs numpy and pillow)
+    if (-not $Python) {
+        $main = Split-Path (git -C $root rev-parse --path-format=absolute --git-common-dir)
+        $Python = @("$root\.venv\Scripts\python.exe", "$main\.venv\Scripts\python.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+        if (-not $Python) { $Python = 'python' }
+    }
+    & $Python "$root\tools\make_skin_art.py" "$root\build\character\skin_art"
+    if ($LASTEXITCODE) { throw 'The skin pictures could not be drawn, pass a Python with numpy and pillow with -Python.' }
 }
 $arguments = @("`"$root\game\Hoamat.uproject`"", '/Engine/Maps/Entry', '-ExecCmds="py bake_character.py"',
     '-RenderOffscreen', '-unattended', '-nosplash', "-abslog=`"$log`"")
