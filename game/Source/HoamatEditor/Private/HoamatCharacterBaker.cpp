@@ -17,10 +17,13 @@
 #include "MetaHumanCharacterEditorSubsystem.h"
 #include "MetaHumanCharacterIdentity.h"
 #include "MetaHumanRigEvaluatedState.h"
+#include "Misc/FileHelper.h"
 #include "Rendering/SkeletalMeshLODModel.h"
 #include "Rendering/SkeletalMeshModel.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Serialization/MemoryReader.h"
+#include "Serialization/MemoryWriter.h"
 #include "SkelMeshDNAUtils.h"
 #include "SkeletalMeshAttributes.h"
 #include "StaticMeshAttributes.h"
@@ -58,6 +61,8 @@ struct UHoamatCharacterBaker::FState
 	TMap<FName, FEndShape> Variants;
 	/** The points of the whole skin at every end, made once for all garments that follow. Empty when an end has changed. */
 	TMap<FName, TArray<FVector3f>> SkinPoints;
+	/** Set by LoadEnds: the skin of the base. The shapes of head and body are not there then, only SkinPoints and joints. */
+	TOptional<FMeshDescription> LoadedSkin;
 	/** Further levels of detail get the joints only, their vertices are too far away to matter */
 	int32 FaceMorphLods = 3;
 	int32 BodyMorphLods = 3;
@@ -1357,10 +1362,109 @@ bool UHoamatCharacterBaker::GetSkin(FName End, FMeshDescription& Out) const
 	{
 		return false;
 	}
+	if (State->LoadedSkin)
+	{
+		Out = *State->LoadedSkin;
+		if (Variant)
+		{
+			const TArray<FVector3f>& Points = State->SkinPoints[End];
+			TVertexAttributesRef<FVector3f> Changed = Out.GetVertexPositions();
+			for (const FVertexID Vertex : Out.Vertices().GetElementIDs())
+			{
+				Changed[Vertex] = Points[Vertex.GetValue()];
+			}
+		}
+		return true;
+	}
 	Out = Torso(Variant ? Shaped(Base.BodyLods[0], Variant->Body[0]) : Base.BodyLods[0], Body->GetRefSkeleton(),
 		Variant ? Shaped(Base.FaceLods[0], Variant->Face[0]) : Base.FaceLods[0], Face->GetRefSkeleton(),
 		Base.BodyLods[0], Base.FaceLods[0]);
 	return true;
+}
+
+namespace
+{
+	constexpr int32 EndsVersion = 1;
+
+	/** The same for writing and reading: base skin and joints, then name, points and joints of every end */
+	void SerializeEnds(FArchive& Ar, FMeshDescription& Skin, TArray<FTransform>& Bones, TMap<FName, TArray<FVector3f>>& Points,
+		TMap<FName, FEndShape>& Ends)
+	{
+		// this engine reads what this engine wrote, a file of another one is refused by its number
+		int32 Version = EndsVersion;
+		FString Engine = FEngineVersion::Current().ToString();
+		const FString Mine = Engine;
+		Ar << Version << Engine;
+		if (Version != EndsVersion || Engine != Mine)
+		{
+			Ar.SetError();
+			return;
+		}
+		Ar << Skin << Bones;
+		TArray<FName> Names;
+		Ends.GenerateKeyArray(Names);
+		int32 Count = Names.Num();
+		Ar << Count;
+		for (int32 Index = 0; Index < Count && !Ar.IsError(); ++Index)
+		{
+			FName Name = Ar.IsLoading() ? NAME_None : Names[Index];
+			Ar << Name;
+			Ar << Points.FindOrAdd(Name) << Ends.FindOrAdd(Name).BodyBones;
+		}
+	}
+}
+
+bool UHoamatCharacterBaker::SaveEnds(const FString& File)
+{
+	FMeshDescription Whole;
+	if (!GetSkin(NAME_None, Whole))
+	{
+		Log.Add(TEXT("error: there are no ends to save, they come after Start and Capture"));
+		return false;
+	}
+	for (const TPair<FName, FEndShape>& Variant : State->Variants)
+	{
+		if (!State->SkinPoints.Contains(Variant.Key))
+		{
+			FMeshDescription Target;
+			GetSkin(Variant.Key, Target);
+			State->SkinPoints.Add(Variant.Key, Positions(Target));
+		}
+	}
+	TArray<uint8> Bytes;
+	FMemoryWriter Writer(Bytes, true);
+	SerializeEnds(Writer, Whole, State->Base.BodyBones, State->SkinPoints, State->Variants);
+	return !Writer.IsError() && FFileHelper::SaveArrayToFile(Bytes, *File);
+}
+
+bool UHoamatCharacterBaker::LoadEnds(UHoamatCharacterData* Data, const FString& File)
+{
+	Log.Reset();
+	TArray<uint8> Bytes;
+	if (!Data || !Data->Face || !Data->Body || !FFileHelper::LoadFileToArray(Bytes, *File))
+	{
+		Log.Add(FString::Printf(TEXT("error: no person or no file %s"), *File));
+		return false;
+	}
+	Face = Data->Face;
+	Body = Data->Body;
+	State = MakeShared<FState>();
+	FMemoryReader Reader(Bytes, true);
+	Reader.SetCustomVersions(FCurrentCustomVersions::GetAll());
+	State->LoadedSkin.Emplace();
+	SerializeEnds(Reader, *State->LoadedSkin, State->Base.BodyBones, State->SkinPoints, State->Variants);
+	bool bWhole = !Reader.IsError() && State->Base.BodyBones.Num() == Body->GetRefSkeleton().GetRawBoneNum();
+	for (const TPair<FName, TArray<FVector3f>>& Points : State->SkinPoints)
+	{
+		bWhole &= Points.Value.Num() == State->LoadedSkin->Vertices().GetArraySize()
+			&& State->Variants[Points.Key].BodyBones.Num() == State->Base.BodyBones.Num();
+	}
+	if (!bWhole)
+	{
+		State.Reset();
+		Log.Add(FString::Printf(TEXT("error: %s does not belong to this person or engine, bake the person again"), *File));
+	}
+	return bWhole;
 }
 
 bool UHoamatCharacterBaker::Follow(USkeletalMesh* Mesh)

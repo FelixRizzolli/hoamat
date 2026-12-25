@@ -4,6 +4,7 @@ Run with tools/build-character.ps1. Everything it writes lives in the Generated 
 character.json and is replaced by the next run.
 """
 
+import hashlib
 import json
 import os
 import traceback
@@ -19,6 +20,8 @@ GAME = Path(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir(
 SETTINGS_FILE = GAME / 'Content/Python/character.json'
 # the sliders of body and face and the face presets
 SHAPE_FILE = GAME / 'Content/Python/shape.json'
+# the shape of every slider end, for making clothes again without sculpting
+ENDS = GAME.parent / 'build/character/ends'
 LEVEL = '/Game/Hoamat/Characters/Test/L_CharacterTest'
 CONTENT = '/MetaHumanCharacter/Optional'
 
@@ -146,6 +149,28 @@ def capture_ends(baker, subsystem, character, sliders, base):
     unreal.HoamatCharacterBaker.tidy('capture')
 
 
+def ends_stamp(settings, person):
+    """Changes with everything the shapes of a person come from"""
+    own = {key: value for key, value in person.items() if key in ('name', 'body', 'faceBlend', 'face', 'sliders', 'skin')}
+    text = json.dumps([own, settings['sliders'], json.loads(SHAPE_FILE.read_text(encoding='utf-8'))], sort_keys=True)
+    return hashlib.sha1(text.encode()).hexdigest()
+
+
+def clothes_again(settings, person):
+    """New clothes for a person that is there already, with the shapes kept by the last full run"""
+    name = person['name']
+    folder = f"{settings['folder']}/{name}"
+    stamp = ENDS / f'{name}.txt'
+    if not stamp.exists() or stamp.read_text() != ends_stamp(settings, person):
+        raise RuntimeError(f'the shapes of {name} are missing or have changed, bake the person without -ClothesOnly')
+    data = unreal.load_asset(f'{folder}/DA_Person')
+    baker = unreal.HoamatCharacterBaker()
+    if not baker.load_ends(data, str(ENDS / f'{name}.bin')):
+        raise RuntimeError(baker.get_log())
+    bake_clothes.bake(baker, settings, person, data, folder)
+    unreal.EditorAssetLibrary.save_directory(folder, only_if_is_dirty=True, recursive=True)
+
+
 def sculpt(settings, person):
     """Sculpts one base body to every slider end and writes its assets"""
     name = person['name']
@@ -174,6 +199,11 @@ def sculpt(settings, person):
         raise RuntimeError(baker.get_log())
     baker.split([slider['id'] for slider in sliders if slider.get('sides')])
     capture_ends(baker, subsystem, character, sliders, base)
+    ENDS.mkdir(parents=True, exist_ok=True)
+    (ENDS / f'{name}.txt').unlink(missing_ok=True)
+    if not baker.save_ends(str(ENDS / f'{name}.bin')):
+        raise RuntimeError(f'cannot keep the shapes of {name}')
+    (ENDS / f'{name}.txt').write_text(ends_stamp(settings, person))
     data = baker.build(json.dumps({'sliders': sliders, 'garments': garments(settings, person['garmentShape'])}))
     for line in baker.get_log():
         log(line)
@@ -281,6 +311,10 @@ def main():
                 data = unreal.load_asset(f'{folder}/DA_Person')
                 bake_hair.bake(settings, person, data, data.get_editor_property('face'))
                 unreal.EditorAssetLibrary.save_directory(folder, only_if_is_dirty=True, recursive=True)
+    elif '-ClothesOnly' in switches:
+        for person in settings['people']:
+            if step in ('', person['name']):
+                clothes_again(settings, person)
     elif step != 'level':
         for person in settings['people']:
             if step in ('', person['name']):

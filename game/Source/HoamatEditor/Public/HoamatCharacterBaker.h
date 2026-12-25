@@ -73,6 +73,17 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Hoamat")
 	UHoamatCharacterData* Build(const FString& SettingsJson);
 
+	/**
+	 * Writes what Follow needs to a file: the skin and the joints at every slider end. With LoadEnds, clothes
+	 * can be made again for a person that is there already, without sculpting it for ten minutes.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Hoamat")
+	bool SaveEnds(const FString& File);
+
+	/** Instead of Start and Capture. Afterwards only Follow, GetEnds and GetSkin work. */
+	UFUNCTION(BlueprintCallable, Category = "Hoamat")
+	bool LoadEnds(UHoamatCharacterData* Data, const FString& File);
+
 	/** Names of the captured slider ends, "<slider>_low" or "<slider>_high". These are the morph target names. */
 	UFUNCTION(BlueprintCallable, Category = "Hoamat")
 	TArray<FName> GetEnds() const;

@@ -473,7 +473,17 @@ void FHoamatCreatorModel::Randomise(int32 Seed)
 		}
 		else if (Entry.Kind == EHoamatEntry::Choice)
 		{
-			const TArray<const FHoamatOption*> Options = OptionsOf(Entry);
+			TArray<const FHoamatOption*> Options = OptionsOf(Entry);
+			// what nobody wears by chance, for all and for this person; it can still be chosen by hand
+			for (const FString& Whose : { FString(TEXT("all")), PersonId().ToString() })
+			{
+				TArray<FString> Skipped;
+				const TSharedPtr<FJsonObject> Skip = Child(Child(Limits, TEXT("skip")), *Whose);
+				if (Skip && Skip->TryGetStringArrayField(Entry.Id.ToString(), Skipped))
+				{
+					Options.RemoveAll([&](const FHoamatOption* Option) { return Skipped.Contains(Option->Id.ToString()); });
+				}
+			}
 			if (Options.Num())
 			{
 				New.Choices.Add(Entry.Id, Options[Random.RandHelper(Options.Num())]->Id);
@@ -493,6 +503,22 @@ void FHoamatCreatorModel::Randomise(int32 Seed)
 			if (Own.Num())
 			{
 				New.Colours.Add(Entry.Id, Own[Random.RandHelper(Own.Num())]);
+			}
+		}
+	}
+	// a dress is worn without trousers
+	if (const TSharedPtr<FJsonObject> Without = Child(Limits, TEXT("without")))
+	{
+		for (const auto& Rule : Without->Values)
+		{
+			const FName* Worn = New.Choices.Find(*FString(Rule.Key));
+			const TSharedPtr<FJsonObject> Left = Worn ? Child(Rule.Value->AsObject(), *Worn->ToString()) : nullptr;
+			if (Left)
+			{
+				for (const auto& Off : Left->Values)
+				{
+					New.Choices.Add(*FString(Off.Key), *Off.Value->AsString());
+				}
 			}
 		}
 	}
