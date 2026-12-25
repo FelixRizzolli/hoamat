@@ -170,6 +170,15 @@ class Guard(unittest.TestCase):
         self.assertEqual(self.ask('blender -b x', r'C:\other'), '')
 
 
+class Scripts(unittest.TestCase):
+    def test_every_script_that_starts_a_heavy_program_queues(self):
+        for script in Path(__file__).parent.parent.glob('*.ps1'):
+            text = script.read_text('utf-8-sig')
+            if script.name not in {'run-job.ps1', 'benchmark.ps1'} and any(x in text for x in ('Win64\\UnrealEditor', 'Build.bat', '& $Blender')):
+                with self.subTest(script.name):
+                    self.assertIn('Join-Queue', text)
+
+
 class Real(unittest.TestCase):
     """With real processes that take memory and time."""
 

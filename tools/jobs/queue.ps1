@@ -32,7 +32,7 @@ function Join-Queue([string]$Kind, [string]$Path, $Bound) {
         else { $command += "-${key}:$value" }
         # what changes the need of memory belongs to the name under which it is measured
         if ($key -in 'Map', 'Area', 'Person', 'Runs') { $name += "$key=$(("$value" -split '[/\\:]')[-1])" }
-        elseif ($key -notin 'Engine', 'Python', 'Minutes', 'MaxMinutes', 'TimeoutMinutes', 'Name') { $name += $key }
+        elseif ($key -notin 'Engine', 'Python', 'Minutes', 'MaxMinutes', 'TimeoutMinutes', 'Seconds', 'Name') { $name += $key }
     }
     Invoke-Queue $Kind ($name -join ' ') $name[0] (Split-Path (Split-Path $Path)) ($command + $rest)
     exit $LASTEXITCODE
