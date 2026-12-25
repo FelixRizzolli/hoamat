@@ -1,0 +1,378 @@
+#include "HoamatJobTest.h"
+
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/PawnMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/PlatformMisc.h"
+#include "HAL/PlatformTime.h"
+#include "HoamatTogetherSubsystem.h"
+#include "HoamatVehicle.h"
+#include "HoamatVehicleData.h"
+#include "InputKeyEventArgs.h"
+#include "Misc/App.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "TogetherLink.h"
+#include "UnrealClient.h"
+#if WITH_HOAMAT_TASKS
+#include "HoamatTasksSubsystem.h"
+#endif
+#if WITH_HOAMAT_PLAYER
+#include "HoamatInteractor.h"
+#include "HoamatPerson.h"
+#endif
+
+namespace
+{
+	const FName Job = TEXT("apple_run");
+	const FName Vehicle = TEXT("fendt");
+}
+
+bool UHoamatJobTest::ShouldCreateSubsystem(UObject* Outer) const
+{
+	FString Unused;
+	return !UE_BUILD_SHIPPING && FParse::Value(FCommandLine::Get(), TEXT("HoamatJobTest="), Unused);
+}
+
+TStatId UHoamatJobTest::GetStatId() const
+{
+	RETURN_QUICK_DECLARE_CYCLE_STAT(UHoamatJobTest, STATGROUP_Tickables);
+}
+
+void UHoamatJobTest::Note(const FString& What)
+{
+	Report.Add(What);
+	UE_LOG(LogHoamatTogether, Display, TEXT("JOB %s"), *What);
+}
+
+void UHoamatJobTest::Check(bool bOk, const FString& What)
+{
+	Failed += bOk ? 0 : 1;
+	Note((bOk ? TEXT("PASS ") : TEXT("FAIL ")) + What);
+}
+
+void UHoamatJobTest::Do(TFunction<void()> Work)
+{
+	Steps.Add({ FString(), [Work] { Work(); return true; }, 0 });
+}
+
+void UHoamatJobTest::Wait(float Seconds)
+{
+	Steps.Add({ TEXT("waiting"), [this, Seconds] { return StepTime >= Seconds; }, Seconds * 20 + 10 });
+}
+
+void UHoamatJobTest::Until(const FString& Name, float Timeout, TFunction<bool()> Condition)
+{
+	Steps.Add({ Name, [this, Name, Condition]
+	{
+		if (!Condition())
+		{
+			return false;
+		}
+		Check(true, FString::Printf(TEXT("%s, after %.1f s"), *Name, StepTime));
+		return true;
+	}, Timeout });
+}
+
+void UHoamatJobTest::Picture(const FString& Name)
+{
+	Do([this, Name]
+	{
+		if (FApp::CanEverRender())
+		{
+			FScreenshotRequest::RequestScreenshot(FPaths::GetPath(ReportFile) / Name + TEXT(".png"), true, false);
+		}
+	});
+	Wait(0.5f);
+}
+
+void UHoamatJobTest::Finish()
+{
+	Steps.Reset();
+	Note(FString::Printf(TEXT("%d checks failed"), Failed));
+	FFileHelper::SaveStringArrayToFile(Report, *ReportFile, FFileHelper::EEncodingOptions::ForceUTF8);
+	FPlatformMisc::RequestExitWithStatus(false, Failed ? 1 : 0);
+}
+
+void UHoamatJobTest::Tick(float DeltaSeconds)
+{
+	StepTime += DeltaSeconds;
+	const FStep Step = Steps[Next];
+	if (!Step.Do())
+	{
+		if (StepTime > Step.Timeout && FPlatformTime::Seconds() - StepStart > Step.Timeout)
+		{
+			// what comes after it needs this one
+			Check(false, FString::Printf(TEXT("%s: not in %.0f s"), *Step.Name, Step.Timeout));
+			Finish();
+		}
+		return;
+	}
+	++Next;
+	StepTime = 0;
+	StepStart = FPlatformTime::Seconds();
+	if (Next >= Steps.Num())
+	{
+		Finish();
+	}
+}
+
+void UHoamatJobTest::Key(FName Name, bool bDown) const
+{
+	if (APlayerController* Player = GetGameInstance()->GetFirstLocalPlayerController())
+	{
+		const FKey Pressed(Name);
+		Player->InputKey(FInputKeyEventArgs::CreateSimulated(Pressed, bDown ? IE_Pressed : IE_Released, bDown ? 1 : 0, 1));
+	}
+}
+
+void UHoamatJobTest::Tap(FName Name)
+{
+	Do([this, Name] { Key(Name, true); });
+	Wait(0.1f);
+	Do([this, Name] { Key(Name, false); });
+}
+
+APawn* UHoamatJobTest::Pawn() const
+{
+	const APlayerController* Player = GetGameInstance()->GetFirstLocalPlayerController();
+	return Player ? Player->GetPawn() : nullptr;
+}
+
+AHoamatVehicle* UHoamatJobTest::Car() const
+{
+	return Cast<AHoamatVehicle>(Pawn());
+}
+
+UHoamatTasksSubsystem* UHoamatJobTest::Tasks() const
+{
+#if WITH_HOAMAT_TASKS
+	return UHoamatTasksSubsystem::Get(GetGameInstance()->GetWorld());
+#else
+	return nullptr;
+#endif
+}
+
+AHoamatVehicle* UHoamatJobTest::Tractor() const
+{
+	for (TActorIterator<AHoamatVehicle> It(GetGameInstance()->GetWorld()); It; ++It)
+	{
+		if (It->Tags.Contains(TogetherLentTag(Job, Vehicle)))
+		{
+			return *It;
+		}
+	}
+	return nullptr;
+}
+
+#if WITH_HOAMAT_TASKS && WITH_HOAMAT_PLAYER
+
+bool UHoamatJobTest::FindJob(FHoamatTaskView& Out) const
+{
+	for (const FHoamatTaskView& One : Tasks()->GetTasks())
+	{
+		if (One.Id == Job)
+		{
+			Out = One;
+			return true;
+		}
+	}
+	return false;
+}
+
+bool UHoamatJobTest::Put(const FVector2D& Centimetres, float Beside)
+{
+	APawn* Body = Pawn();
+	FVector Ground;
+	if (!Body)
+	{
+		return false;
+	}
+	const FVector2D To = Centimetres + FVector2D(Beside, 0);
+	const bool bGround = UHoamatTogetherSubsystem::Get(this)->FindGround(To, Ground, Body);
+	if (bPlaced)
+	{
+		return true;
+	}
+	if (AHoamatVehicle* Driven = Cast<AHoamatVehicle>(Body))
+	{
+		if (bGround)
+		{
+			Driven->PlaceOnGround(Ground, FRotator(0, Driven->GetActorRotation().Yaw, 0));
+			bPlaced = true;
+			return true;
+		}
+	}
+	else if (UPawnMovementComponent* Movement = Body->GetMovementComponent())
+	{
+		Movement->StopMovementImmediately();
+	}
+	Body->SetActorLocation(bGround ? Ground + FVector(0, 0, 100) : FVector(To, FMath::Max(60000., Body->GetActorLocation().Z)), false, nullptr, ETeleportType::ResetPhysics);
+	bPlaced = bGround;
+	return bGround;
+}
+
+void UHoamatJobTest::Look(const FVector& At) const
+{
+	APlayerController* Player = GetGameInstance()->GetFirstLocalPlayerController();
+	if (Player && Pawn())
+	{
+		const FRotator To = (At - Pawn()->GetActorLocation()).Rotation();
+		Player->SetControlRotation(FRotator(-25, To.Yaw, 0));
+		Pawn()->SetActorRotation(FRotator(0, To.Yaw, 0));
+	}
+}
+
+/** One load of crates with the key: walks up to it, sees the word for it, holds the key, and it is on the vehicle */
+void UHoamatJobTest::Load()
+{
+	Do([this]
+	{
+		FHoamatTaskView View;
+		bPlaced = false;
+		if (FindJob(View) && View.Locations.Num() > 0)
+		{
+			Goal = View.Locations[0];
+			Before = View.Done;
+		}
+	});
+	Until(TEXT("stands beside the crates"), 90, [this] { return Put(Goal, 110); });
+	Wait(1);
+	Do([this]
+	{
+		FVector Ground;
+		UHoamatTogetherSubsystem::Get(this)->FindGround(Goal, Ground, Pawn());
+		Look(Ground);
+	});
+	Wait(0.7f);
+	Do([this]
+	{
+		const AHoamatPerson* Person = Cast<AHoamatPerson>(Pawn());
+		FString Can;
+		for (const FHoamatPrompt& One : Person ? Person->GetInteractor()->GetPrompts() : TArray<FHoamatPrompt>())
+		{
+			Can += One.Action == TEXT("IA_Use") && One.Held >= 0 ? One.Verb.ToString() + TEXT(" ") + One.Subject.ToString() : FString();
+		}
+		Check(!Can.IsEmpty(), TEXT("the key offers: ") + Can);
+	});
+	if (Loads == 0)
+	{
+		Picture(TEXT("2_crates"));
+		// standing there must not be enough for a person, and a short press neither
+		Tap(TEXT("E"));
+		Wait(3);
+		Do([this]
+		{
+			FHoamatTaskView View;
+			Check(FindJob(View) && View.Done == Before, TEXT("standing there and a short press load nothing"));
+		});
+	}
+	Do([this] { Key(TEXT("E"), true); });
+	Until(TEXT("the crates are loaded with the key held"), 8, [this]
+	{
+		FHoamatTaskView View;
+		return FindJob(View) && (View.Done > Before || View.Marker == TEXT("goal"));
+	});
+	Do([this]
+	{
+		Key(TEXT("E"), false);
+		FHoamatTaskView View;
+		FindJob(View);
+		Note(FString::Printf(TEXT("     %s, %d of %d"), *View.Step.ToString(), View.Done, View.Needed));
+	});
+	Wait(0.3f);
+	++Loads;
+}
+
+void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	FParse::Value(FCommandLine::Get(), TEXT("HoamatJobTest="), ReportFile);
+	StepStart = FPlatformTime::Seconds();
+
+	Until(TEXT("the player has a body and the jobs are there"), 180, [this] { return Pawn() && Tasks() && Tasks()->IsReady() && UHoamatTogetherSubsystem::Get(this); });
+	Wait(5);
+	Do([this]
+	{
+		// an autumn morning
+		UHoamatTogetherSubsystem* Hub = UHoamatTogetherSubsystem::Get(this);
+		const FDateTime Now = Hub->Now();
+		FDateTime To(Now.GetYear(), 10, 5, 10, 0, 0);
+		To = To < Now ? FDateTime(Now.GetYear() + 1, 10, 5, 10, 0, 0) : To;
+		Hub->SkipMinutes(FMath::RoundToInt32((To - Now).GetTotalMinutes()));
+		if (Car())
+		{
+			Key(TEXT("F"), true);
+		}
+	});
+	Wait(0.1f);
+	Do([this] { Key(TEXT("F"), false); });
+	Until(TEXT("the player is on foot"), 15, [this] { return Cast<AHoamatPerson>(Pawn()) != nullptr; });
+	Wait(1.5f);
+	Do([this]
+	{
+		Money = Tasks()->GetMoney();
+		// in the game a talk with the giver does this, in HoamatPeople
+		Check(Tasks()->StartJob(Job), FString::Printf(TEXT("the job begins at %s %s"), *UHoamatTogetherSubsystem::Get(this)->Now().ToString(), *Tasks()->WhyNot(Job).ToString()));
+	});
+	Wait(1);
+	Do([this] { Check(Tractor() != nullptr, TEXT("the tractor is lent")); });
+	Picture(TEXT("1_start"));
+	// 40 crates, five at once
+	for (int32 i = 0; i < 8; ++i)
+	{
+		Load();
+	}
+	Until(TEXT("everything is loaded, now to the fruit cooperative"), 5, [this] { FHoamatTaskView View; return FindJob(View) && View.Marker == TEXT("goal"); });
+	Do([this] { bPlaced = false; });
+	Until(TEXT("stands beside the tractor"), 60, [this] { return Tractor() && Put(FVector2D(Tractor()->GetActorLocation()), 230); });
+	Wait(1);
+	Do([this] { if (Tractor()) { Look(Tractor()->GetActorLocation()); } });
+	Wait(0.7f);
+	Picture(TEXT("3_tractor"));
+	Tap(TEXT("F"));
+	Until(TEXT("sits in the lent tractor"), 15, [this] { return Car() && Car() == Tractor(); });
+	Wait(1);
+	Do([this] { Key(TEXT("W"), true); });
+	Wait(3);
+	Do([this] { Check(Car() && Car()->GetVelocity().Size() > 100, FString::Printf(TEXT("it drives, %.0f km/h"), Car() ? Car()->GetVelocity().Size() * 0.036 : 0.)); });
+	Picture(TEXT("4_drives"));
+	Do([this]
+	{
+		Key(TEXT("W"), false);
+		FHoamatTaskView View;
+		bPlaced = false;
+		Goal = FindJob(View) && View.Locations.Num() > 0 ? View.Locations[0] : FVector2D::ZeroVector;
+	});
+	Until(TEXT("the tractor is at the fruit cooperative"), 90, [this] { return Put(Goal, 250); });
+	Do([this] { Key(TEXT("SpaceBar"), true); });
+	Wait(1);
+	Picture(TEXT("5_there"));
+	Until(TEXT("the crates are unloaded by standing there, and the job is done"), 20, [this] { FHoamatTaskView View; return !FindJob(View); });
+	Do([this]
+	{
+		Key(TEXT("SpaceBar"), false);
+		Check(Tasks()->GetMoney() > Money, FString::Printf(TEXT("it is paid, %.2f euro"), (Tasks()->GetMoney() - Money) / 100.));
+	});
+	Picture(TEXT("6_paid"));
+}
+
+#else
+
+bool UHoamatJobTest::FindJob(FHoamatTaskView&) const { return false; }
+bool UHoamatJobTest::Put(const FVector2D&, float) { return false; }
+void UHoamatJobTest::Look(const FVector&) const {}
+void UHoamatJobTest::Load() {}
+
+void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	FParse::Value(FCommandLine::Get(), TEXT("HoamatJobTest="), ReportFile);
+	Do([this] { Check(false, TEXT("needs HoamatTasks and HoamatPlayer")); });
+}
+
+#endif
