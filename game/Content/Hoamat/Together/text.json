@@ -1,0 +1,104 @@
+{
+	"HoamatPlayer": {
+		"ride.any": {
+			"en": "vehicle",
+			"de": "Fahrzeug",
+			"it": "veicolo"
+		},
+		"ride.enter": {
+			"en": "Get in:",
+			"de": "Einsteigen:",
+			"it": "Sali:"
+		},
+		"ride.locked": {
+			"en": "It is locked.",
+			"de": "Es ist abgesperrt.",
+			"it": "È chiuso a chiave."
+		},
+		"ride.moving": {
+			"en": "It is moving.",
+			"de": "Es fährt noch.",
+			"it": "È in movimento."
+		},
+		"ride.full": {
+			"en": "There is no free seat.",
+			"de": "Es ist kein Platz frei.",
+			"it": "Non ci sono posti liberi."
+		},
+		"ride.blocked": {
+			"en": "The way to the door is blocked.",
+			"de": "Der Weg zur Tür ist versperrt.",
+			"it": "L'accesso alla portiera è bloccato."
+		},
+		"ride.child": {
+			"en": "There is a child in the car.",
+			"de": "Im Auto sitzt ein Kind.",
+			"it": "C'è un bambino in macchina."
+		},
+		"ride.noroom": {
+			"en": "There is no room to get out here.",
+			"de": "Hier ist kein Platz zum Aussteigen.",
+			"it": "Qui non c'è spazio per scendere."
+		},
+		"use.open": {
+			"en": "Open",
+			"de": "Öffnen:",
+			"it": "Apri:"
+		},
+		"use.close": {
+			"en": "Close",
+			"de": "Schließen:",
+			"it": "Chiudi:"
+		},
+		"use.sit": {
+			"en": "Sit down",
+			"de": "Hinsetzen",
+			"it": "Siediti"
+		},
+		"use.standup": {
+			"en": "Stand up",
+			"de": "Aufstehen",
+			"it": "Alzati"
+		},
+		"use.read": {
+			"en": "Read",
+			"de": "Lesen:",
+			"it": "Leggi:"
+		},
+		"use.take": {
+			"en": "Take",
+			"de": "Nehmen:",
+			"it": "Prendi:"
+		},
+		"use.talk": {
+			"en": "Talk to",
+			"de": "Reden mit",
+			"it": "Parla con"
+		},
+		"use.press": {
+			"en": "Press",
+			"de": "Drücken:",
+			"it": "Premi:"
+		},
+		"use.ring": {
+			"en": "Ring",
+			"de": "Läuten:",
+			"it": "Suona:"
+		},
+		"use.pickup": {
+			"en": "Pick up",
+			"de": "Aufheben:",
+			"it": "Raccogli:"
+		},
+		"use.putdown": {
+			"en": "Put down",
+			"de": "Abstellen:",
+			"it": "Posa:"
+		},
+		"use.throw": {
+			"en": "Throw (hold for more)",
+			"de": "Werfen (halten für mehr)",
+			"it": "Lancia (tieni premuto per più forza)"
+		}
+	}
+}

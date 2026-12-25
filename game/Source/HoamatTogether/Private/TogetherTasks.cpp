@@ -25,10 +25,16 @@
 #if WITH_HOAMAT_DRIVING
 #include "HoamatVehicleTypes.h"
 #endif
+#if WITH_HOAMAT_PLAYER
+#include "HoamatInteractable.h"
+#include "HoamatPerson.h"
+#include "Internationalization/Culture.h"
+#include "Internationalization/Internationalization.h"
+#endif
 
 namespace
 {
-	/** Near enough to use a thing while there are no hands for it, metres */
+	/** Near enough to use a thing from a vehicle, or while there are no hands for it, metres */
 	constexpr float UseReach = 4;
 	/** Standing still for that, m/s */
 	constexpr float UseSpeed = 1;
@@ -99,6 +105,33 @@ namespace
 			return Second;
 		}
 	};
+
+#if WITH_HOAMAT_PLAYER
+	/** What the key does, verbs.json */
+	FText VerbText(FName Verb)
+	{
+		static const TSharedPtr<FJsonObject> Verbs = []
+		{
+			FString Text;
+			TSharedPtr<FJsonObject> Json;
+			const TSharedPtr<FJsonObject>* Found = nullptr;
+			const FString File = FPaths::ProjectContentDir() / TEXT("Hoamat/Together/verbs.json");
+			if (!FFileHelper::LoadFileToString(Text, *File) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Json) || !Json || !Json->TryGetObjectField(TEXT("verbs"), Found))
+			{
+				UE_LOG(LogHoamatTogether, Warning, TEXT("%s cannot be read"), *File);
+				return TSharedPtr<FJsonObject>();
+			}
+			return *Found;
+		}();
+		const TSharedPtr<FJsonObject>* Words = nullptr;
+		FString Out;
+		if (Verbs && Verbs->TryGetObjectField(Verb.ToString(), Words) && !(*Words)->TryGetStringField(FInternationalization::Get().GetCurrentLanguage()->GetTwoLetterISOLanguageName(), Out))
+		{
+			(*Words)->TryGetStringField(TEXT("en"), Out);
+		}
+		return FText::FromString(Out);
+	}
+#endif
 
 	class FTasksLink final : public FTogetherLink, public ITaskWorld, public IHoamatTasksGame
 	{
@@ -210,7 +243,7 @@ namespace
 			FThing& Thing = Things.Add(++LastThing);
 			Thing.Prop = Prop;
 			Thing.At = Prop.At;
-			Show(Thing);
+			Show(Thing, LastThing);
 			return LastThing;
 		}
 
@@ -393,7 +426,7 @@ namespace
 		}
 
 		/** A plain shape until there are models for the things of the tasks */
-		void Show(FThing& Thing) const
+		void Show(FThing& Thing, int32 Handle) const
 		{
 			if (Hub.GetWorld()->bIsTearingDown)
 			{
@@ -408,8 +441,29 @@ namespace
 			Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			New->SetRootComponent(Mesh);
 			Mesh->RegisterComponent();
+#if WITH_HOAMAT_PLAYER
+			if (IsUsed(Thing))
+			{
+				UHoamatInteractable* Use = NewObject<UHoamatInteractable>(New, TEXT("Use"));
+				Use->Kind = TEXT("job");
+				Use->Verb = VerbText(Thing.Prop.Verb);
+				Use->Subject = FText::FromString(Tasks->GetData().Thing(Thing.Prop.What).Name.In(*FInternationalization::Get().GetCurrentLanguage()->GetTwoLetterISOLanguageName()));
+				Use->HoldSeconds = Thing.Prop.Seconds;
+				Use->bMoves = true;	// it is only put on the ground when that is loaded
+				Use->SetupAttachment(Mesh);
+				Use->RegisterComponent();
+				Use->OnUsed.AddWeakLambda(Tasks.Get(), [Jobs = Tasks.Get(), Handle](UHoamatInteractable&, AHoamatPerson&) { Jobs->UseThing(Handle); });
+			}
+#endif
 			Thing.Actor = New;
 			Put(Thing);
+		}
+
+		/** What is pushed, towed or herded has to be brought there instead */
+		static bool IsUsed(const FThing& Thing)
+		{
+			const FName How = Thing.Prop.Behaviour;
+			return How != TEXT("push") && How != TEXT("tow") && How != TEXT("herd");
 		}
 
 		void Put(FThing& Thing) const
@@ -424,6 +478,12 @@ namespace
 			const float Half = Actor->GetActorScale3D().Z * 50;
 			Actor->SetActorLocation(Thing.bOnGround ? Ground + FVector(0, 0, Half) : FVector(Thing.At * 100, Actor->GetActorLocation().Z));
 			Actor->SetActorHiddenInGame(!Thing.bOnGround);
+#if WITH_HOAMAT_PLAYER
+			if (UHoamatInteractable* Use = Actor->FindComponentByClass<UHoamatInteractable>())
+			{
+				Use->bEnabled = Thing.bOnGround;
+			}
+#endif
 		}
 
 		void MoveThings(float Seconds)
@@ -432,6 +492,11 @@ namespace
 			const APawn* Pawn = Hub.PlayerPawn();
 			const FVector2D Speed = Pawn ? FVector2D(Pawn->GetVelocity()) / 100 : FVector2D::ZeroVector;
 			int32 Used = 0;
+#if WITH_HOAMAT_PLAYER
+			const bool bHands = Cast<AHoamatPerson>(Pawn) != nullptr;	// then it is used with the key
+#else
+			const bool bHands = false;
+#endif
 			for (TPair<int32, FThing>& Pair : Things)
 			{
 				FThing& Thing = Pair.Value;
@@ -472,16 +537,14 @@ namespace
 					// the place has been loaded in the meantime
 					Put(Thing);
 				}
-#if !WITH_HOAMAT_PLAYER
-				// no hands yet: standing beside it for as long as the use takes
-				const bool bUses = Far < UseReach && Speed.Size() < UseSpeed;
+				// in a vehicle: standing beside it for as long as the use takes
+				const bool bUses = !bHands && IsUsed(Thing) && Far < UseReach && Speed.Size() < UseSpeed;
 				Thing.Used = bUses ? Thing.Used + Seconds : 0;
 				if (Thing.Used > FMath::Max(0.5f, Thing.Prop.Seconds))
 				{
 					Thing.Used = 0;
 					Used = Pair.Key;
 				}
-#endif
 			}
 			if (Used)
 			{

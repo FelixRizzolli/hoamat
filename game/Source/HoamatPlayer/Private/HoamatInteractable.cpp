@@ -36,6 +36,10 @@ const FHoamatUseKind& UHoamatInteractable::GetKind() const
 
 FText UHoamatInteractable::GetVerb() const
 {
+	if (!Verb.IsEmpty())
+	{
+		return Verb;
+	}
 	const FHoamatUseKind& Data = GetKind();
 	return HoamatPlayerText(IsOpen() && !Data.VerbBack.IsEmpty() ? Data.VerbBack : Data.Verb);
 }
