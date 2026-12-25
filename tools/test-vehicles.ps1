@@ -1,10 +1,10 @@
 # Drives every vehicle in Play in Editor without a window and logs the results.
-#   tools\test-vehicles.ps1 [-Only Golf|Fendt|CityCar] [-Look]
+#   tools\test-vehicles.ps1 [-Only Golf|Fendt|Ape|...] [-Look]
 # -Runs routes drives whole routes (python pipeline/routes.py first), -Runs routes:bozen only one.
 # -Runs village,steep,straight limits the drives and skips the key presses.
 # -Look only takes the screenshots of the standing vehicles. Needs a built HoamatEditor target and
 # build\auer-montan\roads.json.
-param([string]$Engine = '', [string]$Only = 'all', [switch]$Look, [string]$Runs = '')
+param([string]$Engine = '', [string]$Only = 'all', [switch]$Look, [string]$Runs = '', [int]$Minutes = 60)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
@@ -20,9 +20,11 @@ $env:HOAMAT_ONLY = $Only
 $env:HOAMAT_RUNS = $Runs
 $env:HOAMAT_LOOK = if ($Look) { '1' } else { '' }
 $log = "$out\test.log"
-Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -Wait -ArgumentList @(
+$editor = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -ArgumentList @(
     "`"$root\game\Hoamat.uproject`"", '/Game/Hoamat/Maps/L_AuerMontan', '-ExecCmds="py test_vehicles.py"', '-RenderOffscreen',
     '-unattended', '-nosplash', '-UseFixedTimeStep', '-FPS=60', "-abslog=`"$log`"")
+# not -Wait, which also waits for helper programs the editor leaves running
+if (-not $editor.WaitForExit($Minutes * 60000)) { Stop-Process -Id $editor.Id -Force; Write-Host "Stopped after $Minutes minutes" }
 Select-String -Path $log -Pattern 'HOAMAT |LogPython: Error' | ForEach-Object Line
 if (-not (Select-String -Path $log -Pattern 'HOAMAT done' -Quiet)) { throw "Test failed, see $log" }
 if (Select-String -Path $log -Pattern 'HOAMAT FAIL' -Quiet) { Write-Host "Checks failed, see $log"; exit 1 }
