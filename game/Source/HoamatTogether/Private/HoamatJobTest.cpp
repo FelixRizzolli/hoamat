@@ -83,15 +83,17 @@ void UHoamatJobTest::Until(const FString& Name, float Timeout, TFunction<bool()>
 	}, Timeout });
 }
 
+void UHoamatJobTest::Shoot(const FString& Name) const
+{
+	if (FApp::CanEverRender())
+	{
+		FScreenshotRequest::RequestScreenshot(FPaths::GetPath(ReportFile) / Name + TEXT(".png"), true, false);
+	}
+}
+
 void UHoamatJobTest::Picture(const FString& Name)
 {
-	Do([this, Name]
-	{
-		if (FApp::CanEverRender())
-		{
-			FScreenshotRequest::RequestScreenshot(FPaths::GetPath(ReportFile) / Name + TEXT(".png"), true, false);
-		}
-	});
+	Do([this, Name] { Shoot(Name); });
 	Wait(0.5f);
 }
 
@@ -349,38 +351,35 @@ void UHoamatJobTest::Talk()
 	Do([this] { bPlaced = false; });
 	Until(TEXT("is 5 m from the giver"), 90, [this, People] { return Put(FVector2D(People()->GetPersonLocation(Giver)), 500); });
 	Wait(1);
-	Do([this] { Key(TEXT("W"), true); });
-	Until(TEXT("walked up to him"), 30, [this, People]
+	// he may be at work and walk about: follow him until the display says that one can talk to him
+	Do([this] { bKey = false; });
+	Until(TEXT("walked up to him, and the prompt is there"), 40, [this, People]
 	{
-		const FVector Him = People()->GetPersonLocation(Giver);
-		if (FVector::Dist2D(Him, Pawn()->GetActorLocation()) < 170)
+		const AHoamatPerson* Me = Cast<AHoamatPerson>(Pawn());
+		if (!Me)
 		{
-			return true;
+			return false;
+		}
+		const FVector Him = People()->GetPersonLocation(Giver);
+		const float Far = FVector::Dist2D(Him, Me->GetBodyLocation()) / 100;
+		for (const FHoamatPrompt& One : Me->GetInteractor()->GetPrompts())
+		{
+			if (One.Action == TEXT("IA_Use") && One.Subject.ToString() == People()->GetPersonName(Giver).ToString())
+			{
+				Key(TEXT("W"), false);
+				Note(FString::Printf(TEXT("     the prompt says: %s %s, %.1f m away"), *One.Verb.ToString(), *One.Subject.ToString(), Far));
+				return true;
+			}
 		}
 		Look(Him);
-		if (StepTime > 12)
+		if (bKey != Far > 1.4f)
 		{
-			// something stands in the way
-			Note(TEXT("     NOT walked: put beside him"));
-			bPlaced = false;
-			Put(FVector2D(Him), 150);
-			return bPlaced;
+			bKey = !bKey;
+			Key(TEXT("W"), bKey);
 		}
 		return false;
 	});
-	Do([this] { Key(TEXT("W"), false); });
-	Wait(1);
-	Do([this, People] { Look(People()->GetPersonLocation(Giver)); });
-	Wait(0.7f);
-	Do([this]
-	{
-		const AHoamatPerson* Person = Cast<AHoamatPerson>(Pawn());
-		for (const FHoamatPrompt& One : Person ? Person->GetInteractor()->GetPrompts() : TArray<FHoamatPrompt>())
-		{
-			Note(FString::Printf(TEXT("     the prompt says: %s %s"), *One.Verb.ToString(), *One.Subject.ToString()));
-		}
-	});
-	Picture(TEXT("0_giver"));
+	Do([this] { Shoot(TEXT("0_giver")); });
 	Tap(TEXT("E"));
 	Until(TEXT("the key opens the talk with him"), 5, [People] { return People()->GetTalk().Person == Giver; });
 	Wait(1);

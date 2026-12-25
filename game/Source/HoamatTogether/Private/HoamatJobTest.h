@@ -51,6 +51,7 @@ private:
 	bool bPlaced = false;
 	float NextAnswer = 0;
 	int32 Tries = 0;
+	bool bKey = false;
 
 	void Check(bool bOk, const FString& What);
 	void Note(const FString& What);
@@ -58,6 +59,7 @@ private:
 	void Wait(float Seconds);
 	/** Fails and ends the test after so many seconds */
 	void Until(const FString& Name, float Timeout, TFunction<bool()> Condition);
+	void Shoot(const FString& Name) const;
 	void Picture(const FString& Name);
 	void Finish();
 
