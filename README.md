@@ -17,7 +17,7 @@ The map is split so that players only download the towns they want:
 | `pipeline/towns.json` | The towns to build: currently Bozen/Bolzano and Meran/Merano | |
 | `game/` | The game: Unreal Engine 5.9 C++ project | Auer/Ora and Montan/Montagna: terrain, roads, railway, rivers, three drivable vehicles. No buildings yet |
 | `tools/import-area.ps1` | Imports a detailed area into Unreal | Works |
-| `web/data/` | The generated packs | Generated, not yet checked in a game |
+| `web/data/` | The generated packs. Their pictures are not in Git: `pipeline/fetch.py` and `pipeline/build.py` make them | Generated, not yet checked in a game |
 | `web/js/` | Browser preview: pack downloads, map streaming, materials | Unfinished; syntax-checked only, never run |
 | `web/vendor/` | three.js 0.170.0 | |
 
@@ -62,6 +62,8 @@ run `python pipeline\routes.py` and then `tools\test-vehicles.ps1 -Runs routes`,
 ```powershell
 py -3 -m venv .venv
 .venv\Scripts\pip install -r pipeline\requirements.txt
+.venv\Scripts\python pipeline\fetch.py
+.venv\Scripts\python pipeline\build.py
 .venv\Scripts\python pipeline\fetch_dtm.py
 .venv\Scripts\python pipeline\fetch_osm.py
 .venv\Scripts\python pipeline\build_area.py

@@ -3,3 +3,7 @@ node_modules/
 .venv/
 __pycache__/
 build/
+
+# Generated pictures: pipeline/fetch.py and pipeline/build.py make them again
+web/data/**/*.png
+web/data/**/*.webp
