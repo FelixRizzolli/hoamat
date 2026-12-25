@@ -627,8 +627,18 @@ void UHoamatSkinPart::Eyes(AHoamatCharacter& Character)
 		Eye->SetScalarParameterValue(TEXT("Sclera Irritation Veins Opacity"), 0.6f + Red * 3.4f);
 		Eye->SetScalarParameterValue(TEXT("Sclera Irritation Area Size"), 0.17f + Red * 0.4f);
 	}
-	if (Teeth && Changed(TEXT("teeth"), Hash({ Yellow })))
+	const float Gap = Character.GetSlider(TEXT("skin_teeth_gap"));
+	const float Crooked = Character.GetSlider(TEXT("skin_teeth_crooked"));
+	const FName Work = Character.GetChoice(TEXT("skin_teeth_work"));
+	const bool bBraces = Character.GetChoice(TEXT("skin_braces")) == TEXT("steel");
+	if (Teeth && Changed(TEXT("teeth"), HashCombine(Hash({ Yellow, Gap, Crooked, bBraces ? 1.f : 0.f }), GetTypeHash(Work))))
 	{
+		// the widest gap is 3 mm
+		Teeth->SetScalarParameterValue(TEXT("HoamatGap"), Gap * 0.3f);
+		Teeth->SetScalarParameterValue(TEXT("HoamatCrooked"), Crooked);
+		Teeth->SetScalarParameterValue(TEXT("HoamatMissing"), Work == TEXT("missing") ? 1 : 0);
+		Teeth->SetScalarParameterValue(TEXT("HoamatGold"), Work == TEXT("gold") ? 1 : 0);
+		Teeth->SetScalarParameterValue(TEXT("HoamatBraces"), bBraces ? 1 : 0);
 		Teeth->SetVectorParameterValue(TEXT("Teeth Basecolor Multiply"),
 			FMath::Lerp(FLinearColor(1.08f, 1.08f, 1.1f), FLinearColor(0.84f, 0.7f, 0.47f), Yellow));
 	}

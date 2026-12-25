@@ -16,6 +16,7 @@
 #include "Materials/MaterialExpressionSetMaterialAttributes.h"
 #include "Materials/MaterialExpressionTextureCoordinate.h"
 #include "Materials/MaterialExpressionTextureObjectParameter.h"
+#include "Materials/MaterialExpressionTransform.h"
 #include "MaterialDomain.h"
 #include "Materials/MaterialAttributeDefinitionMap.h"
 #include "Materials/MaterialExpressionUtils.h"
@@ -326,8 +327,153 @@ return normalize(In + slope);
 		Editor->MaterialAttributes.Connect(0, Set);
 	}
 
+	/**
+	 * Where each tooth lies along u of the texture space, which both rows of teeth unwrap into: the upper
+	 * row above v = 0.2, the lower one below it, gums outside. Read off the MetaHuman teeth mesh.
+	 */
+	const TCHAR* ToothCode = TEXT(R"(
+const float upper[15] = { 0.096, 0.146, 0.21, 0.258, 0.306, 0.364, 0.417, 0.486, 0.561, 0.613, 0.671, 0.727, 0.779, 0.856, 0.896 };
+const float lower[15] = { 0.102, 0.163, 0.231, 0.277, 0.336, 0.383, 0.427, 0.47, 0.513, 0.561, 0.619, 0.667, 0.723, 0.795, 0.86 };
+bool top = UV.y < 0.2;
+int tooth = -1;
+float centre = 0, half_ = 1;
+for (int i = 0; i < 14; ++i)
+{
+	float from = top ? upper[i] : lower[i], to = top ? upper[i + 1] : lower[i + 1];
+	if (UV.x >= from && UV.x < to)
+	{
+		tooth = i;
+		centre = (from + to) / 2;
+		half_ = (to - from) / 2;
+	}
+}
+// 0 in the gums, 1 on the crown
+float crown = UV.y > 0.39 || tooth < 0 ? 0 : top ? smoothstep(0.058, 0.074, UV.y) : 1 - smoothstep(0.29, 0.31, UV.y);
+)");
+
+	// moves teeth in the space of the mesh, centimetres: x to the own left, y out of the mouth, z up
+	const TCHAR* ToothShapeCode = TEXT(R"(
+float3 move = 0;
+if (crown > 0)
+{
+	if (top && tooth >= 4 && tooth <= 9)
+	{
+		float part[6] = { -0.3, -0.6, -1, 1, 0.6, 0.3 };
+		move.x = part[tooth - 4] * Gap * 0.5;
+	}
+	float seed = tooth + (top ? 0 : 17);
+	float3 chance = frac(sin(seed * float3(12.9898, 78.233, 39.425)) * 43758.5453) - 0.5;
+	// each tooth a little off its place and turned on its own axis
+	move += float3(chance.x * 0.07, chance.y * 0.2 + (frac(chance.z * 7.3) - 0.5) * 0.28 * clamp((UV.x - centre) / half_, -1, 1), chance.z * 0.11) * Crooked;
+	// a missing tooth goes up into the gum
+	if (Missing > 0.5 && top && tooth == 8)
+	{
+		float deep = saturate((UV.y - 0.063) / 0.03);
+		move += float3(0, -0.45, 1.05) * deep;
+	}
+}
+return move * crown;
+)");
+
+	// steel of the braces and the gold tooth: red says gold, green steel
+	const TCHAR* ToothMetalCode = TEXT(R"(
+float gold = Gold > 0.5 && top && tooth == 9 ? crown : 0;
+float steel = 0;
+if (Braces > 0.5 && crown > 0 && tooth >= 2 && tooth <= 11)
+{
+	float middle = top ? 0.086 : 0.282;
+	float2 from = float2(UV.x - centre, UV.y - middle);
+	float bracket = step(abs(from.x), 0.0075) * step(abs(from.y), 0.0085) * (1 - step(abs(from.x), 0.0018) * step(0.003, abs(from.y)));
+	float wire = step(abs(from.y), 0.0017);
+	steel = saturate(bracket + wire);
+}
+return float2(gold, steel);
+)");
+
+	void AddTeethNodes(UMaterial* Material)
+	{
+		const auto Make = [Material](UClass* Class)
+		{
+			UMaterialExpression* Expression = NewObject<UMaterialExpression>(Material, Class, NAME_None, RF_Transactional);
+			Expression->Material = Material;
+			Material->GetExpressionCollection().AddExpression(Expression);
+			return Expression;
+		};
+		UMaterialEditorOnlyData* Editor = Material->GetEditorOnlyData();
+		check(Material->bUseMaterialAttributes && Editor->MaterialAttributes.Expression);
+		UMaterialExpression* Coordinate = Make(UMaterialExpressionTextureCoordinate::StaticClass());
+		auto* Get = CastChecked<UMaterialExpressionGetMaterialAttributes>(Make(UMaterialExpressionGetMaterialAttributes::StaticClass()));
+		Get->MaterialAttributes.Connect(Editor->MaterialAttributes.OutputIndex, Editor->MaterialAttributes.Expression);
+		auto* Set = CastChecked<UMaterialExpressionSetMaterialAttributes>(Make(UMaterialExpressionSetMaterialAttributes::StaticClass()));
+		Set->Inputs[0].Connect(Editor->MaterialAttributes.OutputIndex, Editor->MaterialAttributes.Expression);
+
+		const auto Custom = [&Make, Coordinate](const FString& Code, ECustomMaterialOutputType Type, std::initializer_list<const TCHAR*> Settings)
+		{
+			auto* Out = CastChecked<UMaterialExpressionCustom>(Make(UMaterialExpressionCustom::StaticClass()));
+			Out->Code = Code;
+			Out->OutputType = Type;
+			Out->Inputs.Reset();
+			FCustomInput& UV = Out->Inputs.AddDefaulted_GetRef();
+			UV.InputName = TEXT("UV");
+			UV.Input.Connect(0, Coordinate);
+			for (const TCHAR* Name : Settings)
+			{
+				auto* Value = CastChecked<UMaterialExpressionScalarParameter>(Make(UMaterialExpressionScalarParameter::StaticClass()));
+				Value->ParameterName = *(FString(TEXT("Hoamat")) + Name);
+				FCustomInput& Input = Out->Inputs.AddDefaulted_GetRef();
+				Input.InputName = Name;
+				Input.Input.Connect(0, Value);
+			}
+			return Out;
+		};
+		const auto Read = [Material, Get](EMaterialProperty Property)
+		{
+			Get->AttributeGetTypes.Add(FMaterialAttributeDefinitionMap::GetID(Property));
+			Get->Outputs.Add(FExpressionOutput(*FMaterialAttributeDefinitionMap::GetDisplayNameForMaterial(Property, Material).ToString()));
+			return Get->AttributeGetTypes.Num();
+		};
+		const auto Write = [Set](EMaterialProperty Property, UMaterialExpression* From)
+		{
+			Set->AttributeSetTypes.Add(FMaterialAttributeDefinitionMap::GetID(Property));
+			Set->Inputs.AddDefaulted_GetRef().Connect(0, From);
+		};
+		const auto Add = [](UMaterialExpressionCustom* To, const TCHAR* Name, UMaterialExpression* From, int32 Output)
+		{
+			FCustomInput& Input = To->Inputs.AddDefaulted_GetRef();
+			Input.InputName = Name;
+			Input.Input.Connect(Output, From);
+		};
+
+		UMaterialExpressionCustom* Metal = Custom(FString(ToothCode) + ToothMetalCode, CMOT_Float2, { TEXT("Gold"), TEXT("Braces") });
+		const TPair<EMaterialProperty, const TCHAR*> Changes[] = {
+			{ MP_BaseColor, TEXT("float light = saturate(dot(In, float3(0.3, 0.59, 0.11)) * 2);\n"
+				"float3 colour = lerp(In, float3(0.95, 0.66, 0.24) * (0.55 + 0.45 * light), Metal.x);\n"
+				"return lerp(colour, float3(0.56, 0.58, 0.62), Metal.y);") },
+			{ MP_Metallic, TEXT("return max(In, max(Metal.x, Metal.y));") },
+			{ MP_Roughness, TEXT("return lerp(lerp(In, 0.24, Metal.x), 0.3, Metal.y);") } };
+		for (const TPair<EMaterialProperty, const TCHAR*>& Change : Changes)
+		{
+			UMaterialExpressionCustom* Node = Custom(Change.Value, Change.Key == MP_BaseColor ? CMOT_Float3 : CMOT_Float1, {});
+			Add(Node, TEXT("In"), Get, Read(Change.Key));
+			Add(Node, TEXT("Metal"), Metal, 0);
+			Write(Change.Key, Node);
+		}
+
+		UMaterialExpressionCustom* Shape = Custom(FString(ToothCode) + ToothShapeCode, CMOT_Float3,
+			{ TEXT("Gap"), TEXT("Crooked"), TEXT("Missing") });
+		auto* World = CastChecked<UMaterialExpressionTransform>(Make(UMaterialExpressionTransform::StaticClass()));
+		World->TransformSourceType = TRANSFORMSOURCE_Local;
+		World->TransformType = TRANSFORM_World;
+		World->Input.Connect(0, Shape);
+		UMaterialExpressionCustom* Offset = Custom(TEXT("return In + Move;"), CMOT_Float3, {});
+		Add(Offset, TEXT("In"), Get, Read(MP_WorldPositionOffset));
+		Add(Offset, TEXT("Move"), World, 0);
+		Write(MP_WorldPositionOffset, Offset);
+		Editor->MaterialAttributes.Connect(0, Set);
+	}
+
 	/** A copy of a material and of all its parents, with the overlay in the base material */
-	UMaterialInterface* Overlaid(UMaterialInterface* Source, const FString& Folder)
+	UMaterialInterface* Overlaid(UMaterialInterface* Source, const FString& Folder, void (*AddNodes)(UMaterial*))
 	{
 		const FString Name = Source->GetName() + TEXT("_Hoamat");
 		if (UMaterialInterface* Done = FindObject<UMaterialInterface>(nullptr, *(Folder / Name + TEXT(".") + Name)))
@@ -337,7 +483,7 @@ return normalize(In + slope);
 		UMaterialInterface* Parent = nullptr;
 		if (UMaterialInstance* Instance = Cast<UMaterialInstance>(Source))
 		{
-			Parent = Overlaid(Instance->Parent, Folder);
+			Parent = Overlaid(Instance->Parent, Folder, AddNodes);
 		}
 		UPackage* Package = CreatePackage(*(Folder / Name));
 		UMaterialInterface* Copy = DuplicateObject<UMaterialInterface>(Source, Package, *Name);
@@ -348,7 +494,7 @@ return normalize(In + slope);
 		}
 		else
 		{
-			AddOverlayNodes(CastChecked<UMaterial>(Copy));
+			AddNodes(CastChecked<UMaterial>(Copy));
 		}
 		Copy->PostEditChange();
 		FAssetRegistryModule::AssetCreated(Copy);
@@ -520,7 +666,14 @@ TMap<FName, UTexture2D*> UHoamatSkinBaker::SaveFaceMaps(UMetaHumanCharacter* Cha
 
 void UHoamatSkinBaker::AddOverlay(UMaterialInstanceConstant* Material, const FString& Folder)
 {
-	Material->SetParentEditorOnly(Overlaid(Material->Parent, Folder));
+	Material->SetParentEditorOnly(Overlaid(Material->Parent, Folder, AddOverlayNodes));
+	Material->PostEditChange();
+	Material->MarkPackageDirty();
+}
+
+void UHoamatSkinBaker::AddTeeth(UMaterialInstanceConstant* Material, const FString& Folder)
+{
+	Material->SetParentEditorOnly(Overlaid(Material->Parent, Folder, AddTeethNodes));
 	Material->PostEditChange();
 	Material->MarkPackageDirty();
 }
