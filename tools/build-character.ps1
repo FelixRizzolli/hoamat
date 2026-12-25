@@ -4,7 +4,7 @@
 #   tools\build-character.ps1 -ClothesOnly   only the clothes, on people that are there already
 #   tools\build-character.ps1 -Person Woman   only this person, the other one stays as it is
 # Needs a built HoamatEditor target and the optional MetaHuman content of the engine. Close the editor first.
-param([string]$Engine = '', [switch]$LevelOnly, [switch]$HairOnly, [switch]$ClothesOnly, [string]$Person = '', [string]$Python = '', [int]$MaxMemoryGB = 90)
+param([string]$Engine = '', [switch]$LevelOnly, [switch]$HairOnly, [switch]$ClothesOnly, [string]$Person = '', [string]$Python = '', [int]$MaxMemoryGB = 90, [int]$MaxMinutes = 90)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
@@ -58,11 +58,13 @@ foreach ($step in $steps) {
     $env:HOAMAT_BAKE = $step
     $run = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -ArgumentList ($arguments + "-abslog=`"$log`"")
     $peak = [long]0
+    $began = Get-Date
     while (-not $run.HasExited) {
         $run.Refresh()
         $peak = [Math]::Max($peak, [long]$run.PrivateMemorySize64)
         # better to stop than to fill the disk; this is the editor started above and no other
-        if ($peak -gt $MaxMemoryGB * 1GB) { Stop-Process -Id $run.Id -Force }
+        if ($peak -gt $MaxMemoryGB * 1GB) { Stop-Process -Id $run.Id -Force; Write-Host "stopped, more than $MaxMemoryGB GB" }
+        elseif (((Get-Date) - $began).TotalMinutes -gt $MaxMinutes) { Stop-Process -Id $run.Id -Force; Write-Host "stopped after $MaxMinutes minutes" }
         Start-Sleep -Seconds 2
     }
     Remove-Item Env:HOAMAT_BAKE

@@ -129,7 +129,7 @@
     "hair/l_messy_clumps": {"width": 1.3}, "hair/m_bob_straight": {"width": 1.2}, "hair/m_layered": {"width": 1.2},
     "brows/m_shaded": {"width": 1.5}, "brows/s_shaded": {"width": 1.6}, "brows/l_shaded": {"width": 1.35}
   },
-  "ownImport": {"rotation": [90, 0, 0], "scale": [1, 1, 1]},
+  "ownImport": {"rotation": [90, 0, 0], "scale": [1, -1, -1]},
   "underHat": {
     "t_crown_braid": "t_crown_braid_hat", "t_two_plaits": "t_two_plaits_hat", "t_long_ponytail": "t_long_ponytail_hat",
     "t_crown_braid_hat": "t_crown_braid_hat", "t_two_plaits_hat": "t_two_plaits_hat",
