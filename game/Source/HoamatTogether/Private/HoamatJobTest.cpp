@@ -8,6 +8,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformTime.h"
+#include "HoamatParking.h"
 #include "HoamatTogetherSubsystem.h"
 #include "HoamatVehicle.h"
 #include "HoamatVehicleData.h"
@@ -17,7 +18,10 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 #include "TogetherLink.h"
+#include "WorldPartition/WorldPartitionSubsystem.h"
 #include "UnrealClient.h"
 #if WITH_HOAMAT_TASKS
 #include "HoamatTasksSubsystem.h"
@@ -424,6 +428,83 @@ void UHoamatJobTest::Talk()
 #endif
 }
 
+bool UHoamatJobTest::LendNext()
+{
+#if WITH_HOAMAT_PEOPLE
+	const FTaskData& Data = Tasks()->GetData();
+	while (Lending < Data.Tasks.Num() && Data.Tasks[Lending].Vehicle.IsNone())
+	{
+		++Lending;
+	}
+	if (Lending >= Data.Tasks.Num())
+	{
+		return true;
+	}
+	const FTaskDef& Def = Data.Tasks[Lending];
+	const auto Done = [this] { ++Lending; bPlaced = false; PlacedAt = 0; };
+	if (Def.Giver.IsNone())
+	{
+		Note(FString::Printf(TEXT("     %s: %s, nobody gives it, not looked at"), *Def.Id.ToString(), *Def.Vehicle.ToString()));
+		Done();
+		return false;
+	}
+	const FVector2D Near = FVector2D(UHoamatPeopleSubsystem::Get(GetGameInstance()->GetWorld())->GetPersonLocation(Def.Giver)) + FVector2D(150, 0);
+	const double Now = FPlatformTime::Seconds();
+	if (PlacedAt == 0)
+	{
+		PlacedAt = Now;
+	}
+	// the map around him needs real time, not that of the game
+	UWorldPartitionSubsystem* Map = GetGameInstance()->GetWorld()->GetSubsystem<UWorldPartitionSubsystem>();
+	const bool bHere = Put(Near, 0) && Now - PlacedAt > 1.5 && (!Map || Map->IsAllStreamingCompleted());
+	if (!bHere && Now - PlacedAt < 30)
+	{
+		return false;
+	}
+
+	FString Text;
+	TSharedPtr<FJsonObject> Names;
+	FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Hoamat/Together/names.json")));
+	FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Names);
+	const UHoamatVehicleData* Car = nullptr;
+	const auto Load = [](const FString& Name) { return LoadObject<UHoamatVehicleData>(nullptr, *FString::Printf(TEXT("/Game/Hoamat/Vehicles/%s/DA_%s.DA_%s"), *Name, *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet); };
+	if (Names)
+	{
+		for (const auto& One : Names->GetObjectField(TEXT("vehicles"))->Values)
+		{
+			if (!Car && One.Value->AsString() == Def.Vehicle.ToString())
+			{
+				Car = Load(FString(*One.Key));
+			}
+		}
+		FString Instead;
+		if (!Car && Names->GetObjectField(TEXT("instead"))->TryGetStringField(Def.Vehicle.ToString(), Instead))
+		{
+			Car = Load(Instead);
+		}
+	}
+	const FString What = FString::Printf(TEXT("%s: %s beside %s"), *Def.Id.ToString(), *Def.Vehicle.ToString(), *Def.Giver.ToString());
+	if (!Car || !bHere)
+	{
+		Check(false, What + (Car ? TEXT(", the map is not there after 30 s") : TEXT(", no such vehicle")));
+		Done();
+		return false;
+	}
+	FHoamatParkingWish Wish;
+	Wish.Near = FVector(Near, 0);
+	FVector Ground = Wish.Near;
+	FRotator Facing;
+	const double Began = FPlatformTime::Seconds();
+	const EHoamatParking Found = FHoamatParking::Find(*GetGameInstance()->GetWorld(), *Car, Wish, Ground, Facing);
+	const TCHAR* Kinds[] = { TEXT("NO PLACE"), TEXT("good"), TEXT("FURTHER AWAY"), TEXT("ONLY ON THE ROAD") };
+	Check(Found != EHoamatParking::None, FString::Printf(TEXT("%s: %s, %.0f m away, %.1f ms"), *What, Kinds[int32(Found)], FVector2D::Distance(FVector2D(Ground), Near) / 100, (FPlatformTime::Seconds() - Began) * 1000));
+	Done();
+	return false;
+#else
+	return true;
+#endif
+}
+
 void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
@@ -449,6 +530,11 @@ void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
 	Do([this] { Key(TEXT("F"), false); });
 	Until(TEXT("the player is on foot"), 15, [this] { return Cast<AHoamatPerson>(Pawn()) != nullptr; });
 	Wait(1.5f);
+	if (FParse::Param(FCommandLine::Get(), TEXT("HoamatLending")))
+	{
+		Until(TEXT("all jobs were looked at"), 900, [this] { return LendNext(); });
+		return;
+	}
 	Do([this] { Money = Tasks()->GetMoney(); });
 #if WITH_HOAMAT_PEOPLE
 	Talk();
@@ -541,6 +627,7 @@ bool UHoamatJobTest::Put(const FVector2D&, float) { return false; }
 void UHoamatJobTest::Look(const FVector&) const {}
 void UHoamatJobTest::Load() {}
 void UHoamatJobTest::Talk() {}
+bool UHoamatJobTest::LendNext() { return true; }
 
 void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
 {

@@ -78,4 +78,8 @@ private:
 
 	void Talk();
 	void Load();
+	/** With -HoamatLending instead of the job: looks for a place for the vehicle of every job beside its giver, without driving */
+	bool LendNext();
+	int32 Lending = 0;
+	double PlacedAt = 0;
 };
