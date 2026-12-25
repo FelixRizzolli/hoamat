@@ -8,8 +8,11 @@
 
 namespace
 {
-	/** The ground is felt in such steps, and may not jump more than that between two of them; a slope of 25 % still passes */
-	constexpr double Stride = 40;
+	/** The ground is felt in such steps, so that no thin wall lies between two of them, and may not jump more than that over
+	 *  Stride; a slope of 25 % still passes */
+	constexpr double Feeler = 10;
+	constexpr int32 Back = 4;
+	constexpr double Stride = Back * Feeler;
 	constexpr double Jump = 12;
 	/** A person can still step up or down so much to the door */
 	constexpr double DoorStep = 30;
@@ -43,20 +46,32 @@ namespace
 		/** No step on the straight way between two points */
 		bool Even(const FVector& From, const FVector& To) const
 		{
-			const int32 Steps = FMath::Max(1, FMath::CeilToInt32(FVector::Dist2D(From, To) / Stride));
-			FVector Last;
-			if (!Feel(From, Last))
+			const int32 Steps = FMath::Max(1, FMath::CeilToInt32(FVector::Dist2D(From, To) / Feeler));
+			FVector First;
+			if (!Feel(From, First))
 			{
 				return false;
+			}
+			double Last[Back];
+			for (double& One : Last)
+			{
+				One = First.Z;
 			}
 			for (int32 Step = 1; Step <= Steps; ++Step)
 			{
 				FVector Now;
-				if (!Feel(FMath::Lerp(From, To, double(Step) / Steps), Now) || FMath::Abs(Now.Z - Last.Z) >= Jump)
+				if (!Feel(FMath::Lerp(From, To, double(Step) / Steps), Now))
 				{
 					return false;
 				}
-				Last = Now;
+				for (const double One : Last)
+				{
+					if (FMath::Abs(Now.Z - One) >= Jump)
+					{
+						return false;
+					}
+				}
+				Last[Step % Back] = Now.Z;
 			}
 			return true;
 		}
