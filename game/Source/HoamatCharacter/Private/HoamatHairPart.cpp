@@ -228,6 +228,12 @@ void UHoamatHairPart::Colour(const AHoamatCharacter& Character, const FHoamatLoo
 		Grey = Character.GetSlider(*FString::Printf(TEXT("%s_grey"), Own));
 		Dye = Character.GetColour(*FString::Printf(TEXT("%s_dye"), Own));
 	}
+	// dye only tints. For a bright colour the hair is bleached first, the more so the stronger the colour is.
+	const float Strongest = Dye.GetMax();
+	if (Strongest > 0)
+	{
+		Melanin = FMath::Lerp(Melanin, FMath::Min(Melanin, 0.15f), (Strongest - Dye.GetMin()) / Strongest);
+	}
 	// brows are darker than the hair of the same head, lashes much darker
 	if (Slot == Brows && bLinked)
 	{
