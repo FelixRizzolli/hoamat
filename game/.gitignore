@@ -12,3 +12,5 @@ Saved/
 *.VC.opendb
 # rebuilt by tools/build-character.ps1 from the MetaHuman content of the engine
 Content/Hoamat/Characters/Test/Generated/
+# rebuilt by tools/make-hair-thumbs.ps1, the pictures show MetaHuman faces
+Content/Hoamat/Characters/Catalog/Thumbs/
