@@ -6,7 +6,9 @@ public class Hoamat : ModuleRules
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 
-		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "HoamatWorld", "HoamatVehicles", "HoamatCharacter", "HoamatPlayer" });
+		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "HoamatWorld", "HoamatVehicles", "HoamatCharacter", "HoamatPlayer", "HoamatSave" });
 		PrivateDependencyModuleNames.AddRange(new string[] { "ChaosVehicles" });
+		// for the test of the saves
+		PrivateDependencyModuleNames.Add("Json");
 	}
 }
