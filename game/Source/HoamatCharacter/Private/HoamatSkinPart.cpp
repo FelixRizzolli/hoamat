@@ -23,6 +23,7 @@ namespace
 	constexpr int32 MaskSize = 2048;
 	constexpr int32 HeadInkSize = 2048;
 	constexpr int32 ReliefSize = 1024;
+	constexpr int32 PigmentSize = 1024;
 
 	const FName SkinNpc = TEXT("npc");
 
@@ -164,6 +165,8 @@ void UHoamatSkinPart::Build(AHoamatCharacter& Character)
 	Done.Reset();
 	Loaded.Reset();
 	Targets.Reset();
+	Loading.Reset();
+	bTextureWaits = false;
 	Used.Reset();
 	Next.Reset();
 	Drawing.Reset();
@@ -214,6 +217,12 @@ void UHoamatSkinPart::Build(AHoamatCharacter& Character)
 	}
 	Body->SetScalarParameterValue(TEXT("HoamatTop"), Top);
 	Body->SetScalarParameterValue(TEXT("HoamatIsBody"), 1);
+	// the strands repeat every 8 cm: head and body have 47 and 142 cm per unit of texture space
+	for (UMaterialInstanceDynamic* Material : Head)
+	{
+		Material->SetScalarParameterValue(TEXT("HoamatHairTiles"), 5.8f);
+	}
+	Body->SetScalarParameterValue(TEXT("HoamatHairTiles"), 17.7f);
 	Anchors.Read(Character.GetBody()->GetSkeletalMeshAsset(), Face->GetSkeletalMeshAsset());
 }
 
@@ -228,7 +237,7 @@ void UHoamatSkinPart::Apply(AHoamatCharacter& Character, const FHoamatLook& Look
 	Surface(Character);
 	Eyes(Character);
 	Makeup(Character, bCheap);
-	Layers(Character, bCheap);
+	Layers(Character, Look, bCheap);
 	// a new body shows up complete
 	if (Shown < 0)
 	{
@@ -279,6 +288,16 @@ void UHoamatSkinPart::Tick(AHoamatCharacter& Character, float DeltaSeconds)
 	{
 		Tone(Character, Character.GetChoice(TEXT("skin_detail")) == SkinNpc);
 	}
+	if (bTextureWaits)
+	{
+		// whoever finds its textures missing again says so
+		bTextureWaits = false;
+		const bool bCheap = Character.GetChoice(TEXT("skin_detail")) == SkinNpc;
+		Surface(Character);
+		Eyes(Character);
+		Makeup(Character, bCheap);
+		Layers(Character, Character.GetLook(), bCheap);
+	}
 	if (bNext || bDrawing)
 	{
 		Idle = 0;
@@ -314,13 +333,35 @@ UTexture2D* UHoamatSkinPart::Texture(FName Name)
 	{
 		return *Found;
 	}
-	UTexture2D* Out = Load(Data->Textures.FindRef(Name));
+	const TSoftObjectPtr<UTexture2D> Soft = Data->Textures.FindRef(Name);
+	// a new body shows up complete, later nothing may hold up a frame
+	if (Shown >= 0 && !Soft.IsNull() && !Soft.Get())
+	{
+		TSharedPtr<FStreamableHandle>& Handle = Loading.FindOrAdd(Name);
+		if (!Handle)
+		{
+			Handle = UAssetManager::GetStreamableManager().RequestAsyncLoad(Soft.ToSoftObjectPath());
+		}
+		if (Handle && Handle->IsLoadingInProgress())
+		{
+			bTextureWaits = true;
+			return nullptr;
+		}
+	}
+	UTexture2D* Out = Load(Soft);
+	Loading.Remove(Name);
 	if (!Out)
 	{
 		UE_LOG(LogTemp, Error, TEXT("Character skin: no texture %s"), *Name.ToString());
 	}
 	Loaded.Add(Name, Out);
 	return Out;
+}
+
+bool UHoamatSkinPart::Have(FName Name)
+{
+	Texture(Name);
+	return Loaded.Contains(Name);
 }
 
 UTextureRenderTarget2D* UHoamatSkinPart::Target(UObject* World, FName Name, int32 Size, bool bColour)
@@ -409,6 +450,13 @@ void UHoamatSkinPart::Map(FName Parameter, UTexture* Value)
 	}
 }
 
+int32 UHoamatSkinPart::FaceVariant(const AHoamatCharacter& Character) const
+{
+	FString Choice = Character.GetChoice(TEXT("skin_face")).ToString();
+	Choice.RemoveFromStart(TEXT("face"));
+	return FMath::Clamp(FCString::Atoi(*Choice) - 1, 0, Data->Faces.Num() - 1);
+}
+
 /** Tone, undertone and face texture: the same values on head and body, so that there is no seam */
 void UHoamatSkinPart::Tone(AHoamatCharacter& Character, bool bCheap)
 {
@@ -421,9 +469,7 @@ void UHoamatSkinPart::Tone(AHoamatCharacter& Character, bool bCheap)
 		Alpha = 0;
 	}
 	const float Undertone = FMath::Clamp(Character.GetSlider(TEXT("skin_undertone")), -1.f, 1.f);
-	FString Choice = Character.GetChoice(TEXT("skin_face")).ToString();
-	Choice.RemoveFromStart(TEXT("face"));
-	const int32 Variant = FMath::Clamp(FCString::Atoi(*Choice) - 1, 0, Data->Faces.Num() - 1);
+	const int32 Variant = FaceVariant(Character);
 	// ask for every tone of this face at once, so that pulling the slider finds them there
 	const FHoamatFaceVariant& Face = Data->Faces[Variant];
 	if (Changed(TEXT("face"), GetTypeHash(Variant)))
@@ -472,7 +518,9 @@ void UHoamatSkinPart::Tone(AHoamatCharacter& Character, bool bCheap)
 		Scalar(*FString::Printf(TEXT("%sgain"), Channels[Channel]), Gain[Channel]);
 	}
 	const FLinearColor Tint = FMath::Lerp(FLinearColor::White,
-		FMath::Lerp(Undertone > 0 ? From.Warm : From.Cool, Undertone > 0 ? To.Warm : To.Cool, Alpha), FMath::Abs(Undertone));
+		FMath::Lerp(Undertone > 0 ? From.Warm : From.Cool, Undertone > 0 ? To.Warm : To.Cool, Alpha),
+		// dark skin is warm enough as it is
+		FMath::Abs(Undertone) * (Undertone > 0 ? 1 - 0.55f * FMath::Lerp(From.At, To.At, Alpha) : 1));
 	Vector(TEXT("Basecolor Global Multiply"), Tint);
 
 	UTexture* Colour = Blend(&Character, TEXT("face"), Load(Face.Colours[A]), Load(Face.Colours[B]), Alpha);
@@ -498,20 +546,30 @@ void UHoamatSkinPart::Surface(AHoamatCharacter& Character)
 	const float Age = Years(Character);
 	// blood and sunburn show much less through dark skin
 	const float Tone = Value(TEXT("skin_tone"));
-	const float Shows = 1 - 0.75f * Tone;
-	const float NoseShows = 1 - 0.55f * Tone;
+	const float Shows = 1 - 0.9f * Tone;
+	const float NoseShows = 1 - 0.75f * Tone;
 	const float Red = Value(TEXT("skin_redness")) * Shows;
 	const float Burn = Value(TEXT("skin_sunburn")) * Shows;
 	const float Circles = Value(TEXT("skin_circles"));
 	const float Oil = Value(TEXT("skin_roughness"));
 	const float Freckles = Value(TEXT("skin_freckles"));
 	const FName Pattern = Character.GetChoice(TEXT("skin_freckle_type"));
-	if (!Changed(TEXT("surface"), HashCombine(Hash({ Age, Red, Burn, Circles, Oil, Freckles, Tone }), GetTypeHash(Pattern))))
+	const float Relief = Data->Faces[FaceVariant(Character)].Relief;
+	const TCHAR* Masks = Pattern == TEXT("b") ? TEXT("freckles_2") : Pattern == TEXT("c") ? TEXT("freckles_3") : TEXT("freckles_1");
+	if (Freckles > 0 && !Have(Masks))
+	{
+		return;
+	}
+	if (!Changed(TEXT("surface"), HashCombine(Hash({ Age, Red, Burn, Circles, Oil, Freckles, Tone, Relief }), GetTypeHash(Pattern))))
 	{
 		return;
 	}
 
 	Scalar(TEXT("Normal Global Strength"), 1 + Age * 0.35f);
+	for (UMaterialInstanceDynamic* Material : Head)
+	{
+		Material->SetScalarParameterValue(TEXT("Normal Global Strength"), (1 + Age * 0.35f) * Relief);
+	}
 	// below zero the skin is oily and shines, above it is dry and matt
 	Scalar(TEXT("Roughness UI Multiply"), 1.06f + Oil * (Oil < 0 ? 0.3f : 0.2f) + Age * 0.04f);
 
@@ -528,6 +586,10 @@ void UHoamatSkinPart::Surface(AHoamatCharacter& Character)
 	Accent(TEXT("Ears"), 0.5f + Red * 0.25f + Burn * 0.15f, 0.5f, 0.5f);
 	Accent(TEXT("Forehead"), 0.5f + Red * 0.1f + Burn * 0.1f, 0.5f, 0.5f - Burn * 0.04f);
 	Accent(TEXT("UnderEye"), 0.5f + Circles * 0.2f, 0.5f - Circles * 0.15f, 0.5f - Circles * 0.45f);
+	// light skin has pink lips, the lips of dark skin are darker above than below
+	const float Light = FMath::Clamp((0.45f - Tone) / 0.45f, 0.f, 1.f);
+	const float Dark = FMath::Clamp((Tone - 0.4f) / 0.5f, 0.f, 1.f);
+	Accent(TEXT("Lips"), 0.5f + Light * 0.1f, 0.5f + Light * 0.06f, 0.5f);
 
 	// colour per region of the body and face, white leaves it alone
 	const auto Region = [this](std::initializer_list<const TCHAR*> Names, const FLinearColor& Colour)
@@ -543,14 +605,19 @@ void UHoamatSkinPart::Surface(AHoamatCharacter& Character)
 	Region({ TEXT("Face Frontal Main"), TEXT("Face Temporal Cheeks"), TEXT("Body Arms Main"), TEXT("Body Hands Main") }, Towards(Burnt, Burn * 0.6f));
 	Region({ TEXT("Body Neck Main"), TEXT("Body Chest") }, Towards(Burnt, Burn * 0.45f));
 	Region({ TEXT("Face Orbital Eyebags") }, Towards(FLinearColor(0.72f, 0.66f, 0.74f), Circles));
+	const auto Both = [&](const FLinearColor& OnLight, const FLinearColor& OnDark) { return Towards(OnLight, Light) * Towards(OnDark, Dark); };
+	Region({ TEXT("Face Oral Lip Upper") }, Both(FLinearColor(1.0f, 0.9f, 0.93f), FLinearColor(0.72f, 0.66f, 0.72f)));
+	Region({ TEXT("Face Oral Lip Lower") }, Both(FLinearColor(1.0f, 0.9f, 0.92f), FLinearColor(1.12f, 0.98f, 1.02f)));
+	Region({ TEXT("Face Oral Lip Corners") }, Both(FLinearColor::White, FLinearColor(0.75f, 0.68f, 0.7f)));
+	Region({ TEXT("Face Auricular Main"), TEXT("Face Auricular Inner"), TEXT("Face Auricular Outer") },
+		Both(FLinearColor(1.02f, 0.88f, 0.87f), FLinearColor(0.82f, 0.78f, 0.8f)));
 
-	const TCHAR* Masks = Pattern == TEXT("b") ? TEXT("freckles_2") : Pattern == TEXT("c") ? TEXT("freckles_3") : TEXT("freckles_1");
 	Scalar(TEXT("Freckles"), Freckles > 0 ? 1 : 0);
 	if (Freckles > 0)
 	{
 		Map(TEXT("FrecklesMask"), Texture(Masks));
 		Scalar(TEXT("FrecklesDensity"), 0.35f + Freckles * 0.5f);
-		Scalar(TEXT("FrecklesStrength"), FMath::Min(Freckles * 0.75f, 1.f));
+		Scalar(TEXT("FrecklesStrength"), FMath::Min(Freckles * 0.75f, 1.f) * (1 - 0.6f * Tone));
 		Scalar(TEXT("FrecklesSaturation"), 0.6f);
 		Scalar(TEXT("FrecklesToneShift"), 0.65f);
 	}
@@ -568,18 +635,24 @@ void UHoamatSkinPart::Eyes(AHoamatCharacter& Character)
 	for (int32 Side = 0; Side < 2; ++Side)
 	{
 		UMaterialInstanceDynamic* Eye = Materials[Side];
+		const TSharedPtr<FJsonObject> Preset = HoamatSkinStamp::Option(TEXT("skin.json"), TEXT("skin_eye_left"), Sides[Side]);
+		const int32 Pattern = Preset ? ReadNumber(*Preset, TEXT("pattern"), 0) : 0;
+		const FName Masks = *FString::Printf(TEXT("iris_m_%d"), Pattern);
+		const FName Bumps = *FString::Printf(TEXT("iris_n_%d"), Pattern);
+		if (Preset && !(int32(Have(Masks)) & int32(Have(Bumps))))
+		{
+			continue;
+		}
 		if (!Eye || !Changed(Side ? TEXT("eyeR") : TEXT("eyeL"), HashCombine(GetTypeHash(Sides[Side]), Hash({ IrisSize, White, Red, At }))))
 		{
 			continue;
 		}
-		const TSharedPtr<FJsonObject> Preset = HoamatSkinStamp::Option(TEXT("skin.json"), TEXT("skin_eye_left"), Sides[Side]);
 		if (Preset)
 		{
-			const int32 Pattern = ReadNumber(*Preset, TEXT("pattern"), 0);
 			const FVector Primary = ReadVector(*Preset, TEXT("primary"), FVector(0.2, 0.3, 0));
 			const FVector Secondary = ReadVector(*Preset, TEXT("secondary"), FVector(0.1, 0.3, 0));
-			Eye->SetTextureParameterValue(TEXT("Iris Pattern Masks"), Texture(*FString::Printf(TEXT("iris_m_%d"), Pattern)));
-			Eye->SetTextureParameterValue(TEXT("Iris Normal"), Texture(*FString::Printf(TEXT("iris_n_%d"), Pattern)));
+			Eye->SetTextureParameterValue(TEXT("Iris Pattern Masks"), Texture(Masks));
+			Eye->SetTextureParameterValue(TEXT("Iris Normal"), Texture(Bumps));
 			Eye->SetScalarParameterValue(TEXT("Iris Primary Color Hue"), Primary.X);
 			Eye->SetScalarParameterValue(TEXT("Iris Primary Color Value"), Primary.Y);
 			Eye->SetScalarParameterValue(TEXT("Iris Secondary Color Hue"), Secondary.X);
@@ -598,8 +671,18 @@ void UHoamatSkinPart::Eyes(AHoamatCharacter& Character)
 		Eye->SetScalarParameterValue(TEXT("Sclera Irritation Veins Opacity"), 0.6f + Red * 3.4f);
 		Eye->SetScalarParameterValue(TEXT("Sclera Irritation Area Size"), 0.17f + Red * 0.4f);
 	}
-	if (Teeth && Changed(TEXT("teeth"), Hash({ Yellow })))
+	const float Gap = Character.GetSlider(TEXT("skin_teeth_gap"));
+	const float Crooked = Character.GetSlider(TEXT("skin_teeth_crooked"));
+	const FName Work = Character.GetChoice(TEXT("skin_teeth_work"));
+	const bool bBraces = Character.GetChoice(TEXT("skin_braces")) == TEXT("steel");
+	if (Teeth && Changed(TEXT("teeth"), HashCombine(Hash({ Yellow, Gap, Crooked, bBraces ? 1.f : 0.f }), GetTypeHash(Work))))
 	{
+		// the widest gap is a good 2 mm
+		Teeth->SetScalarParameterValue(TEXT("HoamatGap"), Gap * 0.23f);
+		Teeth->SetScalarParameterValue(TEXT("HoamatCrooked"), Crooked);
+		Teeth->SetScalarParameterValue(TEXT("HoamatMissing"), Work == TEXT("missing") ? 1 : 0);
+		Teeth->SetScalarParameterValue(TEXT("HoamatGold"), Work == TEXT("gold") ? 1 : 0);
+		Teeth->SetScalarParameterValue(TEXT("HoamatBraces"), bBraces ? 1 : 0);
 		Teeth->SetVectorParameterValue(TEXT("Teeth Basecolor Multiply"),
 			FMath::Lerp(FLinearColor(1.08f, 1.08f, 1.1f), FLinearColor(0.84f, 0.7f, 0.47f), Yellow));
 	}
@@ -620,6 +703,32 @@ void UHoamatSkinPart::Makeup(AHoamatCharacter& Character, bool bCheap)
 		return Out;
 	};
 
+	const FString Blush = Mask(TEXT("makeup_blush"), Character.GetChoice(TEXT("makeup_blush")));
+	const FString Shadow = Mask(TEXT("makeup_eyeshadow"), Character.GetChoice(TEXT("makeup_eyeshadow")));
+	const FString Liner = Mask(TEXT("makeup_eyeliner"), Character.GetChoice(TEXT("makeup_eyeliner")));
+	const float ShadowStrength = Shadow.IsEmpty() ? 0 : Value(TEXT("makeup_eyeshadow_strength"));
+	const float LinerStrength = Liner.IsEmpty() ? 0 : Value(TEXT("makeup_eyeliner_strength"));
+	const bool bEyeMask = (ShadowStrength > 0 || LinerStrength > 0) && !bCheap;
+	const FName ShadowName = *(TEXT("eye_") + (Shadow.IsEmpty() ? FString(TEXT("SoftSmokey")) : Shadow));
+	const FName LinerName = *(TEXT("eye_") + (Liner.IsEmpty() ? FString(TEXT("ThinLiner")) : Liner));
+	bool bHere = true;
+	const auto Need = [this, &bHere](bool bNeeded, FName Name) { bHere &= !bNeeded || Have(Name); };
+	Need(Value(TEXT("makeup_foundation")) > 0, TEXT("foundation"));
+	Need(!Blush.IsEmpty(), *(TEXT("blush_") + Blush));
+	Need(Value(TEXT("makeup_lipstick")) > 0, TEXT("lips_Natural"));
+	Need(bEyeMask, ShadowName);
+	Need(bEyeMask, LinerName);
+	// the two eye masks are drawn from here, so all their pixels have to be in memory
+	if (bHere && bEyeMask && Shown >= 0 && !(int32(Arrived(Texture(ShadowName))) & int32(Arrived(Texture(LinerName)))))
+	{
+		bTextureWaits = true;
+		bHere = false;
+	}
+	if (!bHere)
+	{
+		return;
+	}
+
 	const float Foundation = Value(TEXT("makeup_foundation"));
 	Vector(TEXT("Makeup Foundation Color"), Colour(TEXT("makeup_foundation_colour")));
 	Vector(TEXT("Makeup Concealer Color"), Colour(TEXT("makeup_foundation_colour")) * 1.12f);
@@ -631,7 +740,6 @@ void UHoamatSkinPart::Makeup(AHoamatCharacter& Character, bool bCheap)
 		Map(TEXT("Makeup FoundationConcealer Mask"), Texture(TEXT("foundation")));
 	}
 
-	const FString Blush = Mask(TEXT("makeup_blush"), Character.GetChoice(TEXT("makeup_blush")));
 	Scalar(TEXT("Makeup Blusher Opacity"), Blush.IsEmpty() ? 0 : Value(TEXT("makeup_blush_strength")));
 	Vector(TEXT("Makeup Blusher Color"), Colour(TEXT("makeup_blush_colour")));
 	Scalar(TEXT("Makeup Blusher Roughness"), 0.6f);
@@ -651,10 +759,6 @@ void UHoamatSkinPart::Makeup(AHoamatCharacter& Character, bool bCheap)
 	}
 
 	// eye shadow and liner share one mask of the material, red and green, so it is put together here
-	const FString Shadow = Mask(TEXT("makeup_eyeshadow"), Character.GetChoice(TEXT("makeup_eyeshadow")));
-	const FString Liner = Mask(TEXT("makeup_eyeliner"), Character.GetChoice(TEXT("makeup_eyeliner")));
-	const float ShadowStrength = Shadow.IsEmpty() ? 0 : Value(TEXT("makeup_eyeshadow_strength"));
-	const float LinerStrength = Liner.IsEmpty() ? 0 : Value(TEXT("makeup_eyeliner_strength"));
 	Vector(TEXT("Makeup Eye Primary Color"), Colour(TEXT("makeup_eyeshadow_colour")));
 	Vector(TEXT("Makeup Eye Secondary Color"), Colour(TEXT("makeup_eyeliner_colour")));
 	Scalar(TEXT("Makeup Eye Primary Opacity"), ShadowStrength);
@@ -663,14 +767,16 @@ void UHoamatSkinPart::Makeup(AHoamatCharacter& Character, bool bCheap)
 	Scalar(TEXT("Makeup Eye Secondary Roughness"), 0.62f);
 	Scalar(TEXT("Makeup Eye Primary Metallic"), 0);
 	Scalar(TEXT("Makeup Eye Secondary Metallic"), 0);
-	if ((ShadowStrength > 0 || LinerStrength > 0) && !bCheap
-		&& Changed(TEXT("eyemask"), HashCombine(GetTypeHash(Shadow), GetTypeHash(Liner))))
+	if (bEyeMask && Changed(TEXT("eyemask"), HashCombine(GetTypeHash(Shadow), GetTypeHash(Liner))))
 	{
 		UMaterialInstanceDynamic* Tool = UMaterialInstanceDynamic::Create(Data->Tools.FindRef(TEXT("eyemask")), this);
-		UTexture2D* A = Texture(*(TEXT("eye_") + (Shadow.IsEmpty() ? FString(TEXT("SoftSmokey")) : Shadow)));
-		UTexture2D* B = Texture(*(TEXT("eye_") + (Liner.IsEmpty() ? FString(TEXT("ThinLiner")) : Liner)));
-		Ready(A);
-		Ready(B);
+		UTexture2D* A = Texture(ShadowName);
+		UTexture2D* B = Texture(LinerName);
+		if (Shown < 0)
+		{
+			Ready(A);
+			Ready(B);
+		}
 		Tool->SetTextureParameterValue(TEXT("Shadow"), A);
 		Tool->SetTextureParameterValue(TEXT("Liner"), B);
 		Tool->SetScalarParameterValue(TEXT("ShadowOn"), Shadow.IsEmpty() ? 0 : 1);
@@ -689,13 +795,299 @@ void UHoamatSkinPart::Makeup(AHoamatCharacter& Character, bool bCheap)
 	}
 }
 
+/** Over the joints dark skin is darker still and light skin pinker, without that both look like plastic */
+void UHoamatSkinPart::Joints(AHoamatCharacter& Character, TArray<FHoamatSkinMark>& Marks)
+{
+	const float Tone = Character.GetSlider(TEXT("skin_tone"));
+	const float Dark = FMath::Clamp((Tone - 0.25f) / 0.6f, 0.f, 1.f);
+	const float Light = FMath::Clamp((0.45f - Tone) / 0.45f, 0.f, 1.f);
+	const FLinearColor Skin = SkinColour(Character);
+	const FLinearColor Ink = Skin * FMath::Lerp(FMath::Lerp(FLinearColor(0.9f, 0.82f, 0.8f), FLinearColor(1.05f, 0.62f, 0.6f), Light),
+		FLinearColor(0.42f, 0.36f, 0.36f), Dark);
+	const float Strength = 0.32f + 0.3f * Light + 0.48f * Dark;
+	const auto Shade = [&](const TCHAR* Picture, const FHoamatProjection& Where, float Amount)
+	{
+		FHoamatSkinMark Mark;
+		Mark.Picture = Picture;
+		Mark.Where = Where;
+		Mark.Ink = Ink;
+		Mark.Strength = Strength * Amount;
+		Mark.bHead = false;
+		Mark.bBody = true;
+		Marks.Add(Mark);
+	};
+	for (const int32 Side : { 1, -1 })
+	{
+		const TCHAR* Suffix = Side > 0 ? TEXT("_l") : TEXT("_r");
+		const auto Bone = [this, Suffix](const TCHAR* Name) { return Anchors.Bones.FindRef(*(FString(Name) + Suffix)); };
+		FHoamatProjection Where;
+		float Width = 0;
+		if (Zone(Anchors, *(FString(TEXT("hand")) + Suffix), 0, 0, Where, Width))
+		{
+			Where.Size = FVector2D(16);
+			Where.Reach = 5;
+			Where.Facing = -0.1f;
+			Shade(TEXT("knuckles"), Where, 1);
+		}
+		Where = FHoamatProjection::Flat(Bone(TEXT("lowerarm")), FVector(Side * 0.4, -1, 0), FVector2D(11), 0, 8);
+		Where.Facing = 0;
+		Shade(TEXT("joint"), Where, 0.9f);
+		Where = FHoamatProjection::Flat(Bone(TEXT("calf")), FVector(0, 1, 0), FVector2D(14), 0, 11);
+		Shade(TEXT("joint"), Where, 0.8f);
+	}
+}
+
+/** How much hair grows where goes into the blue of the pigment texture, the material puts the strands there */
+void UHoamatSkinPart::BodyHair(AHoamatCharacter& Character, const FHoamatLook& Look, TArray<FHoamatSkinMark>& Marks)
+{
+	const float Chest = Character.GetSlider(TEXT("skin_hair_chest"));
+	const float Belly = Character.GetSlider(TEXT("skin_hair_belly"));
+	const float Arms = Character.GetSlider(TEXT("skin_hair_arms"));
+	const float Legs = Character.GetSlider(TEXT("skin_hair_legs"));
+	if (FMath::Max(FMath::Max(Chest, Belly), FMath::Max(Arms, Legs)) <= 0)
+	{
+		return;
+	}
+
+	if (!Have(TEXT("bodyhair_strands")))
+	{
+		return;
+	}
+
+	// the colour of the hair on the head, unless one is chosen for the body
+	FLinearColor Colour = FMath::Lerp(FLinearColor(0.23f, 0.15f, 0.065f), FLinearColor(0.055f, 0.027f, 0.013f),
+		FMath::Clamp(Look.HairMelanin * 2, 0.f, 1.f));
+	Colour = FMath::Lerp(Colour, FLinearColor(0.007f, 0.005f, 0.004f), FMath::Clamp(Look.HairMelanin * 2 - 1, 0.f, 1.f));
+	Colour = FMath::Lerp(Colour, FLinearColor(0.2f, 0.048f, 0.012f), FMath::Clamp(Look.HairRedness - 0.3f, 0.f, 0.7f) * (1 - Look.HairMelanin * 0.6f));
+	Colour = Colour * Look.HairDye;
+	// with dark skin the body hair is as good as black, a lighter brown would not be seen on it
+	Colour = Colour * FMath::Clamp(SkinColour(Character).GetLuminance() * 4.f, 0.15f, 1.f);
+	if (const FLinearColor* Chosen = Look.Colours.Find(TEXT("skin_hair_colour")))
+	{
+		Colour = *Chosen;
+	}
+	Vector(TEXT("HoamatHairColour"), Colour);
+	Map(TEXT("HoamatHair"), Texture(TEXT("bodyhair_strands")));
+	Body->SetTextureParameterValue(TEXT("HoamatHair"), Texture(TEXT("bodyhair_strands")));
+
+	const auto Grow = [&Marks](const TCHAR* Picture, const FHoamatProjection& Where, float Amount, bool bHead)
+	{
+		FHoamatSkinMark Mark;
+		Mark.Picture = Picture;
+		Mark.Where = Where;
+		Mark.Ink = FLinearColor(0, 0, 1);
+		Mark.Strength = Amount;
+		Mark.bPigment = true;
+		Mark.bHead = bHead;
+		Mark.bBody = true;
+		Marks.Add(Mark);
+	};
+	FHoamatProjection Where;
+	float Width = 0;
+	if (Chest > 0 && Zone(Anchors, TEXT("chest"), 0, 0, Where, Width))
+	{
+		Where.Size = FVector2D(36, 30);
+		Grow(TEXT("bodyhair_chest"), Where, Chest, true);
+	}
+	if (Belly > 0)
+	{
+		const FVector Navel = Anchors.Bones.FindRef(TEXT("spine_02"));
+		Where = FHoamatProjection::Flat(Navel + FVector(0, 11, -2), FVector(0, 1, 0), FVector2D(28, 32), 0, 14);
+		Grow(TEXT("bodyhair_belly"), Where, Belly, false);
+	}
+	const auto Limb = [this, &Grow](const TCHAR* Name, float Amount)
+	{
+		for (const TCHAR* Side : { TEXT("_l"), TEXT("_r") })
+		{
+			FHoamatProjection Round;
+			float Around = 0;
+			if (Amount > 0 && Zone(Anchors, *(FString(Name) + Side), 0, 0, Round, Around))
+			{
+				const TSharedPtr<FJsonObject> Ends = HoamatSkinStamp::Option(TEXT("tattoos.json"), TEXT("tattoos_1_zone"), *(FString(Name) + Side));
+				const double Length = FVector::Dist(Anchors.Bones.FindRef(*Ends->GetStringField(TEXT("bone"))),
+					Anchors.Bones.FindRef(*Ends->GetStringField(TEXT("to"))));
+				Round.Repeat = 1;
+				Round.Size = FVector2D(UE_TWO_PI * Round.Radius, Length * 1.05);
+				Grow(TEXT("bodyhair_limb"), Round, Amount, false);
+			}
+		}
+	};
+	Limb(TEXT("forearm"), Arms);
+	Limb(TEXT("upperarm"), Arms * 0.45f);
+	Limb(TEXT("calf"), Legs);
+	Limb(TEXT("thigh"), Legs * 0.75f);
+}
+
+/** Vitiligo and birthmarks change the colour of the skin itself, so the pores stay as they are */
+void UHoamatSkinPart::Pigment(AHoamatCharacter& Character, TArray<FHoamatSkinMark>& Marks)
+{
+	// what skin without pigment looks like, and how light the own skin is on average
+	const FLinearColor Skin = SkinColour(Character);
+	Scalar(TEXT("HoamatLum"), Skin.GetLuminance());
+	Vector(TEXT("HoamatPale"), Data->Tones[0].Colour * FLinearColor(1.12f, 1.04f, 1.02f));
+
+	const float Amount = Character.GetSlider(TEXT("skin_vitiligo"));
+	const float Strength = Character.GetSlider(TEXT("skin_vitiligo_strength"));
+	const TSharedPtr<FJsonObject> Pattern = HoamatSkinStamp::Option(TEXT("skin.json"), TEXT("skin_vitiligo_pattern"),
+		Character.GetChoice(TEXT("skin_vitiligo_pattern")));
+	if (Amount > 0 && Strength > 0 && Pattern)
+	{
+		const auto Patch = [&](const FHoamatProjection& Where, int32 Variant, bool bMirrored, bool bHead, bool bBody)
+		{
+			FHoamatSkinMark Mark;
+			Mark.Picture = *FString::Printf(TEXT("vitiligo_%d"), Variant);
+			Mark.Mask = Mark.Picture;
+			Mark.Where = Where;
+			// the two sides are near mirror images of each other
+			Mark.Where.Size.X *= bMirrored ? -1 : 1;
+			Mark.Ink = FLinearColor(1, 0, 0);
+			Mark.Strength = Strength;
+			Mark.Boost = 255;
+			Mark.Cut = FMath::Lerp(0.88f, 0.2f, Amount);
+			Mark.bPigment = true;
+			Mark.bHead = bHead;
+			Mark.bBody = bBody;
+			Marks.Add(Mark);
+		};
+		FString Only;
+		Pattern->TryGetStringField(TEXT("side"), Only);
+		const TArray<TSharedPtr<FJsonValue>>* Sites = nullptr;
+		Pattern->TryGetArrayField(TEXT("sites"), Sites);
+		for (int32 Index = 0; Sites && Index < Sites->Num(); ++Index)
+		{
+			const FString Site = (*Sites)[Index]->AsString();
+			// left is +1: the own left of the person
+			for (const int32 Side : { 1, -1 })
+			{
+				const bool bLeft = Side > 0;
+				if (!Only.IsEmpty() && (Only == TEXT("l")) != bLeft)
+				{
+					continue;
+				}
+				const TCHAR* Suffix = bLeft ? TEXT("_l") : TEXT("_r");
+				const auto Bone = [this, Suffix](const TCHAR* Name) { return Anchors.Bones.FindRef(*(FString(Name) + Suffix)); };
+				FHoamatProjection Where;
+				float Width = 0;
+				if (Site == TEXT("eyes"))
+				{
+					Patch(OnFace(Anchors, Side * 0.52, 0.05, 1.25, 1.1, 0), 1, !bLeft, true, false);
+				}
+				else if (Site == TEXT("mouth") && (bLeft || !Only.IsEmpty()))
+				{
+					// one side only: the patch stops short of the middle of the lips
+					Patch(OnFace(Anchors, Only.IsEmpty() ? 0 : Side * 0.45, 1.18, Only.IsEmpty() ? 1.9 : 1.4, 1.5, 0), 2, false, true, false);
+				}
+				else if (Site == TEXT("forehead"))
+				{
+					Patch(OnFace(Anchors, Side * 0.75, -1.05, 1.5, 1.2, 0), 3, !bLeft, true, false);
+				}
+				else if (Site == TEXT("neck"))
+				{
+					if (Zone(Anchors, TEXT("neck"), Side * 0.3f, 0, Where, Width))
+					{
+						Where.Size = FVector2D(11);
+						Patch(Where, 3, !bLeft, true, true);
+					}
+				}
+				else if (Site == TEXT("hands"))
+				{
+					if (Zone(Anchors, *(FString(TEXT("hand")) + Suffix), 0, -0.1f, Where, Width))
+					{
+						Where.Size = FVector2D(19);
+						Where.Reach = 6;
+						Where.Facing = -0.35f;
+						Patch(Where, 2, !bLeft, false, true);
+					}
+				}
+				else if (Site == TEXT("elbows"))
+				{
+					Where = FHoamatProjection::Flat(Bone(TEXT("lowerarm")), FVector(Side * 0.4, -1, 0), FVector2D(14), 0, 8);
+					Where.Facing = -0.1f;
+					Patch(Where, 1, !bLeft, false, true);
+				}
+				else if (Site == TEXT("knees"))
+				{
+					Where = FHoamatProjection::Flat(Bone(TEXT("calf")), FVector(0, 1, 0), FVector2D(17), 0, 11);
+					Patch(Where, 3, !bLeft, false, true);
+				}
+				else if (Site == TEXT("feet"))
+				{
+					Where = FHoamatProjection::Flat(Bone(TEXT("foot")), FVector(0, 0.4, 1), FVector2D(20), 0, 12);
+					Where.Down = FVector(0, -1, 0);
+					Where.Facing = -0.2f;
+					Patch(Where, 2, !bLeft, false, true);
+				}
+				else if (Site == TEXT("chest") || Site == TEXT("back"))
+				{
+					const bool bBack = Site == TEXT("back");
+					if (Zone(Anchors, *Site, Side * 0.35f * (bBack ? -1 : 1), bBack ? 0.3f : -0.35f, Where, Width))
+					{
+						Where.Size = FVector2D(19);
+						Patch(Where, bBack ? 1 : 2, !bLeft, false, true);
+					}
+				}
+			}
+		}
+	}
+
+	const FName Kind = Character.GetChoice(TEXT("skin_birthmark"));
+	const TSharedPtr<FJsonObject> Look = HoamatSkinStamp::Option(TEXT("skin.json"), TEXT("skin_birthmark"), Kind);
+	const TSharedPtr<FJsonObject> Place = HoamatSkinStamp::Option(TEXT("skin.json"), TEXT("skin_birthmark_place"),
+		Character.GetChoice(TEXT("skin_birthmark_place")));
+	const float Seen = Character.GetSlider(TEXT("skin_birthmark_strength"));
+	if (Kind == TEXT("none") || Kind.IsNone() || !Look || !Place || Seen <= 0)
+	{
+		return;
+	}
+	Vector(TEXT("HoamatMark"), FLinearColor(ReadVector(*Look, TEXT("tint"), FVector(0.7, 0.55, 0.45))));
+	const float X = Character.GetSlider(TEXT("skin_birthmark_x"));
+	const float Y = Character.GetSlider(TEXT("skin_birthmark_y"));
+	const float Size = FMath::Clamp(Character.GetSlider(TEXT("skin_birthmark_size")), 0.f, 1.f);
+	const float Turn = Character.GetSlider(TEXT("skin_birthmark_turn")) * UE_PI;
+	FHoamatSkinMark Mark;
+	FString ZoneName;
+	if (Place->TryGetStringField(TEXT("zone"), ZoneName))
+	{
+		float Width = 0;
+		if (!Zone(Anchors, *ZoneName, X, Y, Mark.Where, Width))
+		{
+			return;
+		}
+		Mark.Where.Size = FVector2D(FMath::Lerp(2.5f, 18.f, Size));
+		Mark.Where.Turn = Turn;
+		Mark.bBody = true;
+	}
+	else
+	{
+		const FVector At = ReadVector(*Place, TEXT("face"), FVector::ZeroVector);
+		const double Wide = FMath::Lerp(0.3, 1.7, Size);
+		Mark.Where = OnFace(Anchors, At.X + X * 0.4, At.Y - Y * 0.4, Wide, Wide, Turn);
+	}
+	Mark.Picture = *(TEXT("birthmark_") + Kind.ToString());
+	Mark.Ink = FLinearColor(0, 1, 0);
+	Mark.Strength = Seen;
+	Mark.bPigment = true;
+	Marks.Add(Mark);
+	double Raised = 0;
+	if (Look->TryGetNumberField(TEXT("raised"), Raised))
+	{
+		Mark.Picture = *(TEXT("birthmarkh_") + Kind.ToString());
+		Mark.Strength = Raised * Seen * 0.5f;
+		Mark.bPigment = false;
+		Mark.bRelief = true;
+		Marks.Add(Mark);
+	}
+}
+
 /** Everything that is drawn into the skin: tattoos, face paint, scars, moles, stubble dots and lip liner */
-void UHoamatSkinPart::Layers(AHoamatCharacter& Character, bool bCheap)
+void UHoamatSkinPart::Layers(AHoamatCharacter& Character, const FHoamatLook& Look, bool bCheap)
 {
 	TArray<FHoamatSkinMark> Marks;
 	const auto Value = [&Character](const FString& Id) { return Character.GetSlider(*Id); };
 	const auto Choice = [&Character](const FString& Id) { return Character.GetChoice(*Id); };
 	const FLinearColor Skin = SkinColour(Character);
+
+	Joints(Character, Marks);
 
 	// age: folds where a face gets them, as relief with a little shade in them
 	const float Old = Years(Character);
@@ -859,6 +1251,9 @@ void UHoamatSkinPart::Layers(AHoamatCharacter& Character, bool bCheap)
 		Marks.Add(Mark);
 	}
 
+	Pigment(Character, Marks);
+	BodyHair(Character, Look, Marks);
+
 	const float Liner = Value(TEXT("makeup_lipliner"));
 	const FLinearColor LinerColour = Character.GetColour(TEXT("makeup_lipliner_colour"));
 
@@ -866,6 +1261,7 @@ void UHoamatSkinPart::Layers(AHoamatCharacter& Character, bool bCheap)
 	for (const FHoamatSkinMark& Mark : Marks)
 	{
 		All = HashCombine(All, HashCombine(GetTypeHash(Mark.Picture), GetTypeHash(Mark.Where.Origin)));
+		All = HashCombine(All, GetTypeHash(Mark.Where.Front));
 		All = HashCombine(All, Hash({ Mark.Strength, Mark.Blur, Mark.Cut, float(Mark.Where.Size.X), Mark.Where.Turn, Mark.Where.Angle, float(Mark.Where.Repeat) }));
 		All = HashCombine(All, Hash(Mark.Ink));
 	}
@@ -911,7 +1307,7 @@ void UHoamatSkinPart::Draw(AHoamatCharacter& Character, double Budget)
 				const bool bHeadMesh = Index % 2 == 0;
 				if (bHeadMesh ? Mark.bHead : Mark.bBody)
 				{
-					const int32 Size = Mark.bRelief ? ReliefSize : bHeadMesh ? HeadInkSize : BodySize;
+					const int32 Size = Mark.bRelief ? ReliefSize : Mark.bPigment ? PigmentSize : bHeadMesh ? HeadInkSize : BodySize;
 					Out[Index] = HoamatSkinStamp::Project(bHeadMesh ? *HeadSurface : *BodySurface, Mark.Where, FVector2D(Size));
 				}
 			}
@@ -921,17 +1317,17 @@ void UHoamatSkinPart::Draw(AHoamatCharacter& Character, double Budget)
 	const int32 Buffer = Shown == 0 ? 1 : 0;
 	const bool bNow = Budget == TNumericLimits<double>::Max();
 
-	// one ink and one relief texture per mesh, made when the first mark needs it
-	const auto Canvas = [this, &Character, Buffer](bool bHeadMesh, bool bRelief)
+	// ink, relief and pigment texture per mesh, made when the first mark needs it
+	const auto Canvas = [this, &Character, Buffer](bool bHeadMesh, bool bRelief, bool bPigment = false)
 	{
-		const FName Name = bHeadMesh ? (bRelief ? TEXT("headRelief") : TEXT("headInk")) : (bRelief ? TEXT("bodyRelief") : TEXT("bodyInk"));
+		const FName Name = *(FString(bHeadMesh ? TEXT("head") : TEXT("body")) + (bRelief ? TEXT("Relief") : bPigment ? TEXT("Pigment") : TEXT("Ink")));
 		if (const TObjectPtr<UTextureRenderTarget2D>* Found = Used.Find(Name))
 		{
 			return Found->Get();
 		}
-		const int32 Size = bRelief ? ReliefSize : bHeadMesh ? HeadInkSize : BodySize;
-		UTextureRenderTarget2D* Out = Target(&Character, FName(Name, NAME_EXTERNAL_TO_INTERNAL(Buffer)), Size, !bRelief);
-		// ink: nothing drawn and all of the skin showing. relief: level.
+		const int32 Size = bRelief ? ReliefSize : bPigment ? PigmentSize : bHeadMesh ? HeadInkSize : BodySize;
+		UTextureRenderTarget2D* Out = Target(&Character, FName(Name, NAME_EXTERNAL_TO_INTERNAL(Buffer)), Size, !bRelief && !bPigment);
+		// ink: nothing drawn and all of the skin showing. relief: level. pigment: none changed.
 		UKismetRenderingLibrary::ClearRenderTarget2D(&Character, Out, bRelief ? FLinearColor(0.5f, 0, 0, 1) : FLinearColor(0, 0, 0, 1));
 		Used.Add(Name, Out);
 		return Out;
@@ -953,6 +1349,10 @@ void UHoamatSkinPart::Draw(AHoamatCharacter& Character, double Budget)
 		}
 		const TArray<FCanvasUVTri>& All = Triangles[Step];
 		const FHoamatSkinMark& Mark = Drawing[Step / 2];
+		if (All.Num() && (!Have(Mark.Picture) || (!Mark.Mask.IsNone() && !Have(Mark.Mask))))
+		{
+			return;
+		}
 		UTexture2D* Picture = All.Num() ? Texture(Mark.Picture) : nullptr;
 		if (!Picture)
 		{
@@ -974,7 +1374,7 @@ void UHoamatSkinPart::Draw(AHoamatCharacter& Character, double Budget)
 			{
 				return;
 			}
-			Stamp = UMaterialInstanceDynamic::Create(Data->Tools.FindRef(Mark.bRelief ? TEXT("relief") : TEXT("stamp")), this);
+			Stamp = UMaterialInstanceDynamic::Create(Data->Tools.FindRef(Mark.bRelief ? TEXT("relief") : Mark.bPigment ? TEXT("pigment") : TEXT("stamp")), this);
 			Stamp->SetTextureParameterValue(TEXT("Picture"), Picture);
 			if (Shape)
 			{
@@ -987,13 +1387,13 @@ void UHoamatSkinPart::Draw(AHoamatCharacter& Character, double Budget)
 			Stamp->SetScalarParameterValue(TEXT("Shaped"), Mark.Mask == TEXT("stubble_region") ? 1 : 0);
 			// faint spots of the mole picture are as dark as the others once they show
 			// and fine lines of a tattoo would pale away in the smaller mips
-			Stamp->SetScalarParameterValue(TEXT("Boost"), Mark.Picture == TEXT("moles") ? 3
+			Stamp->SetScalarParameterValue(TEXT("Boost"), Mark.Boost > 0 ? Mark.Boost : Mark.Picture == TEXT("moles") ? 3
 				: Mark.Picture.ToString().StartsWith(TEXT("tattoo_")) || Mark.Picture == TEXT("stubble") ? 1.6f : 1);
 			Stamp->SetVectorParameterValue(TEXT("Tiles"), FLinearColor(Mark.Tiles.X, Mark.Tiles.Y, 0, 0));
 			Stamp->SetScalarParameterValue(TEXT("Band"), Mark.Where.Repeat ? 1 : 0);
 		}
 		const int32 Count = FMath::Min(Piece, All.Num() - Sent);
-		HoamatSkinStamp::Draw(&Character, Canvas(Step % 2 == 0, Mark.bRelief), Stamp,
+		HoamatSkinStamp::Draw(&Character, Canvas(Step % 2 == 0, Mark.bRelief, Mark.bPigment), Stamp,
 			Count == All.Num() ? All : TArray<FCanvasUVTri>(All.GetData() + Sent, Count));
 		if ((Sent += Count) >= All.Num())
 		{
@@ -1006,6 +1406,10 @@ void UHoamatSkinPart::Draw(AHoamatCharacter& Character, double Budget)
 	if (DrawingLiner > 0)
 	{
 		// the outline of the lips, straight in the texture space of the face
+		if (!Have(TEXT("lips_Natural")))
+		{
+			return;
+		}
 		UTexture2D* Lips = Texture(TEXT("lips_Natural"));
 		if (bNow)
 		{
@@ -1028,20 +1432,21 @@ void UHoamatSkinPart::Draw(AHoamatCharacter& Character, double Budget)
 		Pair.Value->UpdateResourceImmediate(false);
 	}
 
-	const auto Show = [this](UMaterialInstanceDynamic* Material, const TCHAR* InkName, const TCHAR* ReliefName)
+	const auto Show = [this](UMaterialInstanceDynamic* Material, const TCHAR* Mesh)
 	{
-		const TObjectPtr<UTextureRenderTarget2D>* Ink = Used.Find(InkName);
-		const TObjectPtr<UTextureRenderTarget2D>* Relief = Used.Find(ReliefName);
-		Material->SetScalarParameterValue(TEXT("HoamatInkOn"), Ink ? 1 : 0);
-		Material->SetScalarParameterValue(TEXT("HoamatReliefOn"), Relief ? 1 : 0);
-		if (Ink) { Material->SetTextureParameterValue(TEXT("HoamatInk"), *Ink); }
-		if (Relief) { Material->SetTextureParameterValue(TEXT("HoamatRelief"), *Relief); }
+		for (const TCHAR* Layer : { TEXT("Ink"), TEXT("Relief"), TEXT("Pigment") })
+		{
+			const TObjectPtr<UTextureRenderTarget2D>* Drawn = Used.Find(*(FString(Mesh) + Layer));
+			const FString Parameter = FString(TEXT("Hoamat")) + Layer;
+			Material->SetScalarParameterValue(*(Parameter + TEXT("On")), Drawn ? 1 : 0);
+			if (Drawn) { Material->SetTextureParameterValue(*Parameter, *Drawn); }
+		}
 	};
 	for (UMaterialInstanceDynamic* Material : Head)
 	{
-		Show(Material, TEXT("headInk"), TEXT("headRelief"));
+		Show(Material, TEXT("head"));
 	}
-	Show(Body, TEXT("bodyInk"), TEXT("bodyRelief"));
+	Show(Body, TEXT("body"));
 	Shown = Buffer;
 	bDrawing = false;
 }

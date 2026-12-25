@@ -31,6 +31,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Hoamat")
 	static void AddOverlay(UMaterialInstanceConstant* Material, const FString& Folder);
 
+	/** Gives the teeth material nodes that move single teeth and put gold or braces on them */
+	UFUNCTION(BlueprintCallable, Category = "Hoamat")
+	static void AddTeeth(UMaterialInstanceConstant* Material, const FString& Folder);
+
 	/** Keeps the rest shape of the skin in the data, to place tattoos and marks by */
 	UFUNCTION(BlueprintCallable, Category = "Hoamat")
 	static void SaveSurfaces(UHoamatSkinData* Data, USkeletalMesh* Face, USkeletalMesh* Body);

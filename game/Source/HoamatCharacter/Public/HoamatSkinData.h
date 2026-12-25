@@ -55,6 +55,10 @@ struct FHoamatFaceVariant
 	/** Material parameter to texture: normal, cavity and wrinkle maps */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skin")
 	TMap<FName, TSoftObjectPtr<UTexture2D>> Maps;
+
+	/** Depth of the normal map, below 1 calms a face with hard ridges */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Skin")
+	float Relief = 1;
 };
 
 /** The skin surface of one mesh in its rest shape, to draw tattoos and marks into its texture space */
