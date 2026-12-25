@@ -73,11 +73,12 @@ def pierced(G, holes, lines, area, style):
     return holes
 
 
-def banks(bare, G, holes, kept, lines, portals, area, style, fall=1.6):
+def banks(bare, G, holes, kept, lines, portals, area, style, houses=None, fall=1.6):
     """Natural banks at the ends of the front walls instead of single high terrain points: they fall 1 : 1.6 and leave
     the verges of all open roads free. Before the wall they start lower: a point as high as the wall would be a sharp
-    pyramid beside the road, so points that were raised above the `bare` land for the tube come down too. Nothing is
-    raised beside a house (`kept`) and under or beside a bridge."""
+    pyramid beside the road, so points that were raised above the `bare` land for the tube come down too. The height that is
+    added runs out to nothing at the outer edge, also on falling land. Nothing is raised beside a house (`kept`, and 3 m from
+    the foot points in `houses`) and under or beside a bridge."""
     if not portals:
         return G
     st, cell = style['tunnel'], area['cell']
@@ -89,6 +90,7 @@ def banks(bare, G, holes, kept, lines, portals, area, style, fall=1.6):
     tree, G, count, less = cKDTree(roads[:, :2]), G.copy(), 0, 0
     filled = G > bare + .05
     near_house = nd.binary_dilation(kept, iterations=2)
+    land, feet = G.copy(), None if houses is None else cKDTree(houses[:, :2])
     for p in portals:
         across = np.array([-p['t'][1], p['t'][0]])
         for side in (-1, 1):
@@ -109,10 +111,14 @@ def banks(bare, G, holes, kept, lines, portals, area, style, fall=1.6):
                     for k in tree.query_ball_point(q, 14.):
                         free = np.hypot(*(roads[k, :2] - q)) - roads[k, 3] - 1.2 - .7 * cell
                         want = min(want, roads[k, 2] - .3 + max(free, 0) / 1.4)
+                    down, more = want, (st['roof'] + 1) * (1 - np.hypot(*(q - end)) / reach)
+                    if feet:
+                        more = min(more, (feet.query(q)[0] - 3) / fall)
+                    want = min(want, land[r, c] + max(more, 0))
                     if want > G[r, c]:
                         G[r, c], count, filled[r, c] = want, count + 1, False
                     elif filled[r, c] and (q - end) @ p['t'] < 1.5 * cell and np.hypot(*(q - end)) < reach:
-                        G[r, c], less = max(want, bare[r, c]), less + 1
+                        G[r, c], less = max(down, bare[r, c]), less + 1
     print('banks at tunnel portals:', count, 'terrain points raised,', less, 'lowered')
     return G
 
