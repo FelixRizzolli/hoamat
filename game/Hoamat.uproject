@@ -45,6 +45,11 @@
 			"LoadingPhase": "Default"
 		},
 		{
+			"Name": "HoamatTogether",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "Hoamat",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"

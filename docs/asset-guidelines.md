@@ -18,6 +18,7 @@ Every asset follows these rules, so that work done in parallel fits together.
 | `HoamatPlayer` | Persons on foot: movement, camera, hands, getting into vehicles, using things | Engine only |
 | `HoamatSave` | Saved games, settings, keys, playtime, what is broken, police attention | Engine only |
 | `HoamatUI` | All screens, driving display, map, photo mode | `HoamatVehicles`, `HoamatSave` |
+| `HoamatTogether` | Links between the modules, one file per link; compiled only for modules that are there | `HoamatVehicles` |
 | `Hoamat` | Game rules, player | `HoamatWorld`, `HoamatVehicles`, `HoamatPlayer`, `HoamatSave`, `HoamatUI` |
 | `HoamatEditor` | Import tools, never shipped | `HoamatWorld` |
 
