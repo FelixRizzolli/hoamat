@@ -50,10 +50,10 @@ foreach ($step in $steps) {
     Remove-Item $log -ErrorAction SilentlyContinue
     $env:HOAMAT_BAKE = $step
     $run = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -ArgumentList ($arguments + "-abslog=`"$log`"")
-    $peak = 0
+    $peak = [long]0
     while (-not $run.HasExited) {
         $run.Refresh()
-        $peak = [Math]::Max($peak, $run.PrivateMemorySize64)
+        $peak = [Math]::Max($peak, [long]$run.PrivateMemorySize64)
         # better to stop than to fill the disk; this is the editor started above and no other
         if ($peak -gt $MaxMemoryGB * 1GB) { Stop-Process -Id $run.Id -Force }
         Start-Sleep -Seconds 2
