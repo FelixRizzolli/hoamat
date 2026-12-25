@@ -474,6 +474,12 @@ bool UHoamatPlayerControls::SetSaveData(const TArray<uint8>& Data)
 	{
 		return false;
 	}
+	APawn* Pawn = Player()->GetPawn();
+	if (Save.bInVehicle && !Person && Pawn)
+	{
+		// the map is new, and nobody has been in the vehicle yet
+		Spawn(Pawn->GetActorTransform());
+	}
 	if (Save.bInVehicle && Person)
 	{
 		// the vehicles are loaded by their own module; this finds the one the player sat in
@@ -485,6 +491,12 @@ bool UHoamatPlayerControls::SetSaveData(const TArray<uint8>& Data)
 				return Person->GetRider()->SitIn(Each.Get(), Save.Seat);
 			}
 		}
+	}
+	if (Save.bInVehicle && Pawn && !Cast<AHoamatPerson>(Pawn))
+	{
+		// the vehicle is there, but not in the list yet; he takes his seat with the next frame
+		Person->GetInteractor()->Items = Save.Items;
+		return true;
 	}
 	StartOnFoot(Save.Person.Feet, Save.Person.Yaw);
 	Person->Load(Save.Person);
