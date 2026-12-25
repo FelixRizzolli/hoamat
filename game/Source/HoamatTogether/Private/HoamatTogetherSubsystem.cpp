@@ -320,7 +320,7 @@ void UHoamatTogetherSubsystem::Connect()
 		GAreScreenMessagesEnabled = false;	// the notes of the engine about shadows and memory are not for the player; they stay in the log
 	}
 	using FMake = TUniquePtr<FTogetherLink> (*)(UHoamatTogetherSubsystem&);
-	for (const FMake Make : { &MakeLevelsLink, &MakeTasksLink, &MakeSoundLink, &MakePlayerLink, &MakePeopleLink, &MakeTrafficLink, &MakeScreensLink, &MakeDestructionLink, &MakeHornLink, &MakeAnimalsLink, &MakeSaveLink })
+	for (const FMake Make : { &MakeLevelsLink, &MakeTasksLink, &MakeSoundLink, &MakePlayerLink, &MakePeopleLink, &MakeTrafficLink, &MakeScreensLink, &MakeDestructionLink, &MakeHornLink, &MakeFieldsLink, &MakeAnimalsLink, &MakeSaveLink })
 	{
 		if (TUniquePtr<FTogetherLink> Link = Make(*this))
 		{
