@@ -57,8 +57,13 @@ All sounds are generated while the game runs. Engines, grounds, breaking things,
 described in `game/Content/Hoamat/Sound/*.json`. `tools\test-sound.ps1` checks them without a window and
 writes every sound to `build\sound-test` for listening. The vehicle radio plays the scores in `music.json` and
 shows the spoken items of `radio.json` as subtitles.
+
 The settings and keys are described in `game/Content/Hoamat/Save/settings.json` and `controls.json`, the
 numbers for saving in `save.json`. `tools\test-save.ps1` checks saving, loading and the settings.
+
+The game starts with the title screen; in the editor, Play starts in the open map. Pause, map, notebook, help and photo mode:
+Escape, M, N, F1 and P. How the interface looks and how to add to it: [docs/interface.md](docs/interface.md).
+`tools\test-ui.ps1` checks it, with `-Shots` it takes a picture of every screen.
 
 ## Walk
 
@@ -85,9 +90,6 @@ camera, poses), `rides.json` (seats and ways of getting in), `interactions.json`
 use) and `texts.csv`. The body is the mannequin of the engine; `tools\get-mannequin.ps1` copies it from the installed engine, run it once. Most of it is not in the repo because of its licence.
 Another body goes to `AHoamatPerson::SetBody`, see `HoamatPersonBody.h`.
 `tools\test-walking.ps1` walks a test course without a window, `-Look` adds screenshots.
-The game starts with the title screen; in the editor, Play starts in the open map. Pause, map, notebook, help and photo mode:
-Escape, M, N, F1 and P. How the interface looks and how to add to it: [docs/interface.md](docs/interface.md).
-`tools\test-ui.ps1` checks it, with `-Shots` it takes a picture of every screen.
 
 ## Rebuild a detailed area
 
