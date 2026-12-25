@@ -1,0 +1,103 @@
+{
+ "_": "Sound of each vehicle. Keys are the vehicle names of vehicles.json (DA_<name>). Engine values: HoamatSound/Private/Dsp/EngineSynth.h. Positions in cm like the vehicle data: X forward, Y right, Z up from the ground at the centre. loudness: dB at 7.5 m under full load near top speed of the engine, sets the gain in the game. source: r = read in a source, c = common knowledge of the type, e = estimated by ear description or by size.",
+ "Golf": {
+  "about": "Golf I GTI 1.6, EA827 four-cylinder in line, 1588 cc, 1-3-4-2, K-Jetronic, two silencers. Bright and rasping, dry intake snarl.",
+  "engine": { "norm": 0.4082, "firing": [0, 180, 360, 540], "cylinders": 4, "headerMs": [0, 0.25, 0.35, 0.1], "idleRpm": 900, "maxRpm": 6900, "spread": 0.06, "jitterIdle": 0.13, "jitterLoad": 0.04, "missIdle": 0.02, "hunt": 0.012,
+   "blowMs": 0.9, "push": 0.35, "flowNoise": 0.3, "pipeMs": [12.5, 12.5], "pipeReturn": 0.52, "silencerHz": 430, "open": 0.10, "ringHz": [105, 215, 640], "ringQ": [2.2, 2.5, 1.8], "ringGain": [0.5, 0.5, 0.35], "radiateHz": 520, "drive": 1.4, "crackle": 0.35,
+   "intake": 0.75, "intakeHz": [240, 560], "intakeQ": 1.8, "intakeNoise": 0.45, "valve": 0.35, "valveHz": [2100, 3700, 6100], "gear": 0.22, "gearTeeth": [17, 29], "starter": 0.45, "starterHz": 560 },
+  "tyre": { "level": 0.95, "wheelbase": 2.4, "squealHz": 840, "wind": 1.15 },
+  "cabin": [850, 0.55, 82, 0.8], "closed": 1, "engineAt": [150, 0, 65], "exhaustAt": [-185, -40, 28], "radio": [140, 7500, 210, 0.45, 0.6], "loudness": 80, "horn": "HornTwin", "indicator": "IndicatorRelay", "door": "DoorLight"
+ },
+ "Audi": {
+  "about": "RS 6 Avant 4.0 TFSI, 90 degree V8 with cross-plane crank, 1-3-7-2-6-5-4-8, two turbos between the banks. The banks fire at 90, 180, 270 and 180 degrees: half orders, the burble.",
+  "engine": { "norm": 0.418, "firing": [0, 90, 180, 270, 360, 450, 540, 630], "cylinders": 8, "bank": [0, 0, 1, 0, 1, 1, 0, 1], "headerMs": [0, 0.5, 0.2, 0.9, 0.1, 0.7, 0.4, 0.3], "idleRpm": 700, "maxRpm": 6800, "spread": 0.05, "jitterIdle": 0.08, "jitterLoad": 0.03, "hunt": 0.006,
+   "blowMs": 1.7, "push": 0.55, "flowNoise": 0.35, "pipeMs": [17, 20.5], "pipeReturn": 0.55, "bankGain": [1, 0.74], "silencerHz": 250, "open": 0.05, "ringHz": [62, 128, 330], "ringQ": [1.8, 2, 2], "ringGain": [0.9, 0.6, 0.35], "radiateHz": 330, "drive": 1.7, "crackle": 0.95,
+   "intake": 0.3, "intakeHz": [150, 380], "intakeQ": 1.6, "intakeNoise": 0.5, "valve": 0.13, "valveHz": [2600, 4400, 7200], "gear": 0.03, "gearTeeth": [37, 41], "turbo": 0.3, "turboHz": 2600, "turboLag": 0.55, "whoosh": 0.7, "blowOff": 0.35, "starter": 0.35, "starterHz": 480 },
+  "tyre": { "level": 1.2, "wheelbase": 2.93, "squealHz": 700, "wind": 0.75 },
+  "cabin": [420, 0.32, 62, 0.8], "closed": 1, "engineAt": [165, 0, 70], "exhaustAt": [-240, 0, 32], "radio": [45, 14000, 90, 0.25, 0.1], "loudness": 84, "horn": "HornTwinDeep", "indicator": "IndicatorSoft", "door": "DoorHeavy"
+ },
+ "Fendt": {
+  "about": "Fendt 211 F Vario, three-cylinder AGCO Power turbo diesel, 3.3 l, 108 x 120 mm (r), 1-2-3 every 240 degrees, stepless gearbox with hydraulic hum. Beat of 1.5 per turn.",
+  "engine": { "norm": 0.29, "firing": [0, 240, 480], "cylinders": 3, "headerMs": [0, 0.3, 0.6], "idleRpm": 800, "maxRpm": 2300, "diesel": 1, "spread": 0.05, "jitterIdle": 0.04, "jitterLoad": 0.02, "hunt": 0.005,
+   "blowMs": 2.4, "push": 0.5, "flowNoise": 0.22, "pipeMs": [8.5, 8.5], "pipeReturn": 0.45, "silencerHz": 330, "open": 0.10, "ringHz": [88, 190, 420], "ringQ": [2, 2.2, 2], "ringGain": [0.7, 0.5, 0.3], "radiateHz": 380, "drive": 1.2,
+   "intake": 0.22, "intakeHz": [130, 330], "intakeNoise": 0.3, "valve": 0.35, "valveHz": [1500, 2700, 4300], "knock": 1.35, "knockHz": [820, 1550, 2650], "knockMs": 1.3, "fan": 0.12, "fanBlades": 9, "fanRatio": 1.15,
+   "gear": 0.35, "gearTeeth": [31, 47], "turbo": 0.10, "turboHz": 1900, "turboLag": 0.9, "whoosh": 0.4, "starter": 0.5, "starterHz": 390 },
+  "tyre": { "level": 0.9, "lugsPerMetre": 6.2, "lug": 0.9, "wheelbase": 2.3, "squealHz": 520, "wind": 0.9 },
+  "cabin": [520, 0.4, 70, 0.9], "closed": 0.85, "engineAt": [120, 0, 105], "exhaustAt": [60, 62, 245], "radio": [180, 6500, 260, 0.4, 0.7], "loudness": 82, "horn": "HornSingle", "indicator": "IndicatorRelay", "door": "DoorCab"
+ },
+ "CityCar": {
+  "about": "Invented small car with a 1.1 l four-cylinder. Harmless and thin.",
+  "engine": { "norm": 0.6017, "firing": [0, 180, 360, 540], "cylinders": 4, "headerMs": [0, 0.1, 0.12, 0.05], "idleRpm": 850, "maxRpm": 6000, "jitterIdle": 0.08, "blowMs": 0.8, "push": 0.3, "pipeMs": [10, 10], "pipeReturn": 0.4, "silencerHz": 300, "open": 0.05, "ringHz": [130, 270, 700], "ringGain": [0.3, 0.3, 0.1], "radiateHz": 500,
+   "intake": 0.5, "intakeHz": [210, 480], "valve": 0.35, "gear": 0.18, "gearTeeth": [17, 27] },
+  "tyre": { "level": 0.9, "squealHz": 880 }, "cabin": [700, 0.45, 88, 0.7], "closed": 1, "engineAt": [130, 0, 60], "exhaustAt": [-180, 40, 28], "radio": [120, 9500, 180, 0.35, 0.3], "loudness": 76, "horn": "HornSingle", "indicator": "IndicatorRelay", "door": "DoorLight"
+ },
+ "Fiat500": {
+  "about": "Fiat 500 F, 499 cc, two cylinders in line behind the rear axle, both pistons move together: one ignition per turn, even. Air blower, tinny body.",
+  "engine": { "norm": 0.4177, "firing": [0, 360], "cylinders": 2, "headerMs": [0, 0.15], "idleRpm": 900, "maxRpm": 5000, "spread": 0.10, "jitterIdle": 0.20, "jitterLoad": 0.07, "missIdle": 0.05, "hunt": 0.03,
+   "blowMs": 1.0, "push": 0.3, "flowNoise": 0.3, "pipeMs": [5.2, 5.2], "pipeReturn": 0.5, "silencerHz": 560, "open": 0.18, "ringHz": [150, 340, 880], "ringQ": [2, 2.4, 2.2], "ringGain": [0.5, 0.6, 0.4], "radiateHz": 560, "drive": 1.5, "crackle": 0.25,
+   "intake": 0.5, "intakeHz": [280, 620], "intakeNoise": 0.4, "valve": 0.7, "valveHz": [1900, 3300, 5200], "fan": 0.55, "fanBlades": 15, "fanRatio": 1.7, "gear": 0.45, "gearTeeth": [13, 21], "starter": 0.5, "starterHz": 430 },
+  "tyre": { "level": 0.7, "wheelbase": 1.84, "squealHz": 960, "wind": 1.2 }, "cabin": [1300, 0.75, 105, 0.7], "closed": 0.9, "engineAt": [-125, 0, 50], "exhaustAt": [-150, -25, 22], "radio": [300, 4200, 420, 0.6, 1.4], "loudness": 77, "horn": "HornSingle", "indicator": "IndicatorRelay", "door": "DoorTin"
+ },
+ "Fiat126": {
+  "about": "Fiat 126, 594 or 652 cc, the same two-cylinder, a little deeper and calmer than the 500.",
+  "engine": { "norm": 0.4465, "firing": [0, 360], "cylinders": 2, "headerMs": [0, 0.2], "idleRpm": 850, "maxRpm": 5200, "spread": 0.08, "jitterIdle": 0.17, "jitterLoad": 0.06, "missIdle": 0.03, "hunt": 0.02,
+   "blowMs": 1.25, "push": 0.35, "flowNoise": 0.25, "pipeMs": [6.8, 6.8], "pipeReturn": 0.5, "silencerHz": 430, "open": 0.12, "ringHz": [120, 275, 720], "ringQ": [2, 2.4, 2], "ringGain": [0.6, 0.5, 0.3], "radiateHz": 480, "drive": 1.3, "crackle": 0.15,
+   "intake": 0.45, "intakeHz": [230, 520], "intakeNoise": 0.35, "valve": 0.55, "valveHz": [1800, 3100, 5000], "fan": 0.5, "fanBlades": 15, "fanRatio": 1.6, "gear": 0.3, "gearTeeth": [13, 23], "starter": 0.5, "starterHz": 430 },
+  "tyre": { "level": 0.75, "wheelbase": 1.84, "squealHz": 940, "wind": 1.1 }, "cabin": [1100, 0.7, 98, 0.7], "closed": 0.95, "engineAt": [-130, 0, 50], "exhaustAt": [-155, 25, 22], "radio": [280, 4600, 400, 0.6, 1.2], "loudness": 77, "horn": "HornSingle", "indicator": "IndicatorRelay", "door": "DoorTin"
+ },
+ "Ape50": {
+  "about": "Piaggio Ape 50, one-cylinder two-stroke, 49.8 cc, ignition every turn. Nasal, buzzing, four-strokes at idle.",
+  "engine": { "norm": 0.7834, "cycle": 360, "firing": [0], "cylinders": 1, "headerMs": [0], "idleRpm": 1300, "maxRpm": 5800, "spread": 0, "jitterIdle": 0.45, "jitterLoad": 0.10, "missIdle": 0.42, "hunt": 0.05,
+   "blowMs": 0.55, "push": 0.15, "flowNoise": 0.35, "pipeMs": [3.6, 3.6], "pipeReturn": 0.6, "silencerHz": 900, "open": 0.22, "ringHz": [260, 620, 1500], "ringQ": [2.5, 3, 2.5], "ringGain": [0.5, 0.9, 0.5], "radiateHz": 900, "drive": 1.6, "crackle": 0.2,
+   "intake": 0.35, "intakeHz": [420, 950], "intakeNoise": 0.3, "valve": 0, "fan": 0.35, "fanBlades": 18, "fanRatio": 1, "gear": 0.5, "gearTeeth": [14, 33], "starter": 0.3, "starterHz": 610 },
+  "tyre": { "level": 0.45, "wheelbase": 1.59, "squealHz": 1080, "wind": 1.1 }, "cabin": [1700, 0.85, 130, 0.5], "closed": 0.9, "engineAt": [-60, 0, 40], "exhaustAt": [-90, 30, 25], "radio": [380, 3600, 520, 0.7, 1.8], "loudness": 76, "horn": "HornBuzz", "indicator": "IndicatorSoft", "door": "DoorTin"
+ },
+ "Vespa": {
+  "about": "Vespa PX 125, one-cylinder two-stroke, 123 cc, ignition every turn, deeper and rounder than the Ape: larger silencer.",
+  "engine": { "norm": 0.5727, "cycle": 360, "firing": [0], "cylinders": 1, "headerMs": [0], "idleRpm": 1150, "maxRpm": 6600, "spread": 0, "jitterIdle": 0.38, "jitterLoad": 0.08, "missIdle": 0.36, "hunt": 0.04,
+   "blowMs": 0.8, "push": 0.2, "flowNoise": 0.28, "pipeMs": [5.0, 5.0], "pipeReturn": 0.55, "silencerHz": 560, "open": 0.13, "ringHz": [185, 430, 980], "ringQ": [2.4, 2.6, 2.2], "ringGain": [0.8, 0.7, 0.3], "radiateHz": 620, "drive": 1.4, "crackle": 0.2,
+   "intake": 0.35, "intakeHz": [330, 740], "intakeNoise": 0.35, "valve": 0, "fan": 0.4, "fanBlades": 20, "fanRatio": 1, "gear": 0.2, "gearTeeth": [12, 35], "starter": 0.3, "starterHz": 590 },
+  "tyre": { "level": 0.35, "wheelbase": 1.26, "squealHz": 1000, "wind": 1.6 }, "cabin": [18000, 1, 100, 0], "closed": 0, "engineAt": [-45, 15, 45], "exhaustAt": [-75, 12, 25], "loudness": 77, "horn": "HornBuzz", "indicator": "IndicatorSoft", "door": ""
+ },
+ "Haflinger": {
+  "about": "Steyr-Puch Haflinger 700 AP, air-cooled flat twin, 643 cc, in the back: even ignition once per turn, but one long and one short pipe. Loud blower, bevel gears, portal axles.",
+  "engine": { "norm": 0.334, "firing": [0, 360], "cylinders": 2, "headerMs": [0, 1.6], "idleRpm": 900, "maxRpm": 4800, "spread": 0.14, "jitterIdle": 0.18, "jitterLoad": 0.06, "missIdle": 0.04, "hunt": 0.025,
+   "blowMs": 1.35, "push": 0.4, "flowNoise": 0.3, "pipeMs": [6.0, 6.0], "pipeReturn": 0.55, "silencerHz": 480, "open": 0.2, "ringHz": [110, 250, 610], "ringQ": [2, 2.2, 2], "ringGain": [0.8, 0.6, 0.35], "radiateHz": 430, "drive": 1.6, "crackle": 0.3,
+   "intake": 0.4, "intakeHz": [210, 500], "valve": 0.7, "valveHz": [1700, 2900, 4700], "fan": 0.75, "fanBlades": 13, "fanRatio": 1.9, "gear": 0.85, "gearTeeth": [11, 27], "starter": 0.5, "starterHz": 400 },
+  "tyre": { "level": 0.85, "lugsPerMetre": 14, "lug": 0.25, "wheelbase": 1.5, "squealHz": 820, "wind": 1.6 }, "cabin": [6000, 0.95, 100, 0.2], "closed": 0.25, "engineAt": [-110, 0, 55], "exhaustAt": [-140, -30, 45], "loudness": 80, "horn": "HornSingle", "indicator": "IndicatorRelay", "door": ""
+ },
+ "T3": {
+  "about": "VW T3, water-cooled flat four, 1.9 l, 1-4-3-2, pipes of different length on both sides: off-beat rumble with 0.5, 1.5 and 2.5 per turn.",
+  "engine": { "norm": 0.3536, "firing": [0, 180, 360, 540], "cylinders": 4, "headerMs": [0, 2.4, 2.9, 0.4], "idleRpm": 880, "maxRpm": 5400, "spread": 0.09, "jitterIdle": 0.11, "jitterLoad": 0.045, "hunt": 0.012,
+   "blowMs": 1.6, "push": 0.45, "flowNoise": 0.25, "pipeMs": [9.5, 9.5], "pipeReturn": 0.5, "silencerHz": 310, "open": 0.07, "ringHz": [78, 165, 410], "ringQ": [2, 2, 2], "ringGain": [0.8, 0.6, 0.3], "radiateHz": 360, "drive": 1.4, "crackle": 0.3,
+   "intake": 0.45, "intakeHz": [170, 400], "valve": 0.45, "valveHz": [1700, 3000, 4800], "gear": 0.3, "gearTeeth": [15, 26], "starter": 0.45, "starterHz": 450 },
+  "tyre": { "level": 1, "wheelbase": 2.46, "squealHz": 740, "wind": 1.4 }, "cabin": [700, 0.5, 58, 1.1], "closed": 1, "engineAt": [-190, 0, 50], "exhaustAt": [-225, -55, 32], "radio": [160, 6500, 230, 0.5, 0.7], "loudness": 79, "horn": "HornSingle", "indicator": "IndicatorRelay", "door": "DoorSlide"
+ },
+ "Delta": {
+  "about": "Lancia Delta HF Integrale 16V, 1995 cc four-cylinder in line, 1-3-4-2, one large turbo: tone of 2 per turn, much whistle, hiss when the throttle closes, straight-cut gear whine.",
+  "engine": { "norm": 0.41, "firing": [0, 180, 360, 540], "cylinders": 4, "headerMs": [0, 0.3, 0.4, 0.1], "idleRpm": 900, "maxRpm": 7000, "spread": 0.06, "jitterIdle": 0.12, "jitterLoad": 0.035, "hunt": 0.012,
+   "blowMs": 1.45, "push": 0.5, "flowNoise": 0.45, "pipeMs": [14.5, 14.5], "pipeReturn": 0.5, "silencerHz": 380, "open": 0.12, "ringHz": [85, 180, 520], "ringQ": [2, 2, 1.8], "ringGain": [0.8, 0.5, 0.45], "radiateHz": 420, "drive": 1.8, "crackle": 0.9,
+   "intake": 0.4, "intakeHz": [200, 460], "intakeNoise": 0.6, "valve": 0.35, "valveHz": [2300, 4000, 6500], "gear": 0.4, "gearTeeth": [19, 31], "turbo": 0.85, "turboHz": 2100, "turboLag": 0.95, "whoosh": 0.9, "blowOff": 0.5, "starter": 0.45, "starterHz": 530 },
+  "tyre": { "level": 1.05, "wheelbase": 2.48, "squealHz": 780, "wind": 1.1 }, "cabin": [780, 0.5, 78, 0.8], "closed": 1, "engineAt": [140, 0, 65], "exhaustAt": [-190, 45, 30], "radio": [110, 9000, 190, 0.4, 0.4], "loudness": 83, "horn": "HornTwin", "indicator": "IndicatorRelay", "door": "DoorLight"
+ },
+ "Skyline": {
+  "about": "Nissan Skyline GT-R R33, RB26DETT, 2568 cc straight six, 1-5-3-6-2-4, two small turbos: smooth tone of 3 and 6 per turn, howling high up.",
+  "engine": { "norm": 0.3025, "firing": [0, 120, 240, 360, 480, 600], "cylinders": 6, "bank": [0, 1, 0, 1, 0, 1], "headerMs": [0, 0.1, 0.05, 0.12, 0.06, 0.1], "idleRpm": 950, "maxRpm": 8000, "spread": 0.035, "jitterIdle": 0.08, "jitterLoad": 0.025, "hunt": 0.01,
+   "blowMs": 1.0, "push": 0.45, "flowNoise": 0.3, "pipeMs": [15, 15], "pipeReturn": 0.55, "bankGain": [1, 0.93], "silencerHz": 460, "open": 0.12, "ringHz": [120, 300, 760], "ringQ": [2, 2.2, 2], "ringGain": [0.6, 0.6, 0.5], "radiateHz": 520, "drive": 1.6, "crackle": 0.6,
+   "intake": 0.5, "intakeHz": [260, 610], "intakeQ": 2.2, "intakeNoise": 0.5, "valve": 0.25, "valveHz": [2600, 4300, 7000], "gear": 0.3, "gearTeeth": [23, 37], "turbo": 0.6, "turboHz": 2900, "turboLag": 0.55, "whoosh": 0.7, "blowOff": 0.45, "starter": 0.45, "starterHz": 570 },
+  "tyre": { "level": 1.15, "wheelbase": 2.72, "squealHz": 720, "wind": 0.95 }, "cabin": [650, 0.45, 72, 0.8], "closed": 1, "engineAt": [140, 0, 70], "exhaustAt": [-225, 50, 32], "radio": [55, 13000, 100, 0.35, 0.2], "loudness": 84, "horn": "HornTwin", "indicator": "IndicatorRelay", "door": "DoorLight"
+ },
+ "Golf2": { "base": "Golf", "about": "Golf II 1.8, the same family of engine, better silenced.",
+  "engine": { "norm": 0.3801, "maxRpm": 6000, "silencerHz": 330, "open": 0.05, "intake": 0.5, "blowMs": 1.05, "pipeMs": [14, 14], "ringHz": [92, 190, 560], "crackle": 0.1 }, "cabin": [680, 0.45, 80, 0.8], "radio": [120, 8500, 190, 0.4, 0.45], "loudness": 77 },
+ "Panda": { "base": "CityCar", "about": "Fiat Panda 4x4, 965 cc four-cylinder in line, 1-3-4-2, whining drive to the rear axle.",
+  "engine": { "norm": 0.3953, "maxRpm": 5900, "silencerHz": 400, "open": 0.09, "spread": 0.08, "jitterIdle": 0.13, "valve": 0.5, "gear": 0.75, "gearTeeth": [12, 23], "ringHz": [120, 260, 660], "ringGain": [0.4, 0.4, 0.25] }, "cabin": [1150, 0.65, 95, 0.7], "radio": [260, 5000, 380, 0.55, 1.1], "loudness": 77, "door": "DoorTin" },
+ "Samurai": { "base": "CityCar", "about": "Suzuki SJ 413, 1.3 l four-cylinder in line, transfer case howls.",
+  "engine": { "norm": 0.5225, "maxRpm": 6200, "silencerHz": 390, "open": 0.10, "gear": 0.8, "gearTeeth": [14, 25], "ringHz": [105, 235, 600], "ringGain": [0.5, 0.4, 0.3] }, "tyre": { "level": 1.05, "lugsPerMetre": 16, "lug": 0.25, "squealHz": 780, "wind": 1.4 }, "cabin": [1300, 0.7, 92, 0.6], "radio": [240, 5500, 330, 0.5, 1], "loudness": 78, "door": "DoorTin" },
+ "Niva": { "base": "Golf", "about": "Lada Niva 1.6 or 1.7, four-cylinder in line with a camshaft chain, loud transfer case at all speeds.",
+  "engine": { "norm": 0.3263, "maxRpm": 5600, "silencerHz": 350, "blowMs": 1.35, "valve": 0.75, "valveHz": [1600, 2800, 4400], "gear": 1.1, "gearTeeth": [13, 24], "intake": 0.4, "ringHz": [88, 185, 500], "crackle": 0.2 }, "tyre": { "level": 1.05, "lugsPerMetre": 13, "lug": 0.3, "squealHz": 760, "wind": 1.35 }, "cabin": [1000, 0.6, 85, 0.8], "radio": [260, 5000, 350, 0.55, 1.2], "loudness": 79 },
+ "PuchG": { "about": "Puch 300 GD, five-cylinder diesel, 2998 cc, 1-2-4-5-3 every 144 degrees: tone of 2.5 per turn, hard knocking when cold.",
+  "engine": { "norm": 0.1949, "firing": [0, 144, 288, 432, 576], "cylinders": 5, "headerMs": [0, 0.3, 0.6, 0.4, 0.2], "idleRpm": 750, "maxRpm": 4500, "diesel": 1, "spread": 0.05, "jitterIdle": 0.05, "jitterLoad": 0.025, "hunt": 0.006,
+   "blowMs": 1.7, "push": 0.45, "flowNoise": 0.2, "pipeMs": [13, 13], "pipeReturn": 0.45, "silencerHz": 300, "open": 0.06, "ringHz": [80, 170, 430], "ringGain": [0.6, 0.4, 0.2], "radiateHz": 380, "drive": 1.2,
+   "intake": 0.3, "intakeHz": [160, 380], "valve": 0.4, "valveHz": [1600, 2900, 4600], "knock": 1.2, "knockHz": [950, 1800, 3000], "knockMs": 1.0, "gear": 0.45, "gearTeeth": [17, 29], "starter": 0.5, "starterHz": 400 },
+  "tyre": { "level": 1.1, "lugsPerMetre": 14, "lug": 0.25, "squealHz": 700, "wind": 1.4 }, "cabin": [750, 0.5, 72, 0.8], "closed": 1, "engineAt": [130, 0, 85], "exhaustAt": [-190, -70, 40], "radio": [120, 8500, 190, 0.35, 0.4], "loudness": 79, "horn": "HornTwinDeep", "indicator": "IndicatorRelay", "door": "DoorHeavy" }
+}

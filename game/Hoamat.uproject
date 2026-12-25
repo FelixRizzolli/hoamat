@@ -10,6 +10,11 @@
 			"LoadingPhase": "Default"
 		},
 		{
+			"Name": "HoamatSound",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "HoamatVehicles",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
