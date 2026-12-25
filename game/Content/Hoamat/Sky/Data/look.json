@@ -1,0 +1,60 @@
+{
+	"SunLux": 128000,
+	"SunColour": {
+		"R": 1,
+		"G": 0.96,
+		"B": 0.91,
+		"A": 1
+	},
+	"MoonLux": 0.32,
+	"MoonColour": {
+		"R": 1,
+		"G": 0.95,
+		"B": 0.86,
+		"A": 1
+	},
+	"MoonBoost": 14,
+	"StarBoost": 40,
+	"NightGlow": {
+		"R": 0.013,
+		"G": 0.02,
+		"B": 0.036,
+		"A": 1
+	},
+	"ExposureBelow": 3,
+	"ExposureAbove": 1,
+	"ExposureDarkest": -1.5,
+	"NightBias": -0.4,
+	"DayBias": 0,
+	"LocalHighlights": 0.7,
+	"LocalShadows": 0.8,
+	"Bloom": 0.35,
+	"Mie": 0.0025,
+	"CloudHurry": 3,
+	"ClosedSky": {
+		"R": 1.15,
+		"G": 0.98,
+		"B": 0.85,
+		"A": 1
+	},
+	"LampsOnLux": 20,
+	"LampsOffLux": 40,
+	"LampWarmUp": 25,
+	"Twilight": {
+		"R": 0.27,
+		"G": 1.09,
+		"B": 1.1,
+		"A": 1
+	},
+	"StormDark": 0.55,
+	"SnowBias": 0.3,
+	"ExposureRoom": 3,
+	"LampShare": 0.4,
+	"ClosedLight": {
+		"R": 0.88,
+		"G": 1,
+		"B": 1.12,
+		"A": 1
+	},
+	"MoonDim": 1.1
+}

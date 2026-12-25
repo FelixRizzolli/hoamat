@@ -65,6 +65,11 @@
 			"LoadingPhase": "Default"
 		},
 		{
+			"Name": "HoamatSky",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "Hoamat",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
