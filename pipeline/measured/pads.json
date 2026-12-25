@@ -456,5 +456,53 @@
    ]
   ],
   "basis": "floor level of the landmark model, lowest door sill 420.05"
+ },
+ {
+  "name": "Castle Enn, corner of the lower yard",
+  "y": 588.6,
+  "way": "inside",
+  "outline": [
+   [
+    -3240.1,
+    18701.1
+   ],
+   [
+    -3237.1,
+    18701.1
+   ],
+   [
+    -3237.1,
+    18704.1
+   ],
+   [
+    -3240.1,
+    18704.1
+   ]
+  ],
+  "basis": "single terrain point of the landmark agent (terrain_cut.json)"
+ },
+ {
+  "name": "Parish church, beside the stairs",
+  "y": 494.8,
+  "way": "inside",
+  "outline": [
+   [
+    -3504.1,
+    18796.8
+   ],
+   [
+    -3501.1,
+    18796.8
+   ],
+   [
+    -3501.1,
+    18799.8
+   ],
+   [
+    -3504.1,
+    18799.8
+   ]
+  ],
+  "basis": "single terrain point of the landmark agent (terrain_cut.json)"
  }
 ]
