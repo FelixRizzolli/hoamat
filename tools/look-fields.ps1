@@ -1,6 +1,6 @@
 # Goes to the places of Content/Hoamat/Fields/stage.json in the real map, takes pictures and measures. Pictures: build\fields\look
-#   tools\look-fields.ps1
-param([string]$Engine = '', [int]$Seconds = 540)
+#   tools\look-fields.ps1 [-Scenes vine_lane,apple_lane,slope_montan] [-NaniteFoliage]     full crowns, if the project has it off
+param([string]$Engine = '', [int]$Seconds = 540, [string[]]$Scenes = @(), [switch]$NaniteFoliage)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
@@ -13,8 +13,11 @@ New-Item -ItemType Directory -Force $out | Out-Null
 $look = "$out\look"
 New-Item -ItemType Directory -Force $look | Out-Null
 $log = "$out\look.log"
-$run = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -ArgumentList @("`"$root\game\Hoamat.uproject`"", '/Game/Hoamat/Maps/L_AuerMontan?game=/Script/Engine.GameModeBase', '-game',
-    "-HoamatFieldsStage=`"$($look -replace '\\', '/')`"", '-RenderOffscreen', '-ResX=1600', '-ResY=900', '-unattended', '-nosplash', '-nosound', '-multiprocess', "-abslog=`"$log`"")
+$more = @()
+if ($Scenes) { $more += "-HoamatFieldsScenes=`"$($Scenes -join ',')`"" }
+if ($NaniteFoliage) { $more += '-ini:Engine:[/Script/Engine.RendererSettings]:r.Nanite.Foliage=True' }
+$run = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -ArgumentList (@("`"$root\game\Hoamat.uproject`"", '/Game/Hoamat/Maps/L_AuerMontan?game=/Script/Engine.GameModeBase', '-game',
+    "-HoamatFieldsStage=`"$($look -replace '\\', '/')`"", '-RenderOffscreen', '-ResX=1600', '-ResY=900', '-unattended', '-nosplash', '-nosound', '-multiprocess', "-abslog=`"$log`"") + $more)
 $run.PriorityClass = 'BelowNormal'
 if (-not $run.WaitForExit($Seconds * 1000)) { $run.Kill(); Write-Host 'Stopped, it took too long' }
 $lines = Select-String -Path $log -Pattern 'HOAMAT |LogHoamatFields: (Warning|Error)|Fatal error|Assertion|Ensure' | ForEach-Object { $_.Line -replace '^\[[^\]]*\]\[[^\]]*\]', '' }

@@ -10,7 +10,9 @@
 #include "HoamatFieldsSubsystem.h"
 #include "HoamatFieldsView.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -49,6 +51,10 @@ void AHoamatFieldsStage::Play(const FString& Folder)
 	Out = Folder;
 	FString Text;
 	TSharedPtr<FJsonObject> Root;
+	FString Only;
+	FParse::Value(FCommandLine::Get(), TEXT("HoamatFieldsScenes="), Only, false);
+	TArray<FString> Chosen;
+	Only.ParseIntoArray(Chosen, TEXT(","));
 	const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
 	if (FFileHelper::LoadFileToString(Text, *(FPaths::ProjectContentDir() / TEXT("Hoamat/Fields/stage.json"))) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) && Root->TryGetArrayField(TEXT("scenes"), List))
 	{
@@ -76,7 +82,10 @@ void AHoamatFieldsStage::Play(const FString& Folder)
 			{
 				Scene.Break = int32(Number);
 			}
-			Scenes.Add(Scene);
+			if (Chosen.Num() == 0 || Chosen.Contains(Scene.Name))
+			{
+				Scenes.Add(Scene);
+			}
 		}
 	}
 	Real = FPlatformTime::Seconds();

@@ -16,6 +16,20 @@
    "season": 2
   },
   {
+   "name": "slope_montan",
+   "eye": [
+    -3951.21,
+    18139.3,
+    1.65
+   ],
+   "look": [
+    -3580.5,
+    18773.8,
+    6
+   ],
+   "season": 2
+  },
+  {
    "name": "vine_ripe_close",
    "eye": [
     -5402.58,
