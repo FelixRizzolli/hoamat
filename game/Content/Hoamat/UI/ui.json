@@ -1,0 +1,21 @@
+{
+  "vehicleCatalog": "/Game/Hoamat/Vehicles/DA_VehicleCatalog",
+  "titleMap": "/Engine/Maps/Entry",
+  "creator": false,
+  "creatorMap": "/Game/Hoamat/Characters/Creator/L_CharacterCreator",
+  "vehicleKinds": {
+    "DA_Fendt": "tractor"
+  },
+  "startPlaces": ["auer", "montan-an-der-weinstrasse", "neumarkt", "aldein", "truden-im-naturpark"],
+  "messageSeconds": 6,
+  "rememberedMessages": 40,
+  "hiddenAfterSeconds": 3,
+  "arrivalMetres": 40,
+  "lostRouteMetres": 80,
+  "holdSeconds": 0.9,
+  "damageShownFrom": 0.15,
+  "steepPercent": 12,
+  "minimapScale": 1.9,
+  "photoRadiusMetres": 30,
+  "photoSpeedMetres": 6
+}

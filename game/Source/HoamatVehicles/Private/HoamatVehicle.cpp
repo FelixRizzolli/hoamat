@@ -296,6 +296,11 @@ int32 AHoamatVehicle::GetGear() const
 	return Movement->GetCurrentGear();
 }
 
+float AHoamatVehicle::GetRpm() const
+{
+	return Movement->GetEngineRotationSpeed();
+}
+
 int32 AHoamatVehicle::GetWheelsOnGround() const
 {
 	int32 Count = 0;

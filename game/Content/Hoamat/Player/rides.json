@@ -1,0 +1,142 @@
+{
+ "mounts": {
+  "door": {
+   "inSeconds": 2.1,
+   "outSeconds": 1.7,
+   "bFacing": false,
+   "keys": [
+    { "at": 0, "along": 0, "up": 0, "sit": 0, "hold": 0, "legOver": 0, "door": 0 },
+    { "at": 0.16, "along": 0, "up": 0, "sit": 0, "hold": 1, "legOver": 0, "door": 0 },
+    { "at": 0.36, "along": 0, "up": 0, "sit": 0, "hold": 1, "legOver": 0, "door": 1 },
+    { "at": 0.55, "along": 0.28, "up": 0, "sit": 0.6, "hold": 0.4, "legOver": 0, "door": 1 },
+    { "at": 0.8, "along": 1, "up": 0, "sit": 1, "hold": 0, "legOver": 0, "door": 1 },
+    { "at": 1, "along": 1, "up": 0, "sit": 1, "hold": 0, "legOver": 0, "door": 0 }
+   ]
+  },
+  "cab": {
+   "inSeconds": 2.8,
+   "outSeconds": 2.3,
+   "bFacing": true,
+   "keys": [
+    { "at": 0, "along": 0, "up": 0, "sit": 0, "hold": 0, "legOver": 0, "door": 0 },
+    { "at": 0.14, "along": 0, "up": 0, "sit": 0, "hold": 1, "legOver": 0, "door": 0 },
+    { "at": 0.28, "along": 0, "up": 0, "sit": 0, "hold": 1, "legOver": 0, "door": 1 },
+    { "at": 0.62, "along": 0.4, "up": 36, "sit": 0.1, "hold": 1, "legOver": 0, "door": 1 },
+    { "at": 0.86, "along": 1, "up": 0, "sit": 0.9, "hold": 0, "legOver": 0, "door": 1 },
+    { "at": 1, "along": 1, "up": 0, "sit": 1, "hold": 0, "legOver": 0, "door": 0 }
+   ]
+  },
+  "straddle": {
+   "inSeconds": 1.5,
+   "outSeconds": 1.2,
+   "bFacing": false,
+   "keys": [
+    { "at": 0, "along": 0, "up": 0, "sit": 0, "hold": 0, "legOver": 0, "door": 0 },
+    { "at": 0.25, "along": 0, "up": 0, "sit": 0.25, "hold": 0, "legOver": 0, "door": 0 },
+    { "at": 0.55, "along": 0.6, "up": 6, "sit": 0.6, "hold": 0, "legOver": 52, "door": 0 },
+    { "at": 0.82, "along": 1, "up": 2, "sit": 0.95, "hold": 0, "legOver": 12, "door": 0 },
+    { "at": 1, "along": 1, "up": 0, "sit": 1, "hold": 0, "legOver": 0, "door": 0 }
+   ]
+  }
+ },
+ "rides": {
+  "Golf": {
+   "min": { "x": -186, "y": -81, "z": 0 },
+   "max": { "x": 186, "y": 81, "z": 139 },
+   "wheel": { "x": 34, "y": -34, "z": 84 },
+   "wheelRadius": 18,
+   "wheelTilt": 24,
+   "wheelTurn": 75,
+   "bHandlebar": false,
+   "seats": [
+    {
+     "id": "driver",
+     "bDrives": true,
+     "hip": { "x": -12, "y": -34, "z": 46 },
+     "door": { "x": 10, "y": -128, "z": 0 },
+     "handle": { "x": -22, "y": -82, "z": 82 },
+     "mount": "door",
+     "stance": "sitCar"
+    },
+    {
+     "id": "passenger",
+     "bDrives": false,
+     "hip": { "x": -12, "y": 34, "z": 46 },
+     "door": { "x": 10, "y": 128, "z": 0 },
+     "handle": { "x": -22, "y": 82, "z": 82 },
+     "mount": "door",
+     "stance": "sitCar"
+    }
+   ]
+  },
+  "CityCar": {
+   "min": { "x": -175, "y": -75, "z": 0 },
+   "max": { "x": 175, "y": 75, "z": 135 },
+   "wheel": { "x": 38, "y": -31, "z": 84 },
+   "wheelRadius": 18,
+   "wheelTilt": 24,
+   "wheelTurn": 75,
+   "bHandlebar": false,
+   "seats": [
+    {
+     "id": "driver",
+     "bDrives": true,
+     "hip": { "x": -8, "y": -31, "z": 46 },
+     "door": { "x": 12, "y": -122, "z": 0 },
+     "handle": { "x": -20, "y": -76, "z": 82 },
+     "mount": "door",
+     "stance": "sitCar"
+    },
+    {
+     "id": "passenger",
+     "bDrives": false,
+     "hip": { "x": -8, "y": 31, "z": 46 },
+     "door": { "x": 12, "y": 122, "z": 0 },
+     "handle": { "x": -20, "y": 76, "z": 82 },
+     "mount": "door",
+     "stance": "sitCar"
+    }
+   ]
+  },
+  "Fendt": {
+   "min": { "x": -185, "y": -69, "z": 0 },
+   "max": { "x": 185, "y": 69, "z": 247 },
+   "wheel": { "x": -14, "y": 0, "z": 132 },
+   "wheelRadius": 19,
+   "wheelTilt": 58,
+   "wheelTurn": 60,
+   "bHandlebar": false,
+   "seats": [
+    {
+     "id": "driver",
+     "bDrives": true,
+     "hip": { "x": -60, "y": 0, "z": 108 },
+     "door": { "x": -18, "y": -112, "z": 0 },
+     "handle": { "x": -2, "y": -62, "z": 140 },
+     "mount": "cab",
+     "stance": "sitTractor"
+    }
+   ]
+  },
+  "Vespa": {
+   "min": { "x": -92, "y": -36, "z": 0 },
+   "max": { "x": 92, "y": 36, "z": 110 },
+   "wheel": { "x": 30, "y": 0, "z": 97 },
+   "wheelRadius": 26,
+   "wheelTilt": 25.6,
+   "wheelTurn": 28,
+   "bHandlebar": true,
+   "seats": [
+    {
+     "id": "driver",
+     "bDrives": true,
+     "hip": { "x": -20, "y": 0, "z": 89 },
+     "door": { "x": -14, "y": -68, "z": 0 },
+     "handle": { "x": 30, "y": -26, "z": 97 },
+     "mount": "straddle",
+     "stance": "straddle"
+    }
+   ]
+  }
+ }
+}
