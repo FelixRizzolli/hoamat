@@ -435,7 +435,10 @@ namespace
 					{
 						if (People.IsValid() && !Partner.IsNone())
 						{
-							People->StartTalk(Partner);
+							if (!People->StartTalk(Partner))
+							{
+								UE_LOG(LogHoamatTogether, Warning, TEXT("%s does not talk now, although the prompt was there"), *Partner.ToString());
+							}
 						}
 					});
 					Owner->SetRootComponent(New);

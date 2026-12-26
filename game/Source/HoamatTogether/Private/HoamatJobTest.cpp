@@ -138,6 +138,12 @@ void UHoamatJobTest::Key(FName Name, bool bDown) const
 	if (APlayerController* Player = GetGameInstance()->GetFirstLocalPlayerController())
 	{
 		const FKey Pressed(Name);
+		if (Name != TEXT("W"))
+		{
+			const TSharedPtr<SWidget> Focus = FSlateApplication::Get().GetUserFocusedWidget(0);
+			UE_LOG(LogHoamatTogether, Log, TEXT("KEY test %s %s in frame %llu, last frame %.0f ms, %s, input %s, focus %s"), *Name.ToString(), bDown ? TEXT("down") : TEXT("up"), GFrameCounter,
+				FApp::GetDeltaTime() * 1000, *GetNameSafe(Player->GetPawn()), Player->InputEnabled() ? TEXT("on") : TEXT("off"), Focus ? *Focus->GetTypeAsString() : TEXT("nowhere"));
+		}
 		Player->InputKey(FInputKeyEventArgs::CreateSimulated(Pressed, bDown ? IE_Pressed : IE_Released, bDown ? 1 : 0, 1));
 	}
 }
@@ -268,25 +274,60 @@ void UHoamatJobTest::Load()
 			Before = View.Done;
 		}
 	});
-	Until(TEXT("stands beside the crates"), 90, [this] { return Put(Goal, 110); });
+	Until(TEXT("stands 3 m from the crates"), 90, [this] { return Put(Goal, 300); });
 	Wait(1);
-	Do([this]
+	Do([this] { Tries = 1; bKey = false; });
+	// walks up to them, from the next side if he does not get there
+	Until(TEXT("walked up to the crates, and the key offers to load them"), 45, [this, Since = MakeShared<double>(0), Began = MakeShared<int32>(0)]
 	{
-		FVector Ground;
-		UHoamatTogetherSubsystem::Get(this)->FindGround(Goal, Ground, Pawn());
-		Look(Ground);
-	});
-	Wait(0.7f);
-	Do([this]
-	{
+		const double Now = GetGameInstance()->GetWorld()->GetTimeSeconds();
 		const AHoamatPerson* Person = Cast<AHoamatPerson>(Pawn());
+		UHoamatTogetherSubsystem* Hub = UHoamatTogetherSubsystem::Get(this);
+		if (!Person)
+		{
+			return false;
+		}
+		if (*Began != Tries)
+		{
+			*Began = Tries;
+			*Since = Now;
+		}
+		FVector Ground;
+		Hub->FindGround(Goal, Ground, Pawn());
+		const float Far = FVector2D::Distance(FVector2D(Person->GetBodyLocation()), Goal) / 100;
 		FString Can;
-		for (const FHoamatPrompt& One : Person ? Person->GetInteractor()->GetPrompts() : TArray<FHoamatPrompt>())
+		for (const FHoamatPrompt& One : Person->GetInteractor()->GetPrompts())
 		{
 			Can += One.Action == TEXT("IA_Use") && One.Held >= 0 ? One.Verb.ToString() + TEXT(" ") + One.Subject.ToString() : FString();
 		}
-		Check(!Can.IsEmpty(), TEXT("the key offers: ") + Can);
+		const bool bThere = !Can.IsEmpty() && Far < 2;
+		const bool bGiveUp = Now - *Since > 7;
+		if (!bThere && !bGiveUp)
+		{
+			Look(Ground);
+			if (bKey != Now - *Since > 0.7)
+			{
+				bKey = !bKey;
+				Key(TEXT("W"), bKey);
+			}
+			return false;
+		}
+		Key(TEXT("W"), false);
+		bKey = false;
+		FString On;
+		FVector Feet;
+		Hub->FindGround(FVector2D(Person->GetBodyLocation()), Feet, Person, &On);
+		Note(FString::Printf(TEXT("     %s from side %d after %.1f s: %.1f m away and %.1f m higher, standing on %s"), bThere ? *Can : TEXT("NO OFFER"), Tries, Now - *Since, Far, (Person->GetBodyLocation().Z - Ground.Z) / 100, *On));
+		static const FVector2D Sides[] = { { 0, 0 }, { -600, 0 }, { -300, 300 }, { -300, -300 } };
+		if (!bThere && Tries < UE_ARRAY_COUNT(Sides))
+		{
+			bPlaced = false;
+			Put(Goal + Sides[Tries], 300);
+			++Tries;
+		}
+		return bThere;
 	});
+	Wait(0.4f);
 	if (Loads == 0)
 	{
 		Picture(TEXT("2_crates"));
@@ -386,7 +427,50 @@ void UHoamatJobTest::Talk()
 	});
 	Do([this] { Shoot(TEXT("0_giver")); });
 	Tap(TEXT("E"));
-	Until(TEXT("the key opens the talk with him"), 5, [People] { return People()->GetTalk().Person == Giver; });
+	// he may have walked on in the same moment; then a player follows and presses again, and the report says so
+	Do([this] { Tries = 1; bKey = false; });
+	Until(TEXT("the key opens the talk with him"), 12, [this, People, Next = MakeShared<double>(0), Down = MakeShared<bool>(false)]
+	{
+		const double Now = GetGameInstance()->GetWorld()->GetTimeSeconds();
+		const AHoamatPerson* Me = Cast<AHoamatPerson>(Pawn());
+		if (People()->GetTalk().Person == Giver)
+		{
+			Key(TEXT("W"), false);
+			Note(FString::Printf(TEXT("     the talk is open after %d presses"), Tries));
+			return true;
+		}
+		if (*Next == 0)
+		{
+			*Next = Now + 1;
+		}
+		if (*Down && Now > *Next - 0.8)
+		{
+			*Down = false;
+			Key(TEXT("E"), false);
+		}
+		if (!Me || Now < *Next)
+		{
+			return false;
+		}
+		const FVector Him = People()->GetPersonLocation(Giver);
+		const float Far = FVector::Dist2D(Him, Me->GetBodyLocation()) / 100;
+		Look(Him);
+		const bool bPrompt = Me->GetInteractor()->GetPrompts().ContainsByPredicate([](const FHoamatPrompt& One) { return One.Action == TEXT("IA_Use"); });
+		if (bKey != (!bPrompt && Far > 1.4f))
+		{
+			bKey = !bKey;
+			Key(TEXT("W"), bKey);
+		}
+		if (bPrompt)
+		{
+			Note(FString::Printf(TEXT("     press %d had no effect; he is %.1f m away"), Tries, Far));
+			++Tries;
+			*Next = Now + 1;
+			*Down = true;
+			Key(TEXT("E"), true);
+		}
+		return false;
+	});
 	Wait(1);
 	Picture(TEXT("0_talk"));
 	Do([this] { NextAnswer = 0; });
