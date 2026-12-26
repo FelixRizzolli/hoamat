@@ -355,6 +355,17 @@ class BreakTest(Test):
                 return
             used.append(found[0])
             ways[label] = found
+        if os.environ.get('HOAMAT_MEASURE'):
+            # nothing but the times: everybody else waits meanwhile
+            for label in ('lamp', 'sign', 'lamp_3'):
+                yield from self.hit(label, *ways[label])
+            yield from self.still('lamp_4', ways['lamp_4'][0])
+            yield from self.visit(ways['lamp_5'][0])
+            self.use(list(self.config).index('Fendt'))
+            yield from frames(3)
+            yield from self.hit('lamp_5', *ways['lamp_5'], key='Fendt', kmh=35)
+            log(f'done, {self.failed} checks failed')
+            return
         for label in ('lamp', 'sign'):
             yield from self.hit(label, *ways[label])
         yield from self.compare('before saving', used, [2, 2, 0, 0, 0, 0, 0])

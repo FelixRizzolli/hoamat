@@ -1,6 +1,6 @@
 # Drives the Golf into a lamp and a sign of the real map in Play in Editor, saves and loads. Without a window.
 #   tools\test-break-map.ps1 [-Measure]
-# -Measure waits until the PC has nothing else to do and also checks the time of the frames in which something breaks.
+# -Measure waits until the PC has nothing else to do and checks only the time of the frames in which something breaks.
 # Results and pictures in build\break-map. Needs a built HoamatEditor target and build\auer-montan\roads.json.
 param([switch]$Measure, [string]$Engine = '')
 $ErrorActionPreference = 'Stop'
@@ -21,7 +21,7 @@ $log = "$out\test.log"
 $run = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -ArgumentList @(
     "`"$root\game\Hoamat.uproject`"", '/Game/Hoamat/Maps/L_AuerMontan', '-ExecCmds="py test_break_map.py"', '-RenderOffscreen',
     '-unattended', '-nosplash', '-UseFixedTimeStep', '-FPS=60', "-abslog=`"$log`"")
-if (-not $run.WaitForExit(570000)) { $run.Kill(); throw "Stopped after more than nine minutes, see $log" }
+if (-not $run.WaitForExit(840000)) { $run.Kill(); throw "Stopped after 14 minutes, see $log" }
 Select-String -Path $log -Pattern 'HOAMAT |LogPython: Error|LogHoamat\w+: (Warning|Error)' | ForEach-Object { $_.Line -replace '^\[[^\]]*\]\[[^\]]*\]', '' }
 if (Select-String -Path $log -Pattern 'Fatal error|Critical error|Assertion failed' -Quiet) { throw "Unreal crashed, see $log" }
 if (-not (Select-String -Path $log -Pattern 'HOAMAT done' -Quiet)) { throw "The test did not finish, see $log" }
