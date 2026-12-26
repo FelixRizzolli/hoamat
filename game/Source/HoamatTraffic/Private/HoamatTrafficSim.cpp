@@ -3287,7 +3287,8 @@ namespace HoamatTraffic
 			}
 			NumWalkers += !W.bGhost;
 			Anonymous += !W.bKeep;
-			if (!W.bKeep && W.State == EWalk::Walking && W.Partner == INDEX_NONE && Net.Ways[W.Way].bTown && Random.FRand() < .004f)
+			// somebody stops to look around, but not on the road
+			if (!W.bKeep && W.State == EWalk::Walking && W.Partner == INDEX_NONE && Net.Ways[W.Way].bTown && Net.Ways[W.Way].Kind != EWay::Crossing && Random.FRand() < .004f)
 			{
 				W.State = EWalk::Standing;
 				W.Timer = Random.FRandRange(5.f, 40.f);
