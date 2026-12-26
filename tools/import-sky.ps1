@@ -1,7 +1,7 @@
 # Imports the sky: noise, moon, far mountains, rain and all sky materials. Close the Unreal editor first.
 #   python pipeline\build_sky.py      makes build\sky
-#   tools\import-sky.ps1                     everything; or one of the parts: assets, materials, copies
-param([string]$Engine = '', [string]$Parts = 'assets materials copies', [int]$Minutes = 40)
+#   tools\import-sky.ps1                     everything; or one of the parts: assets, materials, ground
+param([string]$Engine = '', [string]$Parts = 'assets materials ground', [int]$Minutes = 40)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\jobs\queue.ps1"
 Join-Queue 'import' $PSCommandPath $PSBoundParameters

@@ -1,7 +1,7 @@
 """Import build/sky/ and make the materials of the sky. Run with tools/import-sky.ps1.
 
-Everything lands in /Game/Hoamat/Sky/Generated and is replaced by the next run. /Game/Hoamat/Sky/Test holds copies of
-the ground materials with the wet and snowy surface in them, for the pictures of tools/test-sky.ps1 only.
+Everything lands in /Game/Hoamat/Sky/Generated and is replaced by the next run. The part "ground"
+puts the wet and snowy surface on the ground materials of the game, see sky_surface.connect.
 """
 import json
 import os
@@ -11,7 +11,7 @@ import unreal
 import sky_surface
 
 ROOT = '/Game/Hoamat/Sky'
-GENERATED, TEST = ROOT + '/Generated', ROOT + '/Test'
+GENERATED = ROOT + '/Generated'
 assets = unreal.EditorAssetLibrary
 edit = unreal.MaterialEditingLibrary
 Prop = unreal.MaterialProperty
@@ -781,20 +781,6 @@ def falling(mpc, tex):
     finish(m)
 
 
-def test_copies():
-    """The game's ground materials with the surface function, to look at. The originals belong to other scripts."""
-    for name, settings in dict(M_Terrain=(1, .12, 1), M_TerrainHole=(1, .12, 1), M_Asphalt=(1, 1, .75), M_Pavement=(.9, .7, .9), M_Kerb=(.6, 0, .8), M_Shoulder=(1, .8, 1),
-                               M_Concrete=(.8, .5, 1), M_Ballast=(.8, 0, .9)).items():
-        path = f'{TEST}/{name}'
-        if assets.does_asset_exist(path):
-            assets.delete_asset(path)
-        if not assets.does_asset_exist('/Game/Hoamat/Materials/' + name):
-            continue
-        m = assets.duplicate_asset('/Game/Hoamat/Materials/' + name, path)
-        sky_surface.add(m, *settings)
-        finish(m)
-
-
 def generated(*names):
     return {name: assets.load_asset(f'{GENERATED}/{name}') for name in names}
 
@@ -811,8 +797,8 @@ def run(source, parts):
         dome(mpc, tex, source)
         mountains(mpc, tex)
         falling(mpc, tex)
-    if 'copies' in parts:
-        test_copies()
+    if 'ground' in parts:
+        sky_surface.connect()
 
 
 class Job:
@@ -826,7 +812,7 @@ class Job:
         self.frame += 1
         try:
             if self.frame == 5:
-                run(self.source, os.environ.get('HOAMAT_SKY_PARTS', 'assets materials copies'))
+                run(self.source, os.environ.get('HOAMAT_SKY_PARTS', 'assets materials ground'))
             elif self.frame == 60:
                 assets.save_directory(ROOT, True, True)
                 log('done')

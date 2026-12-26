@@ -1,7 +1,7 @@
 {
 	"presets": [
 		{"Name": "MorningShade", "Time": "2026-04-22T07:20", "Weather": "Clear"},
-		{"Name": "SummerNoon", "Time": "2026-07-08T13:15", "Weather": "Fair"},
+		{"Name": "SummerNoon", "Time": "2026-07-08T13:15", "Weather": "Fair", "Wetness": 0, "Puddles": 0},
 		{"Name": "OraAfternoon", "Time": "2026-06-18T16:30", "Weather": "Fair"},
 		{"Name": "GoldenHour", "Time": "2026-10-17T17:20", "Weather": "Clear"},
 		{"Name": "BlueHour", "Time": "2026-10-17T18:55", "Weather": "Clear"},
