@@ -147,8 +147,8 @@ namespace
 		virtual FVector2D GetWind(const FVector& Place) const override
 		{
 			const UHoamatSkySubsystem* Sky = Hub.GetWorld()->GetSubsystem<UHoamatSkySubsystem>();
-			// GetMeanWind as soon as HoamatSky has it
-			return Sky ? FVector2D(Sky->GetWind(Place)) / 100 : FVector2D(1.5, 0.6);
+			// without gusts, the leaves make their own
+			return Sky ? FVector2D(Sky->GetMeanWind(Place)) / 100 : FVector2D(1.5, 0.6);
 		}
 #endif
 
