@@ -218,6 +218,30 @@ public:
 	void SetPrompt(FName Control, const FText& What);
 
 	/**
+	 * Black over everything, with one line in the middle: for a jump in time or to another place. Wait for IsFullyBlack,
+	 * jump, and call HideBlack when the world is ready. Again while it is black it only changes the line. The menus get
+	 * no input meanwhile; the player in the world is not protected. It runs in real time and ends when another map opens.
+	 * bAtOnce is for a world that has just been loaded: black from the next picture on.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Interface")
+	void ShowBlack(const FText& Line, bool bAtOnce = false);
+
+	/** The picture comes back, as soon as the line could be read */
+	UFUNCTION(BlueprintCallable, Category = "Interface")
+	void HideBlack();
+
+	UFUNCTION(BlueprintPure, Category = "Interface")
+	bool IsFullyBlack() const;
+
+	/** Also while it comes and goes */
+	UFUNCTION(BlueprintPure, Category = "Interface")
+	bool IsBlackShown() const;
+
+	/** "3 hours later", or below one hour the new time */
+	UFUNCTION(BlueprintPure, Category = "Interface")
+	static FText TimeLine(int32 Minutes, const FDateTime& Now);
+
+	/**
 	 * Shows on both maps where to go. The target set last also stands in the display, with direction and distance to the
 	 * nearest of its places (Unreal units). The same Id replaces the old one. It is gone when another map opens.
 	 */
@@ -309,6 +333,7 @@ private:
 	TArray<FHoamatUiTask> OpenTasks;
 	TArray<FHoamatUiTask> FinishedTasks;
 	TWeakObjectPtr<UWorld> TasksWorld;
+	TWeakObjectPtr<UWorld> BlackWorld;
 	TSharedPtr<SHoamatUiRoot> Root;
 	TSharedPtr<class FHoamatUiInput> Input;
 	TSharedPtr<class FHoamatUiTest> Test;

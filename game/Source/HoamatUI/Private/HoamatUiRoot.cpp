@@ -9,6 +9,7 @@
 #include "HoamatSettings.h"
 #include "HoamatUiConfig.h"
 #include "HoamatUiKeys.h"
+#include "HoamatUiLog.h"
 #include "HoamatUiPictures.h"
 #include "HoamatUiSound.h"
 #include "HoamatUiText.h"
@@ -29,6 +30,14 @@ namespace
 	constexpr float DesignHeight = 1080;
 	constexpr float NarrowestWidth = 1440;
 	constexpr float FadeSeconds = 0.14f;
+	constexpr float BlackOutSeconds = 0.4f;
+	constexpr float BlackInSeconds = 0.6f;
+	/** A line on the black can be read for at least so long */
+	constexpr float BlackReadSeconds = 1.5f;
+	/** Whoever asked for the black has forgotten it */
+	constexpr float BlackLongestSeconds = 60;
+	/** Over the questions too */
+	constexpr int32 BlackOrder = 1000;
 	/** The light on the peaks of the title */
 	constexpr float DuskDelay = 0.4f;
 	constexpr float DuskSeconds = 7;
@@ -95,6 +104,58 @@ void SHoamatUiRoot::Construct(const FArguments& Args, UHoamatUiSubsystem* InOwne
 	[
 		SAssignNew(Content, SBox)
 	];
+	AddBlack();
+}
+
+// --- black
+
+void SHoamatUiRoot::AddBlack()
+{
+	Layers->AddSlot(BlackOrder)
+	[
+		SNew(SOverlay).Visibility_Lambda([this] { return Black > 0 ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+		+ SOverlay::Slot()
+		[
+			SNew(SHoamatPaint).Live(true).OnDraw_Lambda([this](FHoamatPainter& P) { P.Box(FVector2f(0), P.Size, FLinearColor(0, 0, 0, Black), false); })
+		]
+		+ SOverlay::Slot().VAlign(VAlign_Center).Padding(160, 0)
+		[
+			SNew(STextBlock).Text_Lambda([this] { return BlackLine; }).Font(HoamatUi::Font(HoamatUi::Size::Heading, "Light")).AutoWrapText(true).Justification(ETextJustify::Center)
+			.ColorAndOpacity_Lambda([this] { return FSlateColor(C().Text.CopyWithNewOpacity(Black)); })
+		]
+	];
+}
+
+void SHoamatUiRoot::ShowBlack(const FText& Line, bool bAtOnce)
+{
+	BlackLine = Line;
+	bBlackWanted = true;
+	bBlackUnread = !Line.IsEmpty();
+	BlackSeconds = 0;
+	Black = bAtOnce ? 1 : Black;
+}
+
+void SHoamatUiRoot::DropBlack()
+{
+	bBlackWanted = bBlackUnread = false;
+	Black = 0;
+}
+
+void SHoamatUiRoot::MoveBlack(float Delta)
+{
+	if (!bBlackWanted && !bBlackUnread)
+	{
+		Black = FMath::Max(0.f, Black - Delta / BlackInSeconds);
+		return;
+	}
+	Black = FMath::Min(1.f, Black + Delta / BlackOutSeconds);
+	BlackSeconds += Black >= 1 ? Delta : 0;
+	bBlackUnread &= BlackSeconds < BlackReadSeconds;
+	if (BlackSeconds > BlackLongestSeconds)
+	{
+		UE_LOG(LogHoamatUi, Warning, TEXT("The picture was black for %.0f s and nobody called HideBlack"), BlackSeconds);
+		bBlackWanted = false;
+	}
 }
 
 // --- the frame
@@ -153,6 +214,7 @@ void SHoamatUiRoot::Tick(const FGeometry& Geometry, const double InNow, const fl
 	Content->SetRenderOpacity(bPhotoHidden ? 0 : Fade);
 	Dusk = bStill ? 1 : FMath::Clamp(float(Now - DuskDelay) / DuskSeconds, Dusk, 1.f);
 	Flash = FMath::Max(0.f, Flash - Step * 2.5f);
+	MoveBlack(Step);
 	WatchDrive(Step);
 	if (Screen == EHoamatScreen::Map && !Question)
 	{
@@ -486,6 +548,10 @@ TSharedPtr<SWidget> SHoamatUiRoot::Neighbour(const FHoamatNav& From, EUINavigati
 
 bool SHoamatUiRoot::KeyDown(const FKeyEvent& Event)
 {
+	if (IsBlackShown() && !Event.IsAltDown())
+	{
+		return true;
+	}
 	const FKey Key = Event.GetKey();
 	bMouse = false;
 	if (bPad != Key.IsGamepadKey())
@@ -554,6 +620,10 @@ bool SHoamatUiRoot::Analog(const FAnalogInputEvent& Event)
 {
 	const FKey Key = Event.GetKey();
 	const float Value = Event.GetAnalogValue();
+	if (IsBlackShown() && Value != 0)
+	{
+		return true;
+	}
 	if (FMath::Abs(Value) > StickUsed && Key.IsGamepadKey())
 	{
 		if (!bPad)
@@ -585,7 +655,7 @@ bool SHoamatUiRoot::Analog(const FAnalogInputEvent& Event)
 
 bool SHoamatUiRoot::MouseDown(const FPointerEvent& Event)
 {
-	return IsListening() && Hear(Event.GetEffectingButton());
+	return IsBlackShown() || (IsListening() && Hear(Event.GetEffectingButton()));
 }
 
 void SHoamatUiRoot::MouseMoved(const FPointerEvent& Event)

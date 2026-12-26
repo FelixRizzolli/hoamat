@@ -62,6 +62,14 @@ public:
 	/** A message that has to be closed */
 	void ShowProblem(const FText& What);
 
+	// --- black over everything, see UHoamatUiSubsystem::ShowBlack
+	void ShowBlack(const FText& Line, bool bAtOnce);
+	void HideBlack() { bBlackWanted = false; }
+	/** Without a wait */
+	void DropBlack();
+	bool IsFullyBlack() const { return Black >= 1; }
+	bool IsBlackShown() const { return bBlackWanted || bBlackUnread || Black > 0; }
+
 	// --- input, called before the widgets get it. True when it is used up.
 	bool KeyDown(const FKeyEvent& Event);
 	bool KeyUp(const FKeyEvent& Event);
@@ -127,6 +135,15 @@ private:
 	/** Fades a new screen in */
 	float Fade = 1;
 	float Dusk = 0;
+	/** 0 is the open picture, 1 is black */
+	float Black = 0;
+	bool bBlackWanted = false;
+	/** The line has not been there long enough */
+	bool bBlackUnread = false;
+	float BlackSeconds = 0;
+	FText BlackLine;
+	void AddBlack();
+	void MoveBlack(float Delta);
 	FVector2D Virtual = FVector2D(1920, 1080);
 
 	// --- state of the screens

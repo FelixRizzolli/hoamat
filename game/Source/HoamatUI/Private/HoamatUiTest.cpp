@@ -640,6 +640,10 @@ void FHoamatUiTest::BuildShots()
 	});
 	Then(TEXT("50-busted"), [Bill] { Bill(false); });
 	Then(TEXT("51-hospital"), [Bill] { Bill(true); });
+	Add([this] { Root().CloseAll(); Ui->ShowBlack(UHoamatUiSubsystem::TimeLine(180, FDateTime(2026, 6, 14, 15, 5))); });
+	WaitFor(TEXT("the picture is black"), [this] { return Ui->IsFullyBlack(); });
+	Then(TEXT("52-black"), [] {});
+	Add([this] { Root().DropBlack(); });
 }
 
 // --- the real world
@@ -1191,6 +1195,44 @@ void FHoamatUiTest::BuildTest()
 	Drive(Forward - FVector(0, 0, 16));
 	Grade(-8, 1, TEXT("downhill"));
 	Add([this, Street] { Place = *Street; });
+
+	// --- black for a jump in time
+	const TSharedRef<double> Asked = MakeShared<double>(0);
+	Add([this]
+	{
+		const FDateTime Clock(2026, 6, 14, 15, 5);
+		const FString Lines[] = { UHoamatUiSubsystem::TimeLine(180, Clock).ToString(), UHoamatUiSubsystem::TimeLine(60, Clock).ToString(), UHoamatUiSubsystem::TimeLine(20, Clock).ToString() };
+		Check(Lines[0] == TEXT("3 Stunden später") && Lines[1] == TEXT("Eine Stunde später") && Lines[2] == TEXT("Es ist 15:05 Uhr"), TEXT("lines for the time: ") + FString::Join(Lines, TEXT(", ")));
+		Check(!Ui->IsBlackShown(), TEXT("no black at first"));
+		Ui->ShowBlack(FText::FromString(Lines[0]));
+		Check(Ui->IsBlackShown() && !Ui->IsFullyBlack(), TEXT("the black fades in"));
+	});
+	WaitFor(TEXT("the picture gets black"), [this] { return Ui->IsFullyBlack(); });
+	Add([this] { LookForOverflow(TEXT("black")); });
+	Tap(EKeys::Escape);
+	Tap(EKeys::M);
+	Tap(EKeys::Gamepad_Special_Right);
+	Add([this, Asked]
+	{
+		Check(Ui->GetScreen() == EHoamatScreen::None && Ui->IsFullyBlack(), TEXT("no key opens a menu while it is black"));
+		Ui->ShowBlack(INVTEXT("Test"));
+		Check(Ui->IsFullyBlack(), TEXT("another line keeps it black"));
+		Ui->HideBlack();
+		*Asked = FPlatformTime::Seconds();
+	});
+	WaitFor(TEXT("the picture comes back"), [this] { return !Ui->IsBlackShown(); });
+	Add([this, Asked]
+	{
+		const double Took = FPlatformTime::Seconds() - *Asked;
+		Check(Took > 1.5, FString::Printf(TEXT("the line could be read before, %.1f s"), Took));
+		Ui->ShowBlack(FText(), true);
+		Check(Ui->IsFullyBlack(), TEXT("black at once"));
+		Ui->HideBlack();
+	});
+	WaitFor(TEXT("the picture comes back again"), [this] { return !Ui->IsBlackShown(); });
+	Tap(EKeys::Escape);
+	Expect(EHoamatScreen::Pause, TEXT("the keys work after the black"));
+	Tap(EKeys::Escape);
 
 	// --- garage, saving without a vehicle, photo, end
 	Add([this] { Root().Open(EHoamatScreen::Garage); });

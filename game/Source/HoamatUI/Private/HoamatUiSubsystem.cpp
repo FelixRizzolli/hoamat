@@ -211,6 +211,10 @@ void UHoamatUiSubsystem::EnterWorld(UWorld* World)
 		OpenTasks.Reset();
 		FinishedTasks.Reset();
 	}
+	if (BlackWorld != World)
+	{
+		Root->DropBlack();
+	}
 	Root->SetPrompt(NAME_None, FText());
 	Root->ShowSubtitle(FText(), FText(), 0);
 	if (IsTitle())
@@ -361,6 +365,40 @@ void UHoamatUiSubsystem::SetPrompt(FName Control, const FText& What)
 	{
 		Root->SetPrompt(Control, What);
 	}
+}
+
+void UHoamatUiSubsystem::ShowBlack(const FText& Line, bool bAtOnce)
+{
+	BlackWorld = GetWorld();
+	if (Root)
+	{
+		Root->ShowBlack(Line, bAtOnce);
+	}
+}
+
+void UHoamatUiSubsystem::HideBlack()
+{
+	if (Root)
+	{
+		Root->HideBlack();
+	}
+}
+
+bool UHoamatUiSubsystem::IsFullyBlack() const
+{
+	return Root && Root->IsFullyBlack();
+}
+
+bool UHoamatUiSubsystem::IsBlackShown() const
+{
+	return Root && Root->IsBlackShown();
+}
+
+FText UHoamatUiSubsystem::TimeLine(int32 Minutes, const FDateTime& Now)
+{
+	const int32 Hours = FMath::RoundToInt32(Minutes / 60.f);
+	return Minutes < 60 ? HoamatUi::T(TEXT("black.clock"), FText::FromString(FString::Printf(TEXT("%d:%02d"), Now.GetHour(), Now.GetMinute())))
+		: Hours == 1 ? HoamatUi::T(TEXT("black.hour")) : HoamatUi::T(TEXT("black.hours"), FText::AsNumber(Hours));
 }
 
 const FVector2D* FHoamatUiTarget::Nearest(const FVector2D& From) const
