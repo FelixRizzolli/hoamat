@@ -175,6 +175,11 @@ namespace HoamatTraffic
 		void LanesNear(const FVector2f& P, float Reach, TArray<int32>& Out) const;
 		void WaysNear(const FVector2f& P, float Reach, TArray<int32>& Out) const;
 
+		/** The points of a way on foot as FSim::RouteOnFoot gives it: the route is the list of ways after the first one, last one first */
+		void RoutePoints(int32 FromWay, float FromS, int32 ToWay, float ToS, const TArray<int32>& Route, TArray<FVector3f>& Out) const;
+		/** On the part of a road where vehicles drive; bCrossing: and there on a crossing for people */
+		bool IsOnRoad(const FVector3f& P, bool& bCrossing) const;
+
 		/** A bus stop beside the road, for the nearest lane that has it on its right. False: no such lane, or already one there. */
 		bool AddStop(const FVector3f& P);
 

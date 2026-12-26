@@ -261,6 +261,83 @@ bool FHoamatTrafficSameTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHoamatTrafficFootTest, "Hoamat.Traffic.OnFoot", Flags)
+
+/** The points of a way on foot are as long as the way, and people are on a road only where they cross it */
+bool FHoamatTrafficFootTest::RunTest(const FString&)
+{
+	const FArea& A = Area();
+	if (!TestTrue(TEXT("Lanes are there: ") + A.Error, A.bGood))
+	{
+		return false;
+	}
+	TArray<int32> Town;
+	for (int32 i = 0; i < A.Net.Ways.Num(); ++i)
+	{
+		if (A.Net.Ways[i].bTown && A.Net.Ways[i].Kind != EWay::Crossing)
+		{
+			Town.Add(i);
+		}
+	}
+	if (!TestTrue(TEXT("Ways in town"), Town.Num() > 100))
+	{
+		return false;
+	}
+	FSim Sim(A.Net, A.Set, 1);
+	FRandomStream Random(5);
+	int32 Trips = 0, None = 0, Marked = 0, Unmarked = 0;
+	float Walked = 0, OnRoad = 0, Crossing = 0, Wrong = 0;
+	for (int32 Try = 0; Try < 20000 && Trips < 300; ++Try)
+	{
+		const int32 From = Town[Random.RandHelper(Town.Num())], To = Town[Random.RandHelper(Town.Num())];
+		const float FromS = Random.FRand() * A.Net.Ways[From].Length, ToS = Random.FRand() * A.Net.Ways[To].Length;
+		const float Straight = (A.Net.OnWay(From, FromS).P - A.Net.OnWay(To, ToS).P).Size();
+		if (Straight < 50 || Straight > 900)
+		{
+			continue;
+		}
+		++Trips;
+		TArray<int32> Route;
+		float Length = 0;
+		if (!Sim.RouteOnFoot(From, FromS, To, ToS, Route, Length))
+		{
+			++None;
+			continue;
+		}
+		for (const int32 Way : Route)
+		{
+			Marked += A.Net.Ways[Way].Kind == EWay::Crossing && A.Net.Ways[Way].bMarked;
+			Unmarked += A.Net.Ways[Way].Kind == EWay::Crossing && !A.Net.Ways[Way].bMarked;
+		}
+		TArray<FVector3f> Line;
+		A.Net.RoutePoints(From, FromS, To, ToS, Route, Line);
+		float Sum = 0;
+		for (int32 i = 0; i + 1 < Line.Num(); ++i)
+		{
+			const FVector3f D = Line[i + 1] - Line[i];
+			const float Part = FVector2f(D.X, D.Y).Size();
+			Sum += Part;
+			for (float S = .25f; S < Part; S += .5f)
+			{
+				bool bCrossing = false;
+				const bool bRoad = A.Net.IsOnRoad(Line[i] + D * (S / Part), bCrossing);
+				Walked += .5f;
+				OnRoad += bRoad && !bCrossing ? .5f : 0;
+				Crossing += bCrossing ? .5f : 0;
+			}
+		}
+		Wrong = FMath::Max(Wrong, FMath::Abs(Sum - Length));
+	}
+	UE_LOG(LogTemp, Display, TEXT("HOAMAT on foot: %d trips, %d without a way, %.1f km, on a road %.2f %%, on a crossing %.2f %%, crossings marked %d unmarked %d, points and length differ by %.2f m"),
+		Trips, None, Walked / 1000, OnRoad / FMath::Max(Walked, 1.f) * 100, Crossing / FMath::Max(Walked, 1.f) * 100, Marked, Unmarked, Wrong);
+	TestEqual(TEXT("Trips"), Trips, 300);
+	TestTrue(TEXT("Nearly all have a way"), None <= 15);
+	TestTrue(TEXT("The points are the way"), Wrong < 1);
+	TestTrue(TEXT("On a road only on crossings"), OnRoad < Walked * .015f);
+	TestTrue(TEXT("Crossings are found"), Crossing > 0);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHoamatTrafficLongTest, "Hoamat.Traffic.LongVehicles", Flags)
 
 /** Buses really drive and stop at bus stops, and a fire engine gets from one end of Auer to the other */

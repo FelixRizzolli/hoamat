@@ -128,6 +128,15 @@ public:
 	/** Seconds that a way will take, below 0 if there is none. For planning; costs a search, so not every frame. */
 	virtual float EstimateTrip(const FHoamatTrip& Trip) const = 0;
 
+	/**
+	 * The way on foot that a trip takes, whatever its Mode: world points in cm from From to To in the order of walking.
+	 * Persons walk a little beside this line. False if there is no way. Costs one search, so keep the points.
+	 */
+	virtual bool GetRoute(const FHoamatTrip& Trip, TArray<FVector>& Points) const = 0;
+
+	/** Whether vehicles drive at this world point; bCrossing: and people may cross there */
+	virtual bool IsOnRoad(const FVector& Point, bool& bCrossing) const = 0;
+
 	/** Called when a state changes. Bind once, it is for all persons. */
 	virtual FHoamatTripChanged& OnTripChanged() = 0;
 };

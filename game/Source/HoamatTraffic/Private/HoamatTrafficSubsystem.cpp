@@ -2133,6 +2133,42 @@ float UHoamatTrafficSubsystem::EstimateTrip(const FHoamatTrip& Trip) const
 	return Length / FMath::Max(Trip.WalkSpeed, .5f) * 1.1f;
 }
 
+bool UHoamatTrafficSubsystem::GetRoute(const FHoamatTrip& Trip, TArray<FVector>& Points) const
+{
+	Points.Reset();
+	int32 From = INDEX_NONE, To = INDEX_NONE;
+	float FromS = 0, ToS = 0, Length = 0;
+	TArray<int32> Route;
+	if (!Impl || !Impl->Net.NearestWay(ToSim(Trip.From), 120, From, FromS) || !Impl->Net.NearestWay(ToSim(Trip.To), 120, To, ToS)
+		|| !Impl->Sim->RouteOnFoot(From, FromS, To, ToS, Route, Length))
+	{
+		return false;
+	}
+	TArray<FVector3f> Line;
+	Impl->Net.RoutePoints(From, FromS, To, ToS, Route, Line);
+	Points.Add(Trip.From);
+	for (const FVector3f& P : Line)
+	{
+		// ways share their ends
+		const FVector Next = ToWorld(P);
+		if (!Next.Equals(Points.Last(), 1))
+		{
+			Points.Add(Next);
+		}
+	}
+	if (!Points.Last().Equals(Trip.To, 1))
+	{
+		Points.Add(Trip.To);
+	}
+	return true;
+}
+
+bool UHoamatTrafficSubsystem::IsOnRoad(const FVector& Point, bool& bCrossing) const
+{
+	bCrossing = false;
+	return Impl && Impl->Net.IsOnRoad(ToSim(Point), bCrossing);
+}
+
 // ---- console ---------------------------------------------------------------------------------------------
 
 #if !UE_BUILD_SHIPPING

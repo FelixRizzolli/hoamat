@@ -484,6 +484,92 @@ namespace HoamatTraffic
 		return Way != INDEX_NONE;
 	}
 
+	void FNetwork::RoutePoints(int32 FromWay, float FromS, int32 ToWay, float ToS, const TArray<int32>& Route, TArray<FVector3f>& Out) const
+	{
+		const auto Walk = [&](int32 Way, float A, float B)
+		{
+			const FWay& W = Ways[Way];
+			Out.Add(OnWay(Way, A).P);
+			for (int32 k = 0; k < W.Count; ++k)
+			{
+				const int32 i = W.First + (B > A ? k : W.Count - 1 - k);
+				if (WayPointAt[i] > FMath::Min(A, B) && WayPointAt[i] < FMath::Max(A, B))
+				{
+					Out.Add(WayPoints[i]);
+				}
+			}
+			Out.Add(OnWay(Way, B).P);
+		};
+		if (FromWay == ToWay)
+		{
+			Walk(FromWay, FromS, ToS);
+			return;
+		}
+		// the end of the first way at which the route goes on, chosen as in FSim::SendWalker
+		const FWay& First = Ways[FromWay];
+		const FWay& Second = Ways[Route.Last()];
+		const bool bB = First.B == Second.A || First.B == Second.B;
+		const bool bA = First.A == Second.A || First.A == Second.B;
+		const bool bToB = bB && (!bA || FromS > First.Length / 2);
+		Walk(FromWay, FromS, bToB ? First.Length : 0);
+		int32 Node = bToB ? First.B : First.A;
+		for (int32 i = Route.Num() - 1; i >= 0; --i)
+		{
+			const FWay& W = Ways[Route[i]];
+			const bool bFromA = W.A == Node;
+			Walk(Route[i], bFromA ? 0 : W.Length, i == 0 ? ToS : bFromA ? W.Length : 0);
+			Node = bFromA ? W.B : W.A;
+		}
+	}
+
+	bool FNetwork::IsOnRoad(const FVector3f& P, bool& bCrossing) const
+	{
+		bCrossing = false;
+		// within so many metres of the line, seen from above, and not on a bridge over it
+		const auto IsNear = [&](const FVector3f& A, const FVector3f& B, float Reach)
+		{
+			const FVector2f D(B.X - A.X, B.Y - A.Y), To(P.X - A.X, P.Y - A.Y);
+			const float Share = FMath::Clamp((To.X * D.X + To.Y * D.Y) / FMath::Max(D.SizeSquared(), 1e-6f), 0.f, 1.f);
+			return (To - D * Share).SizeSquared() < Reach * Reach && FMath::Abs(A.Z + (B.Z - A.Z) * Share - P.Z) < 2.5f;
+		};
+		bool bRoad = false;
+		TArray<int32> Near;
+		LanesNear(FVector2f(P.X, P.Y), 8, Near);
+		for (int32 n = 0; n < Near.Num() && !bRoad; ++n)
+		{
+			// the width is that of the whole road: each lane has its share of it
+			const FLane& L = Lanes[Near[n]];
+			const FLane& Of = L.bPath && L.From != INDEX_NONE ? Lanes[L.From] : L;
+			int32 Side = 1;
+			for (int32 i = Of.Left; i != INDEX_NONE && Side < 8; i = Lanes[i].Left)
+			{
+				++Side;
+			}
+			for (int32 i = Of.Right; i != INDEX_NONE && Side < 8; i = Lanes[i].Right)
+			{
+				++Side;
+			}
+			const float Share = .05f / (Side * (Of.Opposite != INDEX_NONE ? 2 : 1));
+			for (int32 k = L.First; k + 1 < L.First + L.Count && !bRoad; ++k)
+			{
+				bRoad = IsNear(Points[k].P, Points[k + 1].P, Points[k].Width * Share);
+			}
+		}
+		if (bRoad)
+		{
+			WaysNear(FVector2f(P.X, P.Y), 3, Near);
+			for (const int32 i : Near)
+			{
+				const FWay& W = Ways[i];
+				for (int32 k = W.First; k + 1 < W.First + W.Count && W.Kind == EWay::Crossing && !bCrossing; ++k)
+				{
+					bCrossing = IsNear(WayPoints[k], WayPoints[k + 1], W.Width / 2);
+				}
+			}
+		}
+		return bRoad;
+	}
+
 	void FNetwork::LanesNear(const FVector2f& P, float Reach, TArray<int32>& Out) const
 	{
 		Find(LaneCells, P, Reach, Out);

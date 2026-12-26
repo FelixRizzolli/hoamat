@@ -153,6 +153,8 @@ public:
 	virtual void CancelTrip(FName Person) override;
 	virtual FHoamatTripStatus GetTrip(FName Person) const override;
 	virtual float EstimateTrip(const FHoamatTrip& Trip) const override;
+	virtual bool GetRoute(const FHoamatTrip& Trip, TArray<FVector>& Points) const override;
+	virtual bool IsOnRoad(const FVector& Point, bool& bCrossing) const override;
 	virtual FHoamatTripChanged& OnTripChanged() override { return TripChanged; }
 
 private:
