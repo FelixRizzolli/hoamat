@@ -364,7 +364,9 @@ void SHoamatUiRoot::WatchDrive(float Delta)
 
 	// the grade over some metres of road, not between two frames
 	const double Way = FVector2D::Distance(FVector2D(Drive.Location), FVector2D(GradeAt)) / 100;
-	if (Way > 200)
+	// put somewhere else, or in the air: that is no road
+	const double Rise = FMath::Abs(Drive.Location.Z - GradeAt.Z) / 100;
+	if (Way > 200 || Rise > FMath::Max(3., Way * 0.6))
 	{
 		GradeAt = Drive.Location;
 		Grade = 0;
