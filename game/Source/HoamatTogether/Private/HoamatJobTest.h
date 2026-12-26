@@ -85,6 +85,7 @@ private:
 	bool LendNext();
 	int32 Lending = 0;
 	double PlacedAt = 0;
+	TWeakObjectPtr<AActor> Wall;
 	/** Where the lent tractor stood a moment before */
 	FTransform Stood;
 };

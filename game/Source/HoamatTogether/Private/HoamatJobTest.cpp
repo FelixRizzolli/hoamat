@@ -2,6 +2,8 @@
 
 #include "Engine/GameInstance.h"
 #include "Engine/OverlapResult.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PawnMovementComponent.h"
@@ -735,7 +737,72 @@ void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
 		}
 	});
 	Do([this] { Key(TEXT("W"), true); });
-	for (int32 i = 0; i < 6; ++i)
+	// a driver keeps to the road
+	Until(TEXT("finds the road and steers along it"), 30, [this, Down = MakeShared<FName>(), OnRoad = MakeShared<int32>(0), All = MakeShared<int32>(0)]
+	{
+		constexpr float Seconds = 14;
+		const AHoamatVehicle* Now = Car();
+		const UHoamatTogetherSubsystem* Hub = UHoamatTogetherSubsystem::Get(this);
+		const auto IsRoad = [&](const FVector2D& At)
+		{
+			FVector Ground;
+			FString On;
+			return Hub->FindGround(At, Ground, Now, &On) && (On.StartsWith(TEXT("SM_Road")) || On.StartsWith(TEXT("SM_Bridge")));
+		};
+		FName Wanted;
+		if (Now && StepTime < Seconds)
+		{
+			const FVector2D At(Now->GetActorLocation());
+			// once he is on it he should stay there
+			*OnRoad += IsRoad(At) ? 1 : 0;
+			*All += *OnRoad > 0 ? 1 : 0;
+			bool bAhead = false;
+			for (const int32 Angle : { 0, 8, -8, 16, -16, 28, -28, 42, -42, 60, -60, 80, -80 })
+			{
+				const FVector2D Way(FRotator(0, Now->GetActorRotation().Yaw + Angle, 0).Vector());
+				const FVector2D Side(-Way.Y, Way.X);
+				if (IsRoad(At + Way * 900 + Side * 130) && IsRoad(At + Way * 900 - Side * 130))
+				{
+					Wanted = Angle > 4 ? FName(TEXT("D")) : Angle < -4 ? FName(TEXT("A")) : NAME_None;
+					bAhead = true;
+					break;
+				}
+			}
+			for (float Away = 2; Away < 60 && !bAhead; Away += 2)
+			{
+				for (int32 Angle = 0; Angle < 360 && !bAhead; Angle += 15)
+				{
+					const FVector2D Way(FRotator(0, Angle, 0).Vector());
+					if (IsRoad(At + Way * Away * 100))
+					{
+						bAhead = true;
+						const float Turn = FRotator::NormalizeAxis(Angle - Now->GetActorRotation().Yaw);
+						Wanted = Turn > 8 ? FName(TEXT("D")) : Turn < -8 ? FName(TEXT("A")) : NAME_None;
+					}
+				}
+			}
+		}
+		if (Wanted != *Down)
+		{
+			if (!Down->IsNone())
+			{
+				Key(*Down, false);
+			}
+			if (!Wanted.IsNone())
+			{
+				Key(Wanted, true);
+			}
+			*Down = Wanted;
+		}
+		if (StepTime < Seconds)
+		{
+			return false;
+		}
+		const int32 Part = *All ? *OnRoad * 100 / *All : 0;
+		Check(Part > 60, FString::Printf(TEXT("since it was on the road for the first time it was there for %d %% of the time"), Part));
+		return true;
+	});
+	for (int32 i = 0; i < 2; ++i)
 	{
 		Wait(0.5f);
 		Do([this]
@@ -787,8 +854,33 @@ void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
 		bPlaced = false;
 	});
 	Until(TEXT("the tractor stops beside the road, 7 m from the place"), 30, [this] { return Put(Goal, 0); });
-	Do([this] { Key(TEXT("SpaceBar"), true); });
-	Wait(1);
+	// a wall of a house between them: then nothing is unloaded
+	Do([this]
+	{
+		Key(TEXT("SpaceBar"), true);
+		FHoamatTaskView View;
+		const FVector2D Crates = FindJob(View) && View.Locations.Num() > 0 ? View.Locations[0] : Goal;
+		const FVector From = Pawn()->GetActorLocation();
+		const FVector2D Way = Crates - FVector2D(From);
+		UStaticMesh* Cube = DuplicateObject<UStaticMesh>(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")), GetTransientPackage(), TEXT("SM_World_b_Test"));
+		AStaticMeshActor* New = GetGameInstance()->GetWorld()->SpawnActor<AStaticMeshActor>(FVector(FVector2D(From) + Way * 0.72, From.Z + 100), FRotator(0, FMath::RadiansToDegrees(FMath::Atan2(Way.Y, Way.X)), 0));
+		New->SetMobility(EComponentMobility::Movable);
+		New->GetStaticMeshComponent()->SetStaticMesh(Cube);
+		New->GetStaticMeshComponent()->SetCollisionObjectType(ECC_WorldStatic);
+		New->SetActorScale3D(FVector(0.1, 8, 6));
+		Wall = New;
+	});
+	Wait(6);
+	Do([this]
+	{
+		FHoamatTaskView View;
+		const bool bStill = FindJob(View);
+		Check(bStill, FString::Printf(TEXT("behind the wall of a house nothing is unloaded, %.1f m away"), View.Locations.Num() > 0 ? FVector2D::Distance(View.Locations[0], FVector2D(Pawn()->GetActorLocation())) / 100 : -1.));
+		if (Wall.IsValid())
+		{
+			Wall->Destroy();
+		}
+	});
 	Picture(TEXT("5_there"));
 	Until(TEXT("the crates are unloaded by standing there, and the job is done"), 20, [this] { FHoamatTaskView View; return !FindJob(View); });
 	Do([this]
