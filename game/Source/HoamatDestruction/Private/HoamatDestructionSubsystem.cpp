@@ -593,7 +593,8 @@ void UHoamatDestructionSubsystem::SwitchLight(int32 Thing)
 			USpotLightComponent* Light = One.Get();
 			if (Light && FVector::DistSquared2D(Light->GetComponentLocation(), Foot) < FMath::Square(130.0) && FMath::Abs(Light->GetComponentLocation().Z - Foot.Z - 550) < 350)
 			{
-				Light->SetVisibility(bLit);
+				// not SetVisibility: the sky turns all lamps on and off with that
+				Light->SetHiddenInGame(!bLit);
 			}
 		}
 	}
