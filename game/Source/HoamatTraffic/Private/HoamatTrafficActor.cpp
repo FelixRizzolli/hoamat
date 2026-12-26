@@ -77,6 +77,8 @@ int32 AHoamatTrafficActor::AddBatch(UStaticMesh* Mesh, UMaterialInterface* Paint
 	Component->SetCanEverAffectNavigation(false);
 	Component->bDisableCollision = true;
 	Component->SetHasPerInstancePrevTransforms(true);
+	// the light is worked out with ray tracing; keeping moving things in the distance fields costs half a millisecond
+	Component->bAffectDistanceFieldLighting = false;
 	if (bPlain)
 	{
 		Component->SetNumCustomDataFloats(4);
@@ -228,12 +230,12 @@ bool AHoamatTrafficActor::ReadModel(const FJsonObject& Json, bool bSimple, FHoam
 		{
 			Part.Colour = *Named;
 		}
+		From.TryGetBoolField(TEXT("driver"), Part.bDriver);
 		if (bWheel)
 		{
 			Part.Role = EHoamatTrafficPart::Wheel;
 			From.TryGetNumberField(TEXT("radius"), Part.Radius);
 			From.TryGetBoolField(TEXT("steer"), Part.bSteer);
-			From.TryGetBoolField(TEXT("driver"), Part.bDriver);
 		}
 		FString Limb;
 		if (From.TryGetStringField(TEXT("role"), Limb))
@@ -401,6 +403,7 @@ void AHoamatTrafficActor::Begin(const FVector& InEye, float DeltaTime, double Ti
 					T.AddToTranslation(Origin - Flat);
 				}
 			}
+			FMemory::Memset(Batch.Fresh.GetData(), 2, Batch.Fresh.Num());
 			Batch.bMoved = true;
 		}
 		Origin = Flat;
@@ -420,6 +423,7 @@ void AHoamatTrafficActor::Hide(FDrawn& Drawn)
 				FBatch& Batch = Batches[BatchOf(Parts[i], Drawn)];
 				Batch.Transforms[Drawn.Slots[i]] = Batch.Before[Drawn.Slots[i]] = Nowhere;
 				Batch.Free.Add(Drawn.Slots[i]);
+				Batch.Fresh[Drawn.Slots[i]] = 2;
 				Batch.bMoved = true;
 			}
 		}
@@ -615,6 +619,7 @@ void AHoamatTrafficActor::Show(FDrawn& Drawn, const FHoamatTrafficDraw& Draw, bo
 				FBatch& Batch = Batches[BatchOf(Part, Drawn)];
 				Batch.Transforms[Slot] = Batch.Before[Slot] = Nowhere;
 				Batch.Free.Add(Slot);
+				Batch.Fresh[Slot] = 2;
 				Batch.bMoved = true;
 				Slot = INDEX_NONE;
 			}
@@ -629,6 +634,7 @@ void AHoamatTrafficActor::Show(FDrawn& Drawn, const FHoamatTrafficDraw& Draw, bo
 				const int32 Old = Batch.Transforms.Num();
 				Batch.Transforms.SetNum(Old + GrowBy);
 				Batch.Before.SetNum(Old + GrowBy);
+				Batch.Fresh.SetNumZeroed(Old + GrowBy);
 				for (int32 k = Old + GrowBy - 1; k >= Old; --k)
 				{
 					Batch.Transforms[k] = Batch.Before[k] = Nowhere;
@@ -661,6 +667,7 @@ void AHoamatTrafficActor::Show(FDrawn& Drawn, const FHoamatTrafficDraw& Draw, bo
 		{
 			Batch.Before[Slot] = Batch.Transforms[Slot];
 		}
+		Batch.Fresh[Slot] = 2;
 		Batch.bMoved = true;
 	}
 }
@@ -684,10 +691,25 @@ void AHoamatTrafficActor::Finish()
 		}
 		if (Batch.bMoved || Batch.bSettle)
 		{
-			// the instances alone are sent; making the whole render state again would cost much more
-			Component->BatchUpdateInstancesTransforms(0, Batch.Transforms, Batch.Before, false, false, false);
-			Batch.Before = Batch.Transforms;
-			Batch.bSettle = Batch.bMoved;
+			// the instances alone are sent, and of these only the ones that moved; making the whole render state again would cost much more
+			Batch.bSettle = false;
+			for (int32 k = 0; k < Batch.Fresh.Num(); ++k)
+			{
+				const int32 First = k;
+				SendNow.Reset();
+				SendBefore.Reset();
+				for (; k < Batch.Fresh.Num() && Batch.Fresh[k] > 0; ++k)
+				{
+					SendNow.Add(Batch.Transforms[k]);
+					SendBefore.Add(Batch.Before[k]);
+					Batch.Before[k] = Batch.Transforms[k];
+					Batch.bSettle |= --Batch.Fresh[k] > 0;
+				}
+				if (SendNow.Num() > 0)
+				{
+					Component->BatchUpdateInstancesTransforms(First, SendNow, SendBefore, false, false, false);
+				}
+			}
 		}
 		Batch.bGrown = Batch.bColoured = Batch.bMoved = false;
 	}
@@ -847,6 +869,33 @@ void AHoamatTrafficActor::RemoveCollision(int32 Vehicle)
 		BoxOwner[Index] = INDEX_NONE;
 		Vehicles[Vehicle].Collision = INDEX_NONE;
 	}
+}
+
+int32 AHoamatTrafficActor::RidersOnParked(int32& Bikes) const
+{
+	int32 Riders = 0;
+	Bikes = 0;
+	for (const FDrawn& Drawn : Vehicles)
+	{
+		if (!Drawn.bShown || !Drawn.bParked || !Models.IsValidIndex(Drawn.Model) || !Models[Drawn.Model].bLean)
+		{
+			continue;
+		}
+		++Bikes;
+		// found by shape and place, not by the flag that hides them: simple boxes higher than the seat are a person
+		const TArray<FHoamatTrafficPart>& Parts = Models[Drawn.Model].Parts;
+		for (int32 i = 0; i < Parts.Num(); ++i)
+		{
+			FTransform At;
+			if (Drawn.Slots[i] != INDEX_NONE && Batches[Parts[i].Batch].bPlain && Parts[i].At.Z > 115
+				&& Components[BatchOf(Parts[i], Drawn)]->GetInstanceTransform(Drawn.Slots[i], At) && !At.GetScale3D().IsNearlyZero())
+			{
+				++Riders;
+				break;
+			}
+		}
+	}
+	return Riders;
 }
 
 int32 AHoamatTrafficActor::NumInstances() const

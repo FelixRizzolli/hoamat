@@ -92,6 +92,9 @@ public:
 
 	int32 NumInstances() const;
 
+	/** Riders that are really drawn on parked two-wheelers: must be 0. Bikes: how many of these stand here */
+	int32 RidersOnParked(int32& Bikes) const;
+
 	/** Seconds since the last reset: instances, collision, ground */
 	FVector Seconds = FVector::ZeroVector;
 
@@ -102,6 +105,7 @@ private:
 		TArray<FTransform> Before;			// of the last frame: without them moving things look torn (temporal anti-aliasing)
 		TArray<float> Custom;
 		TArray<int32> Free;
+		TArray<uint8> Fresh;				// how many frames this instance is still to be sent: when it moved and once more after that
 		bool bSettle = false;				// moved in the last frame
 		bool bMoved = false, bColoured = false, bGrown = false;
 		bool bPlain = false;
@@ -139,6 +143,7 @@ private:
 	TObjectPtr<UMaterialInterface> Plain;
 
 	TArray<FBatch> Batches;
+	TArray<FTransform> SendNow, SendBefore;
 	TArray<FHoamatTrafficModel> Models;		// the last one is the person
 	TMap<FName, TArray<int32>> ByKind;
 	TArray<FLinearColor> Clothes, Clothes2, Hair;

@@ -5,8 +5,10 @@
 #include "Components/PrimitiveComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "HoamatTrafficActor.h"
 #include "HoamatTrafficSubsystem.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/CommandLine.h"
@@ -171,7 +173,12 @@ void UHoamatTrafficTour::Evening()
 				Bike = !Bike || FVector::DistSquared(V.Transform.GetLocation(), Middle) < FVector::DistSquared(Bike->Transform.GetLocation(), Middle) ? &V : Bike;
 			}
 		}
-		Say(FString::Printf(TEXT("%s %d two-wheelers parked"), Bike ? TEXT("OK") : TEXT("FAIL"), Count));
+		int32 Bikes = 0, Riders = 0;
+		for (TActorIterator<AHoamatTrafficActor> It(GetWorld()); It; ++It)
+		{
+			Riders += It->RidersOnParked(Bikes);
+		}
+		Say(FString::Printf(TEXT("%s %d two-wheelers parked, %d drawn, %d riders drawn on them"), Bike && Bikes > 0 && Riders == 0 ? TEXT("OK") : TEXT("FAIL"), Count, Bikes, Riders));
 		if (Bike)
 		{
 			const FTransform& At = Bike->Transform;

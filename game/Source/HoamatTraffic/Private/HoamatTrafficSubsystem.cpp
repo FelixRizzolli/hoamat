@@ -1454,6 +1454,12 @@ struct FHoamatTrafficImpl
 
 // ---- the subsystem -----------------------------------------------------------------------------------
 
+namespace
+{
+	TAutoConsoleVariable<int32> SwitchVariable(TEXT("Hoamat.Traffic.On"), 1,
+		TEXT("1 traffic runs, 0 it stops and is not drawn, 2 it stops and is drawn. To measure what it costs"));
+}
+
 UHoamatTrafficSubsystem::UHoamatTrafficSubsystem() = default;
 UHoamatTrafficSubsystem::UHoamatTrafficSubsystem(FVTableHelper& Helper) : Super(Helper) {}
 UHoamatTrafficSubsystem::~UHoamatTrafficSubsystem() = default;
@@ -1525,7 +1531,12 @@ void UHoamatTrafficSubsystem::Deinitialize()
 void UHoamatTrafficSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	if (Impl && Drawn && DeltaTime > 0)
+	const int32 Switch = SwitchVariable.GetValueOnGameThread();
+	if (Drawn && Drawn->IsHidden() != (Switch == 0))
+	{
+		Drawn->SetActorHiddenInGame(Switch == 0);
+	}
+	if (Impl && Drawn && DeltaTime > 0 && Switch == 1)
 	{
 		Impl->Tick(DeltaTime);
 	}
@@ -1538,7 +1549,7 @@ TStatId UHoamatTrafficSubsystem::GetStatId() const
 
 bool UHoamatTrafficSubsystem::IsRunning() const
 {
-	return Impl.IsValid();
+	return Impl.IsValid() && SwitchVariable.GetValueOnGameThread() != 0;
 }
 
 void UHoamatTrafficSubsystem::SetConditions(const FHoamatTrafficConditions& Conditions)
@@ -2107,6 +2118,12 @@ namespace
 				UE_LOG(LogTemp, Display, TEXT("HOAMAT traffic vehicles %d parked %d persons %d ms %.3f (sim %.3f draw %.3f) median %.3f 95%% %.3f worst %.2f real %d"),
 					S.Vehicles, S.Parked, S.Persons, S.Milliseconds, S.Simulation, S.Drawing, S.Median, S.Most, S.Worst, S.Real);
 				Traffic->ResetStats();
+				for (TActorIterator<AHoamatTrafficActor> It(World); It; ++It)
+				{
+					int32 Bikes = 0;
+					const int32 Riders = It->RidersOnParked(Bikes);
+					UE_LOG(LogTemp, Display, TEXT("HOAMAT traffic %s %d riders drawn on %d parked two-wheelers"), Riders == 0 ? TEXT("OK") : TEXT("FAIL"), Riders, Bikes);
+				}
 			}
 		}));
 

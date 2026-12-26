@@ -279,7 +279,7 @@ namespace
 		virtual void Tick(float DeltaTime) override
 		{
 			const APlayerController* Player = Hub.GetWorld()->GetFirstPlayerController();
-			if (!Traffic.IsValid() || !Player || !Hub.GetWorld()->GetSubsystem<UHoamatSoundSubsystem>())
+			if (!Traffic.IsValid() || !Traffic->IsRunning() || !Player || !Hub.GetWorld()->GetSubsystem<UHoamatSoundSubsystem>())
 			{
 				return;
 			}
