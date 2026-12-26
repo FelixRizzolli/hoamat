@@ -1082,6 +1082,13 @@ FString FTaskRunner::Fill(const FTaskText& Words, const FTaskStep& Step, FName L
 	return Out;
 }
 
+FVector2D FTaskRunner::SpotOf(const FTaskStepRun& On, int32 Index) const
+{
+	// the world may have put it a few metres away, off the road or where one can stand
+	FVector2D At;
+	return On.Handles.IsValidIndex(Index) && On.Handles[Index] > 0 && World->Where(On.Handles[Index], At) ? At : On.Spots[Index];
+}
+
 TArray<FTaskShown> FTaskRunner::Show(FName Language) const
 {
 	TArray<FTaskShown> Out;
@@ -1130,7 +1137,7 @@ TArray<FTaskShown> FTaskRunner::Show(FName Language) const
 		{
 			for (int32 i = Run.Main.Done; i < FMath::Min(Run.Main.Spots.Num(), Run.Main.Done + 2); ++i)
 			{
-				One.Markers.Add(Run.Main.Spots[i]);
+				One.Markers.Add(SpotOf(Run.Main, i));
 			}
 			continue;
 		}
@@ -1138,7 +1145,7 @@ TArray<FTaskShown> FTaskRunner::Show(FName Language) const
 		{
 			if (Run.Main.Handles[i] > 0)
 			{
-				One.Markers.Add(Run.Main.Spots[i]);
+				One.Markers.Add(SpotOf(Run.Main, i));
 			}
 		}
 		FVector2D Person;

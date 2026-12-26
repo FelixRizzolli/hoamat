@@ -242,6 +242,8 @@ private:
 	void Finish(FTaskRun& Run);
 	void Forget(FTaskRun& Run);
 	void CheckHooks();
+	/** Where the thing of a spot stands now */
+	FVector2D SpotOf(const FTaskStepRun& On, int32 Index) const;
 	FVector2D PlaceAt(FName Id) const;
 	float RadiusOf(FName Id) const;
 	bool UseIn(const FTaskRun& Run, const FTaskStep& Step, FTaskStepRun& On, int32 Handle);
