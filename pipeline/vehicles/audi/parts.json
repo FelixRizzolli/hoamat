@@ -1,0 +1,207 @@
+{
+ "model": "Audi RS 6 Avant",
+ "units": "origin in metres, Blender axes (X forward, Y left, Z up); axis + open are for vehicles.json \"parts\" (X forward, Y right, Z up, signs as in import_vehicles.py); blenderAxis + blenderOpen: right-hand rotation in Blender",
+ "parts": {
+  "DoorFL": {
+   "origin": [
+    0.9345,
+    0.893,
+    0.618
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "open": 66,
+   "mass": 34,
+   "blenderAxis": [
+    0,
+    0,
+    1
+   ],
+   "blenderOpen": -66,
+   "meshes": [
+    "SM_AudiDoorFL",
+    "SM_AudiDoorFLGlass"
+   ],
+   "note": "hinged at its front edge"
+  },
+  "DoorFR": {
+   "origin": [
+    0.9345,
+    -0.893,
+    0.618
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "open": 66,
+   "mass": 34,
+   "blenderAxis": [
+    0,
+    0,
+    1
+   ],
+   "blenderOpen": 66,
+   "meshes": [
+    "SM_AudiDoorFR",
+    "SM_AudiDoorFRGlass"
+   ],
+   "note": "hinged at its front edge"
+  },
+  "DoorRL": {
+   "origin": [
+    -0.1675,
+    0.905,
+    0.618
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "open": 66,
+   "mass": 28,
+   "blenderAxis": [
+    0,
+    0,
+    1
+   ],
+   "blenderOpen": -66,
+   "meshes": [
+    "SM_AudiDoorRL",
+    "SM_AudiDoorRLGlass"
+   ],
+   "note": "hinged at its front edge"
+  },
+  "DoorRR": {
+   "origin": [
+    -0.1675,
+    -0.905,
+    0.618
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "open": 66,
+   "mass": 28,
+   "blenderAxis": [
+    0,
+    0,
+    1
+   ],
+   "blenderOpen": 66,
+   "meshes": [
+    "SM_AudiDoorRR",
+    "SM_AudiDoorRRGlass"
+   ],
+   "note": "hinged at its front edge"
+  },
+  "Bonnet": {
+   "origin": [
+    1.0185,
+    0.0,
+    0.963
+   ],
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "open": 48,
+   "mass": 20,
+   "blenderAxis": [
+    0,
+    1,
+    0
+   ],
+   "blenderOpen": -48,
+   "meshes": [
+    "SM_AudiBonnet"
+   ],
+   "note": "hinged at the windscreen, nose goes up"
+  },
+  "Boot": {
+   "origin": [
+    -1.5465,
+    0.0,
+    1.406
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "open": 72,
+   "mass": 34,
+   "blenderAxis": [
+    0,
+    1,
+    0
+   ],
+   "blenderOpen": 72,
+   "meshes": [
+    "SM_AudiBoot",
+    "SM_AudiBootGlass",
+    "SM_AudiBootBadges",
+    "SM_AudiBootPlates"
+   ],
+   "note": "tailgate with window and spoiler, hinged at the roof"
+  },
+  "BumperF": {
+   "origin": [
+    1.684,
+    0.0,
+    0.5958
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "open": 0,
+   "mass": 14,
+   "blenderAxis": [
+    0,
+    1,
+    0
+   ],
+   "blenderOpen": 0,
+   "meshes": [
+    "SM_AudiBumperF",
+    "SM_AudiBumperFBadges",
+    "SM_AudiBumperFPlates"
+   ],
+   "note": "comes off; origin in its middle"
+  },
+  "BumperR": {
+   "origin": [
+    -2.1042,
+    0.0,
+    0.5275
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "open": 0,
+   "mass": 12,
+   "blenderAxis": [
+    0,
+    1,
+    0
+   ],
+   "blenderOpen": 0,
+   "meshes": [
+    "SM_AudiBumperR"
+   ],
+   "note": "comes off; origin in its middle"
+  }
+ }
+}

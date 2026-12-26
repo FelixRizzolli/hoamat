@@ -1,0 +1,156 @@
+{
+ "model": "Volkswagen Golf GTI (1976)",
+ "units": "origin in metres, Blender axes (X forward, Y left, Z up); axis + open are for vehicles.json \"parts\" (X forward, Y right, Z up, signs as in import_vehicles.py); blenderAxis + blenderOpen: right-hand rotation in Blender",
+ "parts": {
+  "DoorFL": {
+   "origin": [
+    0.65,
+    0.775,
+    0.65
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "open": 68,
+   "mass": 27,
+   "blenderAxis": [
+    0,
+    0,
+    1
+   ],
+   "blenderOpen": -68,
+   "meshes": [
+    "SM_GolfDoorFL",
+    "SM_GolfDoorFLGlass"
+   ],
+   "note": "hinged at its front edge"
+  },
+  "DoorFR": {
+   "origin": [
+    0.65,
+    -0.775,
+    0.65
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "open": 68,
+   "mass": 27,
+   "blenderAxis": [
+    0,
+    0,
+    1
+   ],
+   "blenderOpen": 68,
+   "meshes": [
+    "SM_GolfDoorFR",
+    "SM_GolfDoorFRGlass"
+   ],
+   "note": "hinged at its front edge"
+  },
+  "Bonnet": {
+   "origin": [
+    0.88,
+    0.0,
+    0.9
+   ],
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "open": 55,
+   "mass": 13,
+   "blenderAxis": [
+    0,
+    1,
+    0
+   ],
+   "blenderOpen": -55,
+   "meshes": [
+    "SM_GolfBonnet"
+   ],
+   "note": "hinged at the windscreen, nose goes up"
+  },
+  "Boot": {
+   "origin": [
+    -1.335,
+    0.0,
+    1.345
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "open": 78,
+   "mass": 18,
+   "blenderAxis": [
+    0,
+    1,
+    0
+   ],
+   "blenderOpen": 78,
+   "meshes": [
+    "SM_GolfBoot",
+    "SM_GolfBootGlass",
+    "SM_GolfBootBadges"
+   ],
+   "note": "tailgate with window, hinged at the roof"
+  },
+  "BumperF": {
+   "origin": [
+    1.7737,
+    -0.0,
+    0.4135
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "open": 0,
+   "mass": 9,
+   "blenderAxis": [
+    0,
+    1,
+    0
+   ],
+   "blenderOpen": 0,
+   "meshes": [
+    "SM_GolfBumperF",
+    "SM_GolfBumperFGlass",
+    "SM_GolfBumperFPlates"
+   ],
+   "note": "with indicators, fog lamps and number plate; comes off, origin in its middle"
+  },
+  "BumperR": {
+   "origin": [
+    -1.7483,
+    0.0,
+    0.428
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "open": 0,
+   "mass": 7,
+   "blenderAxis": [
+    0,
+    1,
+    0
+   ],
+   "blenderOpen": 0,
+   "meshes": [
+    "SM_GolfBumperR"
+   ],
+   "note": "comes off, origin in its middle"
+  }
+ }
+}

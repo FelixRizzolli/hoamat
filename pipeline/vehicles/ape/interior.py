@@ -202,9 +202,9 @@ def cluster(out):
         fn = np.cross(p[t[0, 1]] - p[t[0, 0]], p[t[0, 2]] - p[t[0, 0]])
         out.add(p, t if fn @ n > 0 else t[:, ::-1], np.tile(n, (len(p), 1)), mat, B)
 
-    def text(s, x, y, size, mat, **o):
+    def text(s, x, y, size, mat, high=.6, **o):
         v, t = geo.lettering(s, size * k, **o)
-        p = S0(v + (arr([x, y]) - [1000, 690]) * [k, -k], np.full(len(v), .6))
+        p = S0(v + (arr([x, y]) - [1000, 690]) * [k, -k], np.full(len(v), high))
         fn = np.cross(p[t[0, 1]] - p[t[0, 0]], p[t[0, 2]] - p[t[0, 0]])
         out.add(p, t if fn @ n > 0 else t[:, ::-1], np.tile(n, (len(p), 1)), mat, B)
     cx, cy = 598, 735
@@ -224,13 +224,13 @@ def cluster(out):
     text('km', 597, 887, 15, 'DialWhite')
     flat(arr([(475, 820), (717, 820), (717, 868), (475, 868)]), 'Trim', .4)
     for i, s in enumerate('000086'):
-        text(s, 498 + i * 40, 846, 30, 'DialWhite')
+        text(s, 498 + i * 40, 846, 30, 'DialWhite', .85)
     hub = lambda x, y, r: out.add(*turned([(r * k, 0), (r * k, 3.5), (r * k - .6, 4.2), (0, 4.4)], S(arr([[x, y]]), [.3])[0], n, 24), 'Plastic', G)
-    needle = lambda a, b, w: out.solid(slab(arr([(a[0] - w * (b[1] - a[1]) / np.hypot(b[0] - a[0], b[1] - a[1]), a[1] + w * (b[0] - a[0]) / np.hypot(b[0] - a[0], b[1] - a[1])), b,
-                                                (a[0] + w * (b[1] - a[1]) / np.hypot(b[0] - a[0], b[1] - a[1]), a[1] - w * (b[0] - a[0]) / np.hypot(b[0] - a[0], b[1] - a[1]))]), S, 2, 2.9), 'DialRed', G)
-    needle((590, 727), (302, 732), 13)
+    needle = lambda a, b, w, mat: out.solid(slab(arr([(a[0] - w * (b[1] - a[1]) / np.hypot(b[0] - a[0], b[1] - a[1]), a[1] + w * (b[0] - a[0]) / np.hypot(b[0] - a[0], b[1] - a[1])), b,
+                                                (a[0] + w * (b[1] - a[1]) / np.hypot(b[0] - a[0], b[1] - a[1]), a[1] - w * (b[0] - a[0]) / np.hypot(b[0] - a[0], b[1] - a[1]))]), S, 2, 2.9), mat, G)
+    needle((590, 727), (302, 732), 13, 'SpeedNeedle')      # turns about the hub (590, 720)
     hub(590, 720, 50)
-    needle((1112, 735), (990, 610), 11)
+    needle((1112, 735), (990, 610), 11, 'FuelNeedle')       # turns about the hub (1112, 735)
     hub(1112, 735, 45)
     fx, fy = 1116, 735
     for a, b in ((142, 118), (112, 88), (82, 56)):
@@ -241,7 +241,6 @@ def cluster(out):
     text('E', 1008, 648, 28, 'DialWhite')
     text('F', 1223, 648, 28, 'DialWhite')
     text('Fuel', 1115, 816, 32, 'DialWhite')
-    flat(arr([(1100, 622), (1124, 622), (1124, 668), (1100, 668)]), 'DialWhite')
     script(out, lambda q, h: S0(arr(q) * .30 + [(1043 - 1000) * k, (690 - 480) * k], h), 'DialWhite', .5)
     for x, y in ((1305, 474), (1455, 490), (1586, 567), (1648, 698), (1591, 828)):
         ring(x, y, 55, 60, 0, 360, 'DialWhite', m=33)
@@ -271,11 +270,43 @@ def cluster(out):
         flat(np.concatenate([rows[0], [r[-1] for r in rows[1:-1]], rows[-1][::-1], [r[0] for r in rows[-2:0:-1]]]), 'DialBlue')
     hx = circle(1425, 682, 58, 6, np.pi / 2)
     flat(hx, 'DialBlue')
-    logo(out, lambda q, h: S0(arr(q) * 5.4 + [(1425 - 1000) * k, (690 - 682) * k], np.reshape(h, -1) + .5), .3, 'DialWhite', B)
-    ring(1586, 567, 24, 28, 0, 360, 'DialAmber', m=25)
-    text('!', 1586, 567, 30, 'DialAmber')
-    flat(arr([(1630, 690), (1668, 690), (1660, 712), (1632, 712)]), 'DialRed')
-    flat(arr([(1574, 806), (1600, 806), (1600, 862), (1574, 862)]), 'DialAmber')
+    logo(out, lambda q, h: S0(arr(q) * 5.4 + [(1425 - 1000) * k, (690 - 682) * k], np.reshape(h, -1) + 1.2), .3, 'DialWhite', B)
+    # signs of the lamps, measured on the photo
+    def band(q, w, mat, closed=False):
+        q = arr(q)
+        a, b = (np.roll(q, 1, 0), np.roll(q, -1, 0)) if closed else (np.vstack([2 * q[0] - q[1], q[:-1]]), np.vstack([q[1:], 2 * q[-1] - q[-2]]))
+        d, e = ((v / np.linalg.norm(v, axis=1)[:, None]) for v in (q - a, b - q))
+        m = np.stack([-(d + e)[:, 1], (d + e)[:, 0]], 1)
+        m /= np.maximum((m * np.stack([-d[:, 1], d[:, 0]], 1)).sum(1), .5)[:, None]
+        i = np.arange(len(q) if closed else len(q) - 1)
+        j = (i + 1) % len(q)
+        p = S(np.concatenate([q + m * w / 2, q - m * w / 2]), np.full(2 * len(q), .5))
+        t = np.concatenate([np.stack([i, i + len(q), j + len(q)], 1), np.stack([i, j + len(q), j], 1)])
+        fn = np.cross(p[t[0, 1]] - p[t[0, 0]], p[t[0, 2]] - p[t[0, 0]])
+        out.add(p, t if fn @ n > 0 else t[:, ::-1], np.tile(n, (len(p), 1)), mat, B)
+
+    def pump(x, y, f, mat):
+        at = lambda q: arr(q) * f + [x, y]
+        flat(at([(-29, 26), (9, 26), (9, 31), (-29, 31)]), mat)
+        flat(at([(-26, -7), (4, -7), (4, 26), (-26, 26)]), mat)
+        flat(at([(-26, -31), (4, -31), (4, -26), (-26, -26)]), mat)
+        for a in (-26, 0):
+            flat(at([(a, -26), (a + 4, -26), (a + 4, -7), (a, -7)]), mat)
+        band(at([(4, -8), (9, -7), (13, -1), (14, 16), (17, 22), (22, 24), (27, 21), (28.5, 14), (27.5, -9), (23, -21), (10, -29)]), 3.2 * f, mat)
+    pump(1600, 834, 1, 'DialWhite')
+    pump(1120, 644, .78, 'DialWhite')
+    bx, by = 1592.5, 567
+    ring(bx, by, 22.5, 26.5, 0, 360, 'DialAmber', m=33)
+    for a in (0, 180):
+        ring(bx, by, 34.5, 39, a - 41, a + 41, 'DialAmber', m=14)
+    flat(arr([(bx - 1.7, by - 16), (bx + 1.7, by - 16), (bx + 1.7, by + 9), (bx - 1.7, by + 9)]), 'DialAmber')
+    flat(circle(bx, by + 14, 2.4, 12), 'DialAmber')
+    # oil can: neck, body with spout, lid, drop
+    band([(1618.5, 690.5), (1632, 696), (1628.5, 704), (1616, 698.5)], 3, 'DialAmber', True)
+    band([(1631, 697), (1666, 699), (1692, 690.5), (1669, 718), (1633, 717.5), (1631, 704)], 3.4, 'DialAmber', True)
+    band([(1640, 691.5), (1652, 691.5)], 3.4, 'DialAmber')
+    band([(1645.5, 692), (1645, 698)], 3, 'DialAmber')
+    flat(arr([(1695.5, 697), (1698, 703), (1696.5, 706.5), (1694, 706.5), (1693, 703)]), 'DialAmber')
     # clear cover
     v, t, _ = geo.triangulate(face * 1.03, grid=12)
     h = 11 + 3 * (1 - (v[:, 0] / 97) ** 2)

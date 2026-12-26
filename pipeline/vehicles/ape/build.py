@@ -72,15 +72,13 @@ def finish(made):
         tris[o.name] = len(o.data.loop_triangles)
     print('TRIANGLES', tris, sum(tris.values()))
     print('BOUNDS', lo.round(3), hi.round(3), 'SIZE', (hi - lo).round(3))
-    if PREVIEW:
-        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, '..', '..', '..', '..', 'review', 'ape', 'preview.blend'), compress=True)
-        return
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'ape.glb'), use_selection=True, export_format='GLB', export_yup=True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'ape.blend'), compress=True)
 
 
 ALL = ['cab', 'bed', 'chassis', 'interior', 'wheels']
-PREVIEW = '--preview' in sys.argv        # only review/ape/preview.blend, the vehicle file stays as it is
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+if '--out' in args:                      # another folder for the results
+    OUT = args[args.index('--out') + 1]
 build([a for a in args if a in ALL] or ALL)

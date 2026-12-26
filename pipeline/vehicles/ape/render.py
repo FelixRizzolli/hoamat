@@ -22,8 +22,8 @@ BLEND = os.path.join(HERE, '..', '..', '..', 'assets', 'vehicles', 'ape', 'ape.b
 
 def setup():
     global BLEND
-    if '--preview' in sys.argv:
-        BLEND = os.path.join(HERE, '..', '..', '..', '..', 'review', 'ape', 'preview.blend')
+    if '--blend' in sys.argv:
+        BLEND = sys.argv[sys.argv.index('--blend') + 1]
     bpy.ops.wm.open_mainfile(filepath=BLEND)
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
@@ -36,8 +36,7 @@ def setup():
     sc.cycles.samples = 128
     sc.cycles.use_denoising = True
     sc.view_settings.view_transform = 'Khronos PBR Neutral'
-    if '--preview' in sys.argv:
-        sc.view_settings.exposure = 2.6
+    sc.view_settings.exposure = 2.6 if '--bright' in sys.argv else 0
     world = bpy.data.worlds.new('w')
     sc.world = world
     world.use_nodes = True
@@ -163,7 +162,8 @@ VIEWS.update({'belowf': ((.55, -.5, -1.2), (.55, 0, .25), 40), 'belowr': ((-.6, 
 
 
 def main():
-    args = [a for a in sys.argv[sys.argv.index('--') + 1:] if a != '--preview']
+    args = sys.argv[sys.argv.index('--') + 1:]
+    args = [a for i, a in enumerate(args) if not a.startswith('--') and args[i - 1] != '--blend']
     out = args[0]
     os.makedirs(out, exist_ok=True)
     sc, ob = setup()
