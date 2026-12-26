@@ -78,9 +78,9 @@ def r_bump_f(p):
 
 
 def r_bump_r(p):
-    z = np.interp(p[:, 0], SEAM_R[:4, 0], SEAM_R[:4, 1])
-    z = np.where(p[:, 0] > 3695, 860, z)                       # up to the lamps
-    return np.maximum(p[:, 2] - z, 3200 - p[:, 0])
+    below = p[:, 2] - np.interp(p[:, 0], SEAM_R[:4, 0], SEAM_R[:4, 1])
+    behind = np.interp(p[:, 2], SEAM_R[3:, 1], SEAM_R[3:, 0]) - p[:, 0]          # the seam turns up to the lamps
+    return np.maximum(np.maximum(np.minimum(below, behind), p[:, 2] - 860), 3200 - p[:, 0])
 
 
 REGIONS = (('DoorF*', r_door_f), ('DoorR*', r_door_r), ('Bonnet', r_bonnet), ('Boot', r_boot), ('BumperF', r_bump_f), ('BumperR', r_bump_r))

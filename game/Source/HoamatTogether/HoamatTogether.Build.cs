@@ -7,6 +7,8 @@ public class HoamatTogether : ModuleRules
 	public HoamatTogether(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+		// several files use the same names for things of their own
+		bUseUnity = false;
 
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine" });
 		PrivateDependencyModuleNames.AddRange(new string[] { "EnhancedInput", "InputCore", "Json", "RenderCore", "Slate", "SlateCore", "HoamatVehicles" });
