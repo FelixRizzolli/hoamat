@@ -10,6 +10,8 @@ import unreal
 
 ROOT = '/Game/Hoamat/AnimalModels'
 SHARED = ROOT + '/Materials'
+# sRGB: pale hair at the ears is lit on both sides and would shine like a ring against the sky
+PALE_HAIR = (.7, .7, .7)
 assets = unreal.EditorAssetLibrary
 edit = unreal.MaterialEditingLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
@@ -262,7 +264,8 @@ def run(models, textures, name):
         if 'rough_map' in q:
             return instance(folder, label, skin, dict(Color=pictures[q['color']], RoughMap=pictures[q['rough_map']], Normal=pictures[q['normal_map']]), numbers)
         if 'color' in q:
-            return instance(folder, label, hair if q.get('alpha') else plain, dict(Color=pictures[q['color']]), numbers)
+            return instance(folder, label, hair if q.get('alpha') else plain, dict(Color=pictures[q['color']]), numbers,
+                            PALE_HAIR if slot == 'HairPale' else None)
         return instance(folder, label, flat, {}, numbers, q['rgb'])
 
     far = info['far']
