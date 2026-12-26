@@ -834,7 +834,7 @@ void UHoamatSkinPart::Joints(AHoamatCharacter& Character, TArray<FHoamatSkinMark
 			Where.Size = FVector2D(16);
 			Where.Reach = 5;
 			Where.Facing = -0.1f;
-			Shade(TEXT("knuckles"), Where, 0.75f, Knuckle);
+			Shade(TEXT("knuckles"), Where, 0.9f, Knuckle);
 		}
 		Where = FHoamatProjection::Flat(Bone(TEXT("lowerarm")), FVector(Side * 0.4, -1, 0), FVector2D(11), 0, 8);
 		Where.Facing = 0;

@@ -945,9 +945,6 @@ def stubble_region():
     # upper lip and chin around the mouth, which stays bare
     draw.polygon([p(x, y) for x, y in [(0, 5.7), (1.6, 5.5), (3.4, 6.6), (3.8, 9.0), (-3.8, 9.0), (-3.4, 6.6), (-1.6, 5.5)]], fill=255)
     values = np.asarray(big.filter(ImageFilter.GaussianBlur(0.6 * scale)), float) / 255
-    bare = Image.new('L', (wide, high), 0)
-    ImageDraw.Draw(bare).ellipse([*p(-2.9, 6.25), *p(2.9, 8.35)], fill=255)
-    values *= 1 - np.asarray(bare.filter(ImageFilter.GaussianBlur(0.25 * scale)), float) / 255
     values = np.asarray(Image.fromarray((values * 255).astype(np.uint8)).resize((SIZE, SIZE), Image.LANCZOS), float) / 255
 
     # the rim wanders, and nowhere does a beard grow evenly
@@ -962,7 +959,9 @@ def stubble_region():
     cheek = 0.55 + 0.45 * np.maximum(smooth(5.5, 9.5, y), smooth(8.0, 9.5, np.abs(x)))
     neck = 1 - 0.8 * smooth(11.5, 15.5, y)
     patches = 0.55 + 0.9 * mottle(seed=43, cells=22, octaves=3)
-    return grey(values * cheek * neck * patches)
+    # the mouth stays bare, whatever the rim does
+    mouth = smooth(0.85, 1.15, np.sqrt((x / 2.9) ** 2 + ((y - 7.3) / 1.05) ** 2))
+    return grey(values * cheek * neck * patches * mouth)
 
 
 def wrinkles(seed=21):
