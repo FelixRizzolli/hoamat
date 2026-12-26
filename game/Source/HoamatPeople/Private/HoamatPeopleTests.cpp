@@ -1,3 +1,5 @@
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/World.h"
 #include "HoamatPeopleAppearance.h"
 #include "HoamatPeopleMath.h"
 #include "HoamatPeoplePoses.h"
@@ -103,6 +105,16 @@ namespace
 		}
 		Test.AddInfo(TEXT("HOAMAT left out: this test needs the invented test persons"));
 		return false;
+	}
+
+	/** As if somebody had built the room of this house */
+	void BuildRoom(FPeopleData& Data, FPeoplePlace& Place)
+	{
+		Place.bClosed = false;
+		for (int32 i = 0; i < Place.NumSpots; ++i)
+		{
+			Data.Spots[Place.FirstSpot + i].bHidden = false;
+		}
 	}
 
 	struct FTestOffers : public IPeopleOffers
@@ -796,6 +808,10 @@ bool FPeopleNoticeTest::RunTest(const FString&)
 	int32 Hidden = 0;
 	for (FPeoplePlace& Place : Room.Data.Places)
 	{
+		if (Place.Kind == TEXT("bar"))
+		{
+			BuildRoom(Room.Data, Place);
+		}
 		for (int32 i = 10; Place.Kind == TEXT("bar") && Place.bIndoor && i < Place.NumSpots; ++i, ++Hidden)
 		{
 			Room.Data.Spots[Place.FirstSpot + i].bHidden = true;
@@ -909,6 +925,183 @@ bool FPeopleAwaitedTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPeopleSightTest, "Hoamat.People.Sight", Flags)
+bool FPeopleSightTest::RunTest(const FString&)
+{
+	// every house gets a door and a path to it; nobody can enter them, except where people eat and buy
+	const auto Build = [](FTestPeople& T)
+	{
+		for (int32 i = 0; i < T.Data.Places.Num(); ++i)
+		{
+			FPeoplePlace& Place = T.Data.Places[i];
+			if (Place.bIndoor)
+			{
+				const FVector Middle(Place.Pos, 0);
+				Place.Path = { Middle + FVector(2000, 1500, 0), Middle + FVector(2000, 0, 0), Middle + FVector(800, 0, 0) };
+				if (Place.Kind == TEXT("bar") || Place.Kind == TEXT("restaurant") || Place.Kind == TEXT("bakery") || Place.Kind == TEXT("shop"))
+				{
+					BuildRoom(T.Data, Place);
+				}
+				else
+				{
+					T.Data.CloseHouse(i);
+				}
+			}
+		}
+	};
+	const auto InPicture = [](const FTestPeople& T, const FVector& At)
+	{
+		const FVector2D To = FVector2D(At) - FVector2D(T.View.Eye);
+		return To.Size() < 170 * M && (To.GetSafeNormal() | FVector2D(T.View.Direction).GetSafeNormal()) > T.View.Cosine;
+	};
+	const auto AtDoor = [](const FTestPeople& T, const FVector& At)
+	{
+		return T.Data.Places.ContainsByPredicate([&T, &At](const FPeoplePlace& P) { return P.bIndoor && P.Path.Num() > 0 && FVector2D::Distance(FVector2D(P.Path.Last()), FVector2D(At)) < 2 * M; });
+	};
+	// a day in the village, in the open and with walls everywhere
+	int32 Held[2] = {};
+	for (int32 bWalls = 0; bWalls < 2; ++bWalls)
+	{
+		FTestPeople T;
+		T.Load();
+		Build(T);
+		T.Start(FDateTime(2026, 6, 9, 5), 4, GameClock);
+		if (bWalls)
+		{
+			T.Sim.IsBlocked = [](const FVector&, const FVector&) { return true; };
+		}
+		TArray<int32> Targets;
+		for (int32 i = 0; i < T.Data.Places.Num(); ++i)
+		{
+			if (FVector2D::Distance(T.Data.Places[i].Pos, T.Square()) < 400 * M)
+			{
+				Targets.Add(i);
+			}
+		}
+		FRandomStream Random(7);
+		FVector2D Pos = T.Square(), Goal = Pos;
+		TArray<FVector> Last;
+		Last.Init(FVector::ZeroVector, T.Data.Persons.Num());
+		int32 Pops = 0, Doors = 0, Changes = 0, InClosed = 0, InRooms = 0;
+		const double End = T.World.Time + PerDay;
+		for (float Time = 0; T.World.Time < End; Time += 0.1f)
+		{
+			if (FVector2D::Distance(Pos, Goal) < M)
+			{
+				Goal = T.Data.Places[Targets[Random.RandHelper(Targets.Num())]].Pos + FVector2D(1200, 300);
+			}
+			const FVector2D Ahead = (Goal - Pos).GetSafeNormal();
+			Pos += Ahead * 16;
+			T.StandAt(Pos, FVector(Ahead, 0));
+			T.Tick(0.1f);
+			for (int32 i = 0; i < Last.Num(); ++i)
+			{
+				const FVector At = T.Sim.HasBody(i) ? T.Sim.PositionOf(i) : FVector::ZeroVector;
+				if (Time > 5 && At.IsZero() != Last[i].IsZero())
+				{
+					const FVector& Where = At.IsZero() ? Last[i] : At;
+					const bool bDoor = AtDoor(T, Where);
+					++Changes;
+					Doors += bDoor;
+					if (!bDoor && !bWalls && InPicture(T, Where) && ++Pops <= 5)
+					{
+						AddInfo(FString::Printf(TEXT("HOAMAT %s %s in view, %.0f m away"), *T.Data.Persons[i].Id.ToString(), At.IsZero() ? TEXT("vanished") : TEXT("appeared"), FVector2D::Distance(FVector2D(Where), Pos) / M));
+					}
+				}
+				if (!At.IsZero() && T.Sim.ActivityOf(i) >= 0 && T.Sim.SpotOf(i) >= 0 && T.Data.Spots[T.Sim.SpotOf(i)].bIndoor)
+				{
+					(T.Data.Places[T.Sim.PlaceOf(i)].bClosed ? InClosed : InRooms) += 1;
+				}
+				Last[i] = At;
+			}
+		}
+		AddInfo(FString::Printf(TEXT("HOAMAT sight%s: %d came or went, %d of them at a door, %d in view; %d samples in closed houses, %d in rooms; %d held back, own count %d, most bodies %d"),
+			bWalls ? TEXT(" behind walls") : TEXT(""), Changes, Doors, Pops, InClosed, InRooms, T.Sim.Stats.HeldBack, T.Sim.Stats.SeenPops, T.Sim.Stats.MostBodies));
+		TestEqual(TEXT("nobody comes or goes in view"), Pops, 0);
+		TestEqual(TEXT("the own count says the same"), T.Sim.Stats.SeenPops, 0);
+		TestEqual(TEXT("nobody stands in a closed house"), InClosed, 0);
+		TestTrue(TEXT("persons use the doors"), Doors > 0);
+		TestTrue(TEXT("the rooms have guests"), InRooms > 0);
+		Held[bWalls] = T.Sim.Stats.HeldBack;
+	}
+	TestTrue(TEXT("walls hide those who appear"), Held[1] < Held[0]);
+
+	// who has a job for the player can be met at every hour
+	struct FOneGiver final : FTestOffers
+	{
+		FName Giver;
+		virtual TArray<FPeopleOffer> Offers(FName Person) const override { return Person == Giver ? FTestOffers::Offers(Person) : TArray<FPeopleOffer>(); }
+	};
+	FTestPeople G;
+	if (!TestTrue(TEXT("data loads"), G.Load()))
+	{
+		return false;
+	}
+	Build(G);
+	const int32 Giver = G.Data.Persons.IndexOfByPredicate([&G](const FPeoplePerson& P) { return P.Home >= 0 && G.Data.Places[P.Home].bClosed && P.Born.GetYear() < 1995; });
+	if (!TestTrue(TEXT("somebody lives in a closed house"), Giver >= 0))
+	{
+		return false;
+	}
+	FOneGiver Jobs;
+	Jobs.Giver = G.Data.Persons[Giver].Id;
+	G.Start(FDateTime(2026, 6, 9, 0, 10), 4, 1);
+	G.Sim.bOnlyAwaited = true;
+	G.Sim.ConnectOffers(&Jobs);
+	int32 Met = 0, OnTheWay = 0, AtDoors = 0;
+	for (int32 Hour = 0; Hour < 24; ++Hour)
+	{
+		G.World.Time = (FDateTime(2026, 6, 9, Hour, 10) - PeopleCalendar::DateOf(0)).GetTotalMinutes();
+		G.Tick(0.1f);
+		G.StandAt(FVector2D(G.Sim.PositionOf(Giver)) - FVector2D(100 * M, 0));
+		G.Run(4);
+		const FVector At = G.Sim.PositionOf(Giver);
+		G.StandAt(FVector2D(At) - FVector2D(150, 0));
+		G.Tick(0.05f);
+		const bool bHere = G.Sim.HasBody(Giver) && G.Sim.CanBeMet(Giver);
+		if (bHere && G.Sim.FindPartner(G.View.Player, G.View.Direction) == Giver && G.Sim.StartTalk(Giver))
+		{
+			++Met;
+			AtDoors += AtDoor(G, At);
+			G.Sim.EndTalk();
+		}
+		else if (bHere && G.Sim.ActivityOf(Giver) < 0 && !AtDoor(G, At))
+		{
+			++OnTheWay;
+		}
+		else
+		{
+			AddError(FString::Printf(TEXT("%s cannot be met at %d:10"), *Jobs.Giver.ToString(), Hour));
+		}
+	}
+	AddInfo(FString::Printf(TEXT("HOAMAT giver: met at %d hours, %d of them at a door, %d hours on the way"), Met, AtDoors, OnTheWay));
+	TestTrue(TEXT("also at the door of a closed house"), AtDoors > 0);
+	TestTrue(TEXT("hardly ever on the way"), OnTheWay < 5);
+
+	// a job that begins while the player looks at the house: out through the door, and in again after it
+	G.Sim.ConnectOffers(nullptr);
+	G.World.Time = (FDateTime(2026, 6, 10, 2) - PeopleCalendar::DateOf(0)).GetTotalMinutes();
+	G.Tick(0.1f);
+	const FVector Door = G.Data.DoorOf(G.Data.Persons[Giver].Home);
+	G.StandAt(FVector2D(Door) + FVector2D(20 * M, 0), FVector(-1, 0, 0));
+	G.Run(5);
+	TestFalse(TEXT("asleep behind the door"), G.Sim.HasBody(Giver));
+	G.Sim.ConnectOffers(&Jobs);
+	bool bFromDoor = false;
+	for (int32 i = 0; i < 100 && !bFromDoor; ++i)
+	{
+		G.Tick(0.1f);
+		bFromDoor = G.Sim.HasBody(Giver) && FVector2D::Distance(FVector2D(G.Sim.PositionOf(Giver)), FVector2D(Door)) > 100;
+	}
+	TestTrue(TEXT("comes out of the door"), bFromDoor);
+	G.Run(8);
+	TestTrue(TEXT("waits in front of it"), G.Sim.HasBody(Giver) && FVector2D::Distance(FVector2D(G.Sim.PositionOf(Giver)), FVector2D(Door)) < 20);
+	G.Sim.ConnectOffers(nullptr);
+	G.Run(10);
+	TestFalse(TEXT("goes in when there is nothing more to do"), G.Sim.HasBody(Giver));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPeopleStartTest, "Hoamat.People.Start", Flags)
 bool FPeopleStartTest::RunTest(const FString&)
 {
@@ -949,6 +1142,57 @@ bool FPeopleStartTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPeopleGazeTest, "Hoamat.People.Gaze", Flags)
+bool FPeopleGazeTest::RunTest(const FString&)
+{
+	// the heads of the figures as they are drawn: a grown-up with the mannequin and a child
+	UWorld* World = UWorld::CreateWorld(EWorldType::Inactive, false);
+	AHoamatStandInPeople* Actor = World->SpawnActor<AHoamatStandInPeople>();
+	Actor->Load();
+	FPeoplePerson Adult, Child;
+	Adult.Look.Height = 1.8f;
+	Child.Look.Height = 1.2f;
+	Actor->Show(0, Adult, FVector(100, 0, 0), 0);
+	Actor->Show(1, Child, FVector(100, 300, 0), 0);
+	AddInfo(FString::Printf(TEXT("HOAMAT gaze: %d mannequins"), Actor->NumMannequins()));
+	constexpr float Step = 0.05f;
+	World->DeltaTimeSeconds = Step;
+	for (const FName Gesture : { FName(TEXT("idle")), FName(TEXT("talk")), FName(TEXT("shrug")), FName(TEXT("listen")) })
+	{
+		for (const FVector& Offset : { FVector(200, 0, 160), FVector(170, 100, 160), FVector(150, -120, 250), FVector(200, 40, 70), FVector(120, 0, 210) })
+		{
+			for (int32 Person = 0; Person < 2; ++Person)
+			{
+				const FVector Eyes = FVector(100, 300 * Person, 0) + Offset;
+				Actor->Pose(Person, Gesture, FName());
+				Actor->Look(Person, &Eyes);
+			}
+			for (float Time = 0; Time < 1; Time += Step)
+			{
+				Actor->Update();
+				TInlineComponentArray<USkeletalMeshComponent*> Bodies(Actor);
+				for (USkeletalMeshComponent* Body : Bodies)
+				{
+					Body->bEnableUpdateRateOptimizations = false;
+					Body->TickAnimation(Step, false);
+					Body->RefreshBoneTransforms();
+				}
+			}
+			Actor->Update();
+			for (int32 Person = 0; Person < 2; ++Person)
+			{
+				const FTransform Head = Actor->GetHead(Person);
+				const FVector To = FVector(100, 300 * Person, 0) + Offset - Head.GetLocation();
+				const float Angle = FMath::RadiansToDegrees(FMath::Acos(Head.GetRotation().GetForwardVector() | To.GetSafeNormal()));
+				AddInfo(FString::Printf(TEXT("HOAMAT gaze: person %d, %s, player at %s: %.1f degrees beside him"), Person, *Gesture.ToString(), *Offset.ToCompactString(), Angle));
+				TestTrue(TEXT("less than 10 degrees beside the player"), Angle < 10);
+			}
+		}
+	}
+	World->DestroyWorld(false);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPeopleTalkTest, "Hoamat.People.Talk", Flags)
 bool FPeopleTalkTest::RunTest(const FString&)
 {
@@ -963,7 +1207,26 @@ bool FPeopleTalkTest::RunTest(const FString&)
 	}
 	// go to the giver of the hook, wherever the plan says he is
 	const int32 Hero = T.Data.Hooks[0].Giver;
+	struct FWatched final : FNoPeopleBodies
+	{
+		int32 Person = INDEX_NONE;
+		float Yaw = 0;
+		bool bLooks = false;
+		FVector At = FVector::ZeroVector;
+		virtual void Place(int32 Who, const FVector&, float InYaw, float, bool, bool) override { Yaw = Who == Person ? InYaw : Yaw; }
+		virtual void LookAt(int32 Who, const FVector* Point) override
+		{
+			if (Who == Person)
+			{
+				bLooks = Point != nullptr;
+				At = Point ? *Point : At;
+			}
+		}
+	};
+	FWatched Watched;
+	Watched.Person = Hero;
 	T.Start(FDateTime(2026, 6, 13, 11), 4, 1);
+	T.Sim.Connect(T.World, T.Movement, Watched);
 	T.StandAt(FVector2D(T.Sim.PositionOf(Hero)) - FVector2D(150, 0));
 	T.Sim.Resync();
 	T.Run(3);
@@ -980,7 +1243,25 @@ bool FPeopleTalkTest::RunTest(const FString&)
 	TestTrue(TEXT("first talk"), T.Sim.StartTalk(Hero));
 	TestEqual(TEXT("small talk with a stranger"), T.Data.Dialogues[T.Sim.Talk().Dialogue].Id, FName(TEXT("small_talk")));
 	TestEqual(TEXT("two answers at first"), T.Sim.Talk().Options.Num(), 2);
-	T.Run(2);
+	T.Run(1);
+	const auto LooksAtMe = [&T, &Watched, Hero]
+	{
+		const FVector Head = T.Sim.PositionOf(Hero) + FVector(0, 0, 160), Me = T.View.Player + FVector(0, 0, 160);
+		const FVector To = Me - Head;
+		return Watched.bLooks && FMath::RadiansToDegrees(FMath::Acos((Watched.At - Head).GetSafeNormal() | To.GetSafeNormal())) < 10
+			&& FMath::Abs(FMath::FindDeltaAngleDegrees(Watched.Yaw, float(To.Rotation().Yaw))) < 10;
+	};
+	TestTrue(TEXT("looks at the player after a second"), LooksAtMe());
+	// around him and up the slope
+	T.StandAt(FVector2D(T.Sim.PositionOf(Hero)) + FVector2D(60, 150));
+	T.View.Player.Z = 120;
+	T.Run(1);
+	TestTrue(TEXT("and still when the player goes uphill"), LooksAtMe());
+	T.StandAt(FVector2D(T.Sim.PositionOf(Hero)) - FVector2D(150, 0));
+	T.View.Player.Z = -100;
+	T.Run(1);
+	TestTrue(TEXT("and downhill"), LooksAtMe());
+	T.View.Player.Z = 0;
 	TestTrue(TEXT("the talk stays open"), T.Sim.Talk().IsOpen());
 	T.Sim.Choose(1);
 	TestFalse(TEXT("an answer without next ends the talk"), T.Sim.Talk().IsOpen());
@@ -1049,6 +1330,97 @@ bool FPeopleTalkTest::RunTest(const FString&)
 	T.Sim.Resync();
 	TestEqual(TEXT("the plans come back"), After, T.Sim.Planner.Fingerprint());
 	TestEqual(TEXT("the same as before loading"), Before, After);
+	return true;
+}
+
+/** Ways that go east or west first and then north or south */
+struct FCornerWays : public FStandInPeopleMovement
+{
+	mutable int32 Searches = 0;
+
+	static FVector2D Corner(const FVector2D& From, const FVector2D& To) { return FVector2D(To.X, From.Y); }
+	virtual bool HasWays() const override { return true; }
+	virtual bool Route(const FVector& From, const FVector& To, TArray<FVector>& Points) const override
+	{
+		++Searches;
+		Points = { From, FVector(To.X, From.Y, From.Z), To };
+		return true;
+	}
+};
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPeopleWaysTest, "Hoamat.People.Ways", Flags)
+bool FPeopleWaysTest::RunTest(const FString&)
+{
+	FPeopleRoute Bend;
+	Bend.Points = { FVector(0, 0, 0), FVector(3000, 0, 300), FVector(3000, 1000, 300) };
+	Bend.Length = 4000;
+	TestEqual(TEXT("half of the way"), Bend.At(0.5f), FVector(2000, 0, 200));
+	TestEqual(TEXT("behind the corner"), Bend.At(0.875f), FVector(3000, 500, 300));
+	TestEqual(TEXT("the end"), Bend.At(1), FVector(3000, 1000, 300));
+
+	FTestPeople Straight, T;
+	if (!TestTrue(TEXT("data loads"), Straight.Load() && T.Load()))
+	{
+		return false;
+	}
+	FCornerWays Ways;
+	Ways.World = &T.World;
+	const FDateTime Morning(2026, 6, 9, 6, 0);
+	Straight.Start(Morning, 5, GameClock);
+	T.Start(Morning, 5, GameClock);
+	T.Sim.Connect(T.World, Ways, T.Bodies);
+	// far away: this is about the persons without a body
+	Straight.StandAt(FVector2D(1e7, 1e7));
+	T.StandAt(FVector2D(1e7, 1e7));
+
+	const double Started = T.World.Time;
+	int32 Walking = 0, Guessed = 0, Beside = 0, Late = 0, MostInFrame = 0;
+	for (int32 i = 0; i < 9000; ++i)
+	{
+		const int32 Before = Ways.Searches;
+		T.Tick(0.1f);
+		Straight.Tick(0.1f);
+		MostInFrame = FMath::Max(MostInFrame, Ways.Searches - Before);
+		// the first minute is for finding the ways of those who are out already
+		if (i < 600 || i % 10 != 0)
+		{
+			continue;
+		}
+		for (int32 p = 0; p < T.Data.Persons.Num(); ++p)
+		{
+			const FPeopleWhere Where = T.Sim.Planner.Where(p, T.World.Time, Ways);
+			const TArray<FPeopleEntry>& Entries = T.Sim.Planner.Entries(p);
+			if (Where.Way < 0 || !Entries.IsValidIndex(Where.Entry) || Where.Entry == 0 || Entries[Where.Entry].Way != EPeopleWay::Walk)
+			{
+				continue;
+			}
+			const FPeopleEntry& E = Entries[Where.Entry];
+			const FPeopleEntry& Last = Entries[Where.Entry - 1];
+			const FVector2D From = Last.Kind == EPeopleEntry::OnTheWay ? Last.Pos : T.Data.EntranceOf(Last.Place, Last.Spot);
+			const FVector2D To = T.Data.EntranceOf(E.Place, E.Spot);
+			if (FVector2D::Distance(From, To) < 10 * M)
+			{
+				continue;
+			}
+			const FVector2D Corner = FCornerWays::Corner(From, To);
+			++Walking;
+			Guessed += Where.bGuessed;
+			Beside += FMath::Min(FMath::PointDistToSegment(FVector(Where.Pos, 0), FVector(From, 0), FVector(Corner, 0)),
+				FMath::PointDistToSegment(FVector(Where.Pos, 0), FVector(Corner, 0), FVector(To, 0))) > M;
+			// too little time only if the stay before leaves no more
+			const double Metres = (FVector2D::Distance(From, Corner) + FVector2D::Distance(Corner, To)) / M;
+			const double Needs = Metres / T.Settings->WalkSpeed / 60 * (1 + (GameClock - 1) * T.Settings->FastClockShare);
+			Late += E.Leave() > E.From && E.Leave() > Started + 30 && E.Arrive - E.Leave() < Needs;
+		}
+	}
+	AddInfo(FString::Printf(TEXT("HOAMAT ways: %d looks at walkers, %d guessed, %d beside the way, %d too late, %d searches, at most %d in a frame"),
+		Walking, Guessed, Beside, Late, Ways.Searches, MostInFrame));
+	TestTrue(TEXT("somebody walks"), Walking > 20);
+	TestEqual(TEXT("all ways are known in time"), Guessed, 0);
+	TestEqual(TEXT("nobody is beside the way"), Beside, 0);
+	TestEqual(TEXT("everybody leaves in time"), Late, 0);
+	TestTrue(TEXT("one search per frame"), MostInFrame <= 1);
+	TestEqual(TEXT("what they do does not depend on the ways"), T.Sim.Planner.Fingerprint(), Straight.Sim.Planner.Fingerprint());
 	return true;
 }
 

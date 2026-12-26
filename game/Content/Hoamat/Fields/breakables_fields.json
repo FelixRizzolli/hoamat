@@ -1,0 +1,18 @@
+{
+	"kinds": {
+		"field_vine_steel": {"like": "vine_steel", "drawn": false},
+		"field_vine_wood": {"like": "vine_wood", "drawn": false},
+		"field_vine_concrete": {"like": "vine_concrete", "drawn": false},
+		"field_vine_end": {"like": "vine_end", "drawn": false},
+		"field_apple_row": {"like": "apple_row", "drawn": false},
+		"field_apple_row_net": {"like": "apple_row_net", "drawn": false},
+		"field_pergola": {"like": "pergola", "drawn": false},
+		"field_gate_yard": {"like": "gate_yard", "drawn": false},
+		"field_sprinkler": {"like": "sprinkler", "drawn": false},
+		"field_hedge": {"like": "hedge", "drawn": false},
+		"field_tree_young": {"like": "tree_young", "drawn": false},
+		"field_tree_small": {"like": "tree_small", "drawn": false},
+		"field_tree": {"like": "tree", "drawn": false},
+		"field_tree_big": {"like": "tree_big", "drawn": false}
+	}
+}

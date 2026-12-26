@@ -117,6 +117,8 @@ private:
 	FTransform PartTransform(int32 Thing, const FBreakPart& Part, float Progress) const;
 	FTransform MeshTransform(int32 Thing, float Progress) const;
 	void HideOutside(FSeen& Seen, bool bHide);
+	/** Draws every kind of piece once at the start, else the first crash waits for it */
+	void WarmUp();
 	void Rest(int32 Slot);
 	/** A part or a piece: its own mesh if that is there, else the simple body. Transform has the size as scale. */
 	FPlace DrawBody(const FTransform& Transform, EBreakShape Shape, EBreakLook Look, const FString& Mesh, const FVector& Colour, bool bMoves);
@@ -152,6 +154,8 @@ private:
 	TMap<int32, FSeen> Seen;
 	TMap<TObjectKey<UPrimitiveComponent>, TMap<int32, int32>> OutsideOf;
 	TArray<FActive> Active;
+	TArray<FPlace> Warm;
+	int32 WarmFrames = 0;
 	TArray<FResting> Resting;
 	TArray<int32> FreeSolids;
 	TMap<int32, int32> SolidOf;

@@ -1,0 +1,10 @@
+{
+  "limits": {"motorway": 110, "trunk": 90, "primary": 80, "secondary": 70, "tertiary": 60, "unclassified": 40, "residential": 40,
+             "service": 20, "living_street": 20, "link": 50, "urban": 50},
+  "junction": {"least": 2.5, "most": 14.0, "gap": 6.0, "sharpest": 158, "clearance": 2.5, "signalReach": 28, "apart": 2.7, "longest": 45, "fuse": 60},
+  "bends": {"sideways": 2.6, "slowest": 2.2, "braking": 1.8},
+  "overtaking": {"radius": 150, "width": 6.4, "beforeJunction": 25},
+  "goals": {"motorway": 10, "trunk": 8, "primary": 8, "secondary": 5, "tertiary": 3, "unclassified": 0.6, "residential": 0.5},
+  "walk": {"verge": 0.45, "crossingEvery": 160, "snap": 9.0, "standEvery": 45, "townRadius": 60},
+  "parking": {"width": 2.5, "depth": 5.0, "aisle": 6.0, "reach": 40.0, "most": 60, "steepest": 0.12}
+}

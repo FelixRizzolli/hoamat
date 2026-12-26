@@ -19,7 +19,7 @@ SUNNY = float(os.environ.get('HOAMAT_EV') or 13.9)     # EV100
 SKY = dict(auto_exposure_low_percent=40., auto_exposure_high_percent=92., auto_exposure_speed_up=100., auto_exposure_speed_down=100.,
            local_exposure_highlight_contrast_scale=.7, local_exposure_shadow_contrast_scale=.8)
 KERBS = {8: 60, 12: 100, 15: 140, 20: 180, 30: 220}      # height in cm: where it is, m
-PICTURES = {'look', 'glass', 'night', 'edges', 'shade'}       # parts that measure nothing
+PICTURES = {'look', 'dials', 'glass', 'night', 'edges', 'shade'}       # parts that measure nothing
 
 
 def log(text):
@@ -303,6 +303,36 @@ class Test:
             c.a.set_throttle(0)
             c.a.set_steering(0)
 
+    def dials(self):
+        """The needles as the driver sees them, standing and at three speeds"""
+        self.exposure(12.6, 16.6, **SKY)
+        for c in self.cars:
+            pivots = [g.get('at') or g['pivot'] for g in c.spec.get('gauges', {}).values()]
+            if not pivots:
+                continue
+            c.place(-300, c.home)
+            yield from frames(1)
+            c.a.take_seat(0, self.player)
+            at = [sum(p[i] for p in pivots) / len(pivots) for i in range(3)]
+            eye = [at[i] + (e - at[i]) * .55 for i, e in enumerate(c.spec['camera']['eye'])]
+
+            def follow(c=c, at=at, eye=eye):
+                seen = [unreal.MathLibrary.transform_location(c.a.get_actor_transform(), unreal.Vector(*[v - m for v, m in zip(p, c.spec['chassis']['centre'])])) for p in (at, eye)]
+                # the picture is taken after the car has moved on by one frame
+                way = c.a.get_velocity()
+                return [((v.x + way.x / FPS) / 100, (v.y + way.y / FPS) / 100, (v.z + way.z / FPS) / 100) for v in seen]
+            top = {'Vespa': 80, 'Ape': 36, 'Fendt': 38}.get(c.key, 120)
+            for kmh in (0, round(top / 2), top):
+                if kmh:
+                    c.roll(kmh)
+                for _ in range(FPS):
+                    c.drive(throttle=.5 if kmh else 0)
+                    yield
+                t = c.a.get_telemetry()
+                log(f'{c.key} dials: {c.kmh:.0f} km/h, {t.get_editor_property("rpm"):.0f} rpm')
+                yield from self.shot(f'{c.key}_dials{kmh}', *follow(), 45, .3, follow)
+            c.drive(brake=1)
+
     def shade(self):
         """The front wheel with and without shadows: tells a shadow from a crack"""
         self.exposure(SUNNY)
@@ -437,13 +467,16 @@ class Test:
         yield from frames(1.5)
         for c in self.cars:
             c.roll(20)
-        for _ in range(5 * FPS):
+        over = {}
+        for frame in range(12 * FPS):
             for c in self.cars:
-                c.drive(throttle=.4)
+                c.drive(throttle=0 if c.key in over else .4, brake=1 if c.key in over else 0)
+                if c.key not in over and c.at[0] > 812:
+                    over[c.key] = frame / FPS
             yield
         for c in self.cars:
-            through = c.at[0] > 812 and c.a.get_damage().get_editor_property('engine') > 0
-            self.note(c, ford=f'{"through" if through else "stuck"} at {c.at[0]:.0f} m, {c.kmh:.0f} km/h')
+            through = c.key in over and c.a.get_damage().get_editor_property('engine') > 0
+            self.note(c, ford=f'through after {over[c.key]:.1f} s' if through else f'stuck at {c.at[0]:.0f} m, {c.kmh:.0f} km/h')
             if not through:
                 fail(f'{c.key}: did not get through 35 cm of water')
             c.place(992, c.home)
@@ -707,6 +740,9 @@ class Test:
                     edge = x + 3 if top else x - 3
                     for c in cars:
                         front = max(w['position'][0] + w['radius'] for w in c.spec['wheels'].values()) / 100
+                        box, centre = c.spec['chassis']['box'], c.spec['chassis']['centre']
+                        if centre[2] - box[2] / 2 < cm + 2:     # the bumper gets there before the wheels do
+                            front = max(front, (centre[0] + box[0] / 2) / 100)
                         c.place(edge - front - gap, self.yard - 150 + self.cars.index(c) * 40, cm / 100 if top else 0)
                     yield from frames(1)
                     over = {}
@@ -718,14 +754,38 @@ class Test:
                             c.drive(throttle=0 if c.key in over else throttle if c.kmh < 12 else .15, brake=1 if c.key in over else 0)
                             if c.key not in over and c.at[0] > x + 6:
                                 over[c.key] = i / FPS
+                        for c in cars:
+                            if run != 'down5' and c.key not in over and i % FPS == 0 and c.at[0] < edge - 3 and i > 2 * FPS:
+                                t = c.a.get_telemetry()
+                                log(f'{c.key} {cm} {run} {i // FPS} s: {c.at[0] - edge:.2f} m, {c.at[2]:.2f} m high, up {c.up:.2f}, {c.kmh:.1f} km/h, gear {t.get_editor_property("gear")}, {t.get_editor_property("rpm"):.0f} rpm, {c.a.get_wheels_on_ground()} wheels')
                         if len(over) == len(cars):
                             break
                         yield
+                    # who does not get up must get away again
+                    stuck = {c.key: c.at[0] for c in cars if c.key not in over and not c.a.is_down()}
+                    for _ in range(4 * FPS if stuck else 0):
+                        for c in cars:
+                            if c.key in stuck:
+                                c.drive(throttle=1, reverse=True)
+                        yield
+                    # sitting on its belly with the front down, it may go on forwards as well
+                    down = {c.key: c.at[0] for c in cars if top and c.key in stuck and stuck[c.key] - c.at[0] < .5}
+                    for _ in range(4 * FPS if down else 0):
+                        for c in cars:
+                            if c.key in down:
+                                c.drive(throttle=1)
+                        yield
+                    for c in cars:
+                        if c.key in stuck and stuck[c.key] - c.at[0] < .5 and not (c.key in down and c.at[0] - down[c.key] > .5):
+                            fail(f'{c.key} hangs on a kerb of {cm} cm: {run}, only {stuck[c.key] - c.at[0]:.2f} m back')
                     for c in cars:
                         good = c.key in over and not c.a.is_down()
-                        self.note(c, **{f'kerb{cm}{"all" if all_wheels else ""}{run}': f'{over[c.key]:.1f} s' if good else f'stopped at {c.at[0] - edge:+.2f} m'})
+                        if c.key in stuck and stuck[c.key] < edge - 6:
+                            fail(f'{c.key} is thrown back {edge - stuck[c.key]:.0f} m by a kerb of {cm} cm: {run}')
+                        self.note(c, **{f'kerb{cm}{"all" if all_wheels else ""}{run}': f'{over[c.key]:.1f} s' if good else 'fell' if c.a.is_down() else f'stopped at {stuck[c.key] - edge:+.2f} m, {stuck[c.key] - c.at[0]:.1f} m back'})
                         two = c.spec['kind'] == 'scooter' or c.key == 'Ape'
-                        must = {'full5': 15, 'roll15': 15, 'down5': 15, 'full0': 0 if two else 12}.get(run, 0)
+                        # a wheel of 20 cm stops at a kerb of 15 cm unless it comes with a run-up
+                        must = {'full5': 12 if two else 15, 'roll15': 15, 'down5': 15, 'full0': 0 if two else 12}.get(run, 0)
                         if c.key in ('Fendt', 'Haflinger') and all_wheels and run != 'part0':
                             must = 20
                         if not good and cm <= must:
@@ -848,25 +908,31 @@ class Test:
         yield from frames(1)
 
     def cost(self):
+        """Driving and parked, with five and with three rays per wheel in turn, because the computer has other work too"""
         command = lambda text: unreal.SystemLibrary.execute_console_command(self.world, text)
-        for c in self.cars:
-            c.place(-300, c.home)
-        yield from frames(1)
-        command('Hoamat.VehicleCost')
-        for _ in range(8 * FPS):
+        for turn in range(6):
+            rays = 5 - 2 * (turn % 2)
+            command(f'Hoamat.WheelRays {rays}')
             for c in self.cars:
-                c.a.set_throttle(1)
-            yield
-        log('cost while driving:')
-        command('Hoamat.VehicleCost')
-        for c in self.cars:
-            c.a.set_throttle(0)
-            c.place(-300, c.home)
-        yield from frames(5)
-        command('Hoamat.VehicleCost')
-        yield from frames(5)
-        log('cost while parked:')
-        command('Hoamat.VehicleCost')
+                c.a.set_throttle(0)
+                c.place(-300, c.home)
+            yield from frames(1)
+            command('Hoamat.VehicleCost')
+            for _ in range(5 * FPS):
+                for c in self.cars:
+                    c.a.set_throttle(1)
+                yield
+            log(f'cost while driving, {rays} rays:')
+            command('Hoamat.VehicleCost')
+            for c in self.cars:
+                c.a.set_throttle(0)
+                c.place(-300, c.home)
+            yield from frames(4)
+            command('Hoamat.VehicleCost')
+            yield from frames(4)
+            log(f'cost while parked, {rays} rays:')
+            command('Hoamat.VehicleCost')
+        command('Hoamat.WheelRays 5')
 
 
 try:

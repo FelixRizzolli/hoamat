@@ -18,6 +18,13 @@ namespace
 	/** A saved vehicle this far above or below the ground stood on ground that has been changed */
 	constexpr float MovedGround = 100;
 
+	bool IsRoad(const FHitResult& Hit)
+	{
+		const UStaticMeshComponent* Component = Cast<UStaticMeshComponent>(Hit.GetComponent());
+		const FString Mesh = Component && Component->GetStaticMesh() ? Component->GetStaticMesh()->GetName() : FString();
+		return Mesh.StartsWith(TEXT("SM_Road")) || Mesh.StartsWith(TEXT("SM_Bridge"));
+	}
+
 	/** Height of the ground at a point, searched from a little above it */
 	bool FindGround(const UWorld* World, const FVector& Near, FVector& Ground, bool* bOnRoad = nullptr, const AActor* Ignored = nullptr)
 	{
@@ -30,9 +37,7 @@ namespace
 		Ground = Hit.ImpactPoint;
 		if (bOnRoad)
 		{
-			const UStaticMeshComponent* Component = Cast<UStaticMeshComponent>(Hit.GetComponent());
-			const FString Mesh = Component && Component->GetStaticMesh() ? Component->GetStaticMesh()->GetName() : FString();
-			*bOnRoad = Mesh.StartsWith(TEXT("SM_Road")) || Mesh.StartsWith(TEXT("SM_Bridge"));
+			*bOnRoad = IsRoad(Hit);
 		}
 		return true;
 	}
@@ -85,6 +90,53 @@ namespace
 		const float ToLeft = RoadLength(World, Ground, -Right, 25, 600);
 		const float Lane = (ToRight + ToLeft) / 4;
 		FindGround(World, Ground + Right * ((ToRight - ToLeft) / 2 + Lane), Ground);
+	}
+
+	/** Is the road here as wide as this in every direction? */
+	bool IsRoadWide(const UWorld* World, const FVector& Ground, float Width)
+	{
+		for (int32 Angle = 0; Angle < 180; Angle += 15)
+		{
+			const FVector Direction = FRotator(0, Angle, 0).Vector();
+			if (RoadLength(World, Ground, Direction, 100, Width) + RoadLength(World, Ground, -Direction, 100, Width) < Width)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** The closest place around a point in the lane of a wide road with nothing in the way. In a town the point itself can lie in a house or a narrow lane. */
+	bool FindStart(const UWorld* World, const FVector2D& Near, FVector& Ground, FRotator& Facing, const AActor* Ignored)
+	{
+		constexpr float Step = 500;
+		constexpr float Reach = 40000;
+		constexpr float Width = 600;
+		const FVector Room(400, 150, 100);
+		const FCollisionQueryParams Query(NAME_None, true, Ignored);
+		for (float Radius = 0; Radius <= Reach; Radius += Step)
+		{
+			const int32 Count = FMath::Max(1, FMath::CeilToInt(2 * PI * Radius / Step));
+			for (int32 i = 0; i < Count; ++i)
+			{
+				const FVector2D At = Near + FVector2D(Radius, 0).GetRotated(360.f * i / Count);
+				FHitResult Hit;
+				if (!World->LineTraceSingleByChannel(Hit, FVector(At, 500000), FVector(At, -50000), ECC_Visibility, Query) || !IsRoad(Hit) || !IsRoadWide(World, Hit.ImpactPoint, Width))
+				{
+					continue;
+				}
+				FVector Place = Hit.ImpactPoint;
+				FRotator Along = Facing;
+				AlignToRoad(World, Place, Along);
+				if (!World->OverlapBlockingTestByChannel(Place + FVector(0, 0, 170), Along.Quaternion(), ECC_Vehicle, FCollisionShape::MakeBox(Room), FCollisionQueryParams(NAME_None, false, Ignored)))
+				{
+					Ground = Place;
+					Facing = Along;
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 }
 
@@ -301,6 +353,8 @@ bool AHoamatGameMode::StartAt(FName Vehicle, const FVector2D* Place)
 	FRotator Facing(0, Old->GetActorRotation().Yaw, 0);
 	if (Place)
 	{
+		// the houses are levels of their own and would come when the vehicle stands there already
+		GetWorld()->FlushLevelStreaming(EFlushLevelStreamingType::Full);
 		// the height is not known: from above the highest mountains
 		FHitResult Hit;
 		const FCollisionQueryParams Query(NAME_None, true, Old);
@@ -321,7 +375,10 @@ bool AHoamatGameMode::StartAt(FName Vehicle, const FVector2D* Place)
 	}
 	if (Place)
 	{
-		AlignToRoad(GetWorld(), Ground, Facing);
+		if (!FindStart(GetWorld(), *Place, Ground, Facing, nullptr))
+		{
+			AlignToRoad(GetWorld(), Ground, Facing);
+		}
 	}
 	else
 	{

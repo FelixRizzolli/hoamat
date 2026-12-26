@@ -141,7 +141,8 @@ class Builder:
     def higher(self, l):
         """More important roads close enough to shape the height of this one, least important first."""
         near = self.lane_tree.query(self.lanes[l['index']], predicate='dwithin', distance=30)
-        order = lambda o: (*priority(o), o['index'])     # pieces of one chain need an order too
+        # pieces of one chain need an order too
+        order = lambda o: (o['cls'], not o.get('leads'), *priority(o), o['index'])
         return sorted((self.roads[j] for j in near if order(self.roads[j]) < order(l)), key=order, reverse=True)
 
     def surface(self, l, q, s):
@@ -166,6 +167,11 @@ class Builder:
         for i, l in enumerate(self.roads):
             l['index'] = i
             l['y0'] = l['y']
+            if l.get('leads'):      # comes down a little at the junction, so that the others need not climb to it
+                o = l['leads']
+                k = np.hypot(*(l['p'][[0, -1]] - o['at']).T).argmin()
+                d = np.abs(l['s'] - l['s'][-k]) / o['length']
+                l['y0'] = l['y'] - o['dip'] * np.sin(np.pi * np.minimum(d, 1) ** .6) ** 2
             reach = l['w'].max() / 2 + 8.3
             l['box'] = l['p'].min(0) - reach, l['p'].max(0) + reach
         for l in self.roads:

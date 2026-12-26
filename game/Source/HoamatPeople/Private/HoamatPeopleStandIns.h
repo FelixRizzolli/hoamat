@@ -117,6 +117,8 @@ public:
 	/** For the measurement in the look */
 	int32 NumMannequins() const;
 	float LastMilliseconds = 0;
+	/** Middle of the head and where it looks, as drawn. For tests. */
+	FTransform GetHead(int32 Person) const { return Figures.Contains(Person) ? Figures[Person].Skull : FTransform::Identity; }
 
 private:
 	struct FFigure
@@ -141,6 +143,8 @@ private:
 		float Run = 0;
 		float LookYaw = 0;
 		float LookPitch = 0;
+		float LookOn = 0;
+		FTransform Skull;
 		FPeopleClothes Clothes;
 		FPeopleStance Stance;
 		TOptional<FVector> Look;

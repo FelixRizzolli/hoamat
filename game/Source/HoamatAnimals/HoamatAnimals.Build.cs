@@ -9,5 +9,6 @@ public class HoamatAnimals : ModuleRules
 		bUseUnity = false;
 
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "Json" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "RHI" });
 	}
 }

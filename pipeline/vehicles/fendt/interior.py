@@ -52,12 +52,19 @@ def lining():
 
 
 def console():
-    # beige body below the windscreen, narrower towards the driver
-    outl = []
-    for x, w, z0, z1 in ((-0.085, 0.250, 0.960, 1.440), (-0.200, 0.235, 0.960, 1.452), (-0.320, 0.205, 1.060, 1.448), (-0.415, 0.170, 1.220, 1.425)):
-        outl.append([Vector((x, a, (z0 + z1) / 2 + b)) for a, b in geo.rounded(2 * w, z1 - z0, 0.045, 4)])
-    geo.loft('console', outl, 'Beige', **G)
+    # full beige body round the column: widest at the shoulder, drawn in towards the feet, open below for the pedals
+    shape = geo.spline([(z, x, w) for z, x, w in ((0.968, -0.300, 0.160), (0.974, -0.345, 0.194), (0.998, -0.380, 0.216), (1.080, -0.408, 0.226), (1.200, -0.432, 0.236),
+                        (1.320, -0.448, 0.244), (1.385, -0.453, 0.248), (1.420, -0.444, 0.246), (1.444, -0.415, 0.239), (1.456, -0.370, 0.226))], 30)
+    back, n = -0.088, 48
+    rows = []
+    for z, x, w in shape:
+        turn = [math.pi * i / n for i in range(n + 1)]
+        rows.append([Vector((back + (x - back) * math.sin(t) ** 0.72, math.copysign(abs(math.cos(t)) ** 0.72, math.cos(t)) * w, z)) for t in turn])
+    geo.loft('console', rows, 'Beige', **G)
     geo.box('console_foot', -0.250, -0.085, -0.180, 0.180, 0.800, 0.985, 'Plastic', bevel=0.020, **G)
+    # rubber boot between the body and the column
+    ribs = [(0.012 + 0.0065 * i, 0.094 - 0.0026 * i + (0.0020 if i % 2 else 0.0)) for i in range(17)]
+    geo.lathe('column_boot', ribs + [(0.118, 0.034)], (-0.322, 0, 1.418), (-0.61, 0, 0.79), 'Rubber', steps=40, **G)
     # dark top with the instrument panel
     geo.loft('dash_top', [[Vector((x, a, z + b)) for a, b in geo.rounded(2 * w, h, 0.016, 3)] for x, w, z, h in
                           ((-0.075, 0.262, 1.452, 0.036), (-0.220, 0.250, 1.468, 0.046), (-0.330, 0.200, 1.470, 0.040))], 'Trim', **G)
@@ -67,10 +74,33 @@ def console():
     red.block('Trim', ring(13), ((-6, 1.0), (4, 1.0), (5, 0.92)))
     red.block('Stripe', ring(10.5), ((3, 1.0), (7, 1.0), (8, 0.92)))
     red.pen('White', [(-5, -3.5), (5, -3.5), (0, 5)], 0.9, 8.5, True)
-    # pedals
-    for y, w in ((-0.150, 0.045), (-0.235, 0.036), (0.150, 0.045)):
-        geo.box('pedal', -0.400, -0.385, y - w / 2, y + w / 2, 0.870, 0.960, 'Rubber', bevel=0.004, **G)
-        geo.tube('pedal_arm', [(-0.386, y, 0.915), (-0.320, y, 0.990), (-0.255, y, 1.090)], 0.007, 'Frame', **G)
+    pedals()
+
+
+def pedals():
+    """Clutch on the left, small pedal in the middle, two brake pedals side by side, throttle bow with the orange latch."""
+    def pad(x, y, z, w, h, mat='Rubber', knobs=True):
+        s = Sheet((x, y, z), (0, -1, 0), (0.62, 0, 0.78))
+        s.block(mat, geo.rounded(w, h, 6, 3), ((-9, 0.95), (-7, 1.0), (0, 1.0), (1.5, 0.97)))
+        if knobs:
+            nx, ny = int((w - 8) / 11), int((h - 8) / 11)
+            for i in range(nx):
+                for j in range(ny):
+                    cx, cy = (i - (nx - 1) / 2) * 11, (j - (ny - 1) / 2) * 11
+                    s.block('Trim', [(cx - 3.8, cy - 3.8), (cx + 3.8, cy - 3.8), (cx + 3.8, cy + 3.8), (cx - 3.8, cy + 3.8)], ((0, 1.0), (3.2, 0.72)))
+        return s
+    pad(-0.425, 0.185, 0.880, 88, 58)
+    geo.tube('pedal_arm', [(-0.412, 0.180, 0.884), (-0.375, 0.165, 0.915), (-0.350, 0.130, 0.965), (-0.300, 0.110, 1.010)], 0.008, 'Trim', **G)
+    pad(-0.405, 0.012, 0.892, 48, 42, 'Beige', False)
+    geo.tube('pedal_arm', [(-0.396, 0.012, 0.898), (-0.365, 0.012, 0.930), (-0.330, 0.012, 1.000)], 0.007, 'Trim', **G)
+    for y in (-0.098, -0.180):
+        pad(-0.425, y, 0.886, 74, 62)
+        geo.sweep('pedal_arm', [(-0.413, y, 0.892), (-0.372, y, 0.918), (-0.340, y, 0.965), (-0.290, y, 1.020)], geo.rounded(0.012, 0.022, 0.004), 'Trim', bevel=0.001, **G)
+    geo.cyl('pedal_axle', (-0.318, -0.225, 0.985), (-0.318, 0.050, 0.985), 0.011, 'Frame', steps=16, **G)
+    for y in (-0.232, -0.284):
+        geo.tube('bow', [(-0.280, y, 0.820), (-0.292, y, 0.920), (-0.330, y, 0.955), (-0.372, y, 0.925), (-0.388, y, 0.862), (-0.386, y, 0.812)], 0.006, 'Trim', **G)
+    geo.sweep('bow_plate', [(-0.296, -0.258, 0.915), (-0.330, -0.258, 0.947), (-0.368, -0.258, 0.920), (-0.382, -0.258, 0.865)], geo.rounded(0.046, 0.006, 0.002), 'Frame', **G)
+    geo.sweep('latch', geo.spline([(-0.376, -0.250, 0.902), (-0.398, -0.250, 0.895), (-0.412, -0.252, 0.868), (-0.432, -0.256, 0.848), (-0.468, -0.258, 0.838)], 14), geo.rounded(0.030, 0.010, 0.003), 'CapOrange', bevel=0.001, **G)
 
 
 def steering():

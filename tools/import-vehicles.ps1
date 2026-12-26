@@ -20,6 +20,8 @@ $source = "$root\build\vehicles"
 if (-not $DataOnly) {
     & $Python "$root\tools\vehicles\models.py" $source ($Only -replace ' ', '')
     if ($LASTEXITCODE) { throw 'Model generation failed.' }
+    & $Python "$root\tools\vehicles\digits.py" "$source\T_VehicleDigits.png"
+    if ($LASTEXITCODE) { throw 'The figures of the instruments could not be drawn.' }
     if (Test-Path "$source\corrected") { Remove-Item "$source\corrected" -Recurse }
     if (-not $KeepNormals) { & $Python "$root\tools\vehicles\normals.py" "$source\corrected" ($Only -replace ' ', '') }
     if ($LASTEXITCODE) { throw 'Correction of the normals failed.' }

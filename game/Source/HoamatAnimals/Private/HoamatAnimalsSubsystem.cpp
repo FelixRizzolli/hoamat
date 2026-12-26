@@ -12,8 +12,11 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
+#include "HoamatAnimalModel.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -26,6 +29,8 @@ namespace
 	/** Bodies further from a vehicle than this are not needed, cm */
 	constexpr float BodyReach = 3500;
 	constexpr int32 MostBodies = 16;
+	/** The same for persons, who must not walk through a cow, metres */
+	constexpr float PersonReach = 3.5f;
 
 	FVector ToCm(const FVector2D& At, float Up) { return FVector(At.X * Cm, At.Y * Cm, Up * Cm); }
 	FVector2D ToMetres(const FVector& At) { return FVector2D(At.X / Cm, At.Y / Cm); }
@@ -188,6 +193,8 @@ void UHoamatAnimalsSubsystem::MakeLooks(const FString& Json)
 {
 	Looks.Reset();
 	Looks.SetNum(Core.Data.Species.Num());
+	Models.Reset();
+	Models.SetNum(Core.Data.Species.Num());
 	TSharedPtr<FJsonObject> Root;
 	const TSharedPtr<FJsonObject>* List = nullptr;
 	if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Json), Root) || !Root->TryGetObjectField(TEXT("species"), List))
@@ -218,6 +225,16 @@ void UHoamatAnimalsSubsystem::MakeLooks(const FString& Json)
 			continue;
 		}
 		const FJsonObject& J = **Item;
+		const TSharedPtr<FJsonObject>* Real = nullptr;
+		if (J.TryGetObjectField(TEXT("model"), Real))
+		{
+			Models[i] = FAnimalModel::Load(**Real, *Holder, S.View);
+			if (Models[i] && !FParse::Param(FCommandLine::Get(), TEXT("HoamatAnimalsBoth")))
+			{
+				continue;
+			}
+			UE_CLOG(!Models[i], LogHoamatAnimals, Warning, TEXT("%s: the model is not complete, a stand-in is drawn"), *S.Id.ToString());
+		}
 		FString Look, Mesh;
 		J.TryGetStringField(TEXT("look"), Look);
 		double Legs = 0.4;
@@ -302,9 +319,19 @@ void UHoamatAnimalsSubsystem::MakeLooks(const FString& Json)
 	}
 }
 
+FAnimalModel* UHoamatAnimalsSubsystem::GetModel(FName Species) const
+{
+	const int32 Index = Core.Data.Find(Species);
+	return Models.IsValidIndex(Index) ? Models[Index].Get() : nullptr;
+}
+
 int32 UHoamatAnimalsSubsystem::CountDrawn() const
 {
 	int32 Number = 0;
+	for (const TSharedPtr<FAnimalModel>& Model : Models)
+	{
+		Number += Model ? Model->CountDrawn() : 0;
+	}
 	for (const TArray<FPart>& Look : Looks)
 	{
 		Number += Look.Num() && Look[0].Mesh.IsValid() ? Look[0].Mesh->GetInstanceCount() : 0;
@@ -417,7 +444,7 @@ void UHoamatAnimalsSubsystem::ReadMovers()
 
 void UHoamatAnimalsSubsystem::PlaceBodies()
 {
-	// only large animals near vehicles, and only as long as they would stand there like a wall
+	// only large animals: near persons, and near vehicles as long as they would stand there like a wall
 	int32 Used = 0;
 	for (const FAnimalHerd& Herd : Core.GetHerds())
 	{
@@ -429,12 +456,13 @@ void UHoamatAnimalsSubsystem::PlaceBodies()
 		for (const FAnimal& Animal : Herd.Animals)
 		{
 			const FVector At = ToCm(Animal.At, Animal.Up);
-			bool bNeeded = false;
+			bool bNeeded = false, bPerson = false;
 			for (const FAnimalMover& Mover : Movers)
 			{
 				bNeeded = bNeeded || (Mover.bVehicle && FVector2D::Distance(Mover.At, Animal.At) < BodyReach / Cm && Core.IsWall(Animal, float(Mover.Velocity.Size()) * 3.6f));
+				bPerson = bPerson || (!Mover.bVehicle && FVector2D::Distance(Mover.At, Animal.At) < PersonReach && Core.IsWall(Animal, 0));
 			}
-			if (!bNeeded || Used >= MostBodies)
+			if ((!bNeeded && !bPerson) || Used >= MostBodies)
 			{
 				continue;
 			}
@@ -454,10 +482,23 @@ void UHoamatAnimalsSubsystem::PlaceBodies()
 			if (Body->Animal != Animal.Id)
 			{
 				Body->Animal = Animal.Id;
-				Body->Box->SetBoxExtent(FVector(S.Length * 0.45, S.Width * 0.5, S.Height * 0.5) * Cm, false);
 				Body->Box->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 			}
-			Body->SetActorLocationAndRotation(At + FVector(0, 0, S.Height * 0.55 * Cm), FRotator(0, Animal.Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics);
+			// a lying one is only half as high
+			const float High = Animal.Pose == EAnimalPose::Lie ? 0.3f : 0.5f;
+			const FVector Half = FVector(S.Length * 0.45, S.Width * 0.5, S.Height * High) * Cm;
+			if (!Half.Equals(Body->Box->GetUnscaledBoxExtent(), 0.1))
+			{
+				Body->Box->SetBoxExtent(Half, false);
+			}
+			// a fast vehicle is not stopped because somebody stands beside the cow
+			const ECollisionResponse ForVehicles = bNeeded ? ECR_Block : ECR_Ignore;
+			if (Body->Box->GetCollisionResponseToChannel(ECC_Vehicle) != ForVehicles)
+			{
+				Body->Box->SetCollisionResponseToChannel(ECC_Vehicle, ForVehicles);
+				Body->Box->SetCollisionResponseToChannel(ECC_PhysicsBody, ForVehicles);
+			}
+			Body->SetActorLocationAndRotation(At + FVector(0, 0, S.Height * (High + 0.05) * Cm), FRotator(0, Animal.Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics);
 		}
 	}
 	for (int32 i = Used; i < Bodies.Num(); ++i)
@@ -521,6 +562,13 @@ void UHoamatAnimalsSubsystem::Draw()
 			Part.Places.Reset();
 		}
 	}
+	for (const TSharedPtr<FAnimalModel>& Model : Models)
+	{
+		if (Model)
+		{
+			Model->Begin(GetWorld()->GetDeltaSeconds());
+		}
+	}
 	const float Time = GetWorld()->GetTimeSeconds();
 	for (const FAnimalHerd& Herd : Core.GetHerds())
 	{
@@ -530,12 +578,17 @@ void UHoamatAnimalsSubsystem::Draw()
 			const FAnimal& Animal = Herd.Animals[Index];
 			const FAnimalSpecies& S = Core.SpeciesOf(Animal);
 			const bool bHives = S.Kind == EAnimalKind::Bees;
-			if (!Animal.bGrounded || (Animal.Pose == EAnimalPose::Hidden && !bHives))
+			if (bHidden || !Animal.bGrounded || (Animal.Pose == EAnimalPose::Hidden && !bHives))
 			{
 				continue;
 			}
-			TArray<FPart>& Look = Looks[Animal.Species];
 			const FVector2D At = Core.Shown(Herd, Animal);
+			if (FAnimalModel* Model = bStandIns ? nullptr : Models[Animal.Species].Get())
+			{
+				Model->Add(Animal, Herd.Group, Index == 0, ToCm(At, Animal.Up + Animal.Lift), S.Height, ViewerAt);
+				continue;
+			}
+			TArray<FPart>& Look = Looks[Animal.Species];
 			const bool bFar = Herd.Distance > S.Detail && FVector2D::Distance(At, ToMetres(ViewerAt)) > S.Detail;
 			// the pose of the stand-in: a few angles and heights
 			const EAnimalPose Pose = Animal.Pose;
@@ -600,6 +653,13 @@ void UHoamatAnimalsSubsystem::Draw()
 				}
 				Part.Places.Add(FTransform(Own, Place * Cm, Part.Size) * Whole);
 			}
+		}
+	}
+	for (const TSharedPtr<FAnimalModel>& Model : Models)
+	{
+		if (Model)
+		{
+			Model->End();
 		}
 	}
 	for (TArray<FPart>& Look : Looks)

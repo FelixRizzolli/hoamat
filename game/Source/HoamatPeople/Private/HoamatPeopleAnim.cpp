@@ -81,6 +81,7 @@ namespace
 		FPeopleBodyInput Input;
 		int32 Index[BoneCount];
 		FQuat RestPelvis = FQuat::Identity;
+		FQuat RestHead = FQuat::Identity;
 		FQuat RestFoot[2] = { FQuat::Identity, FQuat::Identity };
 		uint16 Serial = 0;
 		bool bComplete = false;
@@ -113,6 +114,7 @@ namespace
 				Rest.ResetToRefPose();
 				const FBody Body(Rest);
 				RestPelvis = Body.At(Index[Pelvis]).GetRotation();
+				RestHead = Body.At(Index[Head]).GetRotation();
 				RestFoot[0] = Body.At(Index[FootL]).GetRotation();
 				RestFoot[1] = Body.At(Index[FootR]).GetRotation();
 			}
@@ -187,8 +189,19 @@ namespace
 			{
 				Body.Turn(Index[Bone], Bend);
 			}
+			if (Input.LookOn > 0.01f)
+			{
+				// first straight ahead, whatever clip and back do; the look comes on top
+				const FVector Now = (Body.At(Index[Head]).GetRotation() * RestHead.Inverse()).RotateVector(ToMesh(FVector::ForwardVector));
+				const FVector Ahead = FQuat(FVector::UpVector, FMath::DegreesToRadians(Input.LookYaw * 0.25f)).RotateVector(ToMesh(FVector::ForwardVector));
+				const FQuat Part = FQuat::Slerp(FQuat::Identity, FQuat::FindBetweenNormals(Now, Ahead), Input.LookOn / 3);
+				for (int32 Bone = Neck1; Bone <= Head; ++Bone)
+				{
+					Body.Turn(Index[Bone], Part);
+				}
+			}
 			const FVector LookSide = FQuat(FVector::UpVector, FMath::DegreesToRadians(Input.LookYaw)).RotateVector(ToMesh(Right));
-			const FQuat Nod = FQuat(LookSide, FMath::DegreesToRadians((S.Neck - Input.LookPitch - S.Spine * 0.5f) / 3)) * FQuat(FVector::UpVector, FMath::DegreesToRadians(Input.LookYaw * 0.75f / 3));
+			const FQuat Nod = FQuat(LookSide, FMath::DegreesToRadians((S.Neck * (1 - 0.6f * Input.LookOn) - Input.LookPitch - S.Spine * 0.5f * (1 - Input.LookOn)) / 3)) * FQuat(FVector::UpVector, FMath::DegreesToRadians(Input.LookYaw * 0.75f / 3));
 			for (int32 Bone = Neck1; Bone <= Head; ++Bone)
 			{
 				Body.Turn(Index[Bone], Nod);

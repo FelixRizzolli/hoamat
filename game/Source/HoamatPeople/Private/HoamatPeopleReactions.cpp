@@ -7,6 +7,8 @@
 
 namespace
 {
+	/** Of the player above his feet */
+	constexpr float EyeHeight = 160;
 	constexpr float M = 100;
 	constexpr float NoticeDistance = 12;
 	/** Cosine of what somebody sees to each side: 100 degrees */
@@ -137,7 +139,7 @@ bool FPeopleSim::Begin(FLive& L, EHoamatReaction Kind, float Seconds, const FVec
 	if (Kind >= EHoamatReaction::Angry)
 	{
 		L.LookLeft = 0;
-		const FVector Eyes = Point + FVector(0, 0, 160);
+		const FVector Eyes = Point + FVector(0, 0, EyeHeight);
 		Bodies->LookAt(L.Person, &Eyes);
 	}
 	if (bNew)
@@ -199,7 +201,7 @@ void FPeopleSim::End(FLive& L)
 	L.Saw.Reset();
 	if (L.Doing == EDoing::AtSpot)
 	{
-		L.Yaw = Data->Spots[L.Spot].Yaw;
+		L.Yaw = L.bAtDoor ? PeopleMath::YawTo(BehindDoor(L.Place), L.Pos) : Data->Spots[L.Spot].Yaw;
 	}
 	else
 	{
@@ -222,8 +224,14 @@ void FPeopleSim::UpdateReaction(FLive& L, float Seconds)
 	switch (R.Kind)
 	{
 	case EHoamatReaction::Talk:
-		L.Yaw = FMath::FixedTurn(L.Yaw, PeopleMath::YawTo(L.Pos, View.Player), 180 * Seconds);
+	{
+		// body and head stay with the player, who may walk around or stand higher or lower
+		L.Yaw = FMath::FixedTurn(L.Yaw, PeopleMath::YawTo(L.Pos, View.Player), 240 * Seconds);
+		L.LookLeft = 0;
+		const FVector Eyes = View.Player + FVector(0, 0, EyeHeight);
+		Bodies->LookAt(L.Person, &Eyes);
 		return;
+	}
 
 	case EHoamatReaction::Angry:
 	case EHoamatReaction::CallPolice:
@@ -398,7 +406,7 @@ void FPeopleSim::Sense(FLive& L)
 	if (L.LookLeft <= 0 && Random.FRand() < 0.15f)
 	{
 		L.LookLeft = Random.FRandRange(1, 3);
-		const FVector Eyes = View.Player + FVector(0, 0, 160);
+		const FVector Eyes = View.Player + FVector(0, 0, EyeHeight);
 		Bodies->LookAt(L.Person, &Eyes);
 	}
 	if (Distance > Settings->GreetDistance * M || Now - GreetedAt[L.Person] < Settings->GreetAgainHours * 60)
@@ -407,8 +415,8 @@ void FPeopleSim::Sense(FLive& L)
 		if (L.SilentFor <= 0 && Random.FRand() < 0.01f)
 		{
 			const FPeopleWeather Weather = World->WeatherAt(int32(Now));
-			const bool bOutside = L.Doing != EDoing::AtSpot || !Data->Spots[L.Spot].bIndoor;
-			const bool bWork = L.Activity >= 0 && L.Doing == EDoing::AtSpot && Data->Activities[L.Activity].Tags.Contains(TEXT("work"));
+			const bool bOutside = !IsInside(L);
+			const bool bWork = L.Activity >= 0 && L.Doing == EDoing::AtSpot && !L.bAtDoor && Data->Activities[L.Activity].Tags.Contains(TEXT("work"));
 			Remark(L.Person, L.Activity == Data->Shelter && Weather.IsBad() ? TEXT("shelter") : bOutside && Weather.IsBad() ? TEXT("rain")
 				: bOutside && Weather.Temperature < 2 ? TEXT("cold") : bOutside && Weather.Temperature > 30 ? TEXT("hot") : bWork ? TEXT("work") : TEXT("pass"));
 		}
@@ -453,7 +461,7 @@ void FPeopleSim::Sense(FLive& L)
 
 void FPeopleSim::SenseVehicles(FLive& L)
 {
-	if (L.bInVehicle || (L.Doing == EDoing::AtSpot && Data->Spots[L.Spot].bIndoor))
+	if (L.bInVehicle || IsInside(L))
 	{
 		return;
 	}
@@ -527,7 +535,7 @@ void FPeopleSim::Horn(const FVector& At, bool bByPlayer)
 	for (FLive& L : Live)
 	{
 		const float Distance = FVector::Dist2D(L.Pos, At);
-		if (!L.bNear || L.bInVehicle || Distance > Settings->HornDistance * M || (L.Doing == EDoing::AtSpot && Data->Spots[L.Spot].bIndoor))
+		if (!L.bNear || L.bInVehicle || Distance > Settings->HornDistance * M || IsInside(L))
 		{
 			continue;
 		}
@@ -851,7 +859,7 @@ void FPeopleSim::Witness(FLive& L, const FHoamatCrime& Crime)
 
 void FPeopleSim::Chat(FLive& L, float Seconds)
 {
-	if (L.Doing != EDoing::AtSpot || L.React.Kind != EHoamatReaction::None || Data->Spots[L.Spot].Group < 0 || L.Activity == Data->Sleep || (L.ChatIn -= Seconds) > 0)
+	if (L.Doing != EDoing::AtSpot || L.bAtDoor || L.React.Kind != EHoamatReaction::None || Data->Spots[L.Spot].Group < 0 || L.Activity == Data->Sleep || (L.ChatIn -= Seconds) > 0)
 	{
 		return;
 	}

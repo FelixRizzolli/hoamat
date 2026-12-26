@@ -73,6 +73,9 @@ private:
 	TSet<FString> Goals;
 	int32 OnRoad = 0;
 	int32 BadMarkers = 0;
+	int32 Unloads = 0;
+	int32 FarUnloads = 0;
+	void CheckUnload(const FTaskRun& Run, const FTaskStep& Step, const FVector2D& Marker, const FVector& Floor);
 	/** Before the first job: the two wanted falls */
 	int32 RescuesBefore = 0;
 	void LookAtThings(const FTaskRun& Run, const FTaskStepRun& On, const FString& Where);

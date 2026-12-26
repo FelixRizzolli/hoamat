@@ -25,6 +25,11 @@
 			"LoadingPhase": "Default"
 		},
 		{
+			"Name": "HoamatFields",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "HoamatAnimals",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
@@ -66,6 +71,11 @@
 		},
 		{
 			"Name": "HoamatSky",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "HoamatTraffic",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
 		},

@@ -154,7 +154,11 @@ class Test:
         self.out = os.environ['HOAMAT_OUT']
         self.roads = Roads(os.environ['HOAMAT_ROADS'])
         self.config = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vehicles.json')))
-        self.only = os.environ.get('HOAMAT_ONLY', 'all')
+        only = [k for k in os.environ.get('HOAMAT_ONLY', 'all').split(',') if k]
+        self.only = list(self.config) if only == ['all'] else only
+        unknown = [k for k in self.only if k not in self.config]
+        if unknown:
+            raise RuntimeError(f'no such vehicle: {unknown}')
         self.steps = self.run()
         self.handle = unreal.register_slate_post_tick_callback(self.tick)
 
@@ -321,26 +325,35 @@ class Test:
         length, flat, flat_name = self.roads.straight()
         log(f'top speed straight: {length:.0f} m of "{flat_name}"')
 
+        parts = 'core', 'stand', 'village', 'steep', 'straight', 'keys'
+        runs = ['stand'] if os.environ.get('HOAMAT_LOOK') else (os.environ.get('HOAMAT_RUNS') or ','.join(parts[1:])).split(',')
+        unknown = [r for r in runs if r not in parts]
+        if unknown:
+            raise RuntimeError(f'no such part: {unknown}')
         for index, key in enumerate(self.config):
-            if self.only not in ('all', key):
+            if key not in self.only:
                 continue
-            self.use(index)
-            yield from frames(.2)
-            yield from self.rest(key, village)
-            if os.environ.get('HOAMAT_LOOK'):
-                continue
-            runs = os.environ.get('HOAMAT_RUNS') or 'village,steep,straight'
-            if 'village' in runs:
-                yield from self.drive(key, 'village', village, 25, 50, shots=True)
-            if 'steep' in runs:
-                yield from self.drive(key, 'steep', steep, 30, 80, shots=True)
-            if 'straight' in runs:
-                yield from self.drive(key, 'straight', flat, 90, 999)
-        if not os.environ.get('HOAMAT_LOOK') and not os.environ.get('HOAMAT_RUNS') and self.only == 'all':
+            # every part gets a new vehicle, so that an accident does not spoil the next one
+            for part in runs:
+                if part == 'keys':
+                    continue
+                clock = time.time()
+                self.use(index)
+                yield from frames(.2)
+                if part in ('core', 'stand'):
+                    yield from self.rest(key, village, pictures=part == 'stand')
+                if part in ('core', 'village'):
+                    yield from self.drive(key, 'village', village, 15 if part == 'core' else 25, 50, shots=part == 'village')
+                if part == 'steep':
+                    yield from self.drive(key, 'steep', steep, 30, 80, shots=True)
+                if part == 'straight':
+                    yield from self.drive(key, 'straight', flat, 90, 999)
+                log(f'{key} {part} took {time.time() - clock:.0f} s')
+        if 'keys' in runs:
             yield from self.keys(village)
         log('done')
 
-    def rest(self, key, points):
+    def rest(self, key, points, pictures=True):
         route = Route(points)
         car = self.car()
         car.place_on_ground(ground(route.p[0]), unreal.Rotator(0, 0, route.facing()))
@@ -357,16 +370,15 @@ class Test:
         log(f'{key} rest: chassis {z - centre - traced:+.2f} m above the surface under it, wheels {wheels}/{len(self.wheel_list(key))}, height above road {z - centre - road:+.2f} m, {off:.1f} m from the '
             f'centre line, moved {moved:.2f} m, speed {speed:.1f} km/h')
         self.tyres(key)
-        for name in ("low",):
-            self.view(90, 600, 30, 45)
-            yield from frames(1.5)
-            yield from self.shot(f'{key}_{name}')
-        for name, angle, distance, height in (('front', 35, 700, 190), ('side', 90, 700, 120), ('rear', 215, 700, 210)):
-            self.view(angle, distance, height, 40)
+        for name, angle, distance, height, fov in (('low', 90, 600, 30, 45), ('front', 35, 700, 190, 40), ('side', 90, 700, 120, 40),
+                                                   ('rear', 215, 700, 210, 40)) if pictures else ():
+            self.view(angle, distance, height, fov)
             yield from frames(1.5)
             yield from self.shot(f'{key}_{name}')
         self.player.view_vehicle()
+        self.draw(False)
         yield from self.wheels(key)
+        self.draw(True)
 
     def check_roads(self, route, label):
         """roads.json is not in git. An old one does not fit the map, and every number would be wrong."""
@@ -376,6 +388,15 @@ class Test:
         if good < .8 * len(places):
             raise RuntimeError(f'roads.json does not belong to this map: only {good} of {len(places)} places of the road "{label}" '
                 'are where it says. Copy or build the one of this commit (pipeline/build_area.py).')
+
+    def note_hit(self, key, label, before, now):
+        """Says what is near when the vehicle loses more speed within a frame than brakes can take."""
+        if (before - now) / 3.6 * FPS > 25:
+            at = self.car().get_actor_location()
+            kinds = [getattr(unreal.ObjectTypeQuery, f'OBJECT_TYPE_QUERY{i}') for i in range(1, 7)]
+            near = unreal.SystemLibrary.sphere_overlap_actors(self.world, at, 500, kinds, None, [self.car()]) or []
+            log(f'{key} {label} hit something at {at.x / 100:.1f} {at.y / 100:.1f}, {before:.0f} -> {now:.0f} km/h, near: '
+                + ', '.join(sorted({a.get_name() for a in near}))[:400])
 
     def drive(self, key, label, points, seconds, limit, shots=False):
         """Full throttle along the route, braking only for corners and the speed limit."""
@@ -389,14 +410,22 @@ class Test:
         car, x, y, z, speed, wheels = self.state()
         centre = data['chassis']['centre'][2] / 100
         begin = (x, y, z)
+        self.draw(False)
+        best, best_at, last = 0, 0, 0
         to30 = to50 = to100 = None
         top, frame, airborne, lowest, highest, worst_off, worst_up, climb, shot_done = 0, 0, 0, 9, -9, 0, 1, 0, False
         while frame < seconds * FPS:
             car, x, y, z, speed, wheels = self.state()
+            self.note_hit(key, label, last, speed)
+            last = speed
             v = speed / 3.6
             s, off, road = route.locate(x, y)
             if s > route.s[-1] - max(15, v * v / 12):
                 break
+            if speed > best + .5:
+                best, best_at = speed, frame
+            if label == 'straight' and frame - best_at > FPS * 15:
+                break       # it does not get any faster
             target = route.at(s + max(4, AIM * v))
             yaw = math.radians(car.get_actor_rotation().yaw)
             alpha = turn(yaw, math.atan2(target[1] - y, target[0] - x))
@@ -434,28 +463,47 @@ class Test:
                 log(f'{key} {label} t={t:.0f}s pos {x:.1f} {y:.1f} {z:.1f} speed {speed:.1f} km/h gear {car.get_gear()} wheels {wheels}')
             if shots and not shot_done and t >= 6:
                 shot_done = True
+                self.draw(True)
+                yield from frames(.4)
                 yield from self.shot(f'{key}_{label}_chase')
                 self.view(150, 750, 220, 50)
                 yield
                 yield
                 yield from self.shot(f'{key}_{label}_outside')
                 self.player.view_vehicle()
+                self.draw(False)
         travelled, _, _ = route.locate(x, y)
         number = lambda value: f'{value:.1f} s' if value else 'not reached'
         log(f'{key} {label} result: 0-30 {number(to30)}, 0-50 {number(to50)}, 0-100 {number(to100)}, top {top:.1f} km/h, {frame / FPS:.0f} s, '
             f'{travelled:.0f} m, climbed {climb:+.1f} m, frames with a wheel off the ground {airborne}/{frame}, '
             f'height over road {lowest:+.2f}..{highest:+.2f} m, farthest from the centre line {worst_off:.1f} m, '
             f'lowest up vector {worst_up:.2f}')
+        # the frames with pictures run on without the driver looking, so the limits are wide
+        if worst_off > 5 or worst_up < .6 or not -1.5 < lowest <= highest < 1.5 or travelled < 3 * frame / FPS:
+            unreal.log_error(f'HOAMAT FAIL {key} {label}: left the road, fell over or got stuck')
+        if label == 'village' and airborne:
+            unreal.log_error(f'HOAMAT FAIL {key} {label}: a wheel was off the ground in {airborne} frames, the road has a bump')
         car.set_driver_input(unreal.HoamatDriverInput(brake=1))
         stop = self.state()
+        before, hardest, where = stop[4], 0, 0
         for _ in range(FPS * 15):
             yield
+            _, bx, by, _, now, _ = self.state()
+            if (before - now) / 3.6 * FPS > hardest:
+                hardest, where = (before - now) / 3.6 * FPS, math.dist(stop[1:3], (bx, by))
+            self.note_hit(key, label, before, now)
+            before = now
+            aside = route.locate(bx, by)[1]
             if abs(self.car().get_speed_kmh()) < 1:
                 break
         car.stop_driver_input()
+        self.draw(True)
         _, x, y, _, _, _ = self.state()
-        if label == 'straight':
-            log(f'{key} braking from {stop[4]:.0f} km/h: {math.dist(stop[1:3], (x, y)):.0f} m')
+        if abs(self.car().get_speed_kmh()) >= 1:
+            unreal.log_error(f'HOAMAT FAIL {key} {label}: still rolls after braking for 15 s')
+        if label in ('straight', 'village'):
+            log(f'{key} braking from {stop[4]:.0f} km/h: {math.dist(stop[1:3], (x, y)):.0f} m, hardest {hardest:.0f} m/s2 after {where:.0f} m, '
+                f'at last {aside:.1f} m from the centre line')
 
     def draw(self, on):
         """The scenery is only drawn for pictures, so that the drives run much faster than real time."""
@@ -506,7 +554,7 @@ class Test:
             car.place_on_ground(ground(route.p[0]), unreal.Rotator(0, 0, route.facing()))
             yield from frames(2)
             problems, slow, next_shot, frame, last_up, shakes, air = [], 0, 50 if part else 300, 0, 0, 0, 0
-            aside = []
+            aside, slopes = [], []
             while True:
                 car, x, y, z, speed, wheels = self.state()
                 v = speed / 3.6
@@ -514,6 +562,7 @@ class Test:
                 if s > route.s[-1] - 15:
                     break
                 aside.append(off)
+                slopes.append(abs(100 * math.tan(math.radians(car.get_actor_rotation().pitch))))
                 target = route.at(s + max(4, AIM * v))
                 yaw = math.radians(car.get_actor_rotation().yaw)
                 alpha = turn(yaw, math.atan2(target[1] - y, target[0] - x))
@@ -562,7 +611,7 @@ class Test:
                     seen.append((kind, at))
                     log(f'{name} problem: {kind} at {at:.0f} m, {x:.1f} {y:.1f} {z:.1f}')
             log(f'{name} result: {s / 1000:.1f} of {route.s[-1] / 1000:.1f} km, {len(seen)} problem places, bumps {shakes}, frames in the air {air}, '
-                f'beside the lane middle {sorted(aside)[len(aside) * 99 // 100]:.1f} m in 99 %, at most {max(aside):.1f} m, '
+                f'beside the lane middle {sorted(aside)[len(aside) * 99 // 100]:.1f} m in 99 %, at most {max(aside):.1f} m, steepest {max(slopes):.0f} %, '
                 f'{driven / FPS / max(time.time() - clock, 1):.1f} times real time')
             if any(k != 'bump' for k, _ in seen):
                 unreal.log_error(f'HOAMAT FAIL {name}: the car could not drive the whole route')
@@ -573,6 +622,7 @@ class Test:
     def keys(self, points):
         """Presses keys through the input system."""
         route = Route(points)
+        self.draw(False)
 
         def hold(key, seconds, value=1.0):
             for _ in range(int(seconds * FPS)):
@@ -642,7 +692,7 @@ class Test:
             yield from again()
             yield from hold(key, .2)
             yield from frames(1)
-            yield from self.shot(f'camera_{key}')
+            yield from self.picture(f'camera_{key}')
             log(f'key {key}: see camera_{key}.png')
 
 

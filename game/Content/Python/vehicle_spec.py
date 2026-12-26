@@ -145,10 +145,13 @@ def gltf(path):
         return json.loads(file.read(struct.unpack('<I', head[12:16])[0]))
 
 
-def reslot(source, rules, target):
+def reslot(source, rules, target, faces=()):
     """Copy a .glb and give some triangles of it another material slot. Every rule names a mesh by its end and the
-    slot "from" and "to", and picks triangles by "behind" (cm, everything further back), "above" and "below" (cm over the ground), "inner" (cm, nearer to the middle) and "facing" (direction);
-    all that are named must fit."""
+    slot "from" and "to", and picks triangles by "behind" (cm, everything further back), "above" and "below" (cm over the ground), "inner" (cm, nearer to the middle), "facing" (direction)
+    and "touches" (a corner near this point: forward, right, up, reach in cm);
+    "inside" (two corners of a box, all of the triangle must be in it) and "island" (forward, right, up, reach in cm: everything that hangs
+    together with a corner near this point); all that are named must fit. To the slot "" means away with it.
+    faces: what gauge_faces drew, added to the meshes."""
     with open(source, 'rb') as file:
         blob = file.read()
     length = struct.unpack('<I', blob[12:16])[0]
@@ -172,7 +175,7 @@ def reslot(source, rules, target):
 
     for rule in rules:
         slots = [m['name'] for m in j['materials']]
-        if rule['to'] not in slots:
+        if rule['to'] and rule['to'] not in slots:
             j['materials'].append(dict(j['materials'][slots.index(rule['from'])], name=rule['to']))
             slots.append(rule['to'])
         moved = 0
@@ -187,12 +190,19 @@ def reslot(source, rules, target):
                 points = rows(primitive['attributes']['POSITION'], 3)
                 corners = [row[0] for row in rows(primitive['indices'], 1)]
                 stay, go = [], []
+                whole = island(points, corners, [value / 100 for value in rule['island']], shift) if 'island' in rule else ()
                 for i in range(0, len(corners), 3):
                     a, b, c = (points[k] for k in corners[i:i + 3])
                     hit = 'behind' not in rule or (a[0] + b[0] + c[0]) / 3 + shift[0] < rule['behind'] / 100
                     hit = hit and ('above' not in rule or (a[1] + b[1] + c[1]) / 3 + shift[1] > rule['above'] / 100)
                     hit = hit and ('below' not in rule or (a[1] + b[1] + c[1]) / 3 + shift[1] < rule['below'] / 100)
                     hit = hit and ('inner' not in rule or abs((a[2] + b[2] + c[2]) / 3 + shift[2]) < rule['inner'] / 100)
+                    if hit and 'touches' in rule:
+                        x, y, z, reach = (value / 100 for value in rule['touches'])
+                        hit = any(math.dist([p + q for p, q in zip(corner, shift)], (x, z, y)) < reach for corner in (a, b, c))
+                    if hit and 'inside' in rule:
+                        hit = all(low <= (p[k] + shift[k]) * 100 <= high for p in (a, b, c) for k, low, high in zip((0, 2, 1), *rule['inside']))
+                    hit = hit and ('island' not in rule or i in whole)
                     if hit and 'facing' in rule:
                         u, w = [q - p for p, q in zip(a, b)], [q - p for p, q in zip(a, c)]
                         cross = (u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0])
@@ -202,13 +212,36 @@ def reslot(source, rules, target):
                 if not go:
                     continue
                 moved += len(go) // 3
-                if stay:
+                if not rule['to']:
+                    if stay:
+                        primitive['indices'] = store(stay)
+                    else:
+                        primitives.remove(primitive)
+                elif stay:
                     primitives.append(dict(primitive, indices=store(go), material=slots.index(rule['to'])))
                     primitive['indices'] = store(stay)
                 else:
                     primitive['material'] = slots.index(rule['to'])
         if not moved:
             raise RuntimeError(f'{source}: no triangle for {rule}')
+    for face in faces:
+        n = next(n for n in j['nodes'] if 'mesh' in n and n['name'].endswith(face['mesh']))
+        shift = n.get('translation', (0, 0, 0))
+        if face['slot'] not in [m['name'] for m in j['materials']]:
+            j['materials'].append(dict(name=face['slot'], pbrMetallicRoughness=dict(baseColorFactor=[.5, .5, .5, 1], roughnessFactor=.4, metallicFactor=0)))
+
+        def put(rows, kind):
+            data.extend(bytes(-len(data) % 4))
+            j['bufferViews'].append(dict(buffer=0, byteOffset=len(data), byteLength=4 * sum(map(len, rows)), target=34962))
+            data.extend(struct.pack(f'<{sum(map(len, rows))}f', *(value for row in rows for value in row)))
+            j['accessors'].append(dict(bufferView=len(j['bufferViews']) - 1, componentType=5126, count=len(rows), type=kind,
+                                       min=[min(c) for c in zip(*rows)], max=[max(c) for c in zip(*rows)]))
+            return len(j['accessors']) - 1
+        places = [[p[0] / 100 - shift[0], p[2] / 100 - shift[1], p[1] / 100 - shift[2]] for p in face['points']]
+        x, y, z = face['normal']
+        j['meshes'][n['mesh']]['primitives'].append(dict(
+            attributes=dict(POSITION=put(places, 'VEC3'), NORMAL=put([[x, z, y]] * len(places), 'VEC3'), TEXCOORD_0=put(face['uv'], 'VEC2')),
+            indices=store(face['corners']), material=[m['name'] for m in j['materials']].index(face['slot'])))
     data.extend(bytes(-len(data) % 4))
     j['buffers'][0]['byteLength'] = len(data)
     text = json.dumps(j, separators=(',', ':')).encode()
@@ -220,6 +253,63 @@ def reslot(source, rules, target):
         file.write(struct.pack('<II', len(data), 0x004E4942))
         file.write(data)
     return target
+
+
+def island(points, corners, near, shift):
+    """Numbers of the first corners of all triangles that hang together with a corner near this point (forward, right, up, reach in m)"""
+    key = [tuple(round(value, 5) for value in p) for p in points]
+    x, y, z, reach = near
+    owners = {}
+    for i in range(0, len(corners), 3):
+        for k in corners[i:i + 3]:
+            owners.setdefault(key[k], []).append(i)
+    found, todo = set(), [k for k in owners if math.dist([p + q for p, q in zip(k, shift)], (x, z, y)) < reach]
+    seen = set(todo)
+    while todo:
+        for i in owners[todo.pop()]:
+            if i not in found:
+                found.add(i)
+                for k in corners[i:i + 3]:
+                    if key[k] not in seen:
+                        seen.add(key[k])
+                        todo.append(key[k])
+    return found
+
+
+# a cell of the figures that tools/vehicles/digits.py draws, for a figure of height 1
+FIGURE_CELL, FIGURE_FIELD = .625, 1.25
+
+
+def gauge_faces(v):
+    """The areas on which figures and arcs of digital instruments are drawn, for reslot. Lengths in cm.
+
+    figures: "at" (middle), "up" (direction on the screen), "height" of a figure, "cells". arc: "pivot", "up", "radius" (inner, outer), "from" and "to" (degrees, clockwise from up).
+    """
+    faces = []
+    for slot, spec in v.get('gauges', {}).items():
+        if 'cells' not in spec and 'radius' not in spec:
+            continue
+        length = math.hypot(*spec['up'])
+        up = [value / length for value in spec['up']]
+        normal = (-up[2], 0, up[0])         # to the driver; the right hand side stays level
+        at = lambda middle, right, high: [middle[0] + up[0] * high, middle[1] + right, middle[2] + up[2] * high]
+        if 'cells' in spec:
+            wide, high = spec['height'] * FIGURE_CELL * spec['cells'] / 2, spec['height'] * FIGURE_FIELD / 2
+            points = [at(spec['at'], x * wide, y * high) for x, y in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
+            uv, corners = [[0, 0], [1, 0], [1, 1], [0, 1]], [0, 2, 1, 0, 3, 2]
+        else:
+            points, uv, corners = [], [], []
+            steps = max(2, round((spec['to'] - spec['from']) / 3))
+            for i in range(steps + 1):
+                angle = math.radians(spec['from'] + (spec['to'] - spec['from']) * i / steps)
+                for k, radius in enumerate(spec['radius']):
+                    points.append(at(spec['pivot'], radius * math.sin(angle), radius * math.cos(angle)))
+                    uv.append([i / steps, 1 - k])
+                if i:
+                    a = 2 * i
+                    corners += [a - 2, a, a - 1, a - 1, a, a + 1]
+        faces.append(dict(mesh=spec.get('mesh', 'Interior'), slot=slot, points=points, normal=normal, uv=uv, corners=corners))
+    return faces
 
 
 # Places of Nanite meshes are rounded to 2^-10 cm. The usual choice of the engine is up to 0.6 mm and eats figures, badges and mirrors.

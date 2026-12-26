@@ -2,6 +2,7 @@
 
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Engine/Level.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/StaticMesh.h"
@@ -168,9 +169,33 @@ int32 UHoamatDestructionSubsystem::Register(FName Kind, const FVector& Foot, flo
 		if (Neighbour().Recall(Id, Stage, Blow) && Stage > 0)
 		{
 			Core.Restore(Thing, Stage, Blow);
+			LayDown(Thing);
 		}
 	}
 	return Thing;
+}
+
+void UHoamatDestructionSubsystem::LayDown(int32 Thing)
+{
+	const FBreakKind& Kind = Core.KindOf(Thing);
+	const FBreakThing& One = Core.Get(Thing);
+	const double Long = Kind.Fall > 0 ? Kind.Fall : Kind.bKeepMesh ? Kind.Size.Z : 0;
+	if (One.Stage != 2 || Kind.Broken != EBreakPose::Tilt || Long <= 0)
+	{
+		return;
+	}
+	// on rising ground or on a pavement it cannot lie flat. A flat thing only falls to one of its two sides.
+	const float Blow = FMath::DegreesToRadians(One.BlowYaw - One.Yaw);
+	const float Angle = FMath::DegreesToRadians(Kind.IsFlat() ? One.Yaw + (FMath::Sin(Blow) >= 0 ? 90 : -90) : One.BlowYaw);
+	const FVector Foot = One.At * Cm, Up(0, 0, Long * Cm);
+	const FVector Top = Foot + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0) * (Long * 0.8 * Cm);
+	FHitResult Hit;
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(HoamatDestruction), false, View);
+	if (GetWorld()->LineTraceSingleByObjectType(Hit, Top + Up, Top - Up, FCollisionObjectQueryParams(ECC_WorldStatic), Query))
+	{
+		const double Rise = Hit.ImpactPoint.Z - Foot.Z - Kind.Pivot * Cm + (Kind.Fall > 0 ? 15 : 12);
+		Core.SetLies(Thing, float(90 - FMath::RadiansToDegrees(FMath::Atan2(Rise, Long * 0.8 * Cm))));
+	}
 }
 
 void UHoamatDestructionSubsystem::Join(int32 Thing)
@@ -336,15 +361,14 @@ void UHoamatDestructionSubsystem::StackUp(const TArray<int32>& Things)
 
 void UHoamatDestructionSubsystem::TieSpans()
 {
-	const int32 Mast = Data.FindKind(TEXT("rail_mast"));
-	if (Mast == INDEX_NONE || Spans.Num() == 0)
+	if (Spans.Num() == 0)
 	{
 		return;
 	}
 	TMap<FIntPoint, int32> Masts;
 	for (int32 i = 0; i < Core.NumSlots(); ++i)
 	{
-		if (Core.IsLive(i) && Core.Get(i).Kind == Mast)
+		if (Core.IsLive(i) && Core.KindOf(i).CarriesWires())
 		{
 			Masts.Add(FIntPoint(FMath::FloorToInt32(Core.Get(i).At.X / 2), FMath::FloorToInt32(Core.Get(i).At.Y / 2)), i);
 		}
@@ -354,7 +378,7 @@ void UHoamatDestructionSubsystem::TieSpans()
 		for (const bool bEnd : { false, true })
 		{
 			int32& Tied = bEnd ? Span.Value.End : Span.Value.Start;
-			if (Tied != INDEX_NONE && Core.IsLive(Tied) && Core.Get(Tied).Kind == Mast)
+			if (Tied != INDEX_NONE && Core.IsLive(Tied) && Core.KindOf(Tied).CarriesWires())
 			{
 				continue;
 			}
@@ -404,17 +428,19 @@ int32 UHoamatDestructionSubsystem::AdoptMesh(UStaticMeshComponent* Mesh, TArray<
 		{
 			Many->GetInstanceTransform(i, At, true);
 		}
-		FVector Foot = At.GetLocation();
+		const FVector Origin = At.GetLocation() + FVector(0, 0, Entry->Up * Cm);
+		FVector Foot = Origin, Half = FVector::ZeroVector;
 		float Stretch = 1;
 		if (Entry->bAlong)
 		{
-			Stretch = float(At.GetScale3D().X);
-			Foot += At.GetUnitAxis(EAxis::X) * (Data.Kinds[Data.FindKind(Entry->Kind)].Size.X * 0.5 * Stretch * Cm);
+			const bool bAlongY = FMath::IsNearlyEqual(FMath::Abs(Entry->Yaw), 90.f, 1.f);
+			Stretch = float(bAlongY ? At.GetScale3D().Y : At.GetScale3D().X);
+			Half = At.GetUnitAxis(bAlongY ? EAxis::Y : EAxis::X) * (Data.Kinds[Data.FindKind(Entry->Kind)].Size.X * 0.5 * Stretch * Cm);
+			Foot = Entry->bMiddle ? Origin : Origin + Half;
 		}
 		const int32 Thing = Register(Entry->Kind, Foot, float(At.Rotator().Yaw) + Entry->Yaw, Stretch);
 		if (Thing != INDEX_NONE && Entry->bAlong)
 		{
-			const FVector Half = At.GetUnitAxis(EAxis::X) * (Foot - At.GetLocation()).Size();
 			Spans.Add(Thing, { Foot - Half, Foot + Half });
 		}
 		if (Thing != INDEX_NONE)
@@ -439,16 +465,25 @@ void UHoamatDestructionSubsystem::AdoptWith(const TArray<TPair<UStaticMeshCompon
 		{
 			CastChecked<UInstancedStaticMeshComponent>(One.Key)->GetInstanceTransform(One.Value, At, true);
 		}
+		const FBreakMesh* Entry = Data.FindMesh(One.Key->GetStaticMesh()->GetName());
+		const float Reach = Entry && Entry->Reach > 0 ? Entry->Reach : 0.1f;
 		Near.Reset();
-		Core.Near(At.GetLocation() / Cm, 0.1f, Near);
+		Core.Near(At.GetLocation() / Cm, Reach, Near);
+		int32 Best = INDEX_NONE;
+		double Closest = Reach;
 		for (const int32 Thing : Near)
 		{
-			if (FVector::Dist(Core.Get(Thing).At * Cm, At.GetLocation()) < 10)
+			const double Away = FVector::Dist(Core.Get(Thing).At, At.GetLocation() / Cm);
+			if (Away < Closest && (!Entry || Entry->Reach == 0 || Core.KindOf(Thing).Id == Entry->Kind))
 			{
-				View->SetOutside(Thing, One.Key, One.Value);
-				View->Show(Thing);
-				break;
+				Closest = Away;
+				Best = Thing;
 			}
+		}
+		if (Best != INDEX_NONE)
+		{
+			View->SetOutside(Best, One.Key, One.Value);
+			View->Show(Best);
 		}
 	}
 }
@@ -480,11 +515,25 @@ void UHoamatDestructionSubsystem::OnLevelAdded(ULevel* Level, UWorld* InWorld)
 	const double Begin = FPlatformTime::Seconds();
 	TArray<TPair<UStaticMeshComponent*, int32>> With;
 	int32 Sum = 0;
+	TArray<TWeakObjectPtr<USpotLightComponent>> Found;
 	for (AActor* Actor : Level->Actors)
 	{
 		if (!Actor || Actor == View)
 		{
 			continue;
+		}
+		if (Actor->ActorHasTag(TEXT("HoamatProps")))
+		{
+			TInlineComponentArray<USpotLightComponent*> Lights(Actor);
+			for (USpotLightComponent* Light : Lights)
+			{
+				Found.Add(Light);
+				// a level that was away for a while comes back as it was, but its lamps may be whole again by now
+				if (Light->bHiddenInGame)
+				{
+					Light->SetHiddenInGame(false);
+				}
+			}
 		}
 		TInlineComponentArray<UStaticMeshComponent*> Meshes(Actor);
 		for (UStaticMeshComponent* Mesh : Meshes)
@@ -494,6 +543,15 @@ void UHoamatDestructionSubsystem::OnLevelAdded(ULevel* Level, UWorld* InWorld)
 	}
 	AdoptWith(With);
 	TieSpans();
+	if (Found.Num() > 0)
+	{
+		LightsOf.Add(Level, MoveTemp(Found));
+	}
+	// the light of a lamp may be in another level than its post
+	if (Sum > 0 || LightsOf.Contains(Level))
+	{
+		SwitchLights();
+	}
 	if (Sum > 0)
 	{
 		StackUp(OfLevel.FindOrAdd(Level));
@@ -503,12 +561,46 @@ void UHoamatDestructionSubsystem::OnLevelAdded(ULevel* Level, UWorld* InWorld)
 
 void UHoamatDestructionSubsystem::OnLevelRemoved(ULevel* Level, UWorld* InWorld)
 {
+	if (InWorld == GetWorld())
+	{
+		LightsOf.Remove(Level);
+	}
 	TArray<int32> Own;
 	if (InWorld == GetWorld() && OfLevel.RemoveAndCopyValue(Level, Own))
 	{
 		for (const int32 Thing : Own)
 		{
 			RemoveThing(Thing);
+		}
+	}
+}
+
+void UHoamatDestructionSubsystem::SwitchLights()
+{
+	for (int32 i = 0; i < Core.NumSlots(); ++i)
+	{
+		if (Core.IsLive(i) && Core.KindOf(i).bLamp && !Core.IsLit(i))
+		{
+			SwitchLight(i);
+		}
+	}
+}
+
+void UHoamatDestructionSubsystem::SwitchLight(int32 Thing)
+{
+	// at the head of the lamp, and on an arm not far beside the post
+	const FVector Foot = Core.Get(Thing).At * Cm;
+	const bool bLit = Core.IsLit(Thing);
+	for (const TPair<TObjectKey<ULevel>, TArray<TWeakObjectPtr<USpotLightComponent>>>& Level : LightsOf)
+	{
+		for (const TWeakObjectPtr<USpotLightComponent>& One : Level.Value)
+		{
+			USpotLightComponent* Light = One.Get();
+			if (Light && FVector::DistSquared2D(Light->GetComponentLocation(), Foot) < FMath::Square(130.0) && FMath::Abs(Light->GetComponentLocation().Z - Foot.Z - 550) < 350)
+			{
+				// not SetVisibility: the sky turns all lamps on and off with that
+				Light->SetHiddenInGame(!bLit);
+			}
 		}
 	}
 }
@@ -622,15 +714,33 @@ void UHoamatDestructionSubsystem::FindMovers()
 	Query.AddIgnoredActor(View);
 	TArray<FOverlapResult> Found;
 	GetWorld()->OverlapMultiByObjectType(Found, Middle, FQuat::Identity, Kinds, FCollisionShape::MakeSphere(float(MoverReach * Cm)), Query);
-	TSet<const UPrimitiveComponent*> Known;
+	TSet<UPrimitiveComponent*> Known;
+	const APawn* Own = Player ? Player->GetPawn() : nullptr;
+	if (UPrimitiveComponent* Body = Own ? Cast<UPrimitiveComponent>(Own->GetRootComponent()) : nullptr)
+	{
+		Known.Add(Body);
+	}
 	for (const FOverlapResult& One : Found)
 	{
-		UPrimitiveComponent* Body = One.GetComponent();
-		if (!Body || Known.Contains(Body) || !Body->IsSimulatingPhysics() || Movers.Num() >= MaxMovers)
+		if (One.GetComponent())
 		{
-			continue;
+			Known.Add(One.GetComponent());
 		}
-		Known.Add(Body);
+	}
+	// the vehicle of the player first, then the vehicles from near to far, so also what he pulls, then what flies about
+	TArray<TPair<double, UPrimitiveComponent*>> Order;
+	for (UPrimitiveComponent* Body : Known)
+	{
+		if (Body->IsSimulatingPhysics())
+		{
+			const double Far = FVector::Dist(Body->GetComponentLocation(), Middle);
+			Order.Add({ Own && Body->GetOwner() == Own ? -1 : Body->GetCollisionObjectType() == ECC_Vehicle ? Far : Far + 1e6, Body });
+		}
+	}
+	Order.Sort([](const TPair<double, UPrimitiveComponent*>& A, const TPair<double, UPrimitiveComponent*>& B) { return A.Key < B.Key; });
+	for (int32 i = 0; i < FMath::Min(Order.Num(), MaxMovers); ++i)
+	{
+		UPrimitiveComponent* Body = Order[i].Value;
 		const FBox Box = Body->CalcLocalBounds().GetBox();
 		FMoverKnown Mover;
 		Mover.Body = Body;
@@ -639,11 +749,19 @@ void UHoamatDestructionSubsystem::FindMovers()
 		Mover.bVehicle = Body->GetCollisionObjectType() == ECC_Vehicle;
 		Movers.Add(Mover);
 	}
+	for (auto It = Speeds.CreateIterator(); It; ++It)
+	{
+		if (!It.Key().ResolveObjectPtr())
+		{
+			It.RemoveCurrent();
+		}
+	}
 }
 
 void UHoamatDestructionSubsystem::DriveMovers(float DeltaSeconds)
 {
 	TArray<FBreakContact> Contacts;
+	Drives += 1;
 	for (const FMoverKnown& Known : Movers)
 	{
 		UPrimitiveComponent* Body = Known.Body.Get();
@@ -652,6 +770,17 @@ void UHoamatDestructionSubsystem::DriveMovers(float DeltaSeconds)
 			continue;
 		}
 		FVector Velocity = Body->GetPhysicsLinearVelocity();
+		// after a long frame physics may have met a thing first: it is asked again with the speed from before the crash
+		FSpeed& Last = Speeds.FindOrAdd(Body);
+		const FVector After = Velocity, Place = Body->GetComponentLocation();
+		// not one that was put somewhere else
+		const bool bCrashed = Last.Drive == Drives - 1 && Last.Velocity.Size2D() - After.Size2D() > FMath::Max(150.0, 3000.0 * DeltaSeconds)
+			&& FVector::Dist(Place, Last.At) < Last.Velocity.Size() * DeltaSeconds * 1.2 + 20;
+		if (bCrashed)
+		{
+			Velocity = Last.Velocity;
+		}
+		Last = { After, Place, Drives };
 		bool bLeans = false;
 		if (Velocity.SizeSquared2D() < FMath::Square(60.0))
 		{
@@ -672,6 +801,9 @@ void UHoamatDestructionSubsystem::DriveMovers(float DeltaSeconds)
 		Mover.At = Body->GetComponentTransform().TransformPosition(Known.Middle) / Cm;
 		Mover.Yaw = float(Body->GetComponentRotation().Yaw);
 		Mover.Half = Known.Half / Cm;
+		// on a slope the upper or the lower edge goes ahead of the middle of the front
+		const double Lean = FMath::Abs(Body->GetForwardVector().Z);
+		Mover.Half.X = Mover.Half.X * FMath::Sqrt(1 - FMath::Min(1.0, Lean * Lean)) + Mover.Half.Z * Lean;
 		Mover.Velocity = Velocity / Cm;
 		Mover.Mass = Body->GetMass();
 		if (Known.bVehicle)
@@ -699,6 +831,19 @@ void UHoamatDestructionSubsystem::DriveMovers(float DeltaSeconds)
 		if (Core.News.Num() != Before)
 		{
 			Culprit = Actor;
+		}
+		if (bCrashed)
+		{
+			// what gives way does not stop it like a wall
+			if (!Contacts.ContainsByPredicate([](const FBreakContact& Contact) { return !Contact.bHeld; }) || Contacts.ContainsByPredicate([](const FBreakContact& Contact) { return Contact.bHeld; }))
+			{
+				continue;
+			}
+			Body->SetPhysicsLinearVelocity(FVector(Velocity.X, Velocity.Y, After.Z));
+		}
+		if (!bLeans)
+		{
+			Last.Velocity = Mover.Velocity * Cm;
 		}
 		const FVector Middle = Body->GetCenterOfMass();
 		for (const FBreakContact& Contact : Contacts)
@@ -768,7 +913,7 @@ void UHoamatDestructionSubsystem::PassNews()
 			{
 				Later.Add({ Place + FVector(0, 0, 30), 0.8f, false });
 			}
-			if (One.Stage == 2 && Spans.Num() > 0 && Kind.Id == TEXT("rail_mast"))
+			if (One.Stage == 2 && Spans.Num() > 0 && Kind.CarriesWires())
 			{
 				for (const TPair<int32, FSpan>& Span : Spans)
 				{
@@ -782,19 +927,7 @@ void UHoamatDestructionSubsystem::PassNews()
 			{
 				NumBroken += 1;
 				View->NoLongerSolid(One.Thing);
-				if (Kind.Fall > 0)
-				{
-					// on rising ground it cannot lie flat
-					const float Angle = FMath::DegreesToRadians(Thing.BlowYaw);
-					const FVector Top = Place + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0) * (Kind.Fall * 0.8 * Cm);
-					FHitResult Hit;
-					FCollisionQueryParams Query(SCENE_QUERY_STAT(HoamatDestruction), false, View);
-					if (GetWorld()->LineTraceSingleByObjectType(Hit, Top + FVector(0, 0, Kind.Fall * Cm), Top - FVector(0, 0, Kind.Fall * Cm), FCollisionObjectQueryParams(ECC_WorldStatic), Query))
-					{
-						const double Rise = Hit.ImpactPoint.Z - Place.Z - Kind.Pivot * Cm + 15;
-						Core.SetLies(One.Thing, float(90 - FMath::RadiansToDegrees(FMath::Atan2(Rise, Kind.Fall * 0.8 * Cm))));
-					}
-				}
+				LayDown(One.Thing);
 			}
 			View->Show(One.Thing);
 			View->SpawnPieces(One.Thing, One, Distance);
@@ -833,6 +966,7 @@ void UHoamatDestructionSubsystem::PassNews()
 			break;
 		case EBreakNews::Dark:
 		case EBreakNews::Light:
+			SwitchLight(One.Thing);
 			Neighbour().LampChanged(Thing.Id, Place, One.What == EBreakNews::Light);
 			break;
 		case EBreakNews::WaterOn:
@@ -957,11 +1091,16 @@ void UHoamatDestructionSubsystem::CompareAll()
 		if (Stage != Core.Get(i).Saved())
 		{
 			Core.Restore(i, Stage, Yaw);
+			LayDown(i);
 			if (View)
 			{
 				View->NoLongerSolid(i);
 				View->SetWater(i, false);
 				View->Show(i);
+			}
+			if (Core.KindOf(i).bLamp)
+			{
+				SwitchLight(i);
 			}
 		}
 	}

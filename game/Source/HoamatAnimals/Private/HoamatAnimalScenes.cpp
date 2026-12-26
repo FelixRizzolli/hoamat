@@ -144,6 +144,7 @@ void FAnimalScenes::RunAll()
 {
 	Vehicles();
 	Cows();
+	Room();
 	Fence();
 	Goats();
 	Dogs();
@@ -204,6 +205,33 @@ void FAnimalScenes::Vehicles()
 		Check(bLow, FString(Name) + TEXT(" flies too high"));
 		Check(Bumped * 3 < Met, FString(Name) + TEXT(" is hit too often instead of jumping aside"));
 	}
+}
+
+/** Nobody stands or lies inside another one */
+void FAnimalScenes::Room()
+{
+	int32 Seen = 0, Inside = 0;
+	for (uint32 Seed = 1; Seed <= 6; ++Seed)
+	{
+		FStage Stage(Data, FName(TEXT("cow")), 18, 40, Seed * 5);
+		for (int32 i = 0; i < 300; ++i)
+		{
+			Stage.Run(2);
+			const TArray<FAnimal>& Animals = Stage.Animals();
+			for (int32 a = 0; a < Animals.Num(); ++a)
+			{
+				bool bInside = false;
+				for (int32 b = 0; b < Animals.Num(); ++b)
+				{
+					bInside = bInside || (a != b && Animals[a].Velocity.Size() < 0.1 && Animals[b].Velocity.Size() < 0.1 && FVector2D::Distance(Animals[a].At, Animals[b].At) < 1.5);
+				}
+				++Seen;
+				Inside += bInside;
+			}
+		}
+	}
+	Notes.Add(FString(TEXT("cows inside another one: ")) + FString::FromInt(Inside) + TEXT(" of ") + FString::FromInt(Seen));
+	Check(Inside * 200 < Seen, TEXT("cows stand inside each other too often"));
 }
 
 /** Cows on the road: only hooting helps */

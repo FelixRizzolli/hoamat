@@ -18,7 +18,7 @@ New-Item -ItemType Directory -Force $out | Out-Null
 $report = "$out\report.txt"
 $log = "$out\test.log"
 Remove-Item $report, "$out\*.png" -ErrorAction SilentlyContinue
-$arguments = @("`"$root\game\Hoamat.uproject`"", '/Game/Hoamat/Maps/L_AuerMontan', '-game', '-unattended', '-nosplash', '-nosound',
+$arguments = @("`"$root\game\Hoamat.uproject`"", '/Game/Hoamat/Maps/L_AuerMontan', '-game', '-unattended', '-nosplash', '-nosound', '-HoamatNoFade',
     "-PeopleData=`"$($People -replace '\\', '/')`"", "-HoamatAllJobs=`"$($report -replace '\\', '/')`"", "-abslog=`"$log`"")
 $arguments += '-nullrhi', '-UseFixedTimeStep', '-FPS=20'
 if ($Only) { $arguments += "-HoamatOnlyJobs=`"$Only`"" }

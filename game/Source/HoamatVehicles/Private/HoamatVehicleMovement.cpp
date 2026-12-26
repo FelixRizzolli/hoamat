@@ -20,8 +20,15 @@ namespace
 	constexpr float LookAgain = 0.5f;
 	/** Holding the brake this long at standstill drives backwards */
 	constexpr float BackAfter = 0.15f;
-	/** Where the three rays of a wheel stand, part of its radius */
-	constexpr double Rays[] = { 0, 0.6, -0.6 };
+	/** Where a wheel feels the ground, in parts of its radius before and behind the hub, from back to front */
+	constexpr double Rays[] = { -0.95, -0.5, 0, 0.5, 0.95 };
+	/** Steeper than that between two rays is an edge, and its place is looked for in so many halvings */
+	constexpr double EdgeSlope = 0.7;
+	constexpr int32 EdgeSteps = 4;
+	/** The cheap way without edges and walls */
+	constexpr double FewRays[] = { -0.6, 0, 0.6 };
+	int32 WheelRays = 5;
+	FAutoConsoleVariableRef WheelRaysVariable(TEXT("Hoamat.WheelRays"), WheelRays, TEXT("5: wheels feel edges and walls, 3: the cheap way, kerbs of every height feel alike"));
 
 	double CostSeconds = 0;
 	int32 CostCount = 0;
@@ -61,6 +68,7 @@ void UHoamatVehicleMovement::SetUp(UPrimitiveComponent* InChassis, const UHoamat
 	Contacts.SetNum(Num);
 	Surfaces.Init(EHoamatSurface::Asphalt, Num);
 	TravelSpeeds.Init(0, Num);
+	Evens.Init(0, Num);
 
 	// The engine needs mass and shape of the mass for crashes. It works them out for an even box and
 	// scales them, so give the difference.
@@ -166,8 +174,10 @@ FControls UHoamatVehicleMovement::ReadPedals(float DeltaTime)
 	return Controls;
 }
 
-bool UHoamatVehicleMovement::FeelGround(int32 Wheel, const FBody& Body, float DeltaTime, FContact& Contact)
+bool UHoamatVehicleMovement::FeelGround(int32 Wheel, const FBody& Body, float DeltaTime, FContact& Contact, bool bMiddleOnly)
 {
+	const bool bBefore = Contact.bHit;
+	const FVector PointBefore = Contact.Point;
 	Contact.bHit = false;
 	if (Solver.Damage[Wheel].bLost)
 	{
@@ -188,42 +198,131 @@ bool UHoamatVehicleMovement::FeelGround(int32 Wheel, const FBody& Body, float De
 	const FCollisionResponseParams Response(Chassis->GetCollisionResponseToChannels());
 	const ECollisionChannel Channel = Chassis->GetCollisionObjectType();
 
-	double Best = -1e9;
-	FHitResult BestHit;
-	for (const double Ray : Rays)
+	struct FProbe
 	{
-		const double Off = Ray * Radius;
+		double Off = 0;
+		double Height = -1e9;
+		double Slope = 1;
+		bool bHit = false;
+		FHitResult Hit;
+	};
+	const auto Probe = [&](double Off)
+	{
+		FProbe Out;
+		Out.Off = Off;
 		const double Depth = FMath::Sqrt(Radius * Radius - Off * Off);
 		// a wall higher than the hub is for the chassis
 		const FVector From = Hub + Ahead * Off + Up * FMath::Min(Axle.Bump, 0.25 * Radius);
 		const FVector To = Hub + Ahead * Off - Up * (Depth + Droop + 0.03);
-		FHitResult Hit;
-		if (!GetWorld()->LineTraceSingleByChannel(Hit, From * 100, To * 100, Channel, Query, Response) || Hit.bStartPenetrating)
+		if (GetWorld()->LineTraceSingleByChannel(Out.Hit, From * 100, To * 100, Channel, Query, Response) && !Out.Hit.bStartPenetrating)
 		{
-			continue;
+			Out.Slope = FVector::DotProduct(Out.Hit.ImpactNormal, Up);
+			if (Out.Slope >= 0.3)
+			{
+				Out.bHit = true;
+				Out.Height = FVector::DotProduct(Out.Hit.ImpactPoint / 100 - Hub, Up);
+			}
 		}
-		const double Slope = FVector::DotProduct(Hit.ImpactNormal, Up);
-		if (Slope < 0.3)
+		return Out;
+	};
+
+	double Best = -1e9;
+	FHitResult BestHit;
+	const auto Use = [&](const FProbe& One)
+	{
+		if (!One.bHit)
 		{
-			continue;
+			return;
 		}
 		// how far the spring must be pressed for the wheel to touch this point
-		const double Height = FVector::DotProduct(Hit.ImpactPoint / 100 - Hub, Up);
-		const double Travel = Ray == 0 ? Height + Radius / Slope : Height + Depth;
+		const double Travel = One.Height + (One.Off == 0 ? Radius / One.Slope : FMath::Sqrt(Radius * Radius - One.Off * One.Off));
 		if (Travel > Best + 0.002)
 		{
 			Best = Travel;
-			BestHit = Hit;
-			Contact.Point = Hit.ImpactPoint / 100;
-			Contact.Normal = Hit.ImpactNormal;
-			if (Ray != 0)
-			{
-				// an edge: the force goes through the hub
-				const FVector Centre = Hub + Up * Travel;
-				Contact.Normal = (Centre - Contact.Point).GetSafeNormal();
-			}
+			BestHit = One.Hit;
+			Contact.Point = One.Hit.ImpactPoint / 100;
+			// beside the middle it is an edge: the force goes through the hub
+			Contact.Normal = One.Off == 0 ? FVector(One.Hit.ImpactNormal) : (Hub + Up * Travel - Contact.Point).GetSafeNormal();
 			Contact.bHit = true;
 		}
+	};
+
+	constexpr int32 MaxRays = UE_ARRAY_COUNT(Rays);
+	const bool bEdges = WheelRays >= MaxRays;
+	const TConstArrayView<double> Where = bEdges ? MakeArrayView(Rays) : MakeArrayView(FewRays);
+	const int32 NumRays = Where.Num(), Centre = NumRays / 2;
+	// what lies behind the wheel has just been felt in front of it
+	const int32 First = bMiddleOnly ? Centre : bEdges && Solver.State.ForwardSpeed > 2 ? 1 : 0;
+	const int32 End = bMiddleOnly ? Centre + 1 : bEdges && Solver.State.ForwardSpeed < -2 ? NumRays - 1 : NumRays;
+	const double Travel = Solver.State.Wheels[Wheel].Travel;
+	FProbe Probes[MaxRays];
+	// The middle and the ends first. The rays between them are only needed near something uneven, which the end in front feels first
+	Probes[Centre] = Probe(0);
+	double& Even = Evens[Wheel];
+	bool bInner = true;
+	if (bEdges && !bMiddleOnly)
+	{
+		// on even ground the ends reach nothing: the wheel is round
+		const auto OnPlane = [&](const FVector& Point) { return FMath::Abs(FVector::DotProduct(Point - Probes[Centre].Hit.ImpactPoint, Probes[Centre].Hit.ImpactNormal)) < 1.5; };
+		bool bEven = Probes[Centre].bHit && bBefore && OnPlane(PointBefore * 100);
+		for (int32 i : { 0, NumRays - 1 })
+		{
+			if (i >= First && i < End)
+			{
+				Probes[i] = Probe(Where[i] * Radius);
+				bEven = bEven && !Probes[i].Hit.bStartPenetrating && (!Probes[i].Hit.bBlockingHit || OnPlane(Probes[i].Hit.ImpactPoint));
+			}
+		}
+		// Where the box hangs above the start of the rays or the wheel stands out of it, a wall between the two is felt by neither
+		const FVector Place = Solver.Hub(Wheel) + Data->CentreOfMass / 100;
+		const double Way = Place.X > Data->BoxCentre.X / 100 ? 1 : -1;
+		const bool bGap = Place.Z + FMath::Min(Axle.Bump, 0.25 * Radius) < (Data->BoxCentre.Z - Data->BoxSize.Z / 2) / 100 + 0.02
+			|| Way * (Place.X - Data->BoxCentre.X / 100) + Radius > Data->BoxSize.X / 200;
+		if (bGap && Solver.State.ForwardSpeed * Way > -0.1)
+		{
+			const int32 Before = Walls.Num();
+			FeelWall(Hub + Up * Travel, Ahead * Way, Radius);
+			bEven = bEven && Walls.Num() == Before;
+		}
+		Even = bEven ? Even + FMath::Abs(Solver.State.ForwardSpeed) * DeltaTime : 0;
+		bInner = Even < 2 * Radius;
+	}
+	for (int32 i = First; i < End; ++i)
+	{
+		const bool bEnd = bEdges && (i == 0 || i == NumRays - 1);
+		if (i != Centre && !bEnd && bInner)
+		{
+			Probes[i] = Probe(Where[i] * Radius);
+		}
+	}
+	// the middle first: on a plain road it is the only one that counts
+	Use(Probes[Centre]);
+	for (int32 i = bInner ? First : End; i < End; ++i)
+	{
+		const FProbe& One = Probes[i];
+		const bool bInside = One.Hit.bStartPenetrating;
+		const FProbe& Inner = Probes[One.Off > 0 ? i - 1 : One.Off < 0 ? i + 1 : i];
+		// an edge above the hub cannot be climbed: the wheel stands against it like against a house
+		if (bEdges && One.Off != 0 && (bInside || (One.bHit && One.Height > Travel && One.Height - Inner.Height > 0.5 * Radius)))
+		{
+			FeelWall(Hub + Up * Travel, Ahead * FMath::Sign(One.Off), Radius);
+			continue;
+		}
+		Use(One);
+		if (!bEdges || i + 1 == End || Probes[i + 1].Hit.bStartPenetrating || Probes[i + 1].Height > Travel || (!Probes[i].bHit && !Probes[i + 1].bHit)
+			|| FMath::Abs(Probes[i + 1].Height - Probes[i].Height) < EdgeSlope * (Probes[i + 1].Off - Probes[i].Off))
+		{
+			continue;
+		}
+		// a kerb between two rays: the wheel touches it where it ends, so how hard it pushes back follows from its height
+		const bool bFront = Probes[i + 1].Height > Probes[i].Height;
+		FProbe High = Probes[bFront ? i + 1 : i], Low = Probes[bFront ? i : i + 1];
+		for (int32 Step = 0; Step < EdgeSteps; ++Step)
+		{
+			const FProbe Middle = Probe((High.Off + Low.Off) / 2);
+			(Middle.bHit && (!Low.bHit || Middle.Height - Low.Height > High.Height - Middle.Height) ? High : Low) = Middle;
+		}
+		Use(High);
 	}
 	if (!Contact.bHit)
 	{
@@ -244,6 +343,42 @@ bool UHoamatVehicleMovement::FeelGround(int32 Wheel, const FBody& Body, float De
 	return true;
 }
 
+void UHoamatVehicleMovement::FeelWall(const FVector& Hub, const FVector& Way, double Radius)
+{
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(HoamatWheel), true, GetOwner());
+	const FCollisionResponseParams Response(Chassis->GetCollisionResponseToChannels());
+	FHitResult Hit;
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Hub * 100, (Hub + Way * Radius) * 100, Chassis->GetCollisionObjectType(), Query, Response)
+		&& !Hit.bStartPenetrating && FMath::Abs(Hit.ImpactNormal.Z) < 0.3)
+	{
+		Walls.Add({ Hub, Hit.ImpactNormal, Radius - Hit.Distance / 100 });
+	}
+}
+
+void UHoamatVehicleMovement::PushFromWalls(const FBody& Body, float DeltaTime)
+{
+	// the chassis takes up impulses only in the next frame, so two wheels at the same wall must count here what the other one did
+	FVector Velocity = Body.Velocity, Spin = Body.Spin;
+	const FVector Inertia = Chassis->GetInertiaTensor() / 10000;
+	const double Mass = Chassis->GetMass();
+	for (const FWall& Wall : Walls)
+	{
+		const FVector Arm = Wall.Hub - Chassis->GetCenterOfMass() / 100;
+		const FVector Twist = Body.Rotation.UnrotateVector(FVector::CrossProduct(Arm, Wall.Normal));
+		const double Give = 1 / Mass + Twist.X * Twist.X / Inertia.X + Twist.Y * Twist.Y / Inertia.Y + Twist.Z * Twist.Z / Inertia.Z;
+		const double Speed = FVector::DotProduct(Velocity + FVector::CrossProduct(Spin, Arm), Wall.Normal);
+		// back out of the wall slowly, not with a jump
+		const double Wanted = FMath::Min(0.2 * Wall.Depth / DeltaTime, 0.5);
+		if (Speed < Wanted)
+		{
+			const double Impulse = (Wanted - Speed) / Give;
+			Chassis->AddImpulseAtLocation(Wall.Normal * Impulse * 100, Wall.Hub * 100);
+			Velocity += Wall.Normal * (Impulse / Mass);
+			Spin += Body.Rotation.RotateVector(Twist * Impulse / Inertia);
+		}
+	}
+}
+
 void UHoamatVehicleMovement::Swim(float DeltaTime)
 {
 	const UHoamatGround* Ground = GetWorld()->GetSubsystem<UHoamatGround>();
@@ -261,7 +396,8 @@ void UHoamatVehicleMovement::Swim(float DeltaTime)
 	// a car is a leaky box, a scooter or an open trailer is not even that
 	const FVector Size = Data->BoxSize / 100;
 	const double Tight = Data->MaxLean > 0 || Data->Kind == TEXT("trailer") ? 0 : .5 * (1 - Flood);
-	const double Lift = WaterDensity * Size.X * Size.Y * Size.Z * Tight + Data->Mass * .17;
+	// nothing floats higher than with the water half up its doors
+	const double Lift = FMath::Min(WaterDensity * Size.X * Size.Y * Size.Z * Tight, 2 * Data->Mass * (1 - Flood)) + Data->Mass * .17;
 	const FVector Areas(Size.Y * Size.Z, Size.X * Size.Z, Size.X * Size.Y);
 	const FQuat Turn = Place.GetRotation();
 	for (int32 i = 0; i < 8; ++i)
@@ -340,6 +476,21 @@ void UHoamatVehicleMovement::TickComponent(float DeltaTime, ELevelTick TickType,
 	Middle.Rotation.Normalize();
 	const int32 Num = Contacts.Num();
 	int32 Found = 0;
+	Walls.Reset();
+	if (bResting && Controls.Throttle <= 0.01 && Controls.Brake <= 0.01 && FMath::Abs(Controls.Steer) <= 0.01 && !Chassis->RigidBodyIsAwake())
+	{
+		// is the ground still there? One ray per wheel tells that, except for a wheel on an edge
+		bool bAll = true;
+		for (int32 i = 0; i < Num && bAll; ++i)
+		{
+			bAll = FeelGround(i, Middle, Delta, Contacts[i], true) || FeelGround(i, Middle, Delta, Contacts[i]);
+		}
+		if (bAll)
+		{
+			RestTime = 0;
+			return;
+		}
+	}
 	for (int32 i = 0; i < Num; ++i)
 	{
 		Found += FeelGround(i, Middle, Delta, Contacts[i]) ? 1 : 0;
@@ -364,6 +515,21 @@ void UHoamatVehicleMovement::TickComponent(float DeltaTime, ELevelTick TickType,
 
 	Solver.Step(Body, Contacts, Controls, Delta);
 
+	// A tyre that runs against a high edge is pressed in deep within one frame. It must not throw the vehicle back like a spring
+	for (const FContact& Contact : Contacts)
+	{
+		if (Contact.bHit && Contact.Normal.Z < 0.7)
+		{
+			const FVector Back = Contact.Normal.GetSafeNormal2D();
+			const double Came = FVector::DotProduct(Before, Back), Goes = FVector::DotProduct(Body.Velocity, Back);
+			const double Most = FMath::Max3(0.3, -0.2 * Came, Came + 5 * Delta);
+			if (Goes > Most)
+			{
+				Body.Velocity -= Back * (Goes - Most);
+			}
+		}
+	}
+
 	for (int32 i = 0; i < Num; ++i)
 	{
 		TravelSpeeds[i] = (Solver.State.Wheels[i].Travel - Travels[i]) / Delta;
@@ -371,6 +537,7 @@ void UHoamatVehicleMovement::TickComponent(float DeltaTime, ELevelTick TickType,
 	Chassis->AddImpulse((Body.Velocity - Before) * 100, NAME_None, true);
 	Chassis->AddAngularImpulseInRadians(Body.Spin - SpinBefore, NAME_None, true);
 
+	PushFromWalls(Body, Delta);
 	Swim(Delta);
 
 	// what the driver feels, crashes included

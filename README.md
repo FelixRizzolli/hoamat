@@ -19,6 +19,12 @@ The map is split so that players only download the towns they want:
 | `game/` | The game: Unreal Engine 5.9 C++ project | Auer/Ora and Montan/Montagna: terrain, roads, railway, rivers, three drivable vehicles. No buildings yet |
 | `pipeline/build_animals.py` | Places herds, pets, birds and other animals of an area from the nature and house data | Works |
 | `tools/test-animals.ps1` | Tests the animals without a window; `-Look` takes pictures of real herds | Works |
+| `tools/import-animals.ps1` | Imports the model of an animal with its motions into Unreal, so far the cow | Works |
+| `pipeline/lanes.py` | Works out lanes, junctions, foot paths and parking places of an area for the traffic | Works |
+| `tools/test-traffic.ps1` | Simulates an hour of traffic at several places, without a window | Works |
+| `tools/look-traffic.ps1` | Visits the traffic in the game without a window, measures it and takes pictures | Works |
+| `game/Content/Hoamat/Fields/` | Vineyards, orchards and trees of Montan, Auer and Neumarkt in tiles, made by `tools/mk_fields.py` from field data that is not in Git | In test |
+| `tools/test-fields.ps1` | Tests the fields without a window; `tools/look-fields.ps1` takes pictures in the real map | In test |
 | `tools/import-area.ps1` | Imports a detailed area into Unreal | Works |
 | `tools/run-job.ps1`, `tools/jobs.ps1` | One queue for all heavy jobs on the PC, see [docs/job-queue.md](docs/job-queue.md) | Works |
 | `web/data/` | The generated packs. Their pictures are not in Git: `pipeline/fetch.py` and `pipeline/build.py` make them | Generated, not yet checked in a game |

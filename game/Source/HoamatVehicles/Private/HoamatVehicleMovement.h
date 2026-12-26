@@ -61,7 +61,10 @@ public:
 	HoamatDrive::FSolver Solver;
 
 private:
-	bool FeelGround(int32 Wheel, const HoamatDrive::FBody& Body, float DeltaTime, HoamatDrive::FContact& Contact);
+	bool FeelGround(int32 Wheel, const HoamatDrive::FBody& Body, float DeltaTime, HoamatDrive::FContact& Contact, bool bMiddleOnly = false);
+	/** Notes a wall higher than the hub that the wheel stands against. The box of the chassis alone would miss it, it hangs higher. */
+	void FeelWall(const FVector& Hub, const FVector& Way, double Radius);
+	void PushFromWalls(const HoamatDrive::FBody& Body, float DeltaTime);
 	HoamatDrive::FControls ReadPedals(float DeltaTime);
 	/** Buoyancy and current. Water runs in, so that a car floats for a while and then sinks. */
 	void Swim(float DeltaTime);
@@ -73,9 +76,19 @@ private:
 	UPROPERTY()
 	TObjectPtr<const UHoamatVehicleData> Data;
 
+	struct FWall
+	{
+		FVector Hub;
+		FVector Normal;
+		double Depth;
+	};
+
 	TArray<HoamatDrive::FContact> Contacts;
+	TArray<FWall> Walls;
 	TArray<EHoamatSurface> Surfaces;
 	TArray<double> TravelSpeeds;
+	/** How far each wheel has rolled since the ground was last uneven, m */
+	TArray<double> Evens;
 	FVector Felt = FVector(0, 0, 1);
 	FVector LastVelocity = FVector::ZeroVector;
 	float StillTime = 0;

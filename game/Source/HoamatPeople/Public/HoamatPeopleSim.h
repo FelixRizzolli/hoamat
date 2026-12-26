@@ -169,9 +169,13 @@ struct FPeopleStats
 	int32 Retries = 0;
 	int32 Stuck = 0;
 	int32 Reactions = 0;
+	/** Searches for a way on foot */
+	int32 Ways = 0;
 	/** Last and longest frame in milliseconds */
 	float Milliseconds = 0;
 	float LongestMilliseconds = 0;
+	/** Longest time in one frame for looking whether a wall hides somebody */
+	float LongestSightMilliseconds = 0;
 	/** Part of Milliseconds that the bodies needed at the end of the frame */
 	float BodiesMilliseconds = 0;
 };
@@ -209,7 +213,7 @@ public:
 	/** Changes one of the neighbours while running. All bodies are made again. */
 	void Connect(IPeopleWorld& InWorld, IPeopleMovement& InMovement, IPeopleBodies& InBodies);
 	/** Jobs in talks, null for none */
-	void ConnectOffers(IPeopleOffers* InOffers) { Offers = InOffers; }
+	void ConnectOffers(IPeopleOffers* InOffers) { Offers = InOffers; AskAgainAt.Reset(); }
 
 	// --- what happens around them
 
@@ -244,11 +248,13 @@ public:
 	bool HasBody(int32 Person) const { return LiveIndex.IsValidIndex(Person) && LiveIndex[Person] >= 0; }
 	/** Only those get a body whom the player has a reason to meet, see IPeopleOffers::IsAwaited */
 	bool bOnlyAwaited = false;
+	/** True if something solid is between two points. Without it everything in view counts as seen. */
+	TFunction<bool(const FVector& /*From*/, const FVector& /*To*/)> IsBlocked;
 	/** Milliseconds per frame for planning the first days and for new bodies. 0 does everything at once, as in tests. */
 	float FrameLimit = 0;
 	/** The first days are not planned yet, so everybody is still at home and has no body */
 	bool IsStarting() const { return bStarting; }
-	/** Somebody whom the player can find now: not asleep and not behind a closed door */
+	/** Somebody whom the player can find now: not asleep and not behind a closed door. Who has a job for the player waits in front of the door. */
 	bool CanBeMet(int32 Person) const;
 
 	/** The real position of a visible person, otherwise the one from the plan */
@@ -311,6 +317,10 @@ private:
 		/** The place on whose own ground the person is, between door and common way */
 		int32 Ground = INDEX_NONE;
 		FReacting React;
+		/** On a spot of a house that nobody can enter, but standing in front of its door for the player */
+		bool bAtDoor = false;
+		/** Went through a closed door: the body goes at the end of the frame */
+		bool bGone = false;
 		TOptional<FHoamatCrime> Saw;
 		float ThinkIn = 0;
 		float LookLeft = 0;
@@ -360,7 +370,13 @@ private:
 	double LastNow = -1;
 	int32 Checked = 0;
 	float CheckRest = 0;
+	int32 NextWay = 0;
 	bool bStarting = false;
+	/** Real seconds of all frames */
+	double Clock = 0;
+	mutable TMap<int32, TPair<double, bool>> AskAgainAt;
+	/** Spent in this frame on lines of sight */
+	double SightMilliseconds = 0;
 	/** Seconds in which persons may appear in view, after a start or a jump */
 	float Grace = 0;
 	int32 WeatherHour = INDEX_NONE;
@@ -378,9 +394,23 @@ private:
 	// levels of detail
 	void ContinueStart();
 	void PlanAhead();
+	void FindWays();
 	void WatchWeather();
 	void CheckLevels(float Seconds);
-	bool IsSeen(const FVector2D& Pos) const;
+	/** In the picture and near enough, walls not considered */
+	bool IsSeen(const FVector2D& Pos, float Margin = 0) const;
+	/** The same with walls. When the time for this frame is used up the answer is yes, and the caller tries again later. */
+	bool CouldNotice(const FVector& Feet);
+	bool IsBehindWall(const FVector& Feet) const;
+	/** The answer of the job system, kept for half a second */
+	bool IsAwaited(int32 Person) const;
+	/** Place behind whose closed door somebody is now, below 0 if none */
+	int32 HiddenIn(int32 Person, const FPeopleWhere& Where) const;
+	/** One step behind the door of a closed house */
+	FVector BehindDoor(int32 Place) const;
+	/** Where somebody waits for the player in front of a house, beside those who are there already */
+	FVector DoorstepOf(int32 Place, int32 Person) const;
+	bool IsInside(const FLive& L) const { return L.Doing == EDoing::AtSpot && !L.bAtDoor && Data->Spots[L.Spot].bIndoor; }
 	void TryAppear(int32 Person);
 	void Vanish(int32 Index);
 
@@ -392,7 +422,7 @@ private:
 	void Arrive(FLive& L);
 	/** Way out of the own ground, way in, and what is between door and spot */
 	void StepsOut(const FLive& L, TArray<FStep>& Out) const;
-	void StepsIn(int32 Spot, bool bFromDoor, TArray<FStep>& Out) const;
+	void StepsIn(const FLive& L, int32 Spot, bool bFromDoor, bool bAtDoor, TArray<FStep>& Out) const;
 	void NextStep(FLive& L);
 	void Depart(FLive& L);
 	void GoIn(FLive& L);

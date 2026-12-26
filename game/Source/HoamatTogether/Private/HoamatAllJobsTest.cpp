@@ -78,6 +78,7 @@ void UHoamatAllJobsTest::Finish()
 	const int32 Falls = Hub ? Hub->Rescues - RescuesBefore : 0;
 	Note(FString::Printf(TEXT("%s the player fell through the ground %d times during the jobs"), Falls == 0 ? TEXT("ok    ") : TEXT("BROKEN"), Falls));
 	Note(FString::Printf(TEXT("%s %d things were looked at, %d are not where the marker says or cannot be reached on foot"), WrongPlaces == 0 ? TEXT("ok    ") : TEXT("BROKEN"), Looked.Num(), WrongPlaces));
+	Note(FString::Printf(TEXT("     %d places to unload from a vehicle, %d of them without a road beside them"), Unloads, FarUnloads));
 	Note(FString::Printf(TEXT("%s %d markers were looked at, %d are inside a wall or are goods on a road; %d of all are on a road"), BadMarkers == 0 && Markers.Num() > 0 ? TEXT("ok    ") : TEXT("BROKEN"), Markers.Num(), BadMarkers, OnRoad));
 	const TSet<FString> Unseen = Goals.Difference(Markers);
 	Note(FString::Printf(TEXT("       %d goals of moving things, %d of them looked at. Not: %s"), Goals.Num(), Goals.Num() - Unseen.Num(), *FString::Join(Unseen, TEXT(", "))));
@@ -336,6 +337,37 @@ bool UHoamatAllJobsTest::CanWalkTo(const FVector& Thing) const
 	return false;
 }
 
+/** What a vehicle brings has to be unloaded where the vehicle can stand: a road at the same height, as near as the door rule says */
+void UHoamatAllJobsTest::CheckUnload(const FTaskRun& Run, const FTaskStep& Step, const FVector2D& Marker, const FVector& Floor)
+{
+	if (Step.Kind->Verb != TEXT("unload") || Run.Def->Vehicle.IsNone())
+	{
+		return;
+	}
+	const UHoamatTogetherSubsystem* Hub = UHoamatTogetherSubsystem::Get(this);
+	double Level = UE_BIG_NUMBER, Any = UE_BIG_NUMBER;
+	for (float Away = 0; Away <= 60 && Level > 100; Away += Away < 10 ? 0.5f : 2)
+	{
+		for (int32 Angle = 0; Angle < 360; Angle += 15)
+		{
+			FVector Street;
+			FString On;
+			if (Hub->FindGround(Marker + FVector2D(FRotator(0, Angle, 0).Vector()) * Away * 100, Street, Me.Get(), &On) && (On.StartsWith(TEXT("SM_Road")) || On.StartsWith(TEXT("SM_Bridge"))))
+			{
+				Any = FMath::Min<double>(Any, Away);
+				Level = FMath::Abs(Street.Z - Floor.Z) < 150 ? FMath::Min<double>(Level, Away) : Level;
+			}
+		}
+	}
+	++Unloads;
+	if (Level > 7.5)
+	{
+		++FarUnloads;
+		Note(FString::Printf(TEXT("     %s: unloads at (%.0f, %.0f), the nearest road %s, at the same height %s"), *Run.Def->Id.ToString(), Marker.X / 100, Marker.Y / 100,
+			Any < 100 ? *FString::Printf(TEXT("%.0f m away"), Any) : TEXT("more than 60 m away"), Level < 100 ? *FString::Printf(TEXT("%.0f m"), Level) : TEXT("none")));
+	}
+}
+
 void UHoamatAllJobsTest::LookAtThings(const FTaskRun& Run, const FTaskStepRun& On, const FString& Where)
 {
 	const TArray<FHoamatTaskView> Views = Tasks()->GetTasks();
@@ -378,6 +410,7 @@ void UHoamatAllJobsTest::LookAtThings(const FTaskRun& Run, const FTaskStepRun& O
 			}
 		}
 		TArray<FOverlapResult> Hits;
+		CheckUnload(Run, *Step, Marker, Floor);
 		Me->GetWorld()->OverlapMultiByObjectType(Hits, Floor + FVector(0, 0, 130), FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeCapsule(30, 80), FCollisionQueryParams(NAME_None, false, Me.Get()));
 		for (const FOverlapResult& Hit : Hits)
 		{

@@ -144,7 +144,8 @@ int32 FPeopleSim::FindPartner(const FVector& From, const FVector& Direction) con
 	{
 		const FVector To = L.Pos - From;
 		const float Distance = To.Size2D();
-		if (Distance > Settings->TalkDistance * M || L.bInVehicle || L.React.Kind >= EHoamatReaction::Talk || L.Activity == Data->Sleep)
+		if (Distance > Settings->TalkDistance * M || L.bInVehicle || L.React.Kind >= EHoamatReaction::Talk
+			|| (L.Doing == EDoing::AtSpot && !L.bAtDoor && L.Activity == Data->Sleep))
 		{
 			continue;
 		}

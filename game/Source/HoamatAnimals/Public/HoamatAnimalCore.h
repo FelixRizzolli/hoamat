@@ -287,4 +287,7 @@ private:
 	void Say(FName Name, const FAnimal& Animal, float Strength);
 	void FindGround(FAnimal& Animal);
 	FVector2D Somewhere(const FAnimalHerd& Herd, const FAnimal& Animal);
+	/** Somewhere, if possible where nobody stands and nobody goes to */
+	FVector2D SomewhereFree(const FAnimalHerd& Herd, const FAnimal& Animal);
+	bool IsFree(const FAnimalHerd& Herd, const FAnimal& Animal, const FVector2D& At) const;
 };

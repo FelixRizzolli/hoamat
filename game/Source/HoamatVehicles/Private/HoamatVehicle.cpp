@@ -224,6 +224,7 @@ void AHoamatVehicle::Tick(float DeltaSeconds)
 	StandOut = FMath::FInterpConstantTo(StandOut, HasDriver() || GetVelocity().Size() > 50 ? 0 : 1, DeltaSeconds, 2.5f);
 
 	UpdateWheelMeshes();
+	UpdateGauges();
 	UpdateLights();
 }
 
@@ -282,6 +283,29 @@ void AHoamatVehicle::SetBlueLight(bool bOn)
 		BlueGlow = nullptr;
 	}
 	UpdateLights();
+}
+
+void AHoamatVehicle::UpdateGauges()
+{
+	// only the player's own dials move, nobody reads those of the others
+	if (!Data || !HasPlayer())
+	{
+		return;
+	}
+	const bool bPower = Movement->bEngineOn && !Wreck->State.bBurntOut;
+	// there is no fuel in the game yet: the tank stays rather full
+	const FVector4 Values(FMath::Abs(Telemetry.SpeedKmh), bPower ? Telemetry.RPM : 0, bPower ? .65 : 0, bPower ? .5 : 0);
+	// signs of tools/vehicles/digits.py: 11 P, 12 R, 13 N, 14 D
+	const bool bParked = Telemetry.bHandbrake && FMath::Abs(Telemetry.SpeedKmh) < 1;
+	const float Sign = bParked ? 11 : Telemetry.Gear < 0 ? 12 : Telemetry.Gear == 0 ? 13 : 14;
+	for (UStaticMeshComponent* Mesh : { Interior.Get(), Steer.Get() })
+	{
+		if (Mesh && Mesh->GetStaticMesh())
+		{
+			Mesh->SetCustomPrimitiveDataVector4(12, Values);
+			Mesh->SetCustomPrimitiveDataFloat(16, Sign);
+		}
+	}
 }
 
 void AHoamatVehicle::UpdateLights()

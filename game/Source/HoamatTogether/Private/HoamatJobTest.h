@@ -12,7 +12,7 @@ struct FHoamatTaskView;
 /**
  * With -HoamatJobTest=<report> the job "apple_run" is done from start to end in the running game, with the real person,
  * the real keys and the real tractor, and quits. Only the ways between the places are left out: there the test moves the
- * player. See tools\test-jobs.ps1.
+ * player. See tools\test-jobs.ps1. With -HoamatShort only a part of it, then saving and loading, see tools\test-short.ps1.
  */
 UCLASS()
 class UHoamatJobTest : public UGameInstanceSubsystem, public FTickableGameObject
@@ -81,10 +81,23 @@ private:
 
 	void Talk();
 	void Load();
+	void LoadAll();
+	void Steer(float Seconds, float Metres);
+	void EndShort();
+	void Alive(const TCHAR* When);
 	/** With -HoamatLending instead of the job: looks for a place for the vehicle of every job beside its giver, without driving */
 	bool LendNext();
 	int32 Lending = 0;
 	double PlacedAt = 0;
+	TWeakObjectPtr<AActor> Wall;
 	/** Where the lent tractor stood a moment before */
 	FTransform Stood;
+	/** With -HoamatShort: lend, get in, drive, get out, save, break a lamp, load */
+	bool bShort = false;
+	/** Where the drive began, then where the player saved */
+	FVector Origin = FVector::ZeroVector;
+	FString Slot;
+	int64 LampId = 0;
+	/** Where it stood when the job began */
+	FTransform Lent;
 };

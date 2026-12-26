@@ -3,6 +3,7 @@
 blender --background golf.blend --python render.py -- <out dir> <mode,...> <view,...> [samples]
 modes: paint, matte, stripes. views: see CAMERAS.
 """
+import json
 import math
 import sys
 from pathlib import Path
@@ -35,9 +36,52 @@ FREE = {
     'side_ortho': ((0.0, 30.0, 0.75), (0.0, 0, 0.75), 250),
     'front_ortho': ((30.0, 0.0, 0.75), (0.0, 0, 0.75), 420),
     'rear_ortho': ((-30.0, 0.0, 0.75), (0.0, 0, 0.75), 420),
+    'plan_right': ((0.0, -30.0, 0.75), (0.0, 0, 0.75), 50),
+    'plan_left': ((0.0, 30.0, 0.75), (0.0, 0, 0.75), 50),
+    'plan_front': ((30.0, 0.0, 0.75), (0.0, 0, 0.75), 50),
+    'plan_rear': ((-30.0, 0.0, 0.75), (0.0, 0, 0.75), 50),
     'front34': ((5.2, 4.2, 1.55), (0.1, 0, 0.62), 60),
     'rear34': ((-5.0, -4.4, 1.75), (-0.1, 0, 0.62), 60),
+    'wheel': ((2.35, 2.1, 0.75), (1.136, 0.75, 0.29), 95),
+    'nose': ((3.6, 1.5, 1.0), (1.75, 0.10, 0.52), 60),
+    'nose_low': ((3.2, -1.3, 0.35), (1.6, 0.0, 0.45), 40),
+    'spoiler': ((1.75, 4.0, 0.45), (1.62, 0.7, 0.36), 95),
+    'valance': ((-3.7, 1.9, 0.55), (-1.75, 0.50, 0.38), 75),
+    'driver': ((-0.27, 0.36, 1.19), (0.73, 0.36, 0.9420), 18),
+    'instruments': ((-0.02, 0.34, 1.06), (0.50, 0.33, 0.86), 30),
+    'photo_in': ((-0.35, 0.72, 1.32), (0.42, 0.10, 0.80), 26),
+    'tail': ((-3.7, 0.9, 0.95), (-1.75, 0.10, 0.62), 55),
+    'corner': ((-2.75, -2.1, 0.80), (-1.45, -0.72, 0.52), 60),
+    'cap': ((-1.75, -1.75, 1.0), (-1.462, -0.76, 0.818), 110),
+    'handle': ((-0.15, -1.9, 1.05), (-0.33, -0.80, 0.82), 90),
+    'pillar': ((1.7, -1.9, 1.35), (0.62, -0.72, 0.98), 75),
+    'cowl': ((2.9, 0.5, 2.3), (0.95, 0.0, 0.90), 55),
+    'flank': ((-0.9, -3.2, 1.25), (-0.35, -0.75, 0.90), 55),
+    'cabin': ((-0.62, 0.05, 1.12), (0.55, 0.12, 0.80), 20),
+    'seats': ((0.62, 0.0, 1.22), (-0.55, 0.0, 0.72), 20),
+    'under': ((-3.0, -2.2, 0.12), (0.0, 0.0, 0.45), 35),
+    'belly': ((0.02, 0.0, -5.0), (0.0, 0, 0.3), 45),
+    'chin': ((3.4, 0.0, 0.45), (1.70, 0.0, 0.33), 75),
+    'signal': ((2.45, 1.05, 0.62), (1.82, 0.63, 0.478), 90),
+    'tyretext': ((1.3, 1.6, 0.60), (1.136, 0.79, 0.49), 85),
     'high': ((3.6, 3.4, 3.9), (0.0, 0, 0.5), 50),
+    'hatch': ((-3.3, 0.5, 1.5), (-1.5, 0.0, 1.05), 60),
+    'door_open': ((3.3, 3.7, 1.45), (0.05, 0.2, 0.66), 45),
+    'door_in': ((-0.45, 2.4, 1.25), (0.25, 0.2, 0.72), 32),
+    'wheel': ((-0.05, 0.10, 1.08), (0.45, 0.36, 0.84), 32),
+    'arch_fl': ((1.44, 1.80, 0.52), (1.14, 0.81, 0.34), 27),
+    'arch_fr': ((1.44, -1.80, 0.52), (1.14, -0.81, 0.34), 27),
+    'arch_rl': ((-1.56, 1.80, 0.52), (-1.26, 0.81, 0.34), 27),
+    'arch_rr': ((-1.56, -1.80, 0.52), (-1.26, -0.81, 0.34), 27),
+    'feet': ((0.02, 0.62, 0.98), (0.62, 0.33, 0.42), 24),
+    'open_front': ((4.2, 3.4, 1.9), (0.3, 0, 0.75), 45),
+    'open_rear': ((-4.2, 3.2, 1.9), (-0.4, 0, 0.75), 45),
+    'open_bay': ((3.1, 0.7, 1.75), (1.3, 0, 0.6), 40),
+    'open_door': ((0.2, 3.3, 1.3), (0.0, 0.5, 0.65), 40),
+    'open_card': ((-1.3, 1.45, 1.15), (0.5, 1.30, 0.62), 40),
+    'open_boot': ((-3.4, 0.5, 1.6), (-1.5, 0, 0.7), 45),
+    'lost_front': ((4.0, 2.2, 0.9), (1.4, 0, 0.5), 50),
+    'lost_rear': ((-4.0, 2.2, 1.0), (-1.4, 0, 0.55), 50),
 }
 
 
@@ -62,6 +106,8 @@ def camera(name, width):
         obj.rotation_euler = (Vector(target) - Vector(position)).to_track_quat('-Z', 'Y').to_euler()
         cam.lens = lens
         size = (width, width * 9 // 16)
+    if name.startswith('plan_'):
+        cam.type, cam.ortho_scale = 'ORTHO', 4.0
     return obj, size
 
 
@@ -92,14 +138,40 @@ def stripe_world():
 
 
 def sky_world():
+    """Neutral daylight: pale horizon, soft clouds, blue above."""
     world = bpy.data.worlds.new('Sky')
     world.use_nodes = True
     nodes, links = world.node_tree.nodes, world.node_tree.links
-    env = nodes.new('ShaderNodeTexEnvironment')
-    path = Path(bpy.utils.system_resource('DATAFILES')) / 'studiolights' / 'world' / 'courtyard.exr'
-    env.image = bpy.data.images.load(str(path))
-    links.new(env.outputs['Color'], nodes['Background'].inputs['Color'])
-    nodes['Background'].inputs['Strength'].default_value = 1.0
+    coord, split = nodes.new('ShaderNodeTexCoord'), nodes.new('ShaderNodeSeparateXYZ')
+    links.new(coord.outputs['Generated'], split.inputs[0])
+    ramp = nodes.new('ShaderNodeValToRGB')
+    links.new(split.outputs['Z'], ramp.inputs[0])
+    stops = [(0.0, (0.20, 0.20, 0.20)), (0.02, (0.24, 0.27, 0.27)), (0.06, (0.75, 0.80, 0.86)),
+             (0.35, (0.42, 0.56, 0.78)), (1.0, (0.20, 0.34, 0.62))]
+    while len(ramp.color_ramp.elements) < len(stops):
+        ramp.color_ramp.elements.new(0.5)
+    for element, (at, color) in zip(ramp.color_ramp.elements, stops):
+        element.position, element.color = at, (*color, 1)
+    noise = nodes.new('ShaderNodeTexNoise')
+    noise.inputs['Scale'].default_value, noise.inputs['Detail'].default_value = 3.0, 7.0
+    links.new(coord.outputs['Generated'], noise.inputs['Vector'])
+    cover = nodes.new('ShaderNodeMapRange')
+    cover.inputs['From Min'].default_value, cover.inputs['From Max'].default_value = 0.42, 0.62
+    links.new(noise.outputs[0], cover.inputs['Value'])
+    height = nodes.new('ShaderNodeMapRange')
+    height.inputs['From Min'].default_value, height.inputs['From Max'].default_value = 0.04, 0.16
+    links.new(split.outputs['Z'], height.inputs['Value'])
+    amount = nodes.new('ShaderNodeMath')
+    amount.operation = 'MULTIPLY'
+    links.new(cover.outputs[0], amount.inputs[0])
+    links.new(height.outputs[0], amount.inputs[1])
+    mix = nodes.new('ShaderNodeMix')
+    mix.data_type = 'RGBA'
+    links.new(amount.outputs[0], mix.inputs[0])
+    links.new(ramp.outputs[0], mix.inputs[6])
+    mix.inputs[7].default_value = (1.05, 1.05, 1.08, 1)
+    nodes['Background'].inputs['Strength'].default_value = 1.3
+    links.new(mix.outputs[2], nodes['Background'].inputs['Color'])
     return world
 
 
@@ -113,10 +185,34 @@ def plain(name, color, roughness, metallic=0.0):
     return mat
 
 
+def cabin_lamp(at, power):
+    """A soft photographer's lamp under the roof, only for pictures of the cabin (exposure stays at 0)."""
+    lamp = bpy.data.objects.get('CabinLamp')
+    if lamp is None:
+        lamp = bpy.data.objects.new('CabinLamp', bpy.data.lights.new('CabinLamp', 'AREA'))
+        lamp.data.shape, lamp.data.size, lamp.data.size_y = 'RECTANGLE', .7, .9
+        lamp.visible_camera = lamp.visible_glossy = False
+        bpy.context.scene.collection.objects.link(lamp)
+    lamp.location, lamp.data.energy = at, power
+    lamp.hide_render = power == 0
+
+
+def move_parts(state):
+    """'open' turns the parts about their hinges, 'lost' takes them away, anything else closes them."""
+    for name, row in json.loads((Path(__file__).parent / 'parts.json').read_text())['parts'].items():
+        for k in row['meshes']:
+            o = bpy.data.objects[k[7:]]
+            o.hide_render = state == 'lost'
+            o.rotation_mode = 'AXIS_ANGLE'
+            o.rotation_axis_angle = (math.radians(row['blenderOpen']) if state in ('open', name) else 0, *row['blenderAxis'])
+
+
 def main():
     args = sys.argv[sys.argv.index('--') + 1:]
     out, modes, views = Path(args[0]), args[1].split(','), args[2].split(',')
     samples = int(args[3]) if len(args) > 3 else 128
+    if 'Body' not in bpy.data.objects:
+        bpy.ops.wm.open_mainfile(filepath=str(Path(__file__).resolve().parents[3] / 'assets' / 'vehicles' / 'golf' / 'golf.blend'))
     scene = bpy.context.scene
     scene.render.engine = 'CYCLES'
     prefs = bpy.context.preferences.addons['cycles'].preferences
@@ -131,9 +227,9 @@ def main():
 
     bpy.ops.mesh.primitive_plane_add(size=80)
     ground = bpy.context.object
-    ground.data.materials.append(plain('Ground', (0.11, 0.105, 0.10), 0.85))
+    ground.data.materials.append(plain('Ground', (0.13, 0.13, 0.13), 0.9))
     sun = bpy.data.objects.new('Sun', bpy.data.lights.new('Sun', 'SUN'))
-    sun.data.energy, sun.data.angle = 2.0, math.radians(3)
+    sun.data.energy, sun.data.angle = 2.6, math.radians(3)
     sun.rotation_euler = (math.radians(38), math.radians(20), math.radians(35))
     scene.collection.objects.link(sun)
 
@@ -149,7 +245,11 @@ def main():
         scene.cycles.samples = 48 if mode == 'stripes' else samples
         for view in views:
             cam, size = camera(view, 1600)
+            move_parts('DoorFL' if view in ('door_open', 'door_in') else view.split('_')[0])
             scene.camera = cam
+            ground.hide_render = mode == 'stripes' or view == 'belly'
+            scene.view_settings.exposure = 0.0
+            cabin_lamp((-0.05, 0, 1.27), 14 if view in ('cabin', 'seats', 'driver', 'instruments', 'photo_in', 'wheel', 'feet') else 0)
             scene.render.resolution_x, scene.render.resolution_y = size
             scene.render.filepath = str(out / f'{view}_{mode}.png')
             bpy.ops.render.render(write_still=True)

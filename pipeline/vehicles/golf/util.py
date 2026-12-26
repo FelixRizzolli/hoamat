@@ -1,5 +1,6 @@
 """Small mesh helpers shared by the part scripts."""
 import math
+from pathlib import Path
 
 import bmesh
 import bpy
@@ -24,6 +25,7 @@ def add_object(name, verts, faces, material=None, smooth=True, sharp_angle=40):
 def recalc_normals(obj):
     bm = bmesh.new()
     bm.from_mesh(obj.data)
+    bmesh.ops.dissolve_degenerate(bm, dist=1e-6, edges=bm.edges)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(obj.data)
     bm.free()
@@ -142,3 +144,72 @@ class Surface:
     def top(self, x, y, offset=0.0):
         hit, _, _, _ = self.tree.ray_cast(Vector((x, y, 3)), Vector((0, 0, -1)))
         return None if hit is None else hit + Vector((0, 0, offset))
+
+
+    def nearest(self, point, offset=0.0):
+        hit, normal, _, _ = self.tree.find_nearest(Vector(point))
+        return hit + normal * offset, normal
+
+
+def simplify(points, tolerance=0.0002):
+    """Indices kept by Douglas-Peucker on a closed 3D loop."""
+    n = len(points)
+    far = max(range(n), key=lambda i: (points[i] - points[0]).length)
+    keep, stack = {0, far}, [(0, far), (far, n)]
+    while stack:
+        a, b = stack.pop()
+        p, q = points[a], points[b % n]
+        d = q - p
+        best, at = 0, None
+        for i in range(a + 1, b):
+            w = points[i] - p
+            e = (w - d * (w.dot(d) / max(d.length_squared, 1e-12))).length
+            if e > best:
+                best, at = e, i
+        if best > tolerance:
+            keep.add(at)
+            stack += [(a, at), (at, b)]
+    return sorted(keep)
+
+
+def frame(name, loop, profile, material, tolerance=0.0002):
+    """Sweep a profile [(towards the inside, along the normal), ...] round a border loop of (point, normal)."""
+    loop = [loop[i] for i in simplify([p for p, _ in loop], tolerance)]
+    centre = sum((p for p, _ in loop), Vector()) / len(loop)
+    n, m = len(loop), len(profile)
+    tangents = [(loop[(i + 1) % n][0] - loop[i - 1][0]).normalized() for i in range(n)]
+    sides = [t.cross(nrm).normalized() for t, (_, nrm) in zip(tangents, loop)]
+    if sum(s.dot(centre - p) for s, (p, _) in zip(sides, loop)) < 0:
+        sides = [-s for s in sides]
+    verts = [p + s * u + nrm * v for (p, nrm), s in zip(loop, sides) for u, v in profile]
+    faces = [(i * m + k, i * m + (k + 1) % m, (i + 1) % n * m + (k + 1) % m, (i + 1) % n * m + k)
+             for i in range(n) for k in range(m)]
+    obj = add_object(name, verts, faces, material)
+    recalc_normals(obj)
+    return obj
+
+
+def text(name, body, location, size, material, rotation, extrude=0.003, font=None, width=None, shear=0.0, detail=4):
+    """Raised lettering; width squeezes it to a measured length."""
+    curve = bpy.data.curves.new(name, 'FONT')
+    curve.body, curve.size, curve.extrude, curve.shear = body, size, extrude, shear
+    curve.resolution_u = detail
+    curve.align_x = curve.align_y = 'CENTER'
+    path = Path('C:/Windows/Fonts') / (font or '')
+    if font and path.is_file():
+        curve.font = bpy.data.fonts.load(str(path), check_existing=True)
+    temp = bpy.data.objects.new(name + 'Curve', curve)
+    bpy.context.collection.objects.link(temp)
+    mesh = bpy.data.meshes.new_from_object(temp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(temp)
+    if width:
+        xs = [v.co.x for v in mesh.vertices]
+        middle, scale = (max(xs) + min(xs)) / 2, width / (max(xs) - min(xs))
+        for v in mesh.vertices:
+            v.co.x = (v.co.x - middle) * scale
+    mesh.materials.clear()
+    mesh.materials.append(material)
+    obj = bpy.data.objects.new(name, mesh)
+    obj.location, obj.rotation_euler = location, rotation
+    bpy.context.collection.objects.link(obj)
+    return obj

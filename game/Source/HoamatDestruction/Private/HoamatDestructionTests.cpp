@@ -71,12 +71,16 @@ namespace
 			GEngine->DestroyWorldContext(World);
 			World->DestroyWorld(false);
 		}
+		/** Frames in a second, and every how many frames one takes a tenth of a second, 0: never */
+		float Rate = 60;
+		int32 Hitch = 0;
+
 		void Run(float Seconds, TFunctionRef<bool()> Until = [] { return false; })
 		{
-			for (int32 i = 0; i < FMath::RoundToInt32(Seconds * 60) && !Until(); ++i)
+			for (int32 i = 0; i < FMath::RoundToInt32(Seconds * Rate) && !Until(); ++i)
 			{
 				const double Begin = FPlatformTime::Seconds();
-				World->Tick(LEVELTICK_All, 1 / 60.f);
+				World->Tick(LEVELTICK_All, Hitch > 0 && i % Hitch == Hitch - 1 ? 0.1f : 1 / Rate);
 				GFrameCounter++;
 				Frame.Add(float((FPlatformTime::Seconds() - Begin) * 1000));
 				const FHoamatDestructionCounts Now = Break->GetCounts();
@@ -163,6 +167,55 @@ bool FHoamatBreakTractorTest::RunTest(const FString& Parameters)
 	const double Went = Car->GetActorLocation().Y / 100 + 2.05;
 	UE_LOG(LogTemp, Display, TEXT("HOAMAT car of 1300 kg with 50 km/h: %.0f rows deep, %.1f km/h left"), Went / 1.92, Car->Kmh());
 	TestTrue(TEXT("A car gets stuck in the vines"), Went > 1.92 * 3 && Went < 1.92 * 17 && Car->Kmh() < 3);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHoamatBreakSlantTest, "Hoamat.Destruction.Slant", Flags)
+
+/** Rows that are not quite across the way must not hold a tractor like a wall, at any frame rate and among many other bodies */
+bool FHoamatBreakSlantTest::RunTest(const FString& Parameters)
+{
+	struct FRound
+	{
+		float Rate;
+		int32 Hitch, Others;
+	};
+	for (const FRound& Round : { FRound{ 60, 0, 0 }, FRound{ 30, 0, 0 }, FRound{ 60, 7, 0 }, FRound{ 60, 0, 80 } })
+	{
+		for (const float Turn : { 0.f, 1.f, -2.f, 6.f, -15.f })
+		{
+			FBreakWorld Test;
+			Test.Rate = Round.Rate;
+			Test.Hitch = Round.Hitch;
+			TArray<int32> Rows;
+			for (int32 i = 0; i < 5; ++i)
+			{
+				Rows.Add(Test.Break->AddThing(TEXT("vine_steel"), FVector(20, i * 400, 0), Turn));
+			}
+			// more bodies than the destruction looks after, all found before the tractor
+			for (int32 i = 0; i < Round.Others; ++i)
+			{
+				AHoamatBreakDummy* Other = Test.Stage->Drive(FVector(-60 + (i % 20) * 6, -40 - (i / 20) * 6, 0), 0, 0, false);
+				Other->Body->SetCollisionObjectType(ECC_PhysicsBody);
+			}
+			AHoamatBreakDummy* Tractor = Test.Stage->Drive(FVector(0, -8, 0), 90, 23, true);
+			float Slowest = 100;
+			Test.Run(6, [&]
+			{
+				Slowest = FMath::Min(Slowest, Tractor->Kmh());
+				return Tractor->GetActorLocation().Y > 1900;
+			});
+			int32 Down = 0;
+			for (const int32 Row : Rows)
+			{
+				Down += Test.Break->GetStage(Row) == 2;
+			}
+			const FString Name = FString::Printf(TEXT("%.0f frames a second, long one every %d, %d others, rows turned by %.0f"), Round.Rate, Round.Hitch, Round.Others, Turn);
+			UE_LOG(LogTemp, Display, TEXT("HOAMAT slant: %s: %d of 5 down, slowest %.1f km/h, y %.1f m"), *Name, Down, Slowest, Tractor->GetActorLocation().Y / 100);
+			TestEqual(*(Name + TEXT(": all rows are down")), Down, 5);
+			TestTrue(*(Name + TEXT(": nothing stops it")), Slowest > 8);
+		}
+	}
 	return true;
 }
 
@@ -294,27 +347,50 @@ bool FHoamatBreakAdoptTest::RunTest(const FString& Parameters)
 	Many->RegisterComponent();
 	for (int32 i = 0; i < 6; ++i)
 	{
-		Many->AddInstance(FTransform(FRotator(0, 0, 0), FVector(0, i * 400, 0), FVector(0.1, 4, 1.2)), true);
+		Many->AddInstance(FTransform(FRotator(0, 0, 0), FVector(0, i * 200, 0), FVector(0.1, 2, 1.2)), true);
 	}
-	TestEqual(TEXT("Six rails"), Test.Break->Adopt(Props), 6);
-	const int32 Third = Test.Break->FindThing(FVector(0, 800, 50), 50);
+	// a post at a joint goes with a beam; a wire hangs between two poles and tears with one of them
+	const auto Single = [&](const TCHAR* Name, const FVector& At, const FVector& Scale)
+	{
+		UInstancedStaticMeshComponent* One = NewObject<UInstancedStaticMeshComponent>(Props);
+		One->SetStaticMesh(DuplicateObject<UStaticMesh>(Mesh, GetTransientPackage(), Name));
+		One->RegisterComponent();
+		One->AddInstance(FTransform(FQuat::Identity, At, Scale), true);
+		return One;
+	};
+	UInstancedStaticMeshComponent* Post = Single(TEXT("SM_Prop_RailPostTest"), FVector(0, 320, 0), FVector(0.1, 0.1, 1));
+	Single(TEXT("SM_Prop_PoleTestA"), FVector(3000, 0, 0), FVector(0.2, 0.2, 8));
+	Single(TEXT("SM_Prop_PoleTestB"), FVector(3000, 3900, 0), FVector(0.2, 0.2, 8));
+	Single(TEXT("SM_Prop_WiresTest"), FVector(3000, 1950, 0), FVector(1, 39, 1));
+	TestEqual(TEXT("Six rails, two poles and a wire"), Test.Break->Adopt(Props), 9);
+	const int32 Third = Test.Break->FindThing(FVector(0, 400, 50), 50);
 	TestTrue(TEXT("They are a row"), Third != INDEX_NONE && Test.Break->GetCore().Get(Third).Prev != INDEX_NONE && Test.Break->GetCore().Get(Third).Next != INDEX_NONE);
-	const auto Solid = [&] { FHitResult Hit; return Test.World->LineTraceSingleByChannel(Hit, FVector(-300, 800, 30), FVector(300, 800, 30), ECC_Visibility); };
+	const auto Solid = [&] { FHitResult Hit; return Test.World->LineTraceSingleByChannel(Hit, FVector(-300, 400, 30), FVector(300, 400, 30), ECC_Visibility); };
 	Test.Run(0.1f);
 	FHitResult Ground;
 	TestTrue(TEXT("The ground is solid"), Test.World->LineTraceSingleByChannel(Ground, FVector(-3000, 0, 500), FVector(-3000, 0, -500), ECC_Visibility));
 	UE_LOG(LogTemp, Display, TEXT("HOAMAT rail: physics state %d, %d simple shapes"), Many->IsPhysicsStateCreated(), Rail->GetBodySetup() ? Rail->GetBodySetup()->AggGeom.GetElementCount() : -1);
 	TestTrue(TEXT("The mesh is solid"), Solid());
-	Test.Break->HitAt(FVector(0, 800, 50), FVector(1, 0, 0), 200, 100, nullptr);
+	Test.Break->HitAt(FVector(0, 400, 50), FVector(1, 0, 0), 200, 100, nullptr);
 	Test.Run(0.8f);
 	FTransform Now;
 	Many->GetInstanceTransform(2, Now, true);
 	TestTrue(TEXT("The mesh is gone"), Now.GetScale3D().IsNearlyZero() && !Solid());
 	TestEqual(TEXT("Broken"), Test.Break->GetStage(Third), 2);
+	Post->GetInstanceTransform(0, Now, true);
+	TestTrue(TEXT("Its post is gone too"), Now.GetScale3D().IsNearlyZero());
 	Test.Break->RepairThing(Test.Break->GetCore().Get(Third).Id);
 	Test.Run(0.1f);
 	Many->GetInstanceTransform(2, Now, true);
-	TestTrue(TEXT("The mesh is back"), Now.GetScale3D().Equals(FVector(0.1, 4, 1.2), 0.001) && Solid());
+	TestTrue(TEXT("The mesh is back"), Now.GetScale3D().Equals(FVector(0.1, 2, 1.2), 0.001) && Solid());
+	Post->GetInstanceTransform(0, Now, true);
+	TestFalse(TEXT("The post is back"), Now.GetScale3D().IsNearlyZero());
+	const int32 Pole = Test.Break->FindThing(FVector(3000, 3900, 50), 50), Wire = Test.Break->FindThing(FVector(3000, 1950, 740), 100);
+	TestTrue(TEXT("Pole and wire are there"), Pole != INDEX_NONE && Wire != INDEX_NONE && Pole != Wire);
+	Test.Break->HitAt(FVector(3000, 3900, 50), FVector(1, 0, 0), 900, 900, nullptr);
+	Test.Run(0.3f);
+	TestEqual(TEXT("The pole is broken"), Test.Break->GetStage(Pole), 2);
+	TestEqual(TEXT("The wire tore with it"), Test.Break->GetStage(Wire), 2);
 	return true;
 }
 

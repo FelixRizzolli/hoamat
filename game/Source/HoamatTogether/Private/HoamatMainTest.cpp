@@ -20,6 +20,7 @@
 #include "TogetherLink.h"
 #if WITH_HOAMAT_PEOPLE
 #include "HoamatPeopleData.h"
+#include "HoamatPeopleSim.h"
 #include "HoamatPeopleSubsystem.h"
 #endif
 #if WITH_HOAMAT_SAVE
@@ -39,6 +40,9 @@
 #endif
 #if WITH_HOAMAT_PLAYER
 #include "HoamatPerson.h"
+#endif
+#if WITH_HOAMAT_TRAFFIC
+#include "HoamatTravel.h"
 #endif
 
 bool UHoamatMainTest::ShouldCreateSubsystem(UObject* Outer) const
@@ -300,7 +304,86 @@ void UHoamatMainTest::LookOnFoot()
 		Awake += People->CanMeet(People->GetData()->Persons[i].Id) ? 1 : 0;
 	}
 	Check(Awake > 0, FString::Printf(TEXT("%d villagers are known, %d can be met now"), Villagers, Awake));
+	LookAtWays();
 #else
 	Report.Add(TEXT("     no HoamatPeople yet, so nobody else is there"));
+#endif
+}
+
+void UHoamatMainTest::LookAtWays()
+{
+#if WITH_HOAMAT_PEOPLE && WITH_HOAMAT_TRAFFIC
+	const UWorld* World = GetGameInstance()->GetWorld();
+	const IHoamatTravel* Travel = IHoamatTravel::Get(World);
+	const UHoamatPeopleSubsystem* People = UHoamatPeopleSubsystem::Get(World);
+	const FPeopleSim* Sim = People ? People->GetSim() : nullptr;
+	if (!Travel || !Sim)
+	{
+		Check(false, TEXT("there are no people or no ways for them"));
+		return;
+	}
+	// every way on foot that is planned, looked at every 3 m
+	const FPeopleData& Data = *People->GetData();
+	TSet<TPair<FIntPoint, FIntPoint>> Seen;
+	int32 Ways = 0, None = 0;
+	double Along = 0, OnRoad = 0, AtEnds = 0, EndsOnRoad = 0, Worst = 0;
+	FString WorstWay;
+	for (int32 p = 0; p < Data.Persons.Num(); ++p)
+	{
+		const TArray<FPeopleEntry>& Plan = Sim->Planner.Entries(p);
+		for (int32 i = 1; i < Plan.Num(); ++i)
+		{
+			const FVector2D Begin = Sim->Planner.StartOf(Plan[i - 1]);
+			const FVector2D End = Data.EntranceOf(Plan[i].Place, Plan[i].Spot);
+			if (Plan[i].Way != EPeopleWay::Walk || FVector2D::Distance(Begin, End) <= 800)
+			{
+				continue;
+			}
+			bool bKnown = false;
+			Seen.Add({ FIntPoint(Begin.X / 100, Begin.Y / 100), FIntPoint(End.X / 100, End.Y / 100) }, &bKnown);
+			if (bKnown)
+			{
+				continue;
+			}
+			FHoamatTrip Trip;
+			Trip.From = Sim->Planner.HeightAt(Plan[i - 1], Begin);
+			Trip.To = Sim->Planner.HeightAt(Plan[i], End);
+			Trip.Mode = EHoamatTravelMode::Walk;
+			TArray<FVector> Points;
+			if (!Travel->GetRoute(Trip, Points))
+			{
+				++None;
+				continue;
+			}
+			++Ways;
+			double Bad = 0;
+			for (int32 k = 1; k < Points.Num(); ++k)
+			{
+				const double Length = FVector::Dist2D(Points[k - 1], Points[k]) / 100;
+				const int32 Parts = FMath::Max(1, FMath::CeilToInt32(Length / 3));
+				// the first and the last piece go straight between the way and the place
+				const bool bEnd = k == 1 || k == Points.Num() - 1;
+				(bEnd ? AtEnds : Along) += Length;
+				for (int32 n = 0; n < Parts; ++n)
+				{
+					bool bCrossing = false;
+					if (Travel->IsOnRoad(FMath::Lerp(Points[k - 1], Points[k], (n + 0.5) / Parts), bCrossing) && !bCrossing)
+					{
+						(bEnd ? EndsOnRoad : OnRoad) += Length / Parts;
+						Bad += Length / Parts;
+					}
+				}
+			}
+			if (Bad > Worst)
+			{
+				Worst = Bad;
+				WorstWay = FString::Printf(TEXT("%s to %s"), Plan[i - 1].Place >= 0 ? *Data.Places[Plan[i - 1].Place].Id.ToString() : TEXT("a point"), Plan[i].Place >= 0 ? *Data.Places[Plan[i].Place].Id.ToString() : TEXT("a point"));
+			}
+		}
+	}
+	Report.Add(FString::Printf(TEXT("     %d ways on foot, %.1f km; %d without a way; straight ends %.1f km, %.0f m of them on a road; most on a road %.0f m, %s"),
+		Ways, Along / 1000, None, AtEnds / 1000, EndsOnRoad, Worst, *WorstWay));
+	// some verges and pavements touch the road in the data of the lanes: the same limit as Hoamat.Traffic.OnFoot
+	Check(Ways > 0 && OnRoad < Along * 0.015, FString::Printf(TEXT("%.2f %% of the ways on foot is on a road outside a crossing"), Along > 0 ? OnRoad / Along * 100 : 0.));
 #endif
 }

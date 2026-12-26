@@ -13,6 +13,7 @@
 #include "HoamatVehicle.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "TogetherFade.h"
 #include "TogetherLink.h"
 #include "WorldPartition/WorldPartitionRuntimeCell.h"
 #include "WorldPartition/WorldPartitionSubsystem.h"
@@ -144,11 +145,11 @@ FVector2D UHoamatTogetherSubsystem::PlayerPlace() const
 	return Pawn ? FVector2D(Pawn->GetActorLocation()) / 100 : FVector2D::ZeroVector;
 }
 
-bool UHoamatTogetherSubsystem::FindGround(const FVector2D& Centimetres, FVector& Out, const AActor* Ignored, FString* Surface) const
+bool UHoamatTogetherSubsystem::FindGround(const FVector2D& Centimetres, FVector& Out, const AActor* Ignored, FString* Surface, double From) const
 {
 	FHitResult Hit;
 	const FCollisionQueryParams Query(NAME_None, true, Ignored);
-	if (!GetWorld()->LineTraceSingleByObjectType(Hit, FVector(Centimetres, 500000), FVector(Centimetres, -50000), FCollisionObjectQueryParams(ECC_WorldStatic), Query))
+	if (!GetWorld()->LineTraceSingleByObjectType(Hit, FVector(Centimetres, From), FVector(Centimetres, -50000), FCollisionObjectQueryParams(ECC_WorldStatic), Query))
 	{
 		return false;
 	}
@@ -161,19 +162,20 @@ bool UHoamatTogetherSubsystem::FindGround(const FVector2D& Centimetres, FVector&
 	return true;
 }
 
-bool UHoamatTogetherSubsystem::IsGroundLoaded(const FVector2D& Centimetres) const
+bool UHoamatTogetherSubsystem::IsGroundLoaded(const FVector2D& Centimetres, float Radius) const
 {
 	const UWorldPartitionSubsystem* Parts = GetWorld()->GetSubsystem<UWorldPartitionSubsystem>();
 	FWorldPartitionStreamingQuerySource Around(FVector(Centimetres, 0));
 	Around.bUseGridLoadingRange = false;
-	Around.Radius = 3000;
+	Around.Radius = Radius;
 	return !Parts || Parts->IsStreamingCompleted(EWorldPartitionRuntimeCellState::Activated, { Around }, false);
 }
 
-void UHoamatTogetherSubsystem::JumpTo(const FVector2D& Centimetres)
+void UHoamatTogetherSubsystem::JumpTo(const FVector2D& Centimetres, TOptional<double> Feet)
 {
 	Jump.Emplace();
 	Jump->To = Centimetres;
+	Jump->Feet = Feet;
 	Jump->Since = GetWorld()->GetTimeSeconds();
 }
 
@@ -223,7 +225,9 @@ void UHoamatTogetherSubsystem::HoldJump()
 
 	FVector Ground;
 	FString Surface;
-	const bool bGround = FindGround(Jump->To, Ground, Pawn, &Surface);
+	const bool bGround = Jump->Feet
+		? FindGround(Jump->To, Ground, Pawn, &Surface, *Jump->Feet + 100)
+		: FindGround(Jump->To, Ground, Pawn, &Surface);
 	FHitResult Hit;
 	const FCollisionQueryParams Query(NAME_None, false, Pawn);
 	const bool bCarries = bGround && IsGroundLoaded(Jump->To)
@@ -294,6 +298,7 @@ UObject* UHoamatTogetherSubsystem::Catch(TFunction<void(void*)> Do)
 void UHoamatTogetherSubsystem::Connect()
 {
 	bConnected = true;
+	Black = MakeUnique<FTogetherFade>(*this);
 	Spawned = GetWorld()->AddOnActorSpawnedHandler(FOnActorSpawned::FDelegate::CreateWeakLambda(this, [this](AActor* Actor)
 	{
 		if (AHoamatVehicle* Vehicle = Cast<AHoamatVehicle>(Actor))
@@ -315,7 +320,7 @@ void UHoamatTogetherSubsystem::Connect()
 		GAreScreenMessagesEnabled = false;	// the notes of the engine about shadows and memory are not for the player; they stay in the log
 	}
 	using FMake = TUniquePtr<FTogetherLink> (*)(UHoamatTogetherSubsystem&);
-	for (const FMake Make : { &MakeTasksLink, &MakeSoundLink, &MakePlayerLink, &MakePeopleLink, &MakeScreensLink, &MakeDestructionLink, &MakeHornLink, &MakeAnimalsLink, &MakeSaveLink })
+	for (const FMake Make : { &MakeLevelsLink, &MakeTasksLink, &MakeSoundLink, &MakePlayerLink, &MakePeopleLink, &MakeTrafficLink, &MakeScreensLink, &MakeDestructionLink, &MakeHornLink, &MakeFieldsLink, &MakeAnimalsLink, &MakeSaveLink })
 	{
 		if (TUniquePtr<FTogetherLink> Link = Make(*this))
 		{
@@ -338,6 +343,7 @@ void UHoamatTogetherSubsystem::Tick(float DeltaTime)
 	}
 	OwnClock += FTimespan::FromSeconds(double(DeltaTime) * OwnClockSpeed);
 	HoldJump();
+	Black->Tick(DeltaTime);
 	UntilSlow -= DeltaTime;
 	const bool bSlow = UntilSlow <= 0;
 	for (const TUniquePtr<FTogetherLink>& Link : Links)
@@ -353,6 +359,7 @@ void UHoamatTogetherSubsystem::Tick(float DeltaTime)
 
 void UHoamatTogetherSubsystem::Deinitialize()
 {
+	Black.Reset();
 	// the last one first: the save link lets go before the neighbours it saves
 	while (!Links.IsEmpty())
 	{

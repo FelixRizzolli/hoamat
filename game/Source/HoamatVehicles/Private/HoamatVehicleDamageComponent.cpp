@@ -42,6 +42,10 @@ void UHoamatVehicleDamageComponent::SetUp(AHoamatVehicle* InVehicle, UHoamatVehi
 	State.Bent.Init(0, Data->NumWheels());
 	for (const FHoamatPartLook& Look : Data->Parts)
 	{
+		if (!Look.Mesh)
+		{
+			continue;    // the asset is missing
+		}
 		FPart& Part = Parts.AddDefaulted_GetRef();
 		Part.Look = &Look;
 		if (Look.On == TEXT("Steer"))

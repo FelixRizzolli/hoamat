@@ -16,6 +16,9 @@ namespace
 	/** Further away from the path of a place in metres, nobody goes back to it */
 	constexpr float OwnGround = 30;
 	constexpr int32 ReplansPerFrame = 2;
+	/** Ways on foot are searched this many minutes before somebody leaves */
+	constexpr int32 WaysAhead = 90;
+	constexpr int32 WaysCheckedPerFrame = 16;
 	constexpr int32 RainOutlook = 180;
 	/** Rain that falls now is expected to last this long, and persons about to go out are asked again and again */
 	constexpr int32 RainLasts = 45;
@@ -25,6 +28,12 @@ namespace
 	constexpr float StuckSeconds = 20;
 	constexpr float TurnSpeed = 360;
 	constexpr float M = 100;
+	/** For lines of sight in one frame */
+	constexpr double SightLimit = 0.1;
+	/** Metres added to the distance of sight, and as much wider the angle, before somebody comes or goes */
+	constexpr float SightMargin = 2;
+	/** From the door into the house, so that the wall hides who comes and goes */
+	constexpr float DoorDepth = 1.6f;
 
 	FVector2D Flat(const FVector& V) { return FVector2D(V.X, V.Y); }
 }
@@ -80,6 +89,7 @@ void FPeopleSim::Resync()
 		Vanish(Live.Num() - 1);
 	}
 	Hiding.Reset();
+	AskAgainAt.Reset();
 	ReplanQueue.Reset();
 	Cooldowns.Reset();
 	Now = World->Now();
@@ -133,8 +143,12 @@ bool FPeopleSim::CanBeMet(int32 Person) const
 	{
 		return false;
 	}
-	const FPeopleEntry& E = Entries[Where.Entry];
-	return Where.Way >= 0 || (E.Activity != Data->Sleep && (E.Spot < 0 || !Data->Spots[E.Spot].bHidden));
+	if (HiddenIn(Person, Where) >= 0)
+	{
+		// waits in front of the door at any hour
+		return IsAwaited(Person);
+	}
+	return Where.Way >= 0 || Entries[Where.Entry].Activity != Data->Sleep;
 }
 
 void FPeopleSim::PlanAhead()
@@ -155,6 +169,24 @@ void FPeopleSim::PlanAhead()
 	if (Planner.PlannedDay() < Day && !Planner.IsPlanning())
 	{
 		Planner.PlanDay(Planner.PlannedDay() + 1);
+	}
+}
+
+void FPeopleSim::FindWays()
+{
+	if (!Movement->HasWays())
+	{
+		return;
+	}
+	for (int32 i = 0; i < FMath::Min(WaysCheckedPerFrame, Data->Persons.Num()); ++i)
+	{
+		NextWay = (NextWay + 1) % Data->Persons.Num();
+		if (Data->Persons[NextWay].Home >= 0 && Planner.FindWay(NextWay, Now, WaysAhead, *Movement))
+		{
+			// one search is enough for a frame
+			++Stats.Ways;
+			return;
+		}
 	}
 }
 
@@ -200,6 +232,7 @@ void FPeopleSim::Tick(float Seconds, const FPeopleView& InView)
 	TRACE_CPUPROFILER_EVENT_SCOPE(FPeopleSim::Tick);
 	const double Start = FPlatformTime::Seconds();
 	View = InView;
+	Clock += Seconds;
 	Now = World->Now();
 	if (Now < LastNow - 1 || Now > LastNow + JumpMinutes)
 	{
@@ -223,6 +256,7 @@ void FPeopleSim::Tick(float Seconds, const FPeopleView& InView)
 	}
 	LastNow = Now;
 	PlanAhead();
+	FindWays();
 	WatchWeather();
 
 	Grace -= Seconds;
@@ -276,7 +310,16 @@ void FPeopleSim::Tick(float Seconds, const FPeopleView& InView)
 		Bodies->Place(L.Person, L.Pos, L.Yaw, L.Speed, L.bInVehicle, L.bNear);
 	}
 	Vehicles.Reset();
+	for (int32 i = Live.Num() - 1; i >= 0; --i)
+	{
+		if (Live[i].bGone && Live[i].React.Kind == EHoamatReaction::None)
+		{
+			Vanish(i);
+		}
+	}
+	SightMilliseconds = 0;
 	CheckLevels(Seconds);
+	Stats.LongestSightMilliseconds = FMath::Max(Stats.LongestSightMilliseconds, float(SightMilliseconds));
 	const double Drawing = FPlatformTime::Seconds();
 	Bodies->EndFrame();
 	Stats.BodiesMilliseconds = (FPlatformTime::Seconds() - Drawing) * 1000;
@@ -304,11 +347,92 @@ void FPeopleSim::Tick(float Seconds, const FPeopleView& InView)
 
 // --- levels of detail
 
-bool FPeopleSim::IsSeen(const FVector2D& Pos) const
+bool FPeopleSim::IsSeen(const FVector2D& Pos, float Margin) const
 {
 	const FVector2D To = Pos - Flat(View.Eye);
 	const FVector2D Direction = Flat(View.Direction).GetSafeNormal();
-	return To.SizeSquared() < FMath::Square(Settings->AppearDistance * M) && (To.GetSafeNormal() | Direction) > View.Cosine;
+	return To.SizeSquared() < FMath::Square((Settings->SeenDistance + Margin) * M) && (To.GetSafeNormal() | Direction) > View.Cosine - Margin * 0.01f;
+}
+
+bool FPeopleSim::IsBehindWall(const FVector& Feet) const
+{
+	// head and hips: a garden wall hides only half of a person
+	return IsBlocked && IsBlocked(View.Eye, Feet + FVector(0, 0, 165)) && IsBlocked(View.Eye, Feet + FVector(0, 0, 90));
+}
+
+bool FPeopleSim::CouldNotice(const FVector& Feet)
+{
+	// who is right at the edge would be in view with the next step
+	if (!IsSeen(Flat(Feet), SightMargin))
+	{
+		return false;
+	}
+	if (!IsBlocked || SightMilliseconds > SightLimit)
+	{
+		return true;
+	}
+	const double Start = FPlatformTime::Seconds();
+	const bool bHidden = IsBehindWall(Feet);
+	SightMilliseconds += (FPlatformTime::Seconds() - Start) * 1000;
+	return !bHidden;
+}
+
+bool FPeopleSim::IsAwaited(int32 Person) const
+{
+	if (!Offers)
+	{
+		return false;
+	}
+	TPair<double, bool>& Known = AskAgainAt.FindOrAdd(Person, { -1., false });
+	if (Clock > Known.Key)
+	{
+		// first the time: the job system may ask for the same person while it answers
+		Known.Key = Clock + CheckEverySeconds;
+		const bool bAnswer = Offers->IsAwaited(Data->Persons[Person].Id);
+		AskAgainAt.Add(Person, { Clock + CheckEverySeconds, bAnswer });
+		return bAnswer;
+	}
+	return Known.Value;
+}
+
+int32 FPeopleSim::HiddenIn(int32 Person, const FPeopleWhere& Where) const
+{
+	const TArray<FPeopleEntry>& Entries = Planner.Entries(Person);
+	if (Where.Way >= 0 || !Entries.IsValidIndex(Where.Entry))
+	{
+		return INDEX_NONE;
+	}
+	// before the time to leave everybody is still at the last place
+	const FPeopleEntry& E = Entries[Now < Entries[Where.Entry].Arrive && Where.Entry > 0 ? Where.Entry - 1 : Where.Entry];
+	return E.Spot >= 0 && Data->Spots[E.Spot].bHidden ? E.Place : INDEX_NONE;
+}
+
+FVector FPeopleSim::BehindDoor(int32 Place) const
+{
+	const FVector Door = Data->DoorOf(Place);
+	const FVector2D In = Data->Places[Place].Pos - Flat(Door);
+	return FVector(Flat(Door) + In.GetSafeNormal() * FMath::Min(In.Size(), double(DoorDepth * M)), World->Ground(Flat(Door), Door.Z));
+}
+
+FVector FPeopleSim::DoorstepOf(int32 Place, int32 Person) const
+{
+	const FVector2D Door = Flat(Data->DoorOf(Place));
+	const FVector2D Out = (Door - Data->Places[Place].Pos).GetSafeNormal();
+	FVector2D At = Door;
+	for (int32 i = 1; i < 6; ++i)
+	{
+		const bool bTaken = Live.ContainsByPredicate([&At, Person](const FLive& L)
+		{
+			return L.Person != Person && L.bAtDoor && FMath::Min(FVector2D::Distance(Flat(L.Pos), At), FVector2D::Distance(Flat(L.Goal), At)) < 0.6f * M;
+		});
+		if (!bTaken)
+		{
+			break;
+		}
+		// the next one to the left, then to the right
+		At = Door + FVector2D(-Out.Y, Out.X) * ((i + 1) / 2 * (i % 2 ? 0.9f : -0.9f) * M);
+	}
+	return FVector(At, World->Ground(At, Data->DoorOf(Place).Z));
 }
 
 void FPeopleSim::CheckLevels(float Seconds)
@@ -334,11 +458,10 @@ void FPeopleSim::CheckLevels(float Seconds)
 		}
 		const FLive& L = Live[LiveIndex[Checked]];
 		const float Distance = FVector2D::Distance(Flat(L.Pos), Flat(View.Player));
-		const bool bInside = L.Doing == EDoing::AtSpot && Data->Spots[L.Spot].bIndoor;
-		// indoors nobody sees it; the walls are the reason why the distance is short
-		const bool bBehindDoor = bInside && Data->Spots[L.Spot].bHidden && L.React.Kind == EHoamatReaction::None;
-		if (Hiding.Contains(L.Person) || bBehindDoor || (L.React.Kind != EHoamatReaction::Talk
-			&& (Distance > Settings->VanishDistance * M || (bInside && L.React.Kind == EHoamatReaction::None && Distance > (Settings->IndoorDistance + 10) * M))))
+		// in a room the walls are the reason why the distance is short, but the house may be missing or have a window
+		const bool bLeftBehind = Distance > (Settings->IndoorDistance + 10) * M && IsInside(L) && L.React.Kind == EHoamatReaction::None;
+		if (Hiding.Contains(L.Person) || (L.React.Kind != EHoamatReaction::Talk
+			&& (Distance > Settings->VanishDistance * M || (bLeftBehind && !IsAwaited(L.Person) && !CouldNotice(L.Pos)))))
 		{
 			Vanish(LiveIndex[Checked]);
 		}
@@ -352,49 +475,67 @@ void FPeopleSim::TryAppear(int32 Person)
 		return;
 	}
 	const FPeopleWhere Where = Planner.Where(Person, Now, *Movement);
-	const float Distance = FVector2D::Distance(Where.Pos, Flat(View.Player));
-	if (Distance > (Where.bIndoor ? Settings->IndoorDistance : Settings->AppearDistance) * M)
+	const int32 Hidden = HiddenIn(Person, Where);
+	const FVector2D Pos = Hidden >= 0 ? Flat(Data->DoorOf(Hidden)) : Where.Pos;
+	const float Distance = FVector2D::Distance(Pos, Flat(View.Player));
+	if (Distance > Settings->AppearDistance * M)
 	{
 		return;
 	}
-	if (bOnlyAwaited && (!Offers || !Offers->IsAwaited(Data->Persons[Person].Id)))
+	// who has something to do with the player can be found at any time: from far away, and in front of a closed door
+	const bool bAwaited = IsAwaited(Person);
+	if (!bAwaited && (bOnlyAwaited || Hidden >= 0 || (Where.bIndoor && Distance > Settings->IndoorDistance * M)))
 	{
 		return;
 	}
 	const TArray<FPeopleEntry>& Entries = Planner.Entries(Person);
 	const FPeopleEntry* E = Entries.IsValidIndex(Where.Entry) ? &Entries[Where.Entry] : nullptr;
 	const FPeopleEntry* Before = Entries.IsValidIndex(Where.Entry - 1) ? &Entries[Where.Entry - 1] : nullptr;
-	if (!E || (E->Spot >= 0 && Data->Spots[E->Spot].bHidden && Now >= E->Arrive && Now < E->End))
+	if (!E)
 	{
 		return;
 	}
-	if (Dangers.Num() > 0 && !CanBeHurt(Person) && DangerNear(FVector(Where.Pos, 0)))
+	if (Dangers.Num() > 0 && !CanBeHurt(Person) && DangerNear(FVector(Pos, 0)))
 	{
 		return;
 	}
-	const bool bSeen = IsSeen(Where.Pos);
+	const float Near = Where.Height.Get(View.Player.Z);
+	// coming out of a door is not appearing
+	int32 Door = INDEX_NONE;
 	bool bFromDoor = false;
-	if (!Where.bIndoor && Grace <= 0)
+	if (Grace <= 0)
 	{
-		// coming out of a door is not appearing
-		bFromDoor = Where.Way >= 0 && Before && Before->Spot >= 0 && Data->Spots[Before->Spot].bIndoor
-			&& FVector2D::Distance(Where.Pos, Data->EntranceOf(Before->Place, Before->Spot)) < (Data->Places[Before->Place].Path.Num() > 0 ? 25 * M : Data->Places[Before->Place].Radius + 5 * M);
-		const bool bFar = Distance > 0.85f * Settings->AppearDistance * M;
-		if (!bFromDoor && !bFar && (bSeen || Distance < Settings->HiddenAppearDistance * M))
+		if (Where.Way >= 0 && Before && Before->Spot >= 0 && Data->Spots[Before->Spot].bIndoor
+			&& FVector2D::Distance(Pos, Data->EntranceOf(Before->Place, Before->Spot)) < (Data->Places[Before->Place].Path.Num() > 0 ? 25 * M : Data->Places[Before->Place].Radius + 5 * M))
 		{
-			++Stats.HeldBack;
-			return;
+			bFromDoor = true;
+			Door = Before->Place;
 		}
+		else if (Distance < (Settings->SeenDistance + SightMargin) * M && ((!Where.bIndoor && Distance < Settings->HiddenAppearDistance * M) || CouldNotice(FVector(Pos, World->Ground(Pos, Near)))))
+		{
+			Door = Hidden >= 0 ? Hidden : bAwaited && Where.bIndoor && Now >= E->Arrive ? E->Place : INDEX_NONE;
+			if (Door < 0 || Data->Places[Door].Path.Num() == 0)
+			{
+				++Stats.HeldBack;
+				return;
+			}
+			bFromDoor = true;
+		}
+	}
+	if (Where.bGuessed && !bFromDoor)
+	{
+		// not in the middle of a field or a road
+		return;
 	}
 	if (Live.Num() >= Settings->MostBodies)
 	{
 		// the furthest one out of sight makes room
 		int32 Furthest = INDEX_NONE;
-		float Most = Distance + 10 * M;
+		float Most = bAwaited ? Settings->HiddenAppearDistance * M : Distance + 10 * M;
 		for (int32 i = 0; i < Live.Num(); ++i)
 		{
 			const float Other = FVector2D::Distance(Flat(Live[i].Pos), Flat(View.Player));
-			if (Other > Most && !IsSeen(Flat(Live[i].Pos)) && Live[i].React.Kind == EHoamatReaction::None)
+			if (Other > Most && !IsSeen(Flat(Live[i].Pos), SightMargin) && Live[i].React.Kind == EHoamatReaction::None && !IsAwaited(Live[i].Person))
 			{
 				Most = Other;
 				Furthest = i;
@@ -410,10 +551,10 @@ void FPeopleSim::TryAppear(int32 Person)
 	FLive L;
 	L.Person = Person;
 	L.Age = Data->Persons[Person].AgeOn(PeopleCalendar::DateOf(int32(Now) / PerDay));
-	const TArray<FVector>* Path = bFromDoor ? &Data->Places[Before->Place].Path : nullptr;
-	const FVector2D At = Path && Path->Num() > 0 ? FVector2D(Path->Last()) : Where.Pos;
-	L.Pos = FVector(At, World->Ground(At, Path && Path->Num() > 0 ? Path->Last().Z : View.Player.Z));
-	L.Ground = Path && Path->Num() > 0 ? Before->Place : INDEX_NONE;
+	const bool bPath = bFromDoor && Data->Places[Door].Path.Num() > 0;
+	L.Pos = bPath ? BehindDoor(Door) : Hidden >= 0 ? DoorstepOf(Hidden, Person) : FVector(Pos, World->Ground(Pos, Near));
+	L.Goal = L.Pos;
+	L.Ground = bPath ? Door : INDEX_NONE;
 	L.LastPos = L.Pos;
 	L.ChatIn = Random.FRandRange(2, 10);
 	L.ThinkIn = Random.FRandRange(0, Settings->ThinkInterval);
@@ -429,7 +570,15 @@ void FPeopleSim::TryAppear(int32 Person)
 		New.Place = E->Place;
 		New.Activity = E->Activity;
 		New.StayUntil = E->End;
-		Arrive(New);
+		if (bPath)
+		{
+			GoTo(New, *E);
+		}
+		else
+		{
+			New.bAtDoor = Hidden >= 0;
+			Arrive(New);
+		}
 	}
 	else if (Now >= E->Leave())
 	{
@@ -439,6 +588,11 @@ void FPeopleSim::TryAppear(int32 Person)
 	{
 		New.Place = Before ? Before->Place : INDEX_NONE;
 		StandAside(New);
+		if (bPath)
+		{
+			// out of the house first
+			New.Goal = Data->DoorOf(Door);
+		}
 	}
 }
 
@@ -449,8 +603,7 @@ void FPeopleSim::Vanish(int32 Index)
 	{
 		EndTalk();
 	}
-	const bool bInside = L.Doing == EDoing::AtSpot && Data->Spots[L.Spot].bIndoor;
-	Stats.SeenPops += !bInside && Grace <= 0 && LastNow == Now && !Hiding.Contains(L.Person) && IsSeen(Flat(L.Pos));
+	Stats.SeenPops += !L.bGone && Grace <= 0 && LastNow == Now && !Hiding.Contains(L.Person) && IsSeen(Flat(L.Pos)) && !IsBehindWall(L.Pos);
 	LeaveSpot(L);
 	Movement->Cancel(L.Person);
 	Bodies->Hide(L.Person);
@@ -468,19 +621,20 @@ void FPeopleSim::SetGesture(FLive& L, FName Name, FName Prop)
 {
 	Name = Name.IsNone() ? FName(TEXT("idle")) : Name;
 	L.Gesture = Name;
-	Bodies->Seat(L.Person, L.Doing == EDoing::AtSpot ? Data->Spots[L.Spot].Seat : 0);
-	Bodies->Gesture(L.Person, Name, Prop, L.Doing == EDoing::AtSpot ? PeopleWords::SpotWord(Data->Spots[L.Spot].Kind) : FName());
+	const bool bAtSpot = L.Doing == EDoing::AtSpot && !L.bAtDoor;
+	Bodies->Seat(L.Person, bAtSpot ? Data->Spots[L.Spot].Seat : 0);
+	Bodies->Gesture(L.Person, Name, Prop, bAtSpot ? PeopleWords::SpotWord(Data->Spots[L.Spot].Kind) : FName());
 }
 
 void FPeopleSim::ShowActivity(FLive& L)
 {
-	if (L.Doing == EDoing::AtSpot && L.Activity >= 0)
+	if (L.Doing == EDoing::AtSpot && L.Activity >= 0 && !L.bAtDoor)
 	{
 		SetGesture(L, Data->Activities[L.Activity].Gesture, Data->Activities[L.Activity].Prop);
 	}
 	else
 	{
-		SetGesture(L, L.Doing == EDoing::Going && World->WeatherAt(int32(Now)).IsBad() ? TEXT("umbrella") : TEXT("idle"));
+		SetGesture(L, (L.Doing == EDoing::Going || L.bAtDoor) && World->WeatherAt(int32(Now)).IsBad() ? TEXT("umbrella") : TEXT("idle"));
 	}
 }
 
@@ -492,6 +646,8 @@ void FPeopleSim::LeaveSpot(FLive& L)
 	}
 	L.Doing = EDoing::Loose;
 	L.Activity = INDEX_NONE;
+	L.bAtDoor = false;
+	L.bGone = false;
 }
 
 void FPeopleSim::Walk(FLive& L, const FVector& Goal, float Speed)
@@ -511,13 +667,19 @@ FVector FPeopleSim::PointOf(int32 Spot, float Near) const
 	return FVector(S.Pos, World->Ground(S.Pos, S.Height.Get(Near)));
 }
 
-void FPeopleSim::StepsIn(int32 Spot, bool bFromDoor, TArray<FStep>& Out) const
+void FPeopleSim::StepsIn(const FLive& L, int32 Spot, bool bFromDoor, bool bAtDoor, TArray<FStep>& Out) const
 {
 	const FPeopleSpot& S = Data->Spots[Spot];
 	const TArray<FVector>& Path = Data->Places[S.Place].Path;
 	for (int32 i = bFromDoor ? Path.Num() - 1 : 0; i < Path.Num(); ++i)
 	{
 		Out.Add({ Path[i], false });
+	}
+	if (bAtDoor || (S.bHidden && Data->Places[S.Place].bClosed))
+	{
+		// out on the doorstep, or through the door and gone
+		Out.Add({ bAtDoor ? DoorstepOf(S.Place, L.Person) : BehindDoor(S.Place), false });
+		return;
 	}
 	const float Height = S.Height.Get(Path.Num() > 0 ? Path.Last().Z : 0);
 	for (const FVector2D& Corner : S.Via)
@@ -535,7 +697,7 @@ void FPeopleSim::StepsOut(const FLive& L, TArray<FStep>& Out) const
 	}
 	const TArray<FVector>& Path = Data->Places[L.Ground].Path;
 	int32 From = Path.Num() - 1;
-	if (L.Doing == EDoing::AtSpot)
+	if (L.Doing == EDoing::AtSpot && !L.bAtDoor)
 	{
 		const FPeopleSpot& S = Data->Spots[L.Spot];
 		for (int32 i = S.Via.Num() - 1; i >= 0; --i)
@@ -603,8 +765,8 @@ void FPeopleSim::GoTo(FLive& L, const FPeopleEntry& Entry)
 	TArray<FStep> Steps;
 	const TArray<FVector>& Path = Data->Places[Entry.Place].Path;
 	const bool bSamePlace = L.Ground == Entry.Place;
-	const bool bWasInside = L.Doing == EDoing::AtSpot && Data->Spots[L.Spot].bIndoor;
-	if (bSamePlace && bWasInside && Data->Spots[Entry.Spot].bIndoor)
+	const bool bAtDoor = Data->Spots[Entry.Spot].bHidden && IsAwaited(L.Person);
+	if (bSamePlace && IsInside(L) && Data->Spots[Entry.Spot].bIndoor && !Data->Places[Entry.Place].bClosed && !bAtDoor)
 	{
 		Steps.Add({ PointOf(Entry.Spot, L.Pos.Z), true });
 	}
@@ -616,12 +778,13 @@ void FPeopleSim::GoTo(FLive& L, const FPeopleEntry& Entry)
 			// only as far as the door
 			const int32 Door = Steps.IndexOfByPredicate([&Path](const FStep& Step) { return Step.At == Path.Last(); });
 			Steps.SetNum(FMath::Max(0, Door));
-			StepsIn(Entry.Spot, true, Steps);
+			StepsIn(L, Entry.Spot, true, bAtDoor, Steps);
 		}
 	}
 	Movement->Cancel(L.Person);
 	LeaveSpot(L);
 	L.Doing = EDoing::Going;
+	L.bAtDoor = bAtDoor;
 	L.Spot = Entry.Spot;
 	L.Place = Entry.Place;
 	L.Activity = Entry.Activity;
@@ -660,7 +823,7 @@ void FPeopleSim::GoTo(FLive& L, const FPeopleEntry& Entry)
 		}
 		else
 		{
-			StepsIn(Entry.Spot, false, Steps);
+			StepsIn(L, Entry.Spot, false, bAtDoor, Steps);
 		}
 	}
 	Algo::Reverse(Steps);
@@ -693,7 +856,8 @@ void FPeopleSim::GoIn(FLive& L)
 {
 	L.Steps.Reset();
 	L.Ground = L.Place;
-	StepsIn(L.Spot, false, L.Steps);
+	L.bAtDoor = Data->Spots[L.Spot].bHidden && IsAwaited(L.Person);
+	StepsIn(L, L.Spot, false, L.bAtDoor, L.Steps);
 	Algo::Reverse(L.Steps);
 	NextStep(L);
 }
@@ -724,8 +888,16 @@ void FPeopleSim::Arrive(FLive& L)
 	L.Steps.Reset();
 	L.Trip.Reset();
 	L.Tries = 0;
-	L.Pos = PointOf(L.Spot, L.Pos.Z);
-	L.Yaw = Spot.Yaw;
+	L.bGone = Spot.bHidden && !L.bAtDoor;
+	if (L.bAtDoor)
+	{
+		L.Yaw = PeopleMath::YawTo(BehindDoor(L.Place), L.Pos);
+	}
+	else if (!L.bGone)
+	{
+		L.Pos = PointOf(L.Spot, L.Pos.Z);
+		L.Yaw = Spot.Yaw;
+	}
 	ShowActivity(L);
 }
 
@@ -765,6 +937,12 @@ void FPeopleSim::Follow(FLive& L)
 	}
 	if (L.Doing == EDoing::AtSpot && L.Spot == E.Spot && Now >= E.Leave())
 	{
+		if (L.bAtDoor && !IsAwaited(L.Person))
+		{
+			// nothing more to talk about, back into the house
+			GoTo(L, E);
+			return;
+		}
 		// also when one thing follows the other on the same chair
 		if (L.Activity != E.Activity)
 		{
@@ -892,9 +1070,10 @@ void FPeopleSim::WatchStuck(FLive& L, float Seconds)
 		Movement->Cancel(L.Person);
 		GoIn(L);
 	}
-	else if (!IsSeen(Flat(L.Pos)))
+	else if (!IsSeen(Flat(L.Pos), SightMargin))
 	{
 		++Stats.Stuck;
+		L.Pos = L.bAtDoor ? DoorstepOf(L.Place, L.Person) : L.Pos;
 		Arrive(L);
 	}
 }
@@ -907,8 +1086,13 @@ FVector FPeopleSim::PositionOf(int32 Person) const
 	{
 		return Live[LiveIndex[Person]].Pos;
 	}
-	const FVector2D Pos = Planner.Where(Person, Now, *Movement).Pos;
-	return FVector(Pos, World->Ground(Pos, View.Player.Z));
+	const FPeopleWhere Where = Planner.Where(Person, Now, *Movement);
+	if (const int32 Hidden = HiddenIn(Person, Where); Hidden >= 0)
+	{
+		const FVector Door = Data->DoorOf(Hidden);
+		return FVector(Flat(Door), World->Ground(Flat(Door), Door.Z));
+	}
+	return FVector(Where.Pos, World->Ground(Where.Pos, Where.Height.Get(View.Player.Z)));
 }
 
 EHoamatReaction FPeopleSim::ReactionOf(int32 Person) const
@@ -921,7 +1105,7 @@ int32 FPeopleSim::ActivityOf(int32 Person) const
 	if (HasBody(Person))
 	{
 		const FLive& L = Live[LiveIndex[Person]];
-		return L.Doing == EDoing::AtSpot ? L.Activity : INDEX_NONE;
+		return L.Doing == EDoing::AtSpot && !L.bAtDoor ? L.Activity : INDEX_NONE;
 	}
 	const FPeopleWhere Where = Planner.Where(Person, Now, *Movement);
 	const TArray<FPeopleEntry>& Entries = Planner.Entries(Person);

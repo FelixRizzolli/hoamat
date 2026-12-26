@@ -1,0 +1,53 @@
+{
+ "units": "metres, Blender axes: x forward, y left, z up",
+ "wheels": {
+  "WheelFL": {
+   "centre": [
+    1.5385,
+    0.834,
+    0.3649
+   ],
+   "radius": 0.3649,
+   "width": 0.285
+  },
+  "WheelFR": {
+   "centre": [
+    1.5385,
+    -0.834,
+    0.3649
+   ],
+   "radius": 0.3649,
+   "width": 0.285
+  },
+  "WheelRL": {
+   "centre": [
+    -1.3905,
+    0.825,
+    0.3649
+   ],
+   "radius": 0.3649,
+   "width": 0.285
+  },
+  "WheelRR": {
+   "centre": [
+    -1.3905,
+    -0.825,
+    0.3649
+   ],
+   "radius": 0.3649,
+   "width": 0.285
+  }
+ },
+ "collision_box": {
+  "min": [
+   -2.495,
+   -0.975,
+   0.19
+  ],
+  "max": [
+   2.502,
+   0.975,
+   1.468
+  ]
+ }
+}

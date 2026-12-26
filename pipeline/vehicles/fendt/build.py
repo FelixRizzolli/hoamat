@@ -11,7 +11,8 @@ from mathutils import Vector
 import geo, parts, bay, hood, cab, fenders, chassis, details, interior, wheels, badges
 from measures import FRONT_TYRE, REAR_TYRE, WHEELBASE
 
-ASSETS = os.path.normpath(HERE + '/../../../assets/vehicles/fendt')
+# another folder for the results may be named behind --
+ASSETS = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else os.path.normpath(HERE + '/../../../assets/vehicles/fendt')
 
 
 def main():
@@ -32,10 +33,6 @@ def main():
         objs += [geo.join(n, n, row[0]) for n in (name, name + 'Glass', name + 'Badges') if n in geo.PARTS]
     if geo.PARTS:
         raise RuntimeError(f'not exported: {list(geo.PARTS)}')
-    preview = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else None     # only a .blend at this path
-    if preview:
-        bpy.ops.wm.save_as_mainfile(filepath=preview, compress=True)
-        return
     parts.write(HERE + '/parts.json', [o.name for o in objs])
 
     tris, lo, hi = {}, Vector((9, 9, 9)), Vector((-9, -9, -9))

@@ -7,6 +7,7 @@
 #include "HoamatDestructionSubsystem.generated.h"
 
 class AHoamatDestructionView;
+class USpotLightComponent;
 class UInstancedStaticMeshComponent;
 class ULevel;
 class UPrimitiveComponent;
@@ -174,6 +175,8 @@ private:
 	void DriveMovers(float DeltaSeconds);
 	void PassNews();
 	int32 Register(FName Kind, const FVector& Foot, float Yaw, float Stretch);
+	/** The angle at which a fallen thing lies on the ground that is there */
+	void LayDown(int32 Thing);
 	void Join(int32 Thing);
 	void OnLevelAdded(ULevel* Level, UWorld* InWorld);
 	void OnLevelRemoved(ULevel* Level, UWorld* InWorld);
@@ -182,6 +185,9 @@ private:
 	void TieSpans();
 	/** What stands on a table or a bar falls with it */
 	void StackUp(const TArray<int32>& Things);
+	/** The lights of the map at lamps that are out */
+	void SwitchLights();
+	void SwitchLight(int32 Thing);
 	void AdoptWith(const TArray<TPair<UStaticMeshComponent*, int32>>& With);
 	FVector Viewer() const;
 	bool IsPlayer(const AActor* Actor) const;
@@ -213,7 +219,16 @@ private:
 	};
 	TArray<FLater> Later;
 	TArray<FMoverKnown> Movers;
+	/** Of each moving body in the last frame (cm/s, cm), to see a crash */
+	struct FSpeed
+	{
+		FVector Velocity = FVector::ZeroVector, At = FVector::ZeroVector;
+		int32 Drive = -1;
+	};
+	TMap<TObjectKey<UPrimitiveComponent>, FSpeed> Speeds;
+	int32 Drives = 0;
 	TMap<TObjectKey<ULevel>, TArray<int32>> OfLevel;
+	TMap<TObjectKey<ULevel>, TArray<TWeakObjectPtr<USpotLightComponent>>> LightsOf;
 	/** Who broke it last, for people and traffic */
 	TWeakObjectPtr<AActor> Culprit;
 	float SinceMovers = 0, SinceSolid = 0;

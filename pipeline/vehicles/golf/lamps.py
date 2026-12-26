@@ -3,64 +3,180 @@ import math
 
 from mathutils import Vector
 
-from util import box, revolve
+from util import add_object, box, recalc_normals, revolve, round_profile, spline, sweep
 
-HEADLAMP = (1.792, 0.604, 0.640)
-HEADLAMP_RADIUS = 0.092
+HEADLAMP = (1.792, 0.605, 0.640)
+HEADLAMP_RADIUS = 0.0905
+
+
+def fluted_lens(name, centre, radius, material):
+    """Domed round lens with the vertical flutes of the H4 lamp."""
+    rings, spokes = 22, 96
+    verts, faces = [Vector((0.026, 0, 0))], []
+    for i in range(1, rings + 1):
+        r = radius * i / rings
+        for j in range(spokes):
+            a = 2 * math.pi * j / spokes
+            y, z = r * math.cos(a), r * math.sin(a)
+            dome = 0.026 * (1 - (r / radius) ** 2)
+            fade = min(1, (radius - r) / 0.012)
+            period = 0.0125 if abs(z) < 0.045 else 0.022
+            verts.append(Vector((dome + 0.0011 * fade * math.cos(2 * math.pi * y / period), y, z)))
+    for j in range(spokes):
+        k = (j + 1) % spokes
+        faces.append((0, 1 + j, 1 + k))
+        for i in range(rings - 1):
+            a, b = 1 + i * spokes, 1 + (i + 1) * spokes
+            faces.append((a + j, b + j, b + k, a + k))
+    return add_object(name, [v + Vector(centre) for v in verts], faces, material, sharp_angle=80)
 
 
 def headlamp(materials, sign):
     x, y, z = HEADLAMP
     c = (x, sign * y, z)
     r = HEADLAMP_RADIUS
-    ring = [(r, -0.045), (r, 0.004), (r - 0.004, 0.012), (r - 0.012, 0.012), (r - 0.014, -0.002)]
-    bowl = [(r - 0.014, -0.002), (0.055, -0.028), (0.030, -0.040), (0.001, -0.044)]
-    lens = [(r - 0.012, 0.006), (0.060, 0.018), (0.035, 0.025), (0.001, 0.028)]
-    solid = [revolve('LampRing', ring, materials['Trim'], 56, c, 'x'),
-             revolve('Reflector', bowl, materials['Chrome'], 56, c, 'x'),
-             revolve('Bulb', [(0.012, -0.044), (0.010, -0.018), (0.001, -0.012)], materials['Chrome'], 16, c, 'x')]
-    return solid, [revolve('HeadLens', lens, materials['Lens'], 56, c, 'x')]
+    ring = [(0.1045, -0.050), (0.1045, 0.000), (0.1030, 0.0045), (0.0985, 0.0060), (0.0940, 0.0050), (r, -0.004),
+            (r - 0.001, -0.012)]
+    trim = [(r + 0.0005, -0.004), (r - 0.0005, 0.0035), (r - 0.0035, 0.0035), (r - 0.0045, -0.006)]
+    bowl = [(r - 0.003, -0.006)] + [(q, -0.062 + 0.056 * (q / (r - 0.003)) ** 2) for q in
+                                    (0.080, 0.070, 0.060, 0.050, 0.040, 0.030, 0.020, 0.012)]
+    solid = [revolve('LampRing', ring, materials['Plastic'], 64, c, 'x'),
+             revolve('LampTrim', trim, materials['Chrome'], 64, c, 'x'),
+             revolve('Reflector', bowl, materials['Chrome'], 64, c, 'x'),
+             revolve('Bulb', [(0.012, -0.064), (0.0095, -0.034), (0.0085, -0.022), (0.0, -0.020)],
+                     materials['Chrome'], 20, c, 'x')]
+    return solid, [fluted_lens('HeadLens', c, r - 0.003, materials['Lens'])]
 
 
 def fog_lamp(materials, sign):
-    y = sign * 0.405
-    solid = [box('FogHousing', (1.790, y, 0.345), (0.060, 0.192, 0.104), materials['Plate'], 0.018),
-             box('FogReflector', (1.818, y, 0.345), (0.012, 0.168, 0.080), materials['Chrome'], 0.005),
-             box('FogBracket', (1.775, y, 0.408), (0.015, 0.03, 0.06), materials['Trim'], 0.004)]
-    return solid, [box('FogLens', (1.829, y, 0.345), (0.010, 0.172, 0.084), materials['Lens'], 0.004)]
+    """Rectangular halogen lamp hung below the bumper."""
+    y, z, x = sign * 0.392, 0.345, 1.815
+    rim = [(x + 0.002, y + u, z + v) for u, v in round_profile(0.180, 0.096, 0.010, 4)]
+    bowl = [(-0.028 + 0.030 * (v / 0.044) ** 2, v) for v in (-0.044, -0.033, -0.022, -0.011, 0.0, 0.011, 0.022, 0.033, 0.044)]
+    bowl += [(-0.034, 0.044), (-0.034, -0.044)]
+    solid = [box('FogHousing', (x - 0.034, y, z), (0.018, 0.170, 0.088), materials['Chrome'], 0.008),
+             sweep('FogRim', rim, round_profile(0.012, 0.016, 0.004, 2), materials['Chrome'], (1, 0, 0), closed=True),
+             sweep('FogReflector', [(x, y - 0.087, z), (x, y + 0.087, z)], bowl, materials['Chrome']),
+             revolve('FogBulb', [(0.0, 0.0), (0.005, 0.004), (0.005, 0.016), (0.0, 0.019)], materials['Plate'], 12,
+                     (x - 0.028, y, z), 'x'),
+             box('FogBracket', (x - 0.022, y, z + 0.066), (0.030, 0.026, 0.040), materials['Trim'], 0.004),
+             revolve('FogNut', [(0.014, z + 0.050), (0.014, z + 0.062), (0.0, z + 0.062)], materials['Chrome'], 12,
+                     (0, 0, 0), 'y')]
+    nut = solid[-1]
+    for v in nut.data.vertices:
+        v.co = Vector((v.co.x + x - 0.022, v.co.z + y, v.co.y))
+    recalc_normals(nut)
+    teeth = 24
+    verts, faces = [], []
+    for i in range(teeth * 2 + 1):
+        t = i / (teeth * 2)
+        bulge = 0.0045 * (1 - (2 * t - 1) ** 4)
+        for v in (-0.044, -0.040, 0.0, 0.040, 0.044):
+            edge = 0.0 if abs(v) > 0.042 or i in (0, teeth * 2) else 1.0
+            verts.append((x + 0.0100 + edge * (0.003 + bulge + (0.0012 if i % 2 else 0)),
+                          y + (t - 0.5) * 0.174, z + v))
+    for i in range(teeth * 2):
+        for k in range(4):
+            a = i * 5 + k
+            faces.append((a, a + 5, a + 6, a + 1))
+    return solid, [add_object('FogLens', verts, faces, materials['Lens'], sharp_angle=60)]
+
+
+def ribbed(depth, height, pitch, tooth, bottom=0.0):
+    """Profile of a lens block with fine horizontal ribs on its face: (outwards, up)."""
+    count = max(1, round(height / pitch))
+    z0 = bottom - height / 2
+    out = [(-0.004, z0), (depth - 0.003, z0), (depth, z0 + 0.003)]
+    for i in range(1, count):
+        z = z0 + height * i / count
+        out += [(depth, z - pitch * 0.25), (depth - tooth, z)]
+    return out + [(depth, z0 + height - 0.003), (depth - 0.003, z0 + height), (-0.004, z0 + height)]
 
 
 def tail_lamp(materials, surface, sign):
-    """The small lamps of the first series: amber outside, red, white inside."""
-    solid, glass = [], []
-    z, height = 0.645, 0.126
-    for y0, y1, lens in ((0.630, 0.722, 'LensAmber'), (0.518, 0.628, 'LensRed'), (0.442, 0.516, 'Lens')):
-        y = sign * (y0 + y1) / 2
-        hit = surface.front(y, z, -1)
-        x = hit.x if hit else -1.81
-        solid.append(box('TailBase', (x + 0.004, y, z), (0.022, y1 - y0 + 0.006, height + 0.010),
-                         materials['Trim'], 0.004))
-        if lens == 'Lens':
-            solid.append(box('TailReflector', (x - 0.008, y, z), (0.004, y1 - y0 - 0.006, height - 0.008),
-                             materials['Chrome'], 0.001))
-        (glass if lens == 'Lens' else solid).append(
-            box('TailLens', (x - 0.016, y, z), (0.020, y1 - y0 - 0.002, height), materials[lens], 0.007))
-    return solid, glass
+    """The small lamps of the first series: amber round the corner, red with a reflector, white inside."""
+    z, height = 0.650, 0.130
+
+    def skin(points):
+        out = []
+        for kind, value in points:
+            hit = (surface.front(sign * value, z, -1) if kind == 'y' else surface.side(value, z, sign))
+            out.append(Vector((hit.x, hit.y, z)))
+        return out
+    outer = skin([('y', 0.642), ('y', 0.665), ('y', 0.690), ('x', -1.790), ('x', -1.770), ('x', -1.752)])
+    red, white = skin([('y', 0.521), ('y', 0.580), ('y', 0.639)]), skin([('y', 0.450), ('y', 0.485), ('y', 0.518)])
+    flip = sign > 0
+
+    def block(name, path, profile, material):
+        profile = [(-u if flip else u, v) for u, v in profile]
+        return sweep(name, path, profile, material)
+    seat = [(-0.006, -height / 2 - 0.006), (0.004, -height / 2 - 0.006), (0.004, height / 2 + 0.006),
+            (-0.006, height / 2 + 0.006)]
+    solid = [block('TailSeat', spline(white + red + outer, 3), seat, materials['Trim']),
+             block('TailAmber', spline(outer, 5), ribbed(0.018, height, 0.0072, 0.0030), materials['LensAmber']),
+             block('TailRed', red, ribbed(0.017, height / 2 - 0.001, 0.0072, 0.0026, -height / 4), materials['LensRed'])]
+    # Reflector: small pyramids in the upper half of the red field.
+    solid.append(block('TailReflector', red, ribbed(0.0140, height / 2 - 0.001, 0.0080, 0.0, height / 4),
+                       materials['LensRed']))
+    verts, faces = [], []
+    first, last = red[0], red[-1]
+    for i in range(14):
+        for j in range(8):
+            y0, z0 = 0.5235 + i * 0.0081, z + 0.0025 + j * 0.0075
+            x = first.x + (last.x - first.x) * (i + 0.5) / 14 - 0.0142
+            b = len(verts)
+            verts += [(x, sign * y0, z0), (x, sign * (y0 + 0.0078), z0), (x, sign * (y0 + 0.0078), z0 + 0.0072),
+                      (x, sign * y0, z0 + 0.0072), (x - 0.0030, sign * (y0 + 0.0039), z0 + 0.0036)]
+            faces += [(b + a, b + (a + 1) % 4, b + 4) for a in range(4)]
+    prisms = add_object('TailPrisms', verts, faces, materials['LensRed'], smooth=False)
+    if (prisms.data.polygons[0].normal.x > 0):
+        prisms.data.flip_normals()
+    solid.append(prisms)
+    solid.append(block('TailMirror', white, [(0.002, -height / 2 + 0.003), (0.006, -height / 2 + 0.003),
+                                             (0.006, height / 2 - 0.003), (0.002, height / 2 - 0.003)],
+                       materials['Chrome']))
+    return solid, [block('TailWhite', white, ribbed(0.016, height, 0.0065, 0.0012), materials['Lens'])]
 
 
-def indicator(materials, x, sign):
-    y = sign * 0.648
-    solid = [box('IndicatorSeat', (x - 0.006, y, 0.480), (0.012, 0.196, 0.052), materials['Trim'], 0.003)]
-    lens = box('Indicator', (x + 0.002, y, 0.480), (0.012, 0.182, 0.042), materials['LensAmber'], 0.004,
-               (0, 0, -sign * math.radians(3)))
-    return solid + [lens], []
+def indicator(materials, bumper_front_x, sign):
+    """Amber lamp let into the bumper."""
+    z = 0.479
+    pts = [(bumper_front_x(y) - 0.0015, sign * y, z) for y in (0.560, 0.600, 0.640, 0.680, 0.700)]
+    s = sign
+    seat = [(s * u, v) for u, v in round_profile(0.004, 0.056, 0.0015)]
+    out = [sweep('IndicatorSeat', [Vector(p) + Vector((-0.001, 0, 0)) for p in pts], seat, materials['Trim'])]
+    # Sunk between a raised rim: fine upright flutes crossed by coarser level ribs.
+    y0, y1, half = 0.5645, 0.6955, 0.0225
+    for edge in (-1, 1):
+        out.append(sweep('IndicatorRim', [Vector(p) + Vector((0.0040, 0, edge * (half + 0.0022))) for p in pts],
+                         [(s * u, v) for u, v in round_profile(0.008, 0.0040, 0.0012, 2)], materials['Trim']))
+    for y in (y0 - 0.0022, y1 + 0.0022):
+        out.append(box('IndicatorRim', (bumper_front_x(y) + 0.0025, sign * y, z), (0.008, 0.0040, 2 * half + 0.008),
+                       materials['Trim'], 0.0010, segments=2))
+    columns, rows = 36, 12
+    verts, faces = [], []
+    for i in range(columns + 1):
+        y = y0 + (y1 - y0) * i / columns
+        for k in range(rows + 1):
+            edge = i in (0, columns) or k in (0, rows)
+            depth = 0.0 if edge else 0.0058 - 0.0014 * (i % 2) - 0.0022 * (k % 4 in (0, 1)) * (0.5 + 0.5 * (k % 4 == 0))
+            verts.append((bumper_front_x(y) + depth, sign * y, z - half + 2 * half * k / rows))
+    for i in range(columns):
+        for k in range(rows):
+            a, b = i * (rows + 1) + k, (i + 1) * (rows + 1) + k
+            faces.append((a, b, b + 1, a + 1) if sign > 0 else (a, a + 1, b + 1, b))
+    out.append(add_object('Indicator', verts, faces, materials['LensAmber'], sharp_angle=15))
+    for y in (0.568, 0.686):
+        out.append(revolve('IndicatorScrew', [(0.004, 0.0), (0.004, 0.0060), (0.0, 0.0063)], materials['Chrome'], 8,
+                           (bumper_front_x(y), sign * y, 0.479), 'x'))
+    return out, []
 
 
 def build(materials, surface, bumper_front_x):
     solid, glass = [], []
     for sign in (1, -1):
         for part in (headlamp(materials, sign), fog_lamp(materials, sign), tail_lamp(materials, surface, sign),
-                     indicator(materials, bumper_front_x(0.648), sign)):
+                     indicator(materials, bumper_front_x, sign)):
             solid += part[0]
             glass += part[1]
     return solid, glass

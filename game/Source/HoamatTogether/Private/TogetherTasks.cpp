@@ -1,3 +1,4 @@
+#include "TogetherFade.h"
 #include "TogetherLink.h"
 
 #if WITH_HOAMAT_TASKS
@@ -15,7 +16,9 @@
 #include "HoamatTogetherSubsystem.h"
 #include "HoamatVehicle.h"
 #include "HoamatVehicleData.h"
+#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -27,6 +30,12 @@
 #if WITH_HOAMAT_DRIVING
 #include "HoamatParking.h"
 #include "HoamatVehicleTypes.h"
+#endif
+#if WITH_HOAMAT_TRAFFIC
+#include "HoamatTrafficSubsystem.h"
+#endif
+#if WITH_HOAMAT_UI
+#include "HoamatUiSubsystem.h"
 #endif
 #if WITH_HOAMAT_PLAYER
 #include "HoamatInteractable.h"
@@ -52,6 +61,13 @@ namespace
 	constexpr float UseReach = 4;
 	/** The same for unloading from a vehicle: doors often lie a few metres off the road or below it */
 	constexpr float UnloadReach = 8;
+	/** What a vehicle brings is unloaded at the nearest road; so far away at most, and the door is good enough if a road is so near, m */
+	constexpr float FarthestUnload = 70;
+	constexpr float RoadAtDoor = 7;
+	/** A goat gets over what is lower than this, cm */
+	constexpr float FenceJump = 160;
+	/** Higher or lower than this is another street, m */
+	constexpr float SameLevel = 1.5f;
 	/** Standing still for that, m/s */
 	constexpr float UseSpeed = 1;
 	/** What is pushed, towed or herded moves along when the player is this near, metres */
@@ -330,11 +346,9 @@ namespace
 				}
 			}
 			FVector Ground;
-			FRotator Facing;
+			FRotator Facing = FRotator::ZeroRotator;
 			UHoamatVehicleData* Data = Names.Find(Wanted);
-			FHoamatParkingWish Wish;
-			Wish.Near = FVector(Near * 100, 0);
-			const EHoamatParking Found = Data ? FHoamatParking::Find(*Hub.GetWorld(), *Data, Wish, Ground, Facing) : EHoamatParking::None;
+			const EHoamatParking Found = Data ? TogetherFindParking(*Hub.GetWorld(), *Data, Near * 100, Ground, Facing) : EHoamatParking::None;
 			if (Found == EHoamatParking::None)
 			{
 				UE_LOG(LogHoamatTogether, Warning, TEXT("No %s for %s: %s"), *Wanted.ToString(), *Task.ToString(), Data ? TEXT("no free place") : TEXT("no such vehicle"));
@@ -343,8 +357,9 @@ namespace
 			if (Found != EHoamatParking::Good)
 			{
 				UE_LOG(LogHoamatTogether, Warning, TEXT("%s for %s stands %.0f m away%s"), *Wanted.ToString(), *Task.ToString(), FVector2D::Distance(FVector2D(Ground), Near * 100) / 100,
-					Found == EHoamatParking::Road ? TEXT(", on the road, its door or its way may be blocked") : TEXT(""));
+					Found == EHoamatParking::Road ? TEXT(", on the road, its door or its way may be blocked") : Found == EHoamatParking::Unwanted ? TEXT(", NO GOOD PLACE: on a lane or without a way to the road") : TEXT(""));
 			}
+			UE_LOG(LogHoamatTogether, Log, TEXT("%s for %s stands at %s, facing %.0f"), *Wanted.ToString(), *Task.ToString(), *Ground.ToCompactString(), Facing.Yaw);
 			const FTransform At(Facing, Ground + FVector(0, 0, Data->BoxCentre.Z + 10));
 			AHoamatVehicle* New = Hub.GetWorld()->SpawnActorDeferred<AHoamatVehicle>(AHoamatVehicle::StaticClass(), At, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 			New->Data = Data;
@@ -374,8 +389,19 @@ namespace
 
 		// --- IHoamatTasksGame
 
-		virtual void MovePlayer(const FVector2D& To) override { Hub.JumpTo(To * 100); }
-		virtual void SkipMinutes(int32 Minutes) override { Hub.SkipMinutes(Minutes); }
+		virtual void MovePlayer(const FVector2D& To) override
+		{
+			Hub.Fade().Begin([this, To] { Hub.JumpTo(To * 100); });
+		}
+
+		virtual void SkipMinutes(int32 Minutes) override
+		{
+			FText Line;
+#if WITH_HOAMAT_UI
+			Line = UHoamatUiSubsystem::TimeLine(Minutes, Hub.Now() + FTimespan::FromMinutes(Minutes));
+#endif
+			Hub.Fade().Begin([this, Minutes] { Hub.SkipMinutes(Minutes); }, Line);
+		}
 
 		virtual void HoldPlayer(bool bHeld) override
 		{
@@ -455,6 +481,8 @@ namespace
 			bool bOnGround = false;
 			/** A good place near the given one has been looked for */
 			bool bPlaced = false;
+			/** It goes along a wall: 1 to its right, -1 to its left */
+			int32 Side = 0;
 		};
 		struct FLent
 		{
@@ -542,12 +570,13 @@ namespace
 		 */
 		void FindStand(FThing& Thing) const
 		{
-			if (Thing.bPlaced || !Hub.IsGroundLoaded(Thing.At * 100))
+			const FName Verb = Thing.Prop.Verb;
+			const bool bUnload = Verb == TEXT("unload") && ComesByVehicle(Thing);
+			if (Thing.bPlaced || !Hub.IsGroundLoaded(Thing.At * 100, bUnload ? FarthestUnload * 100 + 1000 : 3000))
 			{
 				return;
 			}
 			Thing.bPlaced = true;
-			const FName Verb = Thing.Prop.Verb;
 			if (Thing.Prop.Behaviour == TEXT("tow"))
 			{
 				FindRoad(Thing);
@@ -556,6 +585,10 @@ namespace
 			if (Thing.Prop.Behaviour != TEXT("spot"))
 			{
 				return;
+			}
+			if (bUnload)
+			{
+				FindUnload(Thing);
 			}
 			const bool bGoods = Verb == TEXT("load") || Verb == TEXT("unload") || Verb == TEXT("take");
 			const bool bOnRoad = bGoods && IsRoad(Thing, Thing.At);
@@ -596,6 +629,124 @@ namespace
 			{
 				UE_LOG(LogHoamatTogether, Warning, TEXT("%s of %s at (%.0f, %.0f): no place beside the road where one can stand"), *Thing.Prop.What.ToString(), *Thing.Prop.Task.ToString(), Thing.At.X, Thing.At.Y);
 			}
+		}
+
+		/** The job has lent a vehicle to bring it. What is carried by hand goes to the door. */
+		bool ComesByVehicle(const FThing& Thing) const
+		{
+			const FTaskDef* Def = Tasks->GetData().Tasks.FindByPredicate([&Thing](const FTaskDef& One) { return One.Id == Thing.Prop.Task; });
+			return Def && !Def->Vehicle.IsNone();
+		}
+
+		/** Many doors lie in a yard, below a wall or behind the house. A driver unloads at the road in front, so the place moves there. */
+		void FindUnload(FThing& Thing) const
+		{
+			FVector Door;
+			if (!Hub.FindGround(Thing.At * 100, Door, Thing.Actor.Get()))
+			{
+				return;
+			}
+			const FVector2D From = Thing.At;
+			for (float Away = 0; Away <= FarthestUnload; Away += Away < 20 ? 1 : 2)
+			{
+				const int32 Turn = Away > 20 ? 10 : 20;
+				for (int32 Angle = 0; Angle < 360; Angle += Away > 0 ? Turn : 360)
+				{
+					const FVector2D Lane = From + FVector2D(FRotator(0, Angle, 0).Vector()) * Away;
+					FVector Street;
+					if (!IsRoad(Thing, Lane) || !Hub.FindGround(Lane * 100, Street, Thing.Actor.Get()))
+					{
+						continue;
+					}
+					if (Away <= RoadAtDoor && FMath::Abs(Street.Z - Door.Z) < SameLevel * 100)
+					{
+						return;
+					}
+					FVector2D Verge;
+					if (FindVerge(Thing, Lane, Street.Z, Verge))
+					{
+						Thing.At = Verge;
+						UE_LOG(LogHoamatTogether, Log, TEXT("%s of %s is unloaded at the road, %.0f m from the door"), *Thing.Prop.What.ToString(), *Thing.Prop.Task.ToString(), FVector2D::Distance(From, Verge));
+						return;
+					}
+				}
+			}
+			UE_LOG(LogHoamatTogether, Log, TEXT("%s of %s at (%.0f, %.0f): no road in %.0f m, it is unloaded there"), *Thing.Prop.What.ToString(), *Thing.Prop.Task.ToString(), From.X, From.Y, FarthestUnload);
+		}
+
+		/** Level ground beside a road that is wide enough for a vehicle */
+		bool FindVerge(const FThing& Thing, const FVector2D& Lane, double Height, FVector2D& Out) const
+		{
+			for (int32 Angle = 0; Angle < 360; Angle += 45)
+			{
+				const FVector2D Side(FRotator(0, Angle, 0).Vector());
+				float Edge = 0;
+				while (Edge < 6 && IsRoad(Thing, Lane + Side * (Edge + 0.5)))
+				{
+					Edge += 0.5f;
+				}
+				const FVector2D Spot = Lane + Side * (Edge + 1.5);
+				FVector Ground;
+				if (Edge >= 6 || IsRoad(Thing, Spot) || IsRoad(Thing, Spot + Side) || !IsRoad(Thing, Lane + Side * (Edge - 1.5)) || !IsRoad(Thing, Lane + Side * (Edge - 3))
+					|| !Hub.FindGround(Spot * 100, Ground, Thing.Actor.Get()) || FMath::Abs(Ground.Z - Height) > 60 || Steepness(Thing, Spot) > SteepStand)
+				{
+					continue;
+				}
+				if (!Algo::AnyOf(Things, [&](const TPair<int32, FThing>& Other) { return &Other.Value != &Thing && FVector2D::Distance(Other.Value.At, Spot) < RoomBetween; }))
+				{
+					Out = Spot;
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/** Goats and wheelbarrows go round posts and along walls. Over a fence a goat jumps. */
+		FVector2D WayRound(FThing& Thing, const FVector2D& Step) const
+		{
+			FVector Ground;
+			if (!Hub.FindGround(Thing.At * 100, Ground, Thing.Actor.Get()))
+			{
+				return Step;
+			}
+			FCollisionQueryParams Query(NAME_None, false, Thing.Actor.Get());
+			Query.AddIgnoredActor(Hub.PlayerPawn());
+			const double Far = Step.Size();
+			const auto IsFree = [&](const FVector2D& Try, float Height)
+			{
+				FVector Next;
+				if (!Hub.FindGround((Thing.At + Try) * 100, Next, Thing.Actor.Get()))
+				{
+					return false;
+				}
+				const FVector From = Ground + FVector(0, 0, Height);
+				// what stands there is not its ground
+				Next.Z = FMath::Clamp(Next.Z, Ground.Z - Far * 150, Ground.Z + Far * 150);
+				// a little ahead, so that it turns before it touches
+				const FVector To = From + (Next + FVector(0, 0, Height) - From) * ((Far + 0.4) / Far);
+				FHitResult Hit;
+				return !Hub.GetWorld()->SweepSingleByObjectType(Hit, From, To, FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeSphere(25), Query) || Hit.bStartPenetrating;
+			};
+			if (IsFree(Step, 70) || (Thing.Prop.Behaviour == TEXT("herd") && IsFree(Step, FenceJump)))
+			{
+				Thing.Side = 0;
+				return Step;
+			}
+			// first on the side where it went before, so that it gets round a corner
+			const int32 First = Thing.Side == 0 ? 1 : Thing.Side;
+			for (const int32 Side : { First, -First })
+			{
+				for (const int32 Angle : { 30, 60, 90, 120, 150 })
+				{
+					const FVector2D Try = Step.GetRotated(Side * Angle);
+					if (IsFree(Try, 70))
+					{
+						Thing.Side = Side;
+						return Try;
+					}
+				}
+			}
+			return FVector2D::ZeroVector;
 		}
 
 		/** One side of a car ends at the edge of the road, and on the other side there is room for a car */
@@ -701,7 +852,8 @@ namespace
 			return Hits.ContainsByPredicate([](const FHitResult& Hit)
 			{
 				const UStaticMeshComponent* Part = Cast<UStaticMeshComponent>(Hit.GetComponent());
-				return Part && GetNameSafe(Part->GetStaticMesh()).StartsWith(TEXT("SM_World_b_"));
+				const FString Mesh = Part ? GetNameSafe(Part->GetStaticMesh()) : FString();
+				return Mesh.StartsWith(TEXT("SM_World_b_")) || Mesh.StartsWith(TEXT("SM_World_l_"));
 			});
 		}
 
@@ -748,7 +900,8 @@ namespace
 				const double Way = FVector2D::Distance(Thing.At, To);
 				if (Pace > 0 && Way > 0.1)
 				{
-					Thing.At += (To - Thing.At) * FMath::Min(1.0, Pace * Seconds / Way);
+					const FVector2D Step = (To - Thing.At) * FMath::Min(1.0, Pace * Seconds / Way);
+					Thing.At += How == TEXT("herd") || How == TEXT("push") ? WayRound(Thing, Step) : Step;
 					Put(Thing);
 				}
 				else if ((!Thing.bOnGround || !Thing.bPlaced) && Far < 400)
@@ -772,6 +925,70 @@ namespace
 		}
 
 	};
+}
+
+bool TogetherIsOnLane(const UWorld& World, const UHoamatVehicleData& Data, const FTransform& Middle)
+{
+#if WITH_HOAMAT_TRAFFIC
+	if (const UHoamatTrafficSubsystem* Traffic = UHoamatTrafficSubsystem::Get(&World))
+	{
+		for (const double Along : { -1., -0.5, 0., 0.5, 1. })
+		{
+			for (const double Aside : { -1., 0., 1. })
+			{
+				if (Traffic->IsOnLane(Middle.TransformPosition(FVector(Along * Data.BoxSize.X / 2, Aside * Data.BoxSize.Y / 2, 0))))
+				{
+					return true;
+				}
+			}
+		}
+	}
+#endif
+	return false;
+}
+
+EHoamatParking TogetherFindParking(const UWorld& World, const UHoamatVehicleData& Data, const FVector2D& Near, FVector& Ground, FRotator& Facing)
+{
+	FHoamatParkingWish Wish;
+	Wish.Near = FVector(Near, 0);
+	// even ground with a free way ahead is most often a road, and there the traffic would drive into it
+	TArray<FVector> Taken;
+	Wish.Allowed = [&World, &Data, &Taken](const FTransform& Stand)
+	{
+		return !Taken.ContainsByPredicate([&Stand](const FVector& One) { return FVector::Dist2D(One, Stand.GetLocation()) < 200; }) && !TogetherIsOnLane(World, Data, FTransform(Stand.GetRotation(), Stand.TransformPosition(FVector(Data.BoxCentre.X, Data.BoxCentre.Y, 0))));
+	};
+	Wish.Slope = 0.12;
+#if WITH_HOAMAT_TRAFFIC
+	if (const UHoamatTrafficSubsystem* Traffic = UHoamatTrafficSubsystem::Get(&World); Traffic && Traffic->IsRunning())
+	{
+		// beside a road there is often a bank that nobody gets down
+		Wish.Road = [Traffic](const FVector& At) { return Traffic->IsOnLane(At, 120); };
+	}
+#endif
+#if !UE_BUILD_SHIPPING
+	// -HoamatLendPlace=3: as if the two best places were occupied, as the traffic does it now and then
+	int32 Place = 1;
+	FParse::Value(FCommandLine::Get(), TEXT("HoamatLendPlace="), Place);
+	for (int32 i = 1; i < Place; ++i)
+	{
+		const EHoamatParking Kind = FHoamatParking::Find(World, Data, Wish, Ground, Facing);
+		if (Kind == EHoamatParking::None || Kind == EHoamatParking::Unwanted)
+		{
+			UE_LOG(LogHoamatTogether, Display, TEXT("Lending: there are only %d good places"), i - 1);
+			break;
+		}
+		const auto Height = [&](double X, double Y)
+		{
+			const FVector At = Ground + Facing.RotateVector(FVector(X, Y, 0));
+			FHitResult Hit;
+			return World.LineTraceSingleByObjectType(Hit, At + FVector(0, 0, 300), At - FVector(0, 0, 300), FCollisionObjectQueryParams(ECC_WorldStatic)) ? Hit.ImpactPoint.Z : Ground.Z;
+		};
+		UE_LOG(LogHoamatTogether, Display, TEXT("Lending: place %d taken: %s, facing %.0f, kind %d, ground rises %.1f degrees ahead and %.1f to the left"), i, *Ground.ToCompactString(), Facing.Yaw, int32(Kind),
+			FMath::RadiansToDegrees(FMath::Atan2(Height(120, 0) - Height(-120, 0), 240.)), FMath::RadiansToDegrees(FMath::Atan2(Height(0, -90) - Height(0, 90), 180.)));
+		Taken.Add(Ground);
+	}
+#endif
+	return FHoamatParking::Find(World, Data, Wish, Ground, Facing);
 }
 
 TUniquePtr<FTogetherLink> MakeTasksLink(UHoamatTogetherSubsystem& Hub)

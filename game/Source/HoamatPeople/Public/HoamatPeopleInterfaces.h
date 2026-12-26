@@ -91,6 +91,10 @@ public:
 	virtual FPeopleMove Get(int32 Person) const = 0;
 	/** Where somebody is after a part of the way, for persons without a body */
 	virtual FVector2D OnTheWay(const FVector2D& From, const FVector2D& To, EPeopleWay Way, float Part) const = 0;
+	/** True if Start follows real ways. Then nobody appears in between while the way is not known. */
+	virtual bool HasWays() const { return false; }
+	/** The way that Start would take on foot, with both ends. False if there is none. Costs a search. */
+	virtual bool Route(const FVector& From, const FVector& To, TArray<FVector>& Points) const { return false; }
 	virtual void Tick(float Seconds) = 0;
 };
 
