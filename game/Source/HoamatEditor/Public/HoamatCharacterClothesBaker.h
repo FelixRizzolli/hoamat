@@ -39,8 +39,8 @@ public:
 	static bool Calm(USkeletalMesh* Mesh, USkeletalMesh* Source, const TArray<float>& Loose, float Sigma);
 
 	/**
-	 * After Follow, for hard things like glasses: the points of one group only move and grow together, as fitted
-	 * to their offsets; Weights says which points must stay in place. Group -1 is left alone.
+	 * After Follow, for hard things like glasses: the points of one group only move, grow and turn together, as
+	 * fitted to their offsets; Weights says which points must stay in place. Group -1 is left alone.
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Hoamat")
 	static bool Stiffen(USkeletalMesh* Mesh, const TArray<int32>& Groups, const TArray<float>& Weights);

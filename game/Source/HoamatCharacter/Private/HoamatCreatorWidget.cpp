@@ -637,8 +637,11 @@ void SHoamatCreatorWidget::BuildEntryTitle(const FHoamatEntry& Entry)
 
 TSharedPtr<FSlateBrush> SHoamatCreatorWidget::Thumb(FName Entry, FName Option)
 {
-	const FString File = FPaths::ProjectContentDir() / TEXT("Hoamat/Characters/Catalog/Thumbs")
-		/ Entry.ToString() / Option.ToString() + TEXT(".png");
+	const FString Folder = FPaths::ProjectContentDir() / TEXT("Hoamat/Characters/Catalog/Thumbs") / Entry.ToString();
+	const FString Name = Option.ToString() + TEXT(".png");
+	// pictures that differ between the people, like the faces, lie in a folder of their person
+	const FString Own = Folder / Model->PersonId().ToString() / Name;
+	const FString File = FPaths::FileExists(Own) ? Own : Folder / Name;
 	if (const TSharedPtr<FSlateBrush>* Known = Thumbs.Find(File))
 	{
 		return *Known;

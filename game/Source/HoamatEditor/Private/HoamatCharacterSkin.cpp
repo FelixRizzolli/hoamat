@@ -480,23 +480,35 @@ return float4(gold - gone, steel * (1 - gone), shine, shadow * (1 - gone));
 				UE_LOG(LogTemp, Error, TEXT("CHARACTER teeth: no tooth found at %.3f"), Tooth.From);
 				continue;
 			}
-			TSet<int32> Crown = { Tip };
-			TArray<int32> Open = { Tip };
-			while (Open.Num())
+			TSet<int32> Crown;
+			// the gum line is a hollow. On some heads it is so shallow that the fill runs past it: then ask for
+			// less of a hollow, and do not leave the column of this tooth in the texture
+			for (const float Hollow : { 22.f, 17.f, 12.f, 8.f })
 			{
-				const int32 T = Open.Pop();
-				for (int32 Side = 0; Side < 3; ++Side)
+				const bool bColumn = Hollow < 22.f;
+				Crown = { Tip };
+				TArray<int32> Open = { Tip };
+				while (Open.Num())
 				{
-					for (const int32 Next : Edges[Edge(Point[Teeth.Triangles[T * 3 + Side]], Point[Teeth.Triangles[T * 3 + (Side + 1) % 3]])])
+					const int32 T = Open.Pop();
+					for (int32 Side = 0; Side < 3; ++Side)
 					{
-						const bool bHollow = FVector3f::DotProduct(Centres[Next] - Centres[T], Normals[T]) > 0
-							&& FVector3f::DotProduct(Normals[T], Normals[Next]) < FMath::Cos(FMath::DegreesToRadians(22.f));
-						if (!bHollow && !Crown.Contains(Next))
+						for (const int32 Next : Edges[Edge(Point[Teeth.Triangles[T * 3 + Side]], Point[Teeth.Triangles[T * 3 + (Side + 1) % 3]])])
 						{
-							Crown.Add(Next);
-							Open.Add(Next);
+							const bool bHollow = FVector3f::DotProduct(Centres[Next] - Centres[T], Normals[T]) > 0
+								&& FVector3f::DotProduct(Normals[T], Normals[Next]) < FMath::Cos(FMath::DegreesToRadians(Hollow));
+							const bool bOutside = bColumn && (Middles[Next].X < Tooth.From - 0.004f || Middles[Next].X > Tooth.To + 0.004f);
+							if (!bHollow && !bOutside && !Crown.Contains(Next))
+							{
+								Crown.Add(Next);
+								Open.Add(Next);
+							}
 						}
 					}
+				}
+				if (Crown.Num() <= 500)
+				{
+					break;
 				}
 			}
 			UE_LOG(LogTemp, Display, TEXT("CHARACTER teeth: crown at %.3f has %d triangles"), Tooth.From, Crown.Num());

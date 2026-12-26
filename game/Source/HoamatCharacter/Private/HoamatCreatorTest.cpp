@@ -829,7 +829,7 @@ void FHoamatCreatorDriver::BuildSculpt()
 	Add([this] { Widget->SetPage(TEXT("face")); }, 10);
 	Add([this] { Model->SetSymmetric(false); }, 320);
 	Hover(TEXT("FACIAL_L_LipCorner1"), TEXT("mouth_corner"));
-	Drag([At] { return At(TEXT("FACIAL_L_LipCorner1")); }, [] { return FVector2D(0, -30); }, TEXT("front_corner"));
+	Drag([At] { return At(TEXT("FACIAL_L_LipCorner1")); }, [] { return FVector2D(0, -60); }, TEXT("front_corner"));
 	Add([this, Value]
 	{
 		const float Left = Value(TEXT("face_mouth_corners"));
