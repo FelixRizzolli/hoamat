@@ -1353,7 +1353,8 @@ namespace HoamatTraffic
 		}
 		const float Way = Gap + KindOf(O).Length + Kind.Length + 9;
 		const float Mean = FMath::Max((FMath::Max(V.Speed, O.Speed) + Fast) / 2 - O.Speed, 2.f);
-		const float Seconds = Way / Mean + 1.5f;
+		// going back into the lane takes the last three seconds
+		const float Seconds = Way / Mean + 3.0f;
 		const float Distance = Way + O.Speed * Seconds;
 		const float Open = Net.PointBefore(LaneOf(V), V.S).Open * 4.f;
 		if (Distance > Open || !IsOncomingFree(V, Distance, Seconds))
