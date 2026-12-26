@@ -1132,7 +1132,7 @@ void UHoamatSkinPart::Layers(AHoamatCharacter& Character, const FHoamatLook& Loo
 		FHoamatSkinMark Shade;
 		Shade.Picture = TEXT("stubble_region");
 		Shade.Ink = FMath::Lerp(Skin * FLinearColor(0.2f, 0.25f, 0.32f), Character.GetColour(TEXT("skin_stubble_colour")), 0.3f);
-		Shade.Strength = Stubble * 0.82f;
+		Shade.Strength = Stubble * 0.36f;
 		Shade.Where = RoundHead(Anchors, 1.5, 5.0, 2.6);
 		Marks.Add(Shade);
 
