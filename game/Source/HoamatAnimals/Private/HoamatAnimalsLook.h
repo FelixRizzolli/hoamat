@@ -30,5 +30,13 @@ private:
 	FVector From = FVector::ZeroVector;
 	float Inside = 0, Longest = 0, InsideNow = 0, Nearest = 1000, HeldUp = 0, HeldUpNow = 0;
 	void Compare(class UHoamatAnimalsSubsystem& Animals, float DeltaTime);
+	UPROPERTY(Transient)
+	TObjectPtr<class APawn> Vehicle;
+	int32 Target = 0;
+	float Fastest = 0, AtImpact = 0, Slowest = 1000, Highest = 0, Tilt = 0, Closest = 1000;
+	int32 Bumped = 0;
+	UFUNCTION()
+	void OnAnimal(const struct FHoamatAnimalEvent& Event);
+	void DriveInto(class UHoamatAnimalsSubsystem& Animals, const struct FAnimalHerd& Herd, float DeltaTime, float Kmh, float Start);
 	void WalkThrough(class UHoamatAnimalsSubsystem& Animals, const struct FAnimalHerd& Herd, float DeltaTime, bool bSprint);
 };

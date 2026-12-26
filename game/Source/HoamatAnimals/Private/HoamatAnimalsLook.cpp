@@ -6,6 +6,7 @@
 #include "GameFramework/Character.h"
 #include "HAL/IConsoleManager.h"
 #include "Camera/CameraComponent.h"
+#include "Components/PrimitiveComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -38,6 +39,8 @@ namespace
 		bool bCompare = false;
 		/** A person walks (1) or runs (2) through the herd */
 		int32 Walk = 0;
+		/** The Golf drives into the middle one at this speed, km/h */
+		float Drive = 0;
 	};
 	const FShot Shots[] = {
 		{ TEXT("cows"), TEXT("cow"), 11, 14, false }, { TEXT("goats"), TEXT("goats_obexer"), 11, 11, false }, { TEXT("castelfeder"), TEXT("castelfeder_sheep"), 16, 10, false },
@@ -46,6 +49,7 @@ namespace
 		{ TEXT("cows_low"), TEXT("cow"), 16, 17, false, 0, 45, 0.13f, true }, { TEXT("cows_100"), TEXT("cow"), 11, 100, false, 0, 45, 0.13f, true }, { TEXT("cows_far"), TEXT("cow"), 11, 75, false, 0, 22 }, { TEXT("cow_motions_1"), TEXT("cow"), 11, 11, false, 1 }, { TEXT("cow_motions_2"), TEXT("cow"), 11, 11, false, 2 },
 		{ TEXT("cow_breeds"), TEXT("cow"), 11, 5, false, 3, 70 },
 		{ TEXT("cow_walk"), TEXT("cow"), 11, 14, false, 0, 90, 0.35f, false, 1 }, { TEXT("cow_sprint"), TEXT("cow"), 11, 14, false, 0, 90, 0.35f, false, 2 },
+		{ TEXT("cow_golf_30"), TEXT("cow"), 11, 22, false, 0, 90, 0.35f, false, 0, 30 }, { TEXT("cow_golf_20"), TEXT("cow"), 11, 15, false, 0, 90, 0.35f, false, 0, 20 },
 	};
 
 	/** Puts cows on a floor in the air, all in the middle of their motion */
@@ -86,6 +90,91 @@ void UHoamatAnimalsLook::Compare(UHoamatAnimalsSubsystem& Animals, float DeltaTi
 		Cost[Kind][0] += 1;
 		Cost[Kind][1] += DeltaTime * 1000;
 		Cost[Kind][2] += FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles());
+	}
+}
+
+void UHoamatAnimalsLook::OnAnimal(const FHoamatAnimalEvent& Event)
+{
+	Bumped += Event.What == EHoamatAnimalEvent::Bumped;
+}
+
+/** The real Golf on the real meadow, with the driver's foot on the throttle all the time */
+void UHoamatAnimalsLook::DriveInto(UHoamatAnimalsSubsystem& Animals, const FAnimalHerd& Herd, float DeltaTime, float Kmh, float Start)
+{
+	const auto Ground = [&](const FVector& At, FVector& Out)
+	{
+		FHitResult Hit;
+		const bool bHit = GetWorld()->LineTraceSingleByObjectType(Hit, At + FVector(0, 0, 3000), At - FVector(0, 0, 3000), FCollisionObjectQueryParams(ECC_WorldStatic));
+		Out = Hit.ImpactPoint;
+		return bHit;
+	};
+	const auto Tell = [&](const TCHAR* Name, float Value)
+	{
+		if (UFunction* Function = Vehicle->FindFunction(Name))
+		{
+			struct { float Value; } Values = { Value };
+			Vehicle->ProcessEvent(Function, &Values);
+		}
+	};
+	FVector Floor;
+	if (!Vehicle)
+	{
+		// the one nearest to the middle of the herd
+		for (int32 i = 0; i < Herd.Animals.Num(); ++i)
+		{
+			const auto Off = [&](int32 k) { return FVector2D::Distance(Herd.Animals[k].At * 100, FVector2D(From.X + Start * 100, From.Y)); };
+			Target = i == 0 || Off(i) < Off(Target) ? i : Target;
+		}
+		const FAnimal& Cow = Herd.Animals[Target];
+		UClass* Kind = LoadClass<APawn>(nullptr, TEXT("/Script/HoamatVehicles.HoamatVehicle"));
+		UObject* Data = LoadObject<UObject>(nullptr, TEXT("/Game/Hoamat/Vehicles/Golf/DA_Golf.DA_Golf"));
+		FObjectProperty* Field = Kind ? FindFProperty<FObjectProperty>(Kind, TEXT("Data")) : nullptr;
+		if (!Data || !Field || !Ground(FVector(Cow.At.X * 100 - Start * 100, Cow.At.Y * 100, Cow.Up * 100), Floor))
+		{
+			return;
+		}
+		const FTransform Place(FRotator::ZeroRotator, Floor + FVector(0, 0, 60));
+		Vehicle = GetWorld()->SpawnActorDeferred<APawn>(Kind, Place, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+		Field->SetObjectPropertyValue_InContainer(Vehicle, Data);
+		Vehicle->FinishSpawning(Place);
+		if (UFunction* Function = Vehicle->FindFunction(TEXT("PlaceOnGround")))
+		{
+			struct { FVector Ground; FRotator Facing; } Values = { Floor, FRotator::ZeroRotator };
+			Vehicle->ProcessEvent(Function, &Values);
+		}
+		GetWorld()->GetFirstPlayerController()->Possess(Vehicle);
+		if (UPrimitiveComponent* Root = Cast<UPrimitiveComponent>(Vehicle->GetRootComponent()))
+		{
+			Root->SetPhysicsLinearVelocity(FVector(Kmh / 0.036, 0, 0));
+		}
+		From = Vehicle->GetActorLocation();
+		Animals.OnAnimalEvent.AddUniqueDynamic(this, &UHoamatAnimalsLook::OnAnimal);
+	}
+	const FVector At = Vehicle->GetActorLocation();
+	const float Speed = float(Vehicle->GetVelocity().Size() * 0.036);
+	Tell(TEXT("SetThrottle"), Speed < Kmh ? 0.6f : 0.f);
+	Camera->SetActorLocationAndRotation(At + FVector(-500, -520, 330), FRotator(-20, 42, 0));
+	Fastest = FMath::Max(Fastest, Speed);
+	bool bInside = false;
+	const FVector Front = Vehicle->GetActorForwardVector(), Right = Vehicle->GetActorRightVector();
+	for (const FAnimal& Animal : Herd.Animals)
+	{
+		const FVector Off = FVector(Animal.At.X * 100, Animal.At.Y * 100, At.Z) - At;
+		const float Along = float(FMath::Abs(Off | Front)), Side = float(FMath::Abs(Off | Right));
+		Closest = FMath::Min(Closest, float(Off.Size2D()) / 100);
+		bInside = bInside || (Along < 190 && Side < 80 && Animal.Lift < 0.3f);
+	}
+	if (Closest < 3.5f)
+	{
+		AtImpact = AtImpact == 0 ? Speed : AtImpact;
+		Slowest = FMath::Min(Slowest, Speed);
+	}
+	InsideNow = bInside ? InsideNow + DeltaTime : 0;
+	Longest = FMath::Max(Longest, InsideNow);
+	Tilt = FMath::Max(Tilt, float(FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Vehicle->GetActorUpVector().Z, -1., 1.)))));
+	if (Ground(At, Floor))
+	{
+		Highest = FMath::Max(Highest, float(At.Z - Floor.Z));
 	}
 }
 
@@ -287,11 +376,23 @@ void UHoamatAnimalsLook::Tick(float DeltaTime)
 			Walker->Destroy();
 			Walker = nullptr;
 		}
+		if (Vehicle)
+		{
+			Vehicle->Destroy();
+			Vehicle = nullptr;
+		}
+		Fastest = AtImpact = Highest = Tilt = 0;
+		Slowest = Closest = 1000;
+		Bumped = 0;
 		bPlaced = true;
 	}
 	if (Herd && Now.Walk)
 	{
 		WalkThrough(*Animals, *Herd, DeltaTime, Now.Walk == 2);
+	}
+	if (Herd && Now.Drive > 0)
+	{
+		DriveInto(*Animals, *Herd, DeltaTime, Now.Drive, Now.Far);
 	}
 	if (Now.bCompare && Time > 16)
 	{
@@ -309,7 +410,7 @@ void UHoamatAnimalsLook::Tick(float DeltaTime)
 			Herd ? *Herd->Animals[0].At.ToString() : TEXT("-"), Herd ? int32(Herd->Animals[0].Pose) : -1);
 		bTaken = true;
 	}
-	if (Time > (Now.bCompare ? 41 : Now.Walk ? 12 + 30 / Now.Walk : 16))
+	if (Time > (Now.bCompare ? 41 : Now.Walk ? 12 + 30 / Now.Walk : Now.Drive > 0 ? 24 : 16))
 	{
 		if (Now.bCompare)
 		{
@@ -317,6 +418,11 @@ void UHoamatAnimalsLook::Tick(float DeltaTime)
 			{
 				UE_LOG(LogTemp, Display, TEXT("HOAMAT %s %s: frame %.2f ms, graphics card %.2f ms, %.0f frames"), Now.Name, i == 0 ? TEXT("with the models") : i == 1 ? TEXT("with stand-ins") : TEXT("without animals"), Cost[i][1] / FMath::Max(1., Cost[i][0]), Cost[i][2] / FMath::Max(1., Cost[i][0]), Cost[i][0]);
 			}
+		}
+		if (Now.Drive > 0)
+		{
+			UE_LOG(LogTemp, Display, TEXT("HOAMAT %s: %s, %.0f m of way, nearest cow %.1f m, there %.0f km/h, then at least %.0f, never more than %.0f km/h, %d thrown clear, a cow in the car for %.2f s, highest %.2f m, tilt %.0f degrees"), Now.Name, Vehicle ? TEXT("the Golf") : TEXT("NO GOLF"),
+				Vehicle ? FVector::Dist2D(From, Vehicle->GetActorLocation()) / 100 : 0., Closest, AtImpact, Slowest, Fastest, Bumped, Longest, Highest / 100, Tilt);
 		}
 		if (Now.Walk)
 		{
