@@ -9,6 +9,9 @@ DECLARE_LOG_CATEGORY_EXTERN(LogHoamatTogether, Log, All);
 /** Stands on a vehicle while its driver holds the horn */
 inline const FName TogetherHornTag = TEXT("HornOn");
 
+/** Stands on a thing of a job, with its number in ITaskWorld */
+inline FName TogetherThingTag(int32 Handle) { return FName(TEXT("Thing|") + FString::FromInt(Handle)); }
+
 /** Stands on a vehicle that a job has lent, so that the job finds it again in a saved game */
 inline FName TogetherLentTag(FName Task, FName Wanted) { return FName(TEXT("Lent|") + Task.ToString() + TEXT("|") + Wanted.ToString()); }
 

@@ -73,8 +73,9 @@ void UHoamatAllJobsTest::Remark(const FString& What)
 
 void UHoamatAllJobsTest::Finish()
 {
+	Note(FString::Printf(TEXT("%s %d things were looked at, %d are not where the marker says or cannot be reached on foot"), WrongPlaces == 0 ? TEXT("ok    ") : TEXT("BROKEN"), Looked.Num(), WrongPlaces));
 	Note(FString::Printf(TEXT("%d jobs and stories: %d can be finished, %d of these with remarks; %d cannot"), Jobs.Num(), Good, WithRemarks, Jobs.Num() - Good));
-	FPlatformMisc::RequestExitWithStatus(false, Jobs.Num() > 0 && Good == Jobs.Num() && !bFallFault ? 0 : 1);
+	FPlatformMisc::RequestExitWithStatus(false, Jobs.Num() > 0 && Good == Jobs.Num() && !bFallFault && WrongPlaces == 0 ? 0 : 1);
 	ReportFile.Reset();
 }
 
@@ -307,6 +308,77 @@ void UHoamatAllJobsTest::Over(FName Id, bool bDone, const FString& Why)
 	Seconds = 0;
 }
 
+bool UHoamatAllJobsTest::CanWalkTo(const FVector& Thing) const
+{
+	constexpr float Pace = 50, From = 600, Reach = 110;
+	/** A step a person gets up, and what he can walk up on a metre, cm */
+	constexpr float Step = 45, Rise = 73;
+	const UHoamatTogetherSubsystem* Hub = UHoamatTogetherSubsystem::Get(this);
+	const FCollisionQueryParams Query(NAME_None, false, Me.Get());
+	for (int32 Angle = 0; Angle < 360; Angle += 45)
+	{
+		const FVector2D Way(FRotator(0, Angle, 0).Vector());
+		TArray<FVector> Feet;
+		bool bFree = true;
+		for (float Away = From; bFree && Away >= Reach; Away -= Pace)
+		{
+			FVector Ground = FVector::ZeroVector;
+			bFree = Hub->FindGround(FVector2D(Thing) + Way * Away, Ground, Me.Get());
+			if (bFree && Feet.Num() > 0)
+			{
+				const FVector Last = Feet.Last();
+				const FVector Up(0, 0, 105);
+				FHitResult Hit;
+				bFree = Ground.Z - Last.Z < Step && Last.Z - Ground.Z < 150 && (Feet.Num() < 2 || Ground.Z - Feet[Feet.Num() - 2].Z < Rise)
+					&& !Me->GetWorld()->SweepSingleByChannel(Hit, Last + Up, Ground + Up, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeSphere(35), Query);
+			}
+			Feet.Add(Ground);
+		}
+		if (bFree && FMath::Abs(Feet.Last().Z - Thing.Z) < 100)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void UHoamatAllJobsTest::LookAtThings(const FTaskRun& Run, const FTaskStepRun& On, const FString& Where)
+{
+	const TArray<FHoamatTaskView> Views = Tasks()->GetTasks();
+	const FHoamatTaskView* View = Views.FindByPredicate([&Run](const FHoamatTaskView& One) { return One.Id == Run.Def->Id; });
+	const UHoamatTogetherSubsystem* Hub = UHoamatTogetherSubsystem::Get(this);
+	for (const int32 Handle : On.Handles)
+	{
+		if (Handle <= 0 || Looked.Contains(Handle) || !View)
+		{
+			continue;
+		}
+		for (TActorIterator<AActor> It(Me->GetWorld()); It; ++It)
+		{
+			// it is hidden until the ground is loaded
+			if (!It->ActorHasTag(TogetherThingTag(Handle)) || It->IsHidden() || !Hub->IsGroundLoaded(FVector2D(It->GetActorLocation())))
+			{
+				continue;
+			}
+			Looked.Add(Handle);
+			const FVector2D Thing(It->GetActorLocation());
+			double Off = UE_BIG_NUMBER;
+			for (const FVector2D& Marker : View->Locations)
+			{
+				Off = FMath::Min(Off, FVector2D::Distance(Marker, Thing) / 100);
+			}
+			FVector Ground;
+			const bool bReach = Hub->FindGround(Thing, Ground, *It) && CanWalkTo(Ground);
+			if (Off >= 1 || !bReach)
+			{
+				++WrongPlaces;
+				Note(FString::Printf(TEXT("BROKEN %s, %s: thing %d at (%.0f, %.0f), nearest marker %.1f m away, %s"), *Run.Def->Id.ToString(), *Where, Handle, Thing.X / 100, Thing.Y / 100, Off < UE_BIG_NUMBER ? Off : -1., bReach ? TEXT("can be reached") : TEXT("CANNOT be reached on foot")));
+			}
+			break;
+		}
+	}
+}
+
 void UHoamatAllJobsTest::Act(const FTaskRun& Run, const FTaskStep& Step, const FTaskStepRun& On, float DeltaSeconds)
 {
 	UHoamatTasksSubsystem* Jobs1 = Tasks();
@@ -322,6 +394,10 @@ void UHoamatAllJobsTest::Act(const FTaskRun& Run, const FTaskStep& Step, const F
 		Fault(Where + TEXT(": this place does not exist"));
 	}
 	ITaskWorld& World = Jobs1->GetRunnerWorld();
+	if (bGround && SincePut > 0.3f)
+	{
+		LookAtThings(Run, On, Where);
+	}
 
 	// the nearest thing to use
 	int32 Handle = 0;

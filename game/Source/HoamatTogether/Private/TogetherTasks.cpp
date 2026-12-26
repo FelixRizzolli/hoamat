@@ -494,6 +494,7 @@ namespace
 			}
 			const bool bAlive = Thing.Prop.Behaviour == TEXT("visitor") || Thing.Prop.Behaviour == TEXT("lead") || Thing.Prop.Behaviour == TEXT("flee");
 			AActor* New = Hub.GetWorld()->SpawnActor<AActor>();
+			New->Tags.Add(TogetherThingTag(Handle));
 			UStaticMeshComponent* Mesh = NewObject<UStaticMeshComponent>(New, TEXT("Thing"));
 			Mesh->SetMobility(EComponentMobility::Movable);
 			if (UStaticMesh* Model = ThingMesh(Thing.Prop.What))

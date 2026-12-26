@@ -63,6 +63,12 @@ private:
 	bool bCarFell = false;
 	bool bSlid = false;
 	bool bFallFault = false;
+	/** Things whose place has been looked at, and how many of them are not where the marker says or cannot be reached */
+	TSet<int32> Looked;
+	int32 WrongPlaces = 0;
+	void LookAtThings(const FTaskRun& Run, const FTaskStepRun& On, const FString& Where);
+	/** Whether a person gets there on foot from any side, over the last metres */
+	bool CanWalkTo(const FVector& Thing) const;
 	void Drop();
 	/** Places on a meadow, and their slope in degrees as Z */
 	TArray<FVector> Slopes;
