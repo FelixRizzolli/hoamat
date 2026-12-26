@@ -210,6 +210,8 @@ class Survey:
                 l['swing'] = min(style['verticalSmoothing'][l['name_cls']], SWING)
         for l in lines:
             l['tilt'], l['usual_width'] = np.zeros(len(l['p'])), float(l['width'])
+            # gives its height to the other roads of its class, even to wider ones
+            l['leads'] = next((o for o in style.get('leads', []) if np.hypot(*(l['p'] - o['at']).T).min() < 1), None)
             if l['survey'] is None:
                 continue
             r = self.roads[l['survey']]

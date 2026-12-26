@@ -125,6 +125,16 @@ def lower(G, area, source, survey, cfg, lines_on):
     return G, pieces, np.concatenate(walls) if walls else np.zeros((0, 4))
 
 
+def beside_leads(G, area, style):
+    """The ground follows where a road gives its height to a junction; below_asphalt takes back what is too much."""
+    G = G.copy()
+    for o in style.get('leads', []):
+        r, c = np.mgrid[:G.shape[0], :G.shape[1]]
+        x, z, reach, up = o['ground']
+        G[np.hypot(area['x0'] + c * area['cell'] - x, area['z0'] + r * area['cell'] - z) < reach] += up
+    return G
+
+
 def below_asphalt(G, area, tiles, origin, holes, gap=.02, most=.8):
     """Terrain points lowered as little as possible, so that no triangle of the ground comes through asphalt or pavement.
 

@@ -364,6 +364,7 @@ def build(area, survey=None, distant=True):
         survey.finish(tiles, origin)
         ends = collections.Counter(tuple(np.round(l['p'][k], 1)) for l in lines if l['cls'] not in (roadnet.RIVER, 'rail') for k in (0, -1))
         measured_steps.level(tiles, origin, np.array([at for at, n in ends.items() if n > 2]))
+        G = measured_walls.beside_leads(G, area, style)
         G = measured_walls.below_asphalt(G, area, tiles, origin, holes)
         G = measured_portals.under_cover(G, holes, cover)
         measured_portals.skirts(tiles, origin, G, holes, lines, portals, area, style)
