@@ -366,7 +366,10 @@ void SHoamatUiRoot::WatchDrive(float Delta)
 	const double Way = FVector2D::Distance(FVector2D(Drive.Location), FVector2D(GradeAt)) / 100;
 	// put somewhere else, or in the air: that is no road
 	const double Rise = FMath::Abs(Drive.Location.Z - GradeAt.Z) / 100;
-	if (Way > 200 || Rise > FMath::Max(3., Way * 0.6))
+	// further in one picture than the speed allows, even if the picture took half a second
+	const double Hop = FVector::Distance(Drive.Location, WasAt) / 100;
+	WasAt = Drive.Location;
+	if (Way > 200 || Rise > FMath::Max(3., Way * 0.6) || Hop > 4 + FMath::Abs(Drive.Kmh) / 3.6 * 0.5)
 	{
 		GradeAt = Drive.Location;
 		Grade = 0;

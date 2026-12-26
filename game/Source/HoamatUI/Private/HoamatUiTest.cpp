@@ -1160,6 +1160,38 @@ void FHoamatUiTest::BuildTest()
 		Check(Ui->GetTargets().IsEmpty() && Root().GetMapView().Targets.IsEmpty(), TEXT("all targets are taken away"));
 	});
 
+	// --- the grade in the display
+	const TSharedRef<FVector> Street = MakeShared<FVector>();
+	Add([this, Street] { *Street = Place; Place += FVector(100000, 0, 0); });
+	const auto Drive = [this](const FVector& Step)
+	{
+		for (int32 Index = 0; Index < 60; ++Index)
+		{
+			Add([this, Step] { Place += Step; }, 1);
+		}
+	};
+	const auto Grade = [this](float Want, float Room, const TCHAR* What)
+	{
+		Add([this, Want, Room, What] { Check(FMath::IsNearlyEqual(Root().GetGrade(), Want, Room), FString::Printf(TEXT("the grade %s: %.0f %%"), What, Root().GetGrade())); });
+	};
+	// 2 m in each picture, to where the car looks
+	const FVector Forward = FRotator(0, 120, 0).Vector() * 200;
+	Drive(Forward + FVector(0, 0, 24));
+	Grade(12, 1, TEXT("on a road that climbs 12 %"));
+	Add([this] { Place += FVector(0, 0, 3100); });
+	Grade(0, 0.1f, TEXT("when lifted into the air"));
+	// held 31 m above a square, then put on it 10 m further: without the check that shows 150 %
+	Add([this] { Place += FVector(900, 500, -3100); });
+	Grade(0, 0.1f, TEXT("when put down from the air"));
+	Drive(Forward + FVector(0, 0, 50));
+	Grade(25, 1, TEXT("on a steep road after that"));
+	// by its slope alone this could be a road
+	Add([this] { Place += FVector(6000, 0, 1800); });
+	Grade(0, 0.1f, TEXT("after a jump of 60 m"));
+	Drive(Forward - FVector(0, 0, 16));
+	Grade(-8, 1, TEXT("downhill"));
+	Add([this, Street] { Place = *Street; });
+
 	// --- garage, saving without a vehicle, photo, end
 	Add([this] { Root().Open(EHoamatScreen::Garage); });
 	CheckReach(TEXT("garage"));

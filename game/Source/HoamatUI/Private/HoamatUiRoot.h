@@ -97,6 +97,7 @@ public:
 	TArray<FString> ItemIds() const;
 	void FocusItem(const FString& Id);
 	void SetDusk(float To) { Dusk = To; }
+	float GetGrade() const { return Grade; }
 	bool IsPhotoHidden() const { return bPhotoHidden; }
 
 private:
@@ -195,8 +196,8 @@ private:
 	float NearAge = 1;
 	FHoamatMap::FNearest Near;
 	float Grade = 0;
-	double GradeHeight = 0;
 	FVector GradeAt = FVector::ZeroVector;
+	FVector WasAt = FVector::ZeroVector;
 	double SaveShown = 0;
 	double SaveEnded = 0;
 	bool bSaveOk = true;
