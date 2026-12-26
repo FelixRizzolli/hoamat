@@ -323,10 +323,8 @@ void AHoamatSky::TakeLevel(ULevel* InLevel)
 			else if (USpotLightComponent* Lamp = Actor->ActorHasTag(PropTag) ? Cast<USpotLightComponent>(Component) : nullptr)
 			{
 				DimLamp(*Lamp);
-				if (!bLampsShown)
-				{
-					Lamp->SetVisibility(false);
-				}
+				// a level that was away comes back as it was, perhaps with its lamps off since the day
+				Lamp->SetVisibility(bLampsShown);
 			}
 		}
 	}
