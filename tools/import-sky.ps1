@@ -3,6 +3,8 @@
 #   tools\import-sky.ps1                     everything; or one of the parts: assets, materials, copies
 param([string]$Engine = '', [string]$Parts = 'assets materials copies', [int]$Minutes = 40)
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\jobs\queue.ps1"
+Join-Queue 'import' $PSCommandPath $PSBoundParameters
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
     $Engine = (Get-ItemProperty 'HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds' -ErrorAction SilentlyContinue).'5.9'

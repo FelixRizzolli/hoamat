@@ -34,6 +34,6 @@ function Join-Queue([string]$Kind, [string]$Path, $Bound) {
         if ($key -in 'Map', 'Area', 'Person', 'Runs') { $name += "$key=$(("$value" -split '[/\\:]')[-1])" }
         elseif ($key -notin 'Engine', 'Python', 'Minutes', 'MaxMinutes', 'TimeoutMinutes', 'Seconds', 'Name') { $name += $key }
     }
-    Invoke-Queue $Kind ($name -join ' ') $name[0] (Split-Path (Split-Path $Path)) ($command + $rest)
+    Invoke-Queue $Kind ($name -join ' ') $name[0] (Split-Path (Split-Path $PSScriptRoot)) ($command + $rest)
     exit $LASTEXITCODE
 }

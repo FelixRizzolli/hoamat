@@ -1,6 +1,8 @@
 # Imports the things of the jobs (crates, sacks, barrels) from assets\job-things. No map is changed.
 param([int]$Seconds = 240, [string]$Engine = 'C:\Users\elisa\Epic Games\UE_5.9')
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\..\..\jobs\queue.ps1"
+Join-Queue 'import' $PSCommandPath $PSBoundParameters
 $root = Split-Path (Split-Path (Split-Path $PSScriptRoot))
 $folder = (Resolve-Path "$root\assets\job-things").Path
 $env:HOAMAT_THINGS = $folder -replace '\\', '/'

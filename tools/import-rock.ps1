@@ -4,6 +4,8 @@
 # -Test -Map <map> takes pictures and measures frame times and collision instead (build\<area>\rock\test).
 param([string]$Area = 'auer-montan', [string]$Engine = '', [switch]$Test, [string]$Map = '', [switch]$Ground, [int]$Minutes = 9)
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\jobs\queue.ps1"
+Join-Queue $(if ($Test) { 'render' } else { 'import' }) $PSCommandPath $PSBoundParameters
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
     $Engine = (Get-ItemProperty 'HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds' -ErrorAction SilentlyContinue).'5.9'

@@ -5,6 +5,8 @@
 # Needs a clean worktree, a built HoamatEditor target and the LFS files. Results in build\main-test.
 param([int]$Minutes = 4, [string]$Engine = '')
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\jobs\queue.ps1"
+Join-Queue 'render' $PSCommandPath $PSBoundParameters
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
     $Engine = (Get-ItemProperty 'HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds' -ErrorAction SilentlyContinue).'5.9'

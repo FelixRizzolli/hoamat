@@ -4,6 +4,8 @@
 # standing.csv and driving.csv. "-game" is the editor's build: it costs more than a packaged Development game.
 param([string]$Name = 'now', [int]$Minutes = 5, [string]$Engine = '')
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\jobs\queue.ps1"
+Join-Queue 'render' $PSCommandPath $PSBoundParameters
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
     $Engine = (Get-ItemProperty 'HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds' -ErrorAction SilentlyContinue).'5.9'

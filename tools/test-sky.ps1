@@ -5,6 +5,8 @@
 # Needs a built HoamatEditor target and the assets of tools\import-sky.ps1.
 param([string]$Engine = '', [string]$Pictures = '', [string]$Only = '', [int]$Minutes = 9)
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\jobs\queue.ps1"
+Join-Queue $(if ($Pictures) { 'render' } else { 'test' }) $PSCommandPath $PSBoundParameters
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
     $Engine = (Get-ItemProperty 'HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds' -ErrorAction SilentlyContinue).'5.9'

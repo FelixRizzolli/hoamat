@@ -3,6 +3,8 @@
 # The ways, the driving and the talks are not tested; for these see tools\test-jobs.ps1. Results in build\all-jobs.
 param([string]$Only = '', [string]$People = '', [int]$Minutes = 9, [string]$Engine = '')
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\jobs\queue.ps1"
+Join-Queue 'test' $PSCommandPath $PSBoundParameters
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
     $Engine = (Get-ItemProperty 'HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds' -ErrorAction SilentlyContinue).'5.9'

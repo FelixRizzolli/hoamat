@@ -6,6 +6,8 @@
 # The pictures are in build\physics-test. -Blind draws nothing, takes none and logs to build\physics-blind.
 param([string]$Engine = '', [string]$Only = '', [string]$Parts = '', [int]$Fps = 60, [switch]$Blind, [string]$Views = '', [int]$Minutes = 60)
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\jobs\queue.ps1"
+Join-Queue $(if ($Blind) { 'test' } else { 'render' }) $PSCommandPath $PSBoundParameters
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
     $Engine = (Get-ItemProperty 'HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds' -ErrorAction SilentlyContinue).'5.9'
