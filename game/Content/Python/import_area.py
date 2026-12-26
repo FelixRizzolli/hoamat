@@ -17,6 +17,8 @@ MATERIALS = ROOT + '/Materials'
 TAG = 'HoamatGenerated'
 LAMP_TAG = 'HoamatTunnelLamp'
 LAMP_LUMENS = 120000.     # bright enough for the camera's daylight exposure
+LAMP = {'mobility': unreal.ComponentMobility.MOVABLE, 'intensity_units': unreal.LightUnits.LUMENS, 'intensity': LAMP_LUMENS,
+        'attenuation_radius': 2200., 'cast_shadows': False, 'source_length': 150., 'max_draw_distance': 26000., 'max_distance_fade_range': 5000.}
 assets = unreal.EditorAssetLibrary
 
 
@@ -131,27 +133,66 @@ def set_exposure(actors):
             volume.set_editor_property('settings', s)
 
 
+def place(at):
+    return round(at.x), round(at.y), round(at.z)
+
+
+def old_lamps(actors):
+    """The tunnel lights of the last runs, also those that World Partition has not loaded."""
+    partition = unreal.WorldPartitionBlueprintLibrary
+    descs = partition.get_actor_descs()
+    if isinstance(descs, tuple):
+        descs = descs[-1]
+    ours = [d.guid for d in descs or [] if str(d.label).startswith('TunnelLight')]
+    if ours:
+        partition.load_actors(ours)
+    return sorted((a for a in actors.get_all_level_actors() if a.actor_has_tag(LAMP_TAG)), key=lambda a: a.get_path_name())
+
+
+def lamp_values(actor):
+    """What differs from a lamp as it should be"""
+    c = actor.get_component_by_class(unreal.PointLightComponent)
+    same = lambda a, b: abs(a - b) < .01 if isinstance(b, float) else a == b
+    return {key: value for key, value in LAMP.items() if not same(c.get_editor_property(key), value)}
+
+
+def sort_lamps(lamps, want):
+    """One lamp to keep for every wanted place, the best one, then the others with their twin, then those at no wanted place."""
+    keep, twins, odd = {}, [], []
+    for a in sorted(lamps, key=lambda a: len(lamp_values(a))):
+        at = place(a.get_actor_location())
+        if at not in want:
+            odd.append(a)
+        elif at in keep:
+            twins.append((a, keep[at]))
+        else:
+            keep[at] = a
+    return keep, twins, odd
+
+
 def tunnel_lights(actors, area):
-    """One light below every tunnel lamp, without shadows and only near the camera."""
-    old = [a for a in actors.get_all_level_actors() if a.actor_has_tag(LAMP_TAG)]
-    want = [unreal.Vector(x * 100, z * 100, y * 100 - 30) for x, y, z in area['tunnelLamps']]
-    place = lambda v: (round(v.x), round(v.y), round(v.z))
-    if sorted(place(a.get_actor_location()) for a in old) == sorted(map(place, want)):
-        return len(old)
-    for a in old:
+    """One light below every tunnel lamp, without shadows and only near the camera. What is right already stays as it is."""
+    want = {place(at): at for at in (unreal.Vector(x * 100, z * 100, y * 100 - 30) for x, y, z in area['tunnelLamps'])}
+    keep, twins, odd = sort_lamps(old_lamps(actors), want)
+    for a in [a for a, _ in twins] + odd:
         actors.destroy_actor(a)
+    new = 0
     for at in want:
-        a = actors.spawn_actor_from_class(unreal.PointLight, at)
+        a = keep.get(at)
+        wrong = lamp_values(a) if a else LAMP
+        if not a:
+            a = actors.spawn_actor_from_class(unreal.PointLight, want[at])
+            a.get_component_by_class(unreal.PointLightComponent).set_light_color(unreal.LinearColor(1, .84, .62, 1), False)
+            a.tags = [LAMP_TAG]
+            a.set_folder_path('Generated/TunnelLights')
+            a.set_actor_label('TunnelLight')
+            new += 1
+        elif wrong:
+            a.modify()
         c = a.get_component_by_class(unreal.PointLightComponent)
-        for key, value in (('mobility', unreal.ComponentMobility.MOVABLE), ('intensity_units', unreal.LightUnits.LUMENS),
-                           ('intensity', LAMP_LUMENS), ('attenuation_radius', 2200.), ('cast_shadows', False),
-                           ('source_length', 150.), ('max_draw_distance', 26000.), ('max_distance_fade_range', 5000.)):
+        for key, value in wrong.items():
             c.set_editor_property(key, value)
-        c.set_light_color(unreal.LinearColor(1, .84, .62, 1), False)
-        a.tags = [LAMP_TAG]
-        a.set_folder_path('Generated/TunnelLights')
-        a.set_actor_label('TunnelLight')
-    return len(area['tunnelLamps'])
+    return f'{len(want)}, {new} new, {len(twins)} double and {len(odd)} old ones removed'
 
 
 def run(source, only=None):

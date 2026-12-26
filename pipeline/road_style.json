@@ -2,6 +2,7 @@
   "step": 2.0,
   "lift": 0.15,
   "leads": [{"at": [-3648.3, 18604.8], "dip": 0.5, "length": 28, "ground": [-3651.1, 18605.2, 4, 0.32]}],
+  "passageLamps": [[-3729.9, 490.62, 19148.18], [-4186.73, 494.12, 20242.58]],
   "smoothing": {"length": 7.0, "tolerance": 0.5, "maxTolerance": 1.6},
   "filletRadius": 5.0,
   "pavement": {"classes": ["residential", "unclassified", "tertiary"], "width": 1.3, "kerb": 0.12, "builtUpShare": 0.3},

@@ -295,6 +295,12 @@ def build_parallel(builder, sites, tubes):
     return tiles, origin, lamps, gaps
 
 
+def passage_lamps(area, style):
+    """Lamps of short passages under a railway or a house, which are open roads in the data"""
+    x1, z1 = (area[k] + n * area['quads'] * area['cell'] for k, n in zip(('x0', 'z0'), area['components']))
+    return [p for p in style.get('passageLamps', []) if area['x0'] < p[0] < x1 and area['z0'] < p[2] < z1]
+
+
 def build(area, survey=None, distant=True):
     out = f"{BUILD}/{area['id']}"
     os.makedirs(out, exist_ok=True)
@@ -383,7 +389,7 @@ def build(area, survey=None, distant=True):
     start, towards = sites.start['at'], sites.start['towards']
     level = float(nd.map_coordinates(G, [[(start[1] - area['z0']) / area['cell']], [(start[0] - area['x0']) / area['cell']]], order=1)[0])
     with open(out + '/area.json', 'w') as f:
-        json.dump(dict(area, start=start, startTowards=towards, startHeight=round(level, 1), tunnelLamps=lamps, blocked=sites.outlines(), zCentre=CENTRE, zScale=ZSCALE, meshes=placed), f, indent=1)
+        json.dump(dict(area, start=start, startTowards=towards, startHeight=round(level, 1), tunnelLamps=lamps + passage_lamps(area, style), blocked=sites.outlines(), zCentre=CENTRE, zScale=ZSCALE, meshes=placed), f, indent=1)
     with open(out + '/roads.json', 'w', encoding='utf-8') as f:
         json.dump([road_entry(l, style, survey) for l in lines], f, ensure_ascii=False, separators=(',', ':'))
     km = collections.Counter()
