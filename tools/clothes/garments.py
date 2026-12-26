@@ -408,13 +408,18 @@ def collar(g, cloth, spec, neck):
             height, outward = body.heights(points)
             return points + outward * np.maximum(above - 0.1 - height, 0)[:, None]
 
-        fold = path + up * stand - out * 0.1
-        edge = lay(path + out * (leaf * 0.85)[:, None] + up * (0.6 - leaf * 0.45)[:, None], lift + 0.45)
-        roll = fold + out * 0.7 - up * 0.15
-        middle = lay(roll * 0.45 + edge * 0.55, lift + 0.85)
-        rows = [path, path + up * stand * 0.65 - out * 0.12, fold, fold + out * 0.35 + up * 0.28, roll, middle, edge]
+        # soft cloth: a low stand, a round fold, and leaves that sink onto the shirt with an uneven edge
+        low = stand * spec.get('soft', 0.7)
+        fold = path + up * low - out * 0.05
+        edge = lay(path + out * (leaf * 0.9)[:, None] + up * (0.3 - leaf * 0.55)[:, None], lift + 0.3)
+        edge += out * (0.22 * noise(edge, 3.0, 91))[:, None]
+        roll = fold + out * 0.95 - up * 0.2
+        middle = lay(roll * 0.5 + edge * 0.5, lift + 0.65)
+        # the edge turns under, so that the leaf has a body
+        under = edge - out * 0.45 - out * 0.1 * front[:, None] - up * 0.1
+        rows = [path, path + up * low * 0.65 - out * 0.1, fold, fold + out * 0.4 + up * 0.35, roll, middle, edge, under]
     piece_ = strip(g.body, rows, anchors, spec.get('collar_material', 'main'), 'collar')
-    g.add(piece_, rim=0.6, thickness=0.3)
+    g.add(piece_, rim=0.8, thickness=0.45)
 
 
 def hood(g, cloth, spec, neck):
