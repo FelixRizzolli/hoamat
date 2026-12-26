@@ -583,14 +583,20 @@ bool UHoamatJobTest::LendNext()
 		Done();
 		return false;
 	}
-	FHoamatParkingWish Wish;
-	Wish.Near = FVector(Near, 0);
-	FVector Ground = Wish.Near;
+	FVector Ground(Near, 0);
 	FRotator Facing;
 	const double Began = FPlatformTime::Seconds();
-	const EHoamatParking Found = FHoamatParking::Find(*GetGameInstance()->GetWorld(), *Car, Wish, Ground, Facing);
-	const TCHAR* Kinds[] = { TEXT("NO PLACE"), TEXT("good"), TEXT("FURTHER AWAY"), TEXT("ONLY ON THE ROAD") };
-	Check(Found != EHoamatParking::None, FString::Printf(TEXT("%s: %s, %.0f m away, %.1f ms"), *What, Kinds[int32(Found)], FVector2D::Distance(FVector2D(Ground), Near) / 100, (FPlatformTime::Seconds() - Began) * 1000));
+	const EHoamatParking Found = TogetherFindParking(*GetGameInstance()->GetWorld(), *Car, Near, Ground, Facing);
+	const TCHAR* Kinds[] = { TEXT("NO PLACE"), TEXT("good"), TEXT("FURTHER AWAY"), TEXT("ONLY ON THE ROAD"), TEXT("ONLY THE OLD CHOICE") };
+	const bool bFallback = Found == EHoamatParking::Road || Found == EHoamatParking::Unwanted;
+	const double Took = (FPlatformTime::Seconds() - Began) * 1000;
+	const bool bOnLane = Found != EHoamatParking::None && TogetherIsOnLane(*GetGameInstance()->GetWorld(), *Car, FTransform(Facing, Ground + Facing.RotateVector(FVector(Car->BoxCentre.X, Car->BoxCentre.Y, 0))));
+	Check(Found != EHoamatParking::None && !bFallback && !bOnLane, FString::Printf(TEXT("%s: %s, fallback %s, %.0f m away, %s, %.1f ms"), *What, Kinds[int32(Found)], bFallback ? TEXT("YES") : TEXT("no"), FVector2D::Distance(FVector2D(Ground), Near) / 100,
+		bOnLane ? TEXT("IN THE WAY OF THE TRAFFIC") : TEXT("beside the lanes"), Took));
+	if (bFallback || bOnLane)
+	{
+		Note(FString::Printf(TEXT("     the giver is at %s at %s, the vehicle at %s, facing %.0f"), *Near.ToString(), *UHoamatTogetherSubsystem::Get(this)->Now().ToString(), *Ground.ToCompactString(), Facing.Yaw));
+	}
 	Done();
 	return false;
 #else
@@ -640,6 +646,15 @@ void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
 #endif
 	Wait(1);
 	Do([this] { Check(Tractor() != nullptr, TEXT("the tractor is lent")); });
+	Do([this]
+	{
+		if (const AHoamatVehicle* Now = Tractor())
+		{
+			Lent = Now->GetActorTransform();
+			const FTransform Middle(Lent.Rotator(), Lent.GetLocation() - FVector(0, 0, Now->Data->BoxCentre.Z));
+			Check(!TogetherIsOnLane(*GetGameInstance()->GetWorld(), *Now->Data, Middle), FString::Printf(TEXT("it is not in the way of the traffic, at %s"), *Lent.GetLocation().ToCompactString()));
+		}
+	});
 #if WITH_HOAMAT_UI
 	Do([this]
 	{
@@ -706,6 +721,8 @@ void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
 		const FRotator Lies = Now.Rotator();
 		const double Turned = FMath::RadiansToDegrees(Now.GetRotation().AngularDistance(Stood.GetRotation()));
 		const double Moved = FVector::Dist(Now.GetLocation(), Stood.GetLocation());
+		const double Since = FVector::Dist2D(Now.GetLocation(), Lent.GetLocation());
+		Check(Tractor() && Since < 20, FString::Printf(TEXT("nobody has moved it since it was lent, %.0f cm"), Since));
 		Check(Tractor() && Turned < 0.2 && Moved < 1, FString::Printf(TEXT("the lent tractor stands still: pitch %.1f, roll %.1f degrees, in 2 s turned %.2f degrees and moved %.1f cm"), Lies.Pitch, Lies.Roll, Turned, Moved));
 	});
 	Wait(1);

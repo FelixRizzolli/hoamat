@@ -88,4 +88,6 @@ private:
 	TWeakObjectPtr<AActor> Wall;
 	/** Where the lent tractor stood a moment before */
 	FTransform Stood;
+	/** Where it stood when the job began */
+	FTransform Lent;
 };
