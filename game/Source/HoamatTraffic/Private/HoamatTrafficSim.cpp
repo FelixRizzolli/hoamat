@@ -2934,7 +2934,12 @@ namespace HoamatTraffic
 			Length = FMath::Abs(FromS - ToS);
 			return true;
 		}
-		static constexpr float Costs[] = { 1, 1.6f, 1.15f, 1.5f, 1.4f };
+		// metres that a way counts as. A crossing costs some extra ones: people walk a bit further to a painted one
+		const auto CostOf = [](const FWay& Way, float Metres)
+		{
+			static constexpr float Costs[] = { 1, 1.6f, 1.15f, 1, 1.4f };
+			return Metres * Costs[int32(Way.Kind)] + (Way.Kind != EWay::Crossing ? 0 : Way.bMarked ? 2.f : 8.f);
+		};
 		struct FOpen
 		{
 			float Guess, Cost;
@@ -2961,9 +2966,8 @@ namespace HoamatTraffic
 			Seen.Add(Node, FSeen{ Cost, Way });
 			Open.HeapPush(FOpen{ Cost + (Flat(Net.Nodes[Node]) - Goal).Size(), Cost, Node });
 		};
-		const float Factor = Costs[int32(First.Kind)];
-		Reach(First.A, FromS * Factor, FromWay);
-		Reach(First.B, (First.Length - FromS) * Factor, FromWay);
+		Reach(First.A, CostOf(First, FromS), FromWay);
+		Reach(First.B, CostOf(First, First.Length - FromS), FromWay);
 		float Best = 1e9f;
 		int32 BestNode = INDEX_NONE;
 		while (Open.Num() > 0)
@@ -2982,7 +2986,7 @@ namespace HoamatTraffic
 			{
 				if ((End ? Last.B : Last.A) == Top.Node)
 				{
-					const float Cost = Top.Cost + (End ? Last.Length - ToS : ToS) * Costs[int32(Last.Kind)];
+					const float Cost = Top.Cost + CostOf(Last, End ? Last.Length - ToS : ToS);
 					if (Cost < Best)
 					{
 						Best = Cost;
@@ -2993,7 +2997,7 @@ namespace HoamatTraffic
 			for (int32 i = Net.FirstNodeWay[Top.Node]; i < Net.FirstNodeWay[Top.Node + 1]; ++i)
 			{
 				const FWay& Way = Net.Ways[Net.NodeWay[i]];
-				Reach(Way.A == Top.Node ? Way.B : Way.A, Top.Cost + Way.Length * Costs[int32(Way.Kind)], Net.NodeWay[i]);
+				Reach(Way.A == Top.Node ? Way.B : Way.A, Top.Cost + CostOf(Way, Way.Length), Net.NodeWay[i]);
 			}
 		}
 		if (BestNode == INDEX_NONE)
