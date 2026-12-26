@@ -350,16 +350,19 @@ def import_meshes(source, data, mats):
     return found
 
 
-def remove_old(actors):
-    """Destroy the props of the last run, also those that World Partition has not loaded."""
+def remove_old(actors, tiles=None):
+    """Destroy the props of the last run, or of the named tiles, also those that World Partition has not loaded."""
+    def mine(label):
+        return label.startswith(('Props_', 'PropLights_')) and (tiles is None or label.split('_', 1)[1] in tiles)
+
     partition = unreal.WorldPartitionBlueprintLibrary
     descs = partition.get_actor_descs()
     if isinstance(descs, tuple):
         descs = descs[-1]
-    ours = [d.guid for d in descs or [] if str(d.label).startswith(('Props_', 'PropLights_'))]
+    ours = [d.guid for d in descs or [] if mine(str(d.label))]
     if ours:
         partition.load_actors(ours)
-    old = [a for a in actors.get_all_level_actors() if a.actor_has_tag(TAG)]
+    old = [a for a in actors.get_all_level_actors() if a.actor_has_tag(TAG) and (tiles is None or mine(a.get_actor_label()))]
     for a in old:
         actors.destroy_actor(a)
     log(f'removed {len(old)} old prop actors')
@@ -436,7 +439,21 @@ def lights(actors, data, function):
     return total
 
 
-def run(source, night):
+def place_again(path, data, tiles):
+    """Places only the named tiles again, with the meshes and materials that are in the project."""
+    meshes = {name: assets.load_asset(f'{GENERATED}/{name}') for name in data['meshes']}
+    function = assets.load_asset(MATERIALS + '/M_PropLampFunction')
+    if not function or not all(meshes.values()):
+        raise RuntimeError('a mesh or material is missing. Import all props first.')
+    actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).load_level(path)
+    remove_old(actors, tiles)
+    part = dict(data, **{key: {k: v for k, v in data[key].items() if k in tiles} for key in ('tiles', 'lights')})
+    log(f'placed {place(actors, part, meshes)} instances in {len(part["tiles"])} tiles')
+    log(f'placed {lights(actors, part, function)} lights in {len(part["lights"])} tiles')
+
+
+def run(source, night, tiles=None):
     data = json.load(open(source + '/placement.json', encoding='utf-8'))
     area = json.load(open(source + '/../area.json'))
     home = f"/Game/Hoamat/Test/{area['id']}" if area.get('test') else '/Game/Hoamat'
@@ -447,6 +464,8 @@ def run(source, night):
     path = home + '/Maps/L_' + ''.join(part.capitalize() for part in area['id'].split('-'))
     if not assets.does_asset_exist(path):
         raise RuntimeError(path + ' is missing. Run tools/import-area.ps1 first.')
+    if tiles is not None:
+        return place_again(path, data, tiles)
     mats, mpc, function = materials(source, data['materials'])
     meshes = import_meshes(source, data, mats)
     log(f'imported {len(data["meshes"])} meshes')
@@ -477,7 +496,8 @@ class Job:
         self.frame += 1
         try:
             if self.frame == 5:
-                run(self.source, os.environ.get('HOAMAT_NIGHT') == '1')
+                only = os.environ.get('HOAMAT_ONLY')
+                run(self.source, os.environ.get('HOAMAT_NIGHT') == '1', set(json.load(open(only))) if only else None)
             elif self.frame == 60:
                 if not unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True):
                     raise RuntimeError('saving failed')

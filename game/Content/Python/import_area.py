@@ -24,6 +24,10 @@ def log(text):
     unreal.log('HOAMAT ' + text)
 
 
+def far(a, b):
+    return max(abs(a.x - b.x), abs(a.y - b.y), abs(a.z - b.z)) > .01
+
+
 def keep_exact(mesh):
     """Keep UV channels and triangles as built: collision comes from the Nanite fallback mesh."""
     tools = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
@@ -43,7 +47,9 @@ def home(area):
     return f"{ROOT}/Test/{area['id']}" if area.get('test') else ROOT
 
 
-def import_meshes(source, area, mats):
+def import_meshes(source, area, mats, only=None):
+    """Imports all meshes, or with only the named ones; the others must be in the project."""
+    wanted = [m for m in area['meshes'] if only is None or m['name'] in only]
     pipeline = unreal.InterchangeGenericAssetsPipeline()
     pipeline.material_pipeline.set_editor_property('import_materials', False)
     pipeline.material_pipeline.texture_pipeline.set_editor_property('import_textures', False)
@@ -56,6 +62,7 @@ def import_meshes(source, area, mats):
     for mesh in area['meshes']:
         group = 'Rail' if mesh['kind'] == 'Rail' else 'Roads'
         folders[mesh['name']] = f"{home(area)}/World/{group}/Generated"
+    for mesh in wanted:
         task = unreal.AssetImportTask()
         task.filename = f"{source}/meshes/{mesh['name']}.glb"
         task.destination_path = folders[mesh['name']]
@@ -71,9 +78,10 @@ def import_meshes(source, area, mats):
             if isinstance(asset, unreal.StaticMesh):
                 found[asset.get_name()] = asset
     for mesh in area['meshes']:
-        asset = found.get(mesh['name'])
-        if not asset:
+        if mesh['name'] not in found:
             raise RuntimeError('mesh was not imported: ' + mesh['name'])
+    for mesh in wanted:
+        asset = found[mesh['name']]
         for i, slot in enumerate(asset.static_materials):
             name = str(slot.material_slot_name)
             if name not in mats:
@@ -125,8 +133,15 @@ def set_exposure(actors):
 
 def tunnel_lights(actors, area):
     """One light below every tunnel lamp, without shadows and only near the camera."""
-    for x, y, z in area['tunnelLamps']:
-        a = actors.spawn_actor_from_class(unreal.PointLight, unreal.Vector(x * 100, z * 100, y * 100 - 30))
+    old = [a for a in actors.get_all_level_actors() if a.actor_has_tag(LAMP_TAG)]
+    want = [unreal.Vector(x * 100, z * 100, y * 100 - 30) for x, y, z in area['tunnelLamps']]
+    place = lambda v: (round(v.x), round(v.y), round(v.z))
+    if sorted(place(a.get_actor_location()) for a in old) == sorted(map(place, want)):
+        return len(old)
+    for a in old:
+        actors.destroy_actor(a)
+    for at in want:
+        a = actors.spawn_actor_from_class(unreal.PointLight, at)
         c = a.get_component_by_class(unreal.PointLightComponent)
         for key, value in (('mobility', unreal.ComponentMobility.MOVABLE), ('intensity_units', unreal.LightUnits.LUMENS),
                            ('intensity', LAMP_LUMENS), ('attenuation_radius', 2200.), ('cast_shadows', False),
@@ -139,7 +154,7 @@ def tunnel_lights(actors, area):
     return len(area['tunnelLamps'])
 
 
-def run(source):
+def run(source, only=None):
     area = json.load(open(source + '/area.json'))
     name = 'L_' + ''.join(part.capitalize() for part in area['id'].split('-'))
     path = f'{home(area)}/Maps/{name}'
@@ -147,8 +162,8 @@ def run(source):
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     lands = unreal.get_editor_subsystem(unreal.LandscapeEditorSubsystem)
     mats = road_materials.materials(source, MATERIALS)
-    meshes = import_meshes(source, area, mats)
-    log(f'imported {len(meshes)} meshes')
+    meshes = import_meshes(source, area, mats, only)
+    log(f'imported {len(meshes) if only is None else len(only)} of {len(meshes)} meshes')
 
     if assets.does_asset_exist(path):
         levels.load_level(path)
@@ -196,8 +211,9 @@ def run(source):
         at = unreal.Vector(x * 100, z * 100, y * 100)
         a = old.pop(mesh['name'], None)
         if a:
-            a.modify()    # otherwise the move is not saved
-            a.set_actor_location(at, False, False)
+            if far(a.get_actor_location(), at):
+                a.modify()    # otherwise the move is not saved
+                a.set_actor_location(at, False, False)
         else:
             a = actors.spawn_actor_from_object(meshes[mesh['name']], at)
             a.set_actor_label(mesh['name'])
@@ -207,14 +223,16 @@ def run(source):
     for a in old.values():
         actors.destroy_actor(a)
 
-    for a in actors.get_all_level_actors():
-        if isinstance(a, unreal.PlayerStart) or isinstance(a, unreal.Actor) and a.actor_has_tag(LAMP_TAG):
-            actors.destroy_actor(a)
     (x, z), (tx, tz) = area['start'], area['startTowards']
     at = unreal.Vector(x * 100, z * 100, area['startHeight'] * 100 + 200)
     facing = unreal.Rotator(0, 0, math.degrees(math.atan2(tz - z, tx - x)))
-    start = actors.spawn_actor_from_class(unreal.PlayerStart, at, facing)
-    start.set_editor_property('player_start_tag', 'Exact')      # the game must not move it onto a road
+    starts = [a for a in actors.get_all_level_actors() if isinstance(a, unreal.PlayerStart)]
+    if len(starts) != 1 or far(starts[0].get_actor_location(), at) \
+            or abs(starts[0].get_actor_rotation().yaw - facing.yaw) > .01:
+        for a in starts:
+            actors.destroy_actor(a)
+        start = actors.spawn_actor_from_class(unreal.PlayerStart, at, facing)
+        start.set_editor_property('player_start_tag', 'Exact')      # the game must not move it onto a road
     log(f'tunnel lights: {tunnel_lights(actors, area)}')
     return levels, land, lands
 
@@ -230,7 +248,8 @@ class Job:
         self.frame += 1
         try:
             if self.frame == 5:
-                self.state = run(self.source)
+                only = os.environ.get('HOAMAT_ONLY')
+                self.state = run(self.source, set(json.load(open(only))) if only else None)
             elif self.frame == 90:
                 levels, land, lands = self.state
                 lands.export_heightmap_to_file(land, '', self.source + '/imported.png')
