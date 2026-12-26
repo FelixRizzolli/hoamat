@@ -3,6 +3,8 @@
 # Without a window, but it has to render: the black advances only while it is drawn. -Look takes larger pictures. Results in build\fade-test.
 param([switch]$Look, [int]$Minutes = 4, [string]$Engine = '')
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\jobs\queue.ps1"
+Join-Queue 'render' $PSCommandPath $PSBoundParameters
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
     $Engine = (Get-ItemProperty 'HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds' -ErrorAction SilentlyContinue).'5.9'
