@@ -175,6 +175,8 @@ private:
 	void DriveMovers(float DeltaSeconds);
 	void PassNews();
 	int32 Register(FName Kind, const FVector& Foot, float Yaw, float Stretch);
+	/** The angle at which a fallen thing lies on the ground that is there */
+	void LayDown(int32 Thing);
 	void Join(int32 Thing);
 	void OnLevelAdded(ULevel* Level, UWorld* InWorld);
 	void OnLevelRemoved(ULevel* Level, UWorld* InWorld);

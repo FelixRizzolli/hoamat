@@ -723,8 +723,42 @@ void AHoamatDestructionView::SpawnPieces(int32 Thing, const FBreakNews& News, fl
 	}
 }
 
+void AHoamatDestructionView::WarmUp()
+{
+	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (!Player || !Player->PlayerCameraManager || !Player->GetPawn())
+	{
+		return;
+	}
+	WarmFrames += 1;
+	if (WarmFrames == 30)
+	{
+		// one millimetre in front of the camera: nobody sees it, but shaders and buffers are ready for the first crash
+		const FVector At = Player->PlayerCameraManager->GetCameraLocation() + Player->PlayerCameraManager->GetCameraRotation().Vector() * 200;
+		for (const EBreakShape Shape : { EBreakShape::Box, EBreakShape::Cylinder })
+		{
+			for (int32 Look = 0; Look < Looks.Num(); ++Look)
+			{
+				Warm.Add(DrawBody(FTransform(FQuat::Identity, At, FVector(0.001)), Shape, EBreakLook(Look), FString(), FVector(0.1), true));
+			}
+		}
+	}
+	else if (WarmFrames == 60)
+	{
+		for (FPlace& Place : Warm)
+		{
+			Erase(Place);
+		}
+		Warm.Reset();
+	}
+}
+
 void AHoamatDestructionView::Animate(float DeltaSeconds)
 {
+	if (WarmFrames < 60)
+	{
+		WarmUp();
+	}
 	ThisFrame = 0;
 	FBreakCore& Core = Break->GetCore();
 	const FBreakLimits& Limits = Break->GetData().Limits;

@@ -169,9 +169,33 @@ int32 UHoamatDestructionSubsystem::Register(FName Kind, const FVector& Foot, flo
 		if (Neighbour().Recall(Id, Stage, Blow) && Stage > 0)
 		{
 			Core.Restore(Thing, Stage, Blow);
+			LayDown(Thing);
 		}
 	}
 	return Thing;
+}
+
+void UHoamatDestructionSubsystem::LayDown(int32 Thing)
+{
+	const FBreakKind& Kind = Core.KindOf(Thing);
+	const FBreakThing& One = Core.Get(Thing);
+	const double Long = Kind.Fall > 0 ? Kind.Fall : Kind.bKeepMesh ? Kind.Size.Z : 0;
+	if (One.Stage != 2 || Kind.Broken != EBreakPose::Tilt || Long <= 0)
+	{
+		return;
+	}
+	// on rising ground or on a pavement it cannot lie flat. A flat thing only falls to one of its two sides.
+	const float Blow = FMath::DegreesToRadians(One.BlowYaw - One.Yaw);
+	const float Angle = FMath::DegreesToRadians(Kind.IsFlat() ? One.Yaw + (FMath::Sin(Blow) >= 0 ? 90 : -90) : One.BlowYaw);
+	const FVector Foot = One.At * Cm, Up(0, 0, Long * Cm);
+	const FVector Top = Foot + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0) * (Long * 0.8 * Cm);
+	FHitResult Hit;
+	FCollisionQueryParams Query(SCENE_QUERY_STAT(HoamatDestruction), false, View);
+	if (GetWorld()->LineTraceSingleByObjectType(Hit, Top + Up, Top - Up, FCollisionObjectQueryParams(ECC_WorldStatic), Query))
+	{
+		const double Rise = Hit.ImpactPoint.Z - Foot.Z - Kind.Pivot * Cm + (Kind.Fall > 0 ? 15 : 12);
+		Core.SetLies(Thing, float(90 - FMath::RadiansToDegrees(FMath::Atan2(Rise, Long * 0.8 * Cm))));
+	}
 }
 
 void UHoamatDestructionSubsystem::Join(int32 Thing)
@@ -844,19 +868,7 @@ void UHoamatDestructionSubsystem::PassNews()
 			{
 				NumBroken += 1;
 				View->NoLongerSolid(One.Thing);
-				if (Kind.Fall > 0)
-				{
-					// on rising ground it cannot lie flat
-					const float Angle = FMath::DegreesToRadians(Thing.BlowYaw);
-					const FVector Top = Place + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0) * (Kind.Fall * 0.8 * Cm);
-					FHitResult Hit;
-					FCollisionQueryParams Query(SCENE_QUERY_STAT(HoamatDestruction), false, View);
-					if (GetWorld()->LineTraceSingleByObjectType(Hit, Top + FVector(0, 0, Kind.Fall * Cm), Top - FVector(0, 0, Kind.Fall * Cm), FCollisionObjectQueryParams(ECC_WorldStatic), Query))
-					{
-						const double Rise = Hit.ImpactPoint.Z - Place.Z - Kind.Pivot * Cm + 15;
-						Core.SetLies(One.Thing, float(90 - FMath::RadiansToDegrees(FMath::Atan2(Rise, Kind.Fall * 0.8 * Cm))));
-					}
-				}
+				LayDown(One.Thing);
 			}
 			View->Show(One.Thing);
 			View->SpawnPieces(One.Thing, One, Distance);
@@ -1020,6 +1032,7 @@ void UHoamatDestructionSubsystem::CompareAll()
 		if (Stage != Core.Get(i).Saved())
 		{
 			Core.Restore(i, Stage, Yaw);
+			LayDown(i);
 			if (View)
 			{
 				View->NoLongerSolid(i);

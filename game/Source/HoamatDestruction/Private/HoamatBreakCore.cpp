@@ -906,6 +906,7 @@ void FBreakCore::Restore(int32 Index, uint8 Stage, float BlowYaw)
 	Thing.bBurnt = Stage == 3;
 	Thing.Wear = Thing.Stage == 2 ? 1 : Thing.Stage == 1 ? KindOf(Index).LeanAt : 0;
 	Thing.BlowYaw = BlowYaw;
+	Thing.Lies = -1;
 	Moving.Remove(Index);
 	Since.Remove(Index);
 	if (KindOf(Index).bPower && Thing.Circuit != 0 && (Old == 2) != (Thing.Stage == 2))
