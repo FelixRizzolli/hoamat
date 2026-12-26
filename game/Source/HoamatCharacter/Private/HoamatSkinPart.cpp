@@ -684,7 +684,9 @@ void UHoamatSkinPart::Eyes(AHoamatCharacter& Character)
 		Teeth->SetScalarParameterValue(TEXT("HoamatGold"), Work == TEXT("gold") ? 1 : 0);
 		Teeth->SetScalarParameterValue(TEXT("HoamatBraces"), bBraces ? 1 : 0);
 		Teeth->SetVectorParameterValue(TEXT("Teeth Basecolor Multiply"),
-			FMath::Lerp(FLinearColor(1.08f, 1.08f, 1.1f), FLinearColor(0.84f, 0.7f, 0.47f), Yellow));
+			// the texture of the teeth is cream by itself: the default takes that out, yellow comes with the slider
+			Yellow < 0.3f ? FMath::Lerp(FLinearColor(1.04f, 1.12f, 1.42f), FLinearColor(0.98f, 1.04f, 1.2f), Yellow / 0.3f)
+				: FMath::Lerp(FLinearColor(0.98f, 1.04f, 1.2f), FLinearColor(0.84f, 0.7f, 0.47f), (Yellow - 0.3f) / 0.7f));
 	}
 }
 
