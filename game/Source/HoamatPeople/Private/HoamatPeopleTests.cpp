@@ -1333,4 +1333,95 @@ bool FPeopleTalkTest::RunTest(const FString&)
 	return true;
 }
 
+/** Ways that go east or west first and then north or south */
+struct FCornerWays : public FStandInPeopleMovement
+{
+	mutable int32 Searches = 0;
+
+	static FVector2D Corner(const FVector2D& From, const FVector2D& To) { return FVector2D(To.X, From.Y); }
+	virtual bool HasWays() const override { return true; }
+	virtual bool Route(const FVector& From, const FVector& To, TArray<FVector>& Points) const override
+	{
+		++Searches;
+		Points = { From, FVector(To.X, From.Y, From.Z), To };
+		return true;
+	}
+};
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPeopleWaysTest, "Hoamat.People.Ways", Flags)
+bool FPeopleWaysTest::RunTest(const FString&)
+{
+	FPeopleRoute Bend;
+	Bend.Points = { FVector(0, 0, 0), FVector(3000, 0, 300), FVector(3000, 1000, 300) };
+	Bend.Length = 4000;
+	TestEqual(TEXT("half of the way"), Bend.At(0.5f), FVector(2000, 0, 200));
+	TestEqual(TEXT("behind the corner"), Bend.At(0.875f), FVector(3000, 500, 300));
+	TestEqual(TEXT("the end"), Bend.At(1), FVector(3000, 1000, 300));
+
+	FTestPeople Straight, T;
+	if (!TestTrue(TEXT("data loads"), Straight.Load() && T.Load()))
+	{
+		return false;
+	}
+	FCornerWays Ways;
+	Ways.World = &T.World;
+	const FDateTime Morning(2026, 6, 9, 6, 0);
+	Straight.Start(Morning, 5, GameClock);
+	T.Start(Morning, 5, GameClock);
+	T.Sim.Connect(T.World, Ways, T.Bodies);
+	// far away: this is about the persons without a body
+	Straight.StandAt(FVector2D(1e7, 1e7));
+	T.StandAt(FVector2D(1e7, 1e7));
+
+	const double Started = T.World.Time;
+	int32 Walking = 0, Guessed = 0, Beside = 0, Late = 0, MostInFrame = 0;
+	for (int32 i = 0; i < 9000; ++i)
+	{
+		const int32 Before = Ways.Searches;
+		T.Tick(0.1f);
+		Straight.Tick(0.1f);
+		MostInFrame = FMath::Max(MostInFrame, Ways.Searches - Before);
+		// the first minute is for finding the ways of those who are out already
+		if (i < 600 || i % 10 != 0)
+		{
+			continue;
+		}
+		for (int32 p = 0; p < T.Data.Persons.Num(); ++p)
+		{
+			const FPeopleWhere Where = T.Sim.Planner.Where(p, T.World.Time, Ways);
+			const TArray<FPeopleEntry>& Entries = T.Sim.Planner.Entries(p);
+			if (Where.Way < 0 || !Entries.IsValidIndex(Where.Entry) || Where.Entry == 0 || Entries[Where.Entry].Way != EPeopleWay::Walk)
+			{
+				continue;
+			}
+			const FPeopleEntry& E = Entries[Where.Entry];
+			const FPeopleEntry& Last = Entries[Where.Entry - 1];
+			const FVector2D From = Last.Kind == EPeopleEntry::OnTheWay ? Last.Pos : T.Data.EntranceOf(Last.Place, Last.Spot);
+			const FVector2D To = T.Data.EntranceOf(E.Place, E.Spot);
+			if (FVector2D::Distance(From, To) < 10 * M)
+			{
+				continue;
+			}
+			const FVector2D Corner = FCornerWays::Corner(From, To);
+			++Walking;
+			Guessed += Where.bGuessed;
+			Beside += FMath::Min(FMath::PointDistToSegment(FVector(Where.Pos, 0), FVector(From, 0), FVector(Corner, 0)),
+				FMath::PointDistToSegment(FVector(Where.Pos, 0), FVector(Corner, 0), FVector(To, 0))) > M;
+			// too little time only if the stay before leaves no more
+			const double Metres = (FVector2D::Distance(From, Corner) + FVector2D::Distance(Corner, To)) / M;
+			const double Needs = Metres / T.Settings->WalkSpeed / 60 * (1 + (GameClock - 1) * T.Settings->FastClockShare);
+			Late += E.Leave() > E.From && E.Leave() > Started + 30 && E.Arrive - E.Leave() < Needs;
+		}
+	}
+	AddInfo(FString::Printf(TEXT("HOAMAT ways: %d looks at walkers, %d guessed, %d beside the way, %d too late, %d searches, at most %d in a frame"),
+		Walking, Guessed, Beside, Late, Ways.Searches, MostInFrame));
+	TestTrue(TEXT("somebody walks"), Walking > 20);
+	TestEqual(TEXT("all ways are known in time"), Guessed, 0);
+	TestEqual(TEXT("nobody is beside the way"), Beside, 0);
+	TestEqual(TEXT("everybody leaves in time"), Late, 0);
+	TestTrue(TEXT("one search per frame"), MostInFrame <= 1);
+	TestEqual(TEXT("what they do does not depend on the ways"), T.Sim.Planner.Fingerprint(), Straight.Sim.Planner.Fingerprint());
+	return true;
+}
+
 #endif

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "HoamatPeopleInterfaces.h"
+#include "HoamatPeopleRoutes.h"
 
 class UHoamatPeopleSettings;
 
@@ -33,6 +34,8 @@ struct FPeopleEntry
 	EPeopleEntry Kind = EPeopleEntry::Free;
 	EPeopleWay Way = EPeopleWay::Walk;
 	bool bMust = false;
+	/** Travel comes from the length of the real way */
+	bool bMeasured = false;
 
 	int32 Leave() const { return FMath::Max(From, Arrive - Travel); }
 };
@@ -69,6 +72,10 @@ struct FPeopleWhere
 	/** 0 to 1 while on the way, below 0 otherwise */
 	float Way = -1;
 	bool bIndoor = false;
+	/** On the way, but only guessed: a straight line instead of the real way */
+	bool bGuessed = false;
+	/** Of the real way, in cm */
+	TOptional<float> Height;
 };
 
 /**
@@ -115,6 +122,17 @@ public:
 	int32 Find(int32 Person, double Now) const;
 	FPeopleWhere Where(int32 Person, double Now, const IPeopleMovement& Movement) const;
 
+	/** Where the trip after this entry begins */
+	FVector2D StartOf(const FPeopleEntry& Before) const;
+	/** On the ground, at the place of the entry */
+	FVector HeightAt(const FPeopleEntry& Entry, const FVector2D& Pos) const;
+
+	/**
+	 * Searches the next way that this person walks within some minutes, if it is not known yet, and lets them
+	 * leave in time for its real length. Arrivals stay as planned. True if it made a search.
+	 */
+	bool FindWay(int32 Person, double Now, int32 Minutes, const IPeopleMovement& Movement);
+
 	/** Pairs of reservations of the same spot at the same time. Must be 0. */
 	int32 CountDoubleUse() const;
 
@@ -122,6 +140,8 @@ public:
 	uint32 Fingerprint() const;
 
 private:
+	FPeopleRoutes Routes;
+
 	enum class EPhase : uint8 { Duties, Wishes, Free, Done };
 
 	/** A block of today, not yet at its final time */

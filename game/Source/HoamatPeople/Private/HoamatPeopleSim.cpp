@@ -16,6 +16,9 @@ namespace
 	/** Further away from the path of a place in metres, nobody goes back to it */
 	constexpr float OwnGround = 30;
 	constexpr int32 ReplansPerFrame = 2;
+	/** Ways on foot are searched this many minutes before somebody leaves */
+	constexpr int32 WaysAhead = 90;
+	constexpr int32 WaysCheckedPerFrame = 16;
 	constexpr int32 RainOutlook = 180;
 	/** Rain that falls now is expected to last this long, and persons about to go out are asked again and again */
 	constexpr int32 RainLasts = 45;
@@ -169,6 +172,24 @@ void FPeopleSim::PlanAhead()
 	}
 }
 
+void FPeopleSim::FindWays()
+{
+	if (!Movement->HasWays())
+	{
+		return;
+	}
+	for (int32 i = 0; i < FMath::Min(WaysCheckedPerFrame, Data->Persons.Num()); ++i)
+	{
+		NextWay = (NextWay + 1) % Data->Persons.Num();
+		if (Data->Persons[NextWay].Home >= 0 && Planner.FindWay(NextWay, Now, WaysAhead, *Movement))
+		{
+			// one search is enough for a frame
+			++Stats.Ways;
+			return;
+		}
+	}
+}
+
 void FPeopleSim::WatchWeather()
 {
 	const int32 Hour = FMath::FloorToInt32(Now / 60);
@@ -235,6 +256,7 @@ void FPeopleSim::Tick(float Seconds, const FPeopleView& InView)
 	}
 	LastNow = Now;
 	PlanAhead();
+	FindWays();
 	WatchWeather();
 
 	Grace -= Seconds;
@@ -477,6 +499,7 @@ void FPeopleSim::TryAppear(int32 Person)
 	{
 		return;
 	}
+	const float Near = Where.Height.Get(View.Player.Z);
 	// coming out of a door is not appearing
 	int32 Door = INDEX_NONE;
 	bool bFromDoor = false;
@@ -488,7 +511,7 @@ void FPeopleSim::TryAppear(int32 Person)
 			bFromDoor = true;
 			Door = Before->Place;
 		}
-		else if (Distance < (Settings->SeenDistance + SightMargin) * M && ((!Where.bIndoor && Distance < Settings->HiddenAppearDistance * M) || CouldNotice(FVector(Pos, World->Ground(Pos, View.Player.Z)))))
+		else if (Distance < (Settings->SeenDistance + SightMargin) * M && ((!Where.bIndoor && Distance < Settings->HiddenAppearDistance * M) || CouldNotice(FVector(Pos, World->Ground(Pos, Near)))))
 		{
 			Door = Hidden >= 0 ? Hidden : bAwaited && Where.bIndoor && Now >= E->Arrive ? E->Place : INDEX_NONE;
 			if (Door < 0 || Data->Places[Door].Path.Num() == 0)
@@ -498,6 +521,11 @@ void FPeopleSim::TryAppear(int32 Person)
 			}
 			bFromDoor = true;
 		}
+	}
+	if (Where.bGuessed && !bFromDoor)
+	{
+		// not in the middle of a field or a road
+		return;
 	}
 	if (Live.Num() >= Settings->MostBodies)
 	{
@@ -524,7 +552,7 @@ void FPeopleSim::TryAppear(int32 Person)
 	L.Person = Person;
 	L.Age = Data->Persons[Person].AgeOn(PeopleCalendar::DateOf(int32(Now) / PerDay));
 	const bool bPath = bFromDoor && Data->Places[Door].Path.Num() > 0;
-	L.Pos = bPath ? BehindDoor(Door) : Hidden >= 0 ? DoorstepOf(Hidden, Person) : FVector(Pos, World->Ground(Pos, View.Player.Z));
+	L.Pos = bPath ? BehindDoor(Door) : Hidden >= 0 ? DoorstepOf(Hidden, Person) : FVector(Pos, World->Ground(Pos, Near));
 	L.Goal = L.Pos;
 	L.Ground = bPath ? Door : INDEX_NONE;
 	L.LastPos = L.Pos;
@@ -1064,7 +1092,7 @@ FVector FPeopleSim::PositionOf(int32 Person) const
 		const FVector Door = Data->DoorOf(Hidden);
 		return FVector(Flat(Door), World->Ground(Flat(Door), Door.Z));
 	}
-	return FVector(Where.Pos, World->Ground(Where.Pos, View.Player.Z));
+	return FVector(Where.Pos, World->Ground(Where.Pos, Where.Height.Get(View.Player.Z)));
 }
 
 EHoamatReaction FPeopleSim::ReactionOf(int32 Person) const

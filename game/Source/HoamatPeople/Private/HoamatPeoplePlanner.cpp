@@ -13,6 +13,10 @@ namespace
 	constexpr int32 LongestLinger = 45;
 	constexpr int32 LongestLieIn = 90;
 	constexpr float ShortWalk = 300;
+	/** In cm: shorter ways go straight */
+	constexpr float ShortestWay = 800;
+	/** Time for waiting at roads, the same as in HoamatTraffic */
+	constexpr float WaitsAtRoads = 1.1f;
 	constexpr int32 MaxNotes = 60;
 	constexpr int32 EveningHour = 20;
 
@@ -26,6 +30,7 @@ void FPeoplePlanner::Init(const FPeopleData& InData, const UHoamatPeopleSettings
 	Settings = &InSettings;
 	World = &InWorld;
 	Seed = InSeed;
+	Routes.Reset();
 
 	const int32 Count = Data->Persons.Num();
 	Family.Reset();
@@ -1221,11 +1226,80 @@ FPeopleWhere FPeoplePlanner::Where(int32 Person, double Now, const IPeopleMoveme
 	else
 	{
 		Result.Way = (Now - E.Leave()) / FMath::Max(1, E.Arrive - E.Leave());
-		// a plan made anew on the way starts at no place
-		const FVector2D From = Before.Kind == EPeopleEntry::OnTheWay ? Before.Pos : Data->EntranceOf(Before.Place, Before.Spot);
-		Result.Pos = Movement.OnTheWay(From, Data->EntranceOf(E.Place, E.Spot), E.Way, Result.Way);
+		const FVector2D From = StartOf(Before);
+		const FVector2D To = Data->EntranceOf(E.Place, E.Spot);
+		const FPeopleRoute* Route = E.Way == EPeopleWay::Walk ? Routes.Find(From, To) : nullptr;
+		if (Route && Route->Length > 0)
+		{
+			const FVector At = Route->At(Result.Way);
+			Result.Pos = FVector2D(At);
+			Result.Height = float(At.Z);
+		}
+		else
+		{
+			Result.Pos = Movement.OnTheWay(From, To, E.Way, Result.Way);
+			Result.bGuessed = Movement.HasWays() && FVector2D::Distance(From, To) > ShortestWay;
+		}
 	}
 	return Result;
+}
+
+FVector2D FPeoplePlanner::StartOf(const FPeopleEntry& Before) const
+{
+	return Before.Kind == EPeopleEntry::OnTheWay ? Before.Pos : Data->EntranceOf(Before.Place, Before.Spot);
+}
+
+bool FPeoplePlanner::FindWay(int32 Person, double Now, int32 Minutes, const IPeopleMovement& Movement)
+{
+	TArray<FPeopleEntry>& Plan = Plans[Person];
+	for (int32 i = FMath::Max(1, Find(Person, Now)); i < Plan.Num() && Plan[i].Leave() < Now + Minutes; ++i)
+	{
+		FPeopleEntry& E = Plan[i];
+		if (E.Way != EPeopleWay::Walk || Now >= E.Arrive)
+		{
+			continue;
+		}
+		const FVector2D From = StartOf(Plan[i - 1]);
+		const FVector2D To = Data->EntranceOf(E.Place, E.Spot);
+		if (FVector2D::Distance(From, To) <= ShortestWay)
+		{
+			continue;
+		}
+		const FPeopleRoute* Route = Routes.Find(From, To);
+		const bool bSearched = !Route;
+		if (bSearched)
+		{
+			Route = &Routes.Search(HeightAt(Plan[i - 1], From), HeightAt(E, To), Movement);
+		}
+		// who has left already keeps the time, so that nobody jumps
+		if (!E.bMeasured && Route->Length > 0 && Now < E.Leave())
+		{
+			const FPeoplePerson& P = Data->Persons[Person];
+			const float Speed = Settings->WalkSpeed * (P.AgeOn(PeopleCalendar::DateOf(int32(Now) / PerDay)) > 70 ? 0.8f : 1.f);
+			const int32 Needs = FMath::CeilToInt32(Route->Length / 100 * WaitsAtRoads / Speed / 60 * ClockFactor);
+			E.Travel = FMath::Clamp(Needs, 1, E.Arrive - FMath::FloorToInt32(Now));
+		}
+		E.bMeasured = true;
+		if (bSearched)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+FVector FPeoplePlanner::HeightAt(const FPeopleEntry& Entry, const FVector2D& Pos) const
+{
+	float Height = 0;
+	if (Data->Places.IsValidIndex(Entry.Place) && Data->Places[Entry.Place].Path.Num() > 0)
+	{
+		Height = Data->Places[Entry.Place].Path[0].Z;
+	}
+	else if (Data->Spots.IsValidIndex(Entry.Spot))
+	{
+		Height = Data->Spots[Entry.Spot].Height.Get(0);
+	}
+	return FVector(Pos, World->Ground(Pos, Height));
 }
 
 int32 FPeoplePlanner::FindSpot(int32 Person, int32 Place, int32 Activity, int32 From, int32 To) const

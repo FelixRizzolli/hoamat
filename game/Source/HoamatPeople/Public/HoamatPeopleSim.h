@@ -169,6 +169,8 @@ struct FPeopleStats
 	int32 Retries = 0;
 	int32 Stuck = 0;
 	int32 Reactions = 0;
+	/** Searches for a way on foot */
+	int32 Ways = 0;
 	/** Last and longest frame in milliseconds */
 	float Milliseconds = 0;
 	float LongestMilliseconds = 0;
@@ -368,6 +370,7 @@ private:
 	double LastNow = -1;
 	int32 Checked = 0;
 	float CheckRest = 0;
+	int32 NextWay = 0;
 	bool bStarting = false;
 	/** Real seconds of all frames */
 	double Clock = 0;
@@ -391,6 +394,7 @@ private:
 	// levels of detail
 	void ContinueStart();
 	void PlanAhead();
+	void FindWays();
 	void WatchWeather();
 	void CheckLevels(float Seconds);
 	/** In the picture and near enough, walls not considered */
