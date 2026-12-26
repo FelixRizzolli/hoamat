@@ -269,8 +269,9 @@ def build(materials, surface):
         hem = lambda q: -door(q) - width(q)
         ring = s.part(hem)
         out['Body'] += [s.skin(ring, behind, 'Paint'), s.wall(ring, door, 0.0095, behind, 'Paint', -1),
-                        s.wall(ring, hem, behind, lambda q: behind(q) + 0.005, 'Rubber')]
+                        s.wall(ring, hem, lambda q: inner(q) + 0.0005, lambda q: behind(q) + 0.005, 'Rubber')]     # the seal touches the door
         out['Interior'].append(s.skin(ring, lambda q: behind(q) + 0.005, 'Interior', -1))
+        out['Body'].append(s.skin(ring, lambda q: behind(q) + 0.0001, 'Interior', -1))       # no white back of the frame beside the lining
         # sill plate, latch and striker, check strap
         out['Body'].append(box('SillPlate', (0.10, sign * 0.722, 0.345), (1.08, 0.060, 0.012), materials['Rubber'], 0.004))
         y = surface.side(-0.45, 0.70, sign).y - sign * 0.030
