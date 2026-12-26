@@ -966,6 +966,94 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildGarage()
 
 // --- notebook
 
+void SHoamatUiRoot::TasksChanged()
+{
+	if (Screen == EHoamatScreen::Notebook && NoteTab == 0)
+	{
+		Refresh();
+	}
+}
+
+TSharedRef<SWidget> SHoamatUiRoot::TaskList()
+{
+	const TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+	int32 Row = 0;
+	const auto Head = [&](const TCHAR* Key)
+	{
+		List->AddSlot().AutoHeight().Padding(20, Row ? 26 : 0, 0, 8)
+		[
+			SNew(STextBlock).Text(T(Key).ToUpper()).Font(Spaced(Size::Tiny, "Bold", 140)).ColorAndOpacity(C().Accent)
+		];
+	};
+	const auto Add = [&](const FHoamatUiTask& Task, const FString& Id, bool bOpen)
+	{
+		const TSharedRef<SVerticalBox> Lines = SNew(SVerticalBox) + SVerticalBox::Slot().AutoHeight()[Words(Task.Title, Size::Body, bOpen ? C().Text : C().Soft, bOpen ? "Bold" : "Regular", true)];
+		const FText Who = Task.Person.IsEmpty() ? Task.Place : Task.Place.IsEmpty() ? Task.Person : FText::Format(INVTEXT("{0} · {1}"), Task.Person, Task.Place);
+		if (!Who.IsEmpty())
+		{
+			Lines->AddSlot().AutoHeight().Padding(0, 2, 0, 0)[Words(Who, Size::Medium, C().Muted, "Regular", true)];
+		}
+		if (bOpen && !Task.Step.IsEmpty())
+		{
+			const FText Step = Task.Needed > 1 ? FText::Format(INVTEXT("{0} ({1} / {2})"), Task.Step, Task.Done, Task.Needed) : Task.Step;
+			Lines->AddSlot().AutoHeight().Padding(0, 8, 0, 0)[Words(Step, Size::Body, C().Text, "Regular", true)];
+		}
+		const TSharedRef<SVerticalBox> Beside = SNew(SVerticalBox);
+		const auto Put = [&](const FText& What, const FLinearColor& Colour)
+		{
+			Beside->AddSlot().AutoHeight().HAlign(HAlign_Right).Padding(0, 0, 0, 4)[Words(What, Size::Medium, Colour)];
+		};
+		if (Task.Euros > 0)
+		{
+			Put(Money(Task.Euros), bOpen ? C().Text : C().Muted);
+		}
+		if (bOpen && Task.SecondsLeft >= 0)
+		{
+			const int32 Left = FMath::CeilToInt32(Task.SecondsLeft);
+			Put(T(TEXT("note.task_left"), FText::FromString(FString::Printf(TEXT("%d:%02d"), Left / 60, Left % 60))), Left < 60 ? C().Bad : C().Gold);
+		}
+		if (bOpen && Task.bTracked)
+		{
+			Put(T(TEXT("note.task_shown")), C().Accent);
+		}
+		if (!bOpen)
+		{
+			Put(FText::AsDate(Task.When, EDateTimeStyle::Medium, FText::GetInvariantTimeZone()), C().Muted);
+			if (Task.bFailed)
+			{
+				Put(T(TEXT("note.task_failed")), C().Bad);
+			}
+		}
+		List->AddSlot().AutoHeight().Padding(0, 0, 0, bOpen ? 10 : 0)
+		[
+			Item(Id, { 0, Row++, 0 }, bOpen ? EHoamatUiLook::Card : EHoamatUiLook::Plain, SNew(SBox).Padding(20, 14)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1)[Lines]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(28, 2, 0, 0)[Beside]
+			], bOpen ? Do([this, Which = Task.Id] { Owner->OnTaskPicked.Broadcast(Which); }) : FSimpleDelegate(), bOpen && Task.bTracked)
+		];
+	};
+	if (Owner->GetOpenTasks().Num())
+	{
+		Head(TEXT("note.tasks_open"));
+		for (const FHoamatUiTask& Task : Owner->GetOpenTasks())
+		{
+			Add(Task, TEXT("task.") + Task.Id.ToString(), true);
+		}
+	}
+	if (Owner->GetFinishedTasks().Num())
+	{
+		Head(TEXT("note.tasks_finished"));
+		int32 Index = 0;
+		for (const FHoamatUiTask& Task : Owner->GetFinishedTasks())
+		{
+			Add(Task, FString::Printf(TEXT("finished.%d"), Index++), false);
+		}
+	}
+	return SNew(SBox).HAlign(HAlign_Left)[SNew(SBox).WidthOverride(FMath::Min(1150.f, float(Virtual.X) - 176))[Scrolled(List)]];
+}
+
 TSharedRef<SWidget> SHoamatUiRoot::BuildNotebook()
 {
 	static const TCHAR* Names[] = { TEXT("tasks"), TEXT("messages"), TEXT("places"), TEXT("numbers") };
@@ -985,7 +1073,14 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildNotebook()
 	const FHoamatProgressState State = Progress() ? Progress()->GetState() : FHoamatProgressState();
 	if (NoteTab == 0)
 	{
-		Body = Empty(TEXT("note.no_tasks"));
+		if (Owner->GetOpenTasks().IsEmpty() && Owner->GetFinishedTasks().IsEmpty())
+		{
+			Body = Empty(TEXT("note.no_tasks"));
+		}
+		else
+		{
+			Body = TaskList();
+		}
 	}
 	else if (NoteTab == 1)
 	{
@@ -1067,7 +1162,8 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildNotebook()
 	return Page(SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 40, 0)[Words(T(TEXT("note.title")), Size::Heading, C().Text, "Light")]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Tabs(Titles, NoteTab, [this](int32 Index) { SelectTab(Index); })],
-		Body, Foot({ BackHint(T(TEXT("common.back"))) }, SNullWidget::NullWidget));
+		Body, NoteTab == 0 && Owner->GetOpenTasks().Num() ? Foot({ SelectHint(T(TEXT("note.task_show"))), BackHint(T(TEXT("common.back"))) }, SNullWidget::NullWidget)
+			: Foot({ BackHint(T(TEXT("common.back"))) }, SNullWidget::NullWidget));
 }
 
 // --- help and credits

@@ -522,6 +522,37 @@ void FHoamatUiTest::BuildShots()
 	Show(EHoamatScreen::Garage, TEXT("23-garage"));
 	const TCHAR* Notes[] = { TEXT("tasks"), TEXT("messages"), TEXT("places"), TEXT("numbers") };
 	Add([this] { Root().Open(EHoamatScreen::Notebook); });
+	Then(TEXT("28-note-jobs"), [this]
+	{
+		FHoamatUiTask Apples, Milk, Old, Lost;
+		Apples.Id = TEXT("apples");
+		Apples.Title = INVTEXT("Test: Äpfel für den Törggele-Abend");
+		Apples.Person = INVTEXT("Test Person");
+		Apples.Place = INVTEXT("Test Hof");
+		Apples.Step = INVTEXT("Bring die sechs Kisten zum Hof oberhalb der Kirche, ohne eine zu verlieren");
+		Apples.Done = 2;
+		Apples.Needed = 6;
+		Apples.SecondsLeft = 754;
+		Apples.Euros = 45;
+		Apples.bTracked = true;
+		Milk.Id = TEXT("milk");
+		Milk.Title = INVTEXT("Test: Milch");
+		Milk.Person = INVTEXT("Test Person");
+		Milk.Step = INVTEXT("Hol die Kannen");
+		Milk.SecondsLeft = 41;
+		Milk.Euros = 12.5;
+		Old.Title = INVTEXT("Test: Zaun flicken");
+		Old.Person = INVTEXT("Test Person");
+		Old.Euros = 30;
+		Old.When = FDateTime(2026, 6, 14, 23, 30);
+		Lost = Old;
+		Lost.Title = INVTEXT("Test: Eier ausliefern");
+		Lost.bFailed = true;
+		Lost.Euros = 0;
+		Ui->SetTasks({ Apples, Milk }, { Old, Lost });
+		Root().SelectTab(0);
+	});
+	Add([this] { Ui->SetTasks({}, {}); });
 	for (int32 Index = 0; Index < 4; ++Index)
 	{
 		Then(FString::Printf(TEXT("%d-note-%s"), 24 + Index, Notes[Index]), [this, Index] { Root().SelectTab(Index); });
@@ -983,6 +1014,39 @@ void FHoamatUiTest::BuildTest()
 	Tap(EKeys::F1);
 	Expect(EHoamatScreen::Help, TEXT("F1 opens the help on foot"));
 	CheckReach(TEXT("help on foot"));
+
+	// --- jobs in the notebook
+	Add([this]
+	{
+		FHoamatUiTask A, B, Old;
+		A.Id = TEXT("a");
+		A.Title = INVTEXT("A");
+		A.bTracked = true;
+		B.Id = TEXT("b");
+		B.Title = INVTEXT("B");
+		Old.Title = INVTEXT("Old");
+		Ui->SetTasks({ A, B }, { Old });
+		Root().Open(EHoamatScreen::Notebook);
+		Root().SelectTab(0);
+	});
+	CheckReach(TEXT("jobs in the notebook"));
+	Add([this]
+	{
+		Check(Root().Find(TEXT("task.a")).IsValid() && Root().Find(TEXT("task.b")).IsValid() && Root().Find(TEXT("finished.0")).IsValid(), TEXT("the notebook lists open and finished jobs"));
+		Listener.Reset(NewObject<UHoamatUiTestListener>());
+		Ui->OnTaskPicked.AddDynamic(Listener.Get(), &UHoamatUiTestListener::OnTask);
+		Root().FocusItem(TEXT("task.b"));
+	});
+	Tap(EKeys::Enter);
+	Add([this]
+	{
+		Check(Listener->Task == TEXT("b"), TEXT("Enter picks a job: ") + Listener->Task.ToString());
+		Ui->OnTaskPicked.RemoveAll(Listener.Get());
+		Ui->SetTasks({}, {});
+	});
+	Add([this] { Check(!Root().Find(TEXT("task.a")).IsValid(), TEXT("the page follows when the jobs change")); });
+	Tap(EKeys::Escape);
+	Add([this] { Root().Open(EHoamatScreen::Help); });
 	Tap(EKeys::Escape);
 	Add([this] { bDriving = true; }, 8);
 

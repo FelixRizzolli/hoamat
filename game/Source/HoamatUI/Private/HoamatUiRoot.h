@@ -48,6 +48,8 @@ public:
 	void Toast(const FHoamatMessage& Message);
 	void ShowSubtitle(const FText& Speaker, const FText& Line, float Seconds);
 	void SetPrompt(FName Control, const FText& What);
+	/** The notebook shows them new when it is open */
+	void TasksChanged();
 	/** Takes over the targets of the subsystem */
 	void ShowTargets();
 	/** Direction to the target in the display in degrees, 0 is ahead and 90 to the right. Nothing without a place. */
@@ -216,6 +218,7 @@ private:
 	void Focus(const TSharedPtr<SWidget>& Item);
 	TSharedPtr<SHoamatUiItem> FirstFocus() const;
 
+	TSharedRef<SWidget> TaskList();
 	TSharedRef<SWidget> Words(const FText& Text, int32 Size, const FLinearColor& Colour, const char* Weight = "Regular", bool bWrap = false) const;
 	TSharedRef<SHoamatUiItem> Item(const FString& Id, FHoamatNav Nav, EHoamatUiLook Look, const TSharedRef<SWidget>& Inner, FSimpleDelegate OnPick,
 		TAttribute<bool> Selected = false, FHoamatStep OnStep = FHoamatStep(), FSimpleDelegate OnFocus = FSimpleDelegate(), TAttribute<bool> Enabled = true, bool bDangerous = false);

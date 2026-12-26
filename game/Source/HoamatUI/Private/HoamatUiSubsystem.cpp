@@ -206,6 +206,11 @@ void UHoamatUiSubsystem::EnterWorld(UWorld* World)
 	// what was said and offered belongs to the world before; a target may have been set in the new one already
 	Targets.RemoveAll([World](const FHoamatUiTarget& Target) { return Target.World != World; });
 	Root->ShowTargets();
+	if (TasksWorld != World)
+	{
+		OpenTasks.Reset();
+		FinishedTasks.Reset();
+	}
 	Root->SetPrompt(NAME_None, FText());
 	Root->ShowSubtitle(FText(), FText(), 0);
 	if (IsTitle())
@@ -378,6 +383,17 @@ void UHoamatUiSubsystem::SetTarget(FName Id, const FText& Title, const FText& St
 	if (Root)
 	{
 		Root->ShowTargets();
+	}
+}
+
+void UHoamatUiSubsystem::SetTasks(const TArray<FHoamatUiTask>& Open, const TArray<FHoamatUiTask>& Finished)
+{
+	OpenTasks = Open;
+	FinishedTasks = Finished;
+	TasksWorld = GetWorld();
+	if (Root)
+	{
+		Root->TasksChanged();
 	}
 }
 

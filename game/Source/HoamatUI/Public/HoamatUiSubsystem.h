@@ -101,6 +101,27 @@ struct FHoamatUiTarget
 	const FVector2D* Nearest(const FVector2D& From) const;
 };
 
+/** One job on the page "tasks" of the notebook */
+struct FHoamatUiTask
+{
+	FName Id;
+	FText Title;
+	FText Person;
+	FText Place;
+	FText Step;
+	int32 Done = 0;
+	int32 Needed = 1;
+	/** Below zero: no limit */
+	float SecondsLeft = -1;
+	/** Pay in euros, 0 shows none */
+	double Euros = 0;
+	/** The one the display shows */
+	bool bTracked = false;
+	/** For finished ones: how it ended and the date of the game */
+	bool bFailed = false;
+	FDateTime When;
+};
+
 UENUM(BlueprintType)
 enum class EHoamatScreen : uint8
 {
@@ -148,6 +169,7 @@ struct FHoamatMessage
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FHoamatEndClosed);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FHoamatTalkAnswer, int32, Answer);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FHoamatTaskPicked, FName, Task);
 
 /** All screens and the driving display. It opens and closes them by itself; the game only gives it data. */
 UCLASS()
@@ -206,6 +228,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Interface")
 	void ClearTarget(FName Id);
 
+	/** The jobs for the notebook, in the order they are shown. They are gone when another map opens. */
+	void SetTasks(const TArray<FHoamatUiTask>& Open, const TArray<FHoamatUiTask>& Finished);
+
+	/** The player wants the display to show this job */
+	UPROPERTY(BlueprintAssignable, Category = "Interface")
+	FHoamatTaskPicked OnTaskPicked;
+
 	UFUNCTION(BlueprintCallable, Category = "Interface")
 	void Open(EHoamatScreen Screen);
 
@@ -233,6 +262,8 @@ public:
 	void Answer(int32 Index);
 	/** The one in the display is the last */
 	const TArray<FHoamatUiTarget>& GetTargets() const { return Targets; }
+	const TArray<FHoamatUiTask>& GetOpenTasks() const { return OpenTasks; }
+	const TArray<FHoamatUiTask>& GetFinishedTasks() const { return FinishedTasks; }
 	const UHoamatVehicleCatalog* GetCatalog();
 	void ChooseVehicle(int32 Index);
 	void ToTitle();
@@ -275,6 +306,9 @@ private:
 	FHoamatBill Bill;
 	FTalk Talk;
 	TArray<FHoamatUiTarget> Targets;
+	TArray<FHoamatUiTask> OpenTasks;
+	TArray<FHoamatUiTask> FinishedTasks;
+	TWeakObjectPtr<UWorld> TasksWorld;
 	TSharedPtr<SHoamatUiRoot> Root;
 	TSharedPtr<class FHoamatUiInput> Input;
 	TSharedPtr<class FHoamatUiTest> Test;
