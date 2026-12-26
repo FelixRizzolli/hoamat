@@ -19,7 +19,7 @@ namespace
 		TEXT("belt"), TEXT("jacket"), TEXT("apron"), TEXT("hat"),
 		// the page "accessories"
 		TEXT("glasses"), TEXT("earring_l"), TEXT("earring_r"), TEXT("nose"), TEXT("brow"), TEXT("necklace"), TEXT("scarf"),
-		TEXT("watch"), TEXT("bracelet"), TEXT("rings"), TEXT("gloves") };
+		TEXT("watch"), TEXT("bracelet"), TEXT("rings"), TEXT("gloves"), TEXT("backpack") };
 	constexpr int32 ClothesSlots = 10;
 
 	const TCHAR* HidePrefix = TEXT("hide_");

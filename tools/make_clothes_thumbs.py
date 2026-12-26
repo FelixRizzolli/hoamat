@@ -35,6 +35,7 @@ VIEWS = {
     'accessories_scarf': ('head', (0, 0, -20), 44, 20, 0), 'accessories_watch': ((40, 0, 90), 22, 50, 20),
     'accessories_bracelet': ((40, 0, 90), 22, 50, 20), 'accessories_rings': ((40, 0, 86), 20, 50, 20),
     'accessories_gloves': ((40, 0, 88), 26, 50, 20),
+    'accessories_backpack': ((0, -10, 122), 70, 150, 10),
 }
 # the summer dress is a shirt that goes down to the knees
 OPTION_VIEWS = {('clothes_shirt', 'summer'): ((0, 0, 96), 130, 15, 3)}

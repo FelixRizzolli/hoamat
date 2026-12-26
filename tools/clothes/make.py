@@ -27,6 +27,7 @@ from mathutils.bvhtree import BVHTree
 sys.path.insert(0, str(Path(__file__).parent))
 
 import accessories  # noqa: E402
+import backpack  # noqa: E402
 import detail  # noqa: E402
 import extras  # noqa: E402
 import garments  # noqa: E402
@@ -161,7 +162,7 @@ def load_entries(person):
     return definitions, {key: entry for key, entry in by_key.items() if person in entry.get('for', [person])}, by_key
 
 
-KINDS = dict(garments.KINDS, **extras.KINDS, **tracht.KINDS, **accessories.KINDS, shoes=shoes.shoes)
+KINDS = dict(garments.KINDS, **extras.KINDS, **tracht.KINDS, **accessories.KINDS, **backpack.KINDS, shoes=shoes.shoes)
 
 
 def spec_of(entry, by_key, person):
