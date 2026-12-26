@@ -113,7 +113,7 @@ def tail_lamp(materials, surface, sign):
     seat = [(-0.006, -height / 2 - 0.006), (0.004, -height / 2 - 0.006), (0.004, height / 2 + 0.006),
             (-0.006, height / 2 + 0.006)]
     solid = [block('TailSeat', spline(white + red + outer, 3), seat, materials['Trim']),
-             block('TailAmber', spline(outer, 5), ribbed(0.018, height, 0.0072, 0.0030), materials['LensAmber']),
+             block('TailAmber', spline(outer, 5), ribbed(0.018, height, 0.0072, 0.0030), materials['LampAmberRear']),
              block('TailRed', red, ribbed(0.017, height / 2 - 0.001, 0.0072, 0.0026, -height / 4), materials['LensRed'])]
     # Reflector: small pyramids in the upper half of the red field.
     solid.append(block('TailReflector', red, ribbed(0.0140, height / 2 - 0.001, 0.0080, 0.0, height / 4),

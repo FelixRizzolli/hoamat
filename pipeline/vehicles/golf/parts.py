@@ -80,7 +80,7 @@ def chin_spoiler(materials):
         border = ([i * m for i in range(n)] + [(n - 1) * m + k for k in range(1, m)]
                   + [i * m + m - 1 for i in range(n - 2, -1, -1)] + [k for k in range(m - 2, 0, -1)])
         faces += [(a, b, n * m + b, n * m + a) for a, b in zip(border, border[1:] + border[:1])]
-        out.append(add_object('ChinSpoiler', verts, faces, materials['Plastic']))
+        out.append(add_object('ChinSpoiler', verts, faces, materials['Trim']))
         recalc_normals(out[-1])
     return out
 
