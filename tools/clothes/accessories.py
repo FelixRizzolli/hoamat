@@ -6,7 +6,7 @@ from mathutils import Vector
 from body import unit
 from cloth import Cloth
 from garments import Garment, near_anchor, resample, take
-from shape import Piece, disc, noise, step, tube
+from shape import Piece, disc, noise, step, tree_of, tube
 
 
 class Head:
@@ -225,32 +225,40 @@ def scarf(body, spec):
     """A knitted scarf twice around the neck, one end hanging in front and one shorter"""
     g = Garment(body)
     neck = body.bone['neck_01']
-    for k, (drop, lift, thick) in enumerate(((3.0, 1.7, 2.7), (7.0, 1.9, 2.5))):
+    for k, (drop, lift, thick) in enumerate(((3.0, 1.8, 2.7), (7.0, 2.5, 2.5))):
         path = neck_path(body, drop, lift, 72)
         turn = np.linspace(0, 2 * np.pi, len(path), endpoint=False)
         # one side of each wrap rides higher, as cloth slung around does
         path[:, 2] += 1.4 - 2.6 * k + 1.1 * np.sin(turn + 2.5 * k) + 0.4 * np.sin(3 * turn + k)
         normals = unit((path - (0, neck[1], 0)) * (1, 1, 0.1) + (0, 0, 2.5))
-        piece_ = g.add(tube(body, path, thick, [near_anchor(body, p) for p in path], 'main', f'wrap{k}', 16, normals, 0.42, True))
+        piece_ = g.add(tube(body, path, thick, [near_anchor(body, p) for p in path], 'main', f'wrap{k}', 24, normals, 0.5, True))
         p = piece_.cloth.points
-        p += (noise(p, 3.0, 71 + k) * 0.6 + noise(p, 1.2, 75) * 0.2)[:, None] * unit(p - (0, neck[1], neck[2]))
+        # soft rolls of cloth that run around the neck and cross each other, and a little sagging
+        around = np.arctan2(p[:, 0], p[:, 1] - neck[1])
+        rolls = np.sin(2 * np.pi * (p[:, 2] + 1.3 * np.sin(2 * around + 2 * k) + 1.5 * noise(p, 5, 76)) / 2.4)
+        p += (0.25 * rolls + noise(p, 3.5, 71 + k) * 0.3)[:, None] * unit(p - (0, neck[1], neck[2]))
     start = neck[2] - 4
     for k, (x, to, length) in enumerate(((4.5, 7.5, 31.0), (-1.5, -7.0, 21.0))):
         path = []
-        for z in np.linspace(start, start - length, 30):
+        for z in np.linspace(start, start - length, 44):
             hit = body.tree.ray_cast(Vector((x, 100, z)), Vector((0, -1, 0)), 200)
-            along = x + (to - x) * (start - z) / length
+            share = (start - z) / length
+            along = x + (to - x) * share + 1.1 * np.sin(5.5 * share + 2 * k) * share
             path.append(np.array([along, hit[0][1] + 3.2 + 0.9 * k if hit[0] else neck[1] + 10, z]))
         path = np.array(path)
         for _ in range(12):
             path[1:-1, 1] = np.maximum(path[1:-1, 1], (path[:-2, 1] + path[2:, 1]) / 2)
         anchors = [near_anchor(body, p - (0, 3, 0)) for p in path]
-        end = g.add(tube(body, path, 4.2, anchors, 'main', f'end{k}', 18, [(0, 1, 0)] * 30, 0.26))
+        end = g.add(tube(body, path, 4.2, anchors, 'main', f'end{k}', 24, [(0, 1, 0)] * len(path), 0.28))
         p = end.cloth.points
-        centre = x + (to - x) * np.clip((start - p[:, 2]) / length, 0, 1)
+        share = np.clip((start - p[:, 2]) / length, 0, 1)
+        centre = x + (to - x) * share + 1.1 * np.sin(5.5 * share + 2 * k) * share
         open_ = step(start, start - 16, p[:, 2])
-        p[:, 0] = centre + (p[:, 0] - centre) * (0.45 + 0.55 * open_)
-        p[:, 1] += (1.3 - 0.6 * open_) * np.sin((p[:, 0] - centre) * 1.9 + 1.3 * k + noise(p, 6, 73) * 2) + 0.4 * noise(p, 4, 74)
+        # gathered at the neck, and pinched again further down
+        width = (0.45 + 0.55 * open_) * (1 - 0.18 * np.sin(np.pi * np.clip(2.2 * share - 0.9, 0, 1)))
+        p[:, 0] = centre + (p[:, 0] - centre) * width
+        p[:, 1] += (1.6 - 0.6 * open_) * np.sin((p[:, 0] - centre) * 1.9 + 1.3 * k + noise(p, 6, 73) * 2) + 0.7 * noise(p, 4, 74)
+        p[:, 1] += 0.5 * np.sin(2 * np.pi * (p[:, 2] + 0.8 * (p[:, 0] - centre)) / 7.5) * open_
         for i in range(-3, 4):
             tip = path[-1] + (i * 1.1, 0, 0)
             g.add(tube(body, [tip, tip + (0.15 * i, 0, -3.0)], 0.18, [anchors[-1]] * 2, 'main', f'fringe{k}{i}', 5))
@@ -318,6 +326,25 @@ def rings(body, spec):
     return g
 
 
+class HandFrame:
+    """Directions of a hand: along to the fingers, across the palm, out of the palm"""
+
+    def __init__(self, body, side):
+        self.wrist = body.bone[f'hand_{side}']
+        knuckle = body.bone[f'middle_01_{side}']
+        self.palm = float(np.linalg.norm(knuckle - self.wrist))
+        self.along = unit(knuckle - self.wrist)
+        across = body.bone[f'index_01_{side}'] - body.bone[f'pinky_01_{side}']
+        self.across = unit(across - self.along * (across @ self.along))
+        normal = np.cross(self.along, self.across)
+        # the palms of a hanging arm face the body
+        self.normal = -normal if normal[0] * self.wrist[0] > 0 else normal
+
+    def local(self, points):
+        d = points - self.wrist
+        return d @ self.along, d @ self.across, d @ self.normal
+
+
 def gloves(body, spec):
     g = Garment(body)
     cloth = take(body, ['torso', 'head', 'leg_l', 'leg_r', 'foot_l', 'foot_r'], 0.6)
@@ -333,11 +360,43 @@ def gloves(body, spec):
     cloth.offset(spec.get('thickness', 0.28), 0.4)
     cloth.smooth(3, 0.3)
     cloth.outside(0.14)
+    tree = tree_of(cloth)
     main = Piece(cloth, 'main', cloth.points[cloth.triangles][:, :, [1, 2]], np.array(['glove'] * len(cloth.triangles), dtype=object))
     g.add(main, rim=0.8, thickness=0.2)
     for side in 'lr':
-        path, out, _axis = around_limb(body, body.bone[f'lowerarm_{side}'], body.bone[f'hand_{side}'], 0.86, 0.55)
+        elbow, wrist = body.bone[f'lowerarm_{side}'], body.bone[f'hand_{side}']
+        path, out, _axis = around_limb(body, elbow, wrist, 0.86, 0.55)
         g.add(tube(body, path, 1.6, [near_anchor(body, p) for p in path], 'second', f'cuff{side}', 8, out, 0.2, True))
+        hand = HandFrame(body, side)
+
+        def add_patch(value, out_, material):
+            # finer than the glove, so that the edge of the patch runs smoothly
+            part = cloth.copy().subdivide()
+            part.cut(value(*hand.local(part.points)))
+            if len(part.triangles):
+                part.points += part.normals() * out_
+                uv = part.points[part.triangles][:, :, [1, 2]]
+                g.add(Piece(part, material, uv, np.array([f'patch{len(g.pieces)}'] * len(part.triangles), dtype=object)),
+                      rim=0.4, thickness=0.12)
+
+        if spec.get('style') == 'work':
+            # leather over the palm and over the knuckles, held by a strap with a button
+            add_patch(lambda a, w, n: np.maximum.reduce([0.8 - a, a - hand.palm - 1.5, 0.5 - n, np.abs(w) - 4.2]), 0.14, 'patch')
+            add_patch(lambda a, w, n: np.maximum.reduce([np.abs(a - hand.palm) - 1.4, n + 0.3, np.abs(w) - 4.4]), 0.18, 'patch')
+            strap, turn, _ = around_limb(body, elbow, wrist, 0.93, 0.75)
+            g.add(tube(body, strap, 0.95, [near_anchor(body, p) for p in strap], 'patch', f'strap{side}', 8, turn, 0.18, True))
+            k = int((turn @ -hand.normal).argmax())
+            g.add(disc(body, strap[k], turn[k], 0.55, 0.45, near_anchor(body, strap[k]), 'button', f'button{side}', 12))
+        else:
+            # two knitted stripes above the ribbing
+            for at, material in ((0.905, 'patch'), (0.945, 'patch')):
+                band, turn, _ = around_limb(body, elbow, wrist, at, 0.5)
+                g.add(tube(body, band, 0.42, [near_anchor(body, p) for p in band], material, f'stripe{side}{at}', 6, turn, 0.3, True))
+        # three seams down the back of the hand
+        for w in (-1.6, 0.0, 1.6):
+            points = np.array([wrist + hand.along * a + hand.across * w * (0.6 + 0.4 * a / hand.palm) - hand.normal * 4.0
+                               for a in np.linspace(2.0, hand.palm - 0.4, 14)])
+            g.lines.append((np.array([tree.find_nearest(Vector(p))[0] for p in points]), 'stitch'))
     g.folds = lambda p, fine=True: 0.07 * noise(p, 1.5, 72)
     return g
 

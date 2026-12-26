@@ -228,8 +228,8 @@ def trousers(body, spec):
             stack = step(hem + 18, hem + 7, z) * step(hem + 0.5, hem + 3, z)
             out += spec.get('stack', 0.7) * stack * (0.6 + 0.6 * noise(points, 5, 4)) * np.sin(2 * np.pi * (z + 1.6 * np.sin(around + 0.7) + 2.0 * shift) / 4.6)
             # creases in the hollow of the knee
-            behind = 1 - step(-2, 3, y - body.bone['calf_l'][1])
-            out += 0.45 * behind * bump(z - knee - 1, 7) * np.sin(2 * np.pi * (z + 1.5 * shift) / 3.4)
+            behind = 1 - step(-4, 0, y - body.bone['calf_l'][1])
+            out += 0.32 * behind * bump(z - knee - 1, 7) * np.sin(2 * np.pi * (z + 1.5 * shift) / 4.6)
             out += 0.2 * front * bump(z - knee - 5, 8) * np.sin(2 * np.pi * (z + 0.4 * np.abs(x) + 2 * shift) / 5.5)
         # whiskers from the crotch towards the hips
         spread = bump(np.abs(x) - 7, 5) * bump(z - crotch - 4, 6)
@@ -240,6 +240,10 @@ def trousers(body, spec):
 
     g.folds = folds
     shaped(cloth, folds, gap)
+    # the inner side of the knee is a clean line against the other leg
+    inner = step(-2, 3, abs(body.bone['calf_l'][0]) - np.abs(cloth.points[:, 0]))
+    cloth.smooth(20, 0.55, inner * bump(cloth.points[:, 2] - knee, 16))
+    cloth.outside(gap)
     fit(cloth, step(waist - 8, waist - 2.5, cloth.points[:, 2]), spec.get('waist_gap', 0.25))
     g.add(piece(cloth, 'main', 'trousers'), rim=1.6, thickness=0.3)
 
@@ -404,13 +408,18 @@ def collar(g, cloth, spec, neck):
             height, outward = body.heights(points)
             return points + outward * np.maximum(above - 0.1 - height, 0)[:, None]
 
-        fold = path + up * stand - out * 0.1
-        edge = lay(path + out * (leaf * 0.85)[:, None] + up * (0.6 - leaf * 0.45)[:, None], lift + 0.45)
-        roll = fold + out * 0.7 - up * 0.15
-        middle = lay(roll * 0.45 + edge * 0.55, lift + 0.85)
-        rows = [path, path + up * stand * 0.65 - out * 0.12, fold, fold + out * 0.35 + up * 0.28, roll, middle, edge]
+        # soft cloth: a low stand, a round fold, and leaves that sink onto the shirt with an uneven edge
+        low = stand * spec.get('soft', 0.7)
+        fold = path + up * low - out * 0.05
+        edge = lay(path + out * (leaf * 0.9)[:, None] + up * (0.3 - leaf * 0.55)[:, None], lift + 0.3)
+        edge += out * (0.22 * noise(edge, 3.0, 91))[:, None]
+        roll = fold + out * 0.95 - up * 0.2
+        middle = lay(roll * 0.5 + edge * 0.5, lift + 0.65)
+        # the edge turns under, so that the leaf has a body
+        under = edge - out * 0.45 - out * 0.1 * front[:, None] - up * 0.1
+        rows = [path, path + up * low * 0.65 - out * 0.1, fold, fold + out * 0.4 + up * 0.35, roll, middle, edge, under]
     piece_ = strip(g.body, rows, anchors, spec.get('collar_material', 'main'), 'collar')
-    g.add(piece_, rim=0.6, thickness=0.3)
+    g.add(piece_, rim=0.8, thickness=0.45)
 
 
 def hood(g, cloth, spec, neck):

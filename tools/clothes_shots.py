@@ -36,6 +36,7 @@ SETS = {
     'browline': {'glasses': 'browline', 'gloves': 'knit', 'scarf': 'knit'},
     'hands': {'watch': 'watch', 'rings': 'three', 'bracelet': 'beads'},
     'gloves': {'gloves': 'work', 'rings': 'band'},
+    'backpack': {'backpack': 'canvas'},
 }
 # eye, target; heights count from the ground
 VIEWS = {
@@ -77,6 +78,8 @@ def shots():
                     out.append(picture(f'{p}_{end}_{name}_{view}', view, OUTFITS[name], person, sliders))
         for name, worn in SETS.items():
             views = ('hand', 'hand2') if name in ('hands', 'gloves') else ('head', 'profile', 'neck')
+            if name == 'backpack':
+                views = ('front', 'side', 'back', 'chest')
             for view in views:
                 out.append(picture(f'{p}_acc_{name}_{view}', view, OUTFITS['basic'], person, accessories=worn))
         for end, value in (('allmin', -1), ('allmax', 1)):

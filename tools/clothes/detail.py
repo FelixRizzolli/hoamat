@@ -213,13 +213,13 @@ def paint(garment, stitch, trees, folder, name):
     sew(patch, stitch.get('patch', []))
     sew(extra, [0.0])
     sew(doubles, [0.0, 0.42])
-    # seams are a groove with a little ridge beside it
-    height += -0.09 * bell(seam.distance, 0.16) + 0.04 * bell(seam.distance - 0.5, 0.25)
-    shade *= 1 - 0.3 * bell(seam.distance, 0.14)
+    # a seam is a thin groove: anything wider reads as an armour plate
+    height += -0.03 * bell(seam.distance, 0.09)
+    shade *= 1 - 0.12 * bell(seam.distance, 0.08)
     height += 0.05 * bell(hem.distance - 0.3, 0.3)
     shade *= 1 - 0.22 * bell(patch.distance, 0.1)
     # edges and seams fade first
-    for field, amount in ((seam, 0.45), (hem, 0.5), (patch, 0.4), (doubles, 0.3)):
+    for field, amount in ((seam, 0.2), (hem, 0.5), (patch, 0.4), (doubles, 0.3)):
         wear += amount * bell(field.distance - 0.15, 0.35) * fray
 
     gu = np.gradient(height, axis=1) * scale

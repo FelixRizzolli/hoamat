@@ -181,8 +181,17 @@ def beyond_armscye(cloth, centroid, side):
     """
     joint = cloth.body.bone[f'upperarm_{side}']
     near = cloth.weight(f'arm_{side}', f'hand_{side}')[cloth.triangles].mean(1) > 0.12
-    limit = abs(joint[0]) - np.interp(centroid[:, 2], [joint[2] - 9, joint[2] + 6], [3.5, 2.0])
+    limit = abs(joint[0]) - np.interp(centroid[:, 2], [joint[2] - 9, joint[2] + 6], [3.0, -0.5])
     return near & (centroid[:, 0] * np.sign(joint[0]) > limit)
+
+
+def side_line(body, z):
+    """
+    Where front and back of a top meet, per height: at the side of the body below the arms, and on the shoulder
+    slightly behind its highest line, so that no seam shows from the front.
+    """
+    joint = body.bone['upperarm_l']
+    return np.interp(z, [joint[2] - 9, joint[2] + 6], [body.bone['spine_03'][1] - 1.5, joint[1] - 2.5])
 
 
 def unwrap(cloth, mode, name=None):
@@ -215,8 +224,7 @@ def unwrap(cloth, mode, name=None):
         if mode == 'band':
             put(np.ones(count, bool), name or 'band', around, radius, -p[:, 2], 0)
         else:
-            tc = np.arctan2(centroid[:, 0], centroid[:, 1] - torso_y)
-            front = torso & (np.abs(tc) <= np.pi / 2)
+            front = torso & (centroid[:, 1] >= side_line(body, centroid[:, 2]))
             put(front, 'front', around, radius, -p[:, 2], 0)
             put(torso & ~front, 'back', around, radius, -p[:, 2], np.pi)
             for side in 'lr':
