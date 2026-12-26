@@ -40,6 +40,37 @@ namespace
 	constexpr float RainSpeed = 850;
 	constexpr float SnowSpeed = 130;
 
+	/** The engine reckons with three colours only, so its twilight is magenta and lights the ground pink. This puts right what falls on the
+		ground: a row for every half degree of the sun from 2.5 above to 7 below the horizon, reckoned with its own method */
+	const FLinearColor DuskLight[] = {
+		FLinearColor(1.00f, 1.00f, 1.00f), FLinearColor(0.97f, 1.01f, 1.02f), FLinearColor(0.92f, 1.02f, 1.05f),
+		FLinearColor(0.87f, 1.03f, 1.08f), FLinearColor(0.82f, 1.05f, 1.11f), FLinearColor(0.77f, 1.07f, 1.12f),
+		FLinearColor(0.71f, 1.10f, 1.15f), FLinearColor(0.67f, 1.13f, 1.15f), FLinearColor(0.66f, 1.14f, 1.14f),
+		FLinearColor(0.67f, 1.13f, 1.09f), FLinearColor(0.72f, 1.11f, 1.03f), FLinearColor(0.81f, 1.07f, 0.96f),
+		FLinearColor(0.93f, 1.03f, 0.90f), FLinearColor(1.11f, 1.00f, 0.85f), FLinearColor(1.30f, 0.98f, 0.82f),
+		FLinearColor(1.34f, 0.98f, 0.83f), FLinearColor(1.23f, 0.99f, 0.87f), FLinearColor(1.09f, 0.99f, 0.98f),
+		FLinearColor(1.01f, 0.99f, 1.05f), FLinearColor(1.00f, 1.00f, 1.00f),
+	};
+
+	// the mountains around the valley take the sun away before it reaches the flat horizon
+	float SunOnGround(double Elevation)
+	{
+		return FMath::SmoothStep(0.3f, 1.8f, static_cast<float>(Elevation));
+	}
+
+	// 1 under a closed cover of clouds
+	float Shut(const FHoamatWeatherLook& Look)
+	{
+		return Look.CloudCover * FMath::Clamp(1 - Look.Sunshine * 1.4f, 0.f, 1.f) * FMath::SmoothStep(500.f, 1000.f, Look.CloudBase);
+	}
+
+	FLinearColor DuskLightAt(float Elevation)
+	{
+		const float Row = FMath::Clamp((2.5f - Elevation) * 2, 0.f, static_cast<float>(UE_ARRAY_COUNT(DuskLight) - 1));
+		const int32 At = FMath::Min(static_cast<int32>(Row), static_cast<int32>(UE_ARRAY_COUNT(DuskLight)) - 2);
+		return FMath::Lerp(DuskLight[At], DuskLight[At + 1], Row - At);
+	}
+
 	template <typename AssetType>
 	AssetType* Asset(const FString& Name)
 	{
@@ -472,9 +503,16 @@ void AHoamatSky::ShowLights(const FHoamatSkyFrame& Frame)
 	Sun->SetVisibility(bSunUp);
 	Sun->SetWorldRotation((-SunBody.Direction).Rotation());
 	Sun->SetIntensity(Set.SunLux / FMath::Square(SunBody.Distance));
-	// what comes through a thunder cloud is blue-grey, the warm part stays in the cloud
-	Sun->SetLightColor(Set.SunColour * FMath::Lerp(FLinearColor::White, FLinearColor(0.72f, 0.92f, 1.2f), Gloom(Frame) / FMath::Max(0.01f, Set.StormDark)));
+	// a closed cover hides the low sun; in the engine its red light goes through the clouds and paints the ground
+	const float LowSun = FMath::SmoothStep(-2.5f, -0.5f, static_cast<float>(SunBody.Elevation)) * (1 - FMath::SmoothStep(1.f, 11.f, static_cast<float>(SunBody.Elevation)));
+	Sun->SetLightColor(Set.SunColour * FMath::Lerp(FLinearColor::White, FLinearColor(0.38f, 1.f, 2.1f), LowSun * Shut(*Frame.Look))
+		// a thunder cloud is grey and not brown where it lets light through
+		* FMath::Lerp(FLinearColor::White, FLinearColor(0.86f, 0.97f, 1.24f), Gloom(Frame) / FMath::Max(0.01f, Set.StormDark)));
 	Sun->SetCastShadows(SunBody.Elevation > -1.5);
+	// the setting sun leaves the ground softly; in the air it stays, there it makes the twilight
+	const float Sets = SunOnGround(SunBody.Elevation);
+	Sun->SetDiffuseScale(Sets);
+	Sun->SetSpecularScale(Sets);
 	// below the horizon it lights only the air and the clouds, otherwise it shines through the ground from below
 	const bool bOnGround = SunBody.Elevation > -1.5;
 	if (bOnGround != static_cast<bool>(Sun->LightingChannels.bChannel0))
@@ -532,7 +570,7 @@ void AHoamatSky::ShowLights(const FHoamatSkyFrame& Frame)
 	}
 	// the engine spreads the light of the sky and of far ground over many frames, after a jump it has to come at once
 	HurryLight(JumpAge < 1);
-	Settings.AutoExposureSpeedUp = Settings.AutoExposureSpeedDown = JumpAge < 1 ? 100 : 2;
+	Settings.AutoExposureSpeedUp = Settings.AutoExposureSpeedDown = JumpAge < 1 ? 100 : FMath::Lerp(2.f, 3.f, Frame.Indoors);
 	Settings.bOverride_LocalExposureHighlightContrastScale = true;
 	Settings.LocalExposureHighlightContrastScale = Set.LocalHighlights;
 	Settings.bOverride_LocalExposureShadowContrastScale = true;
@@ -555,14 +593,22 @@ void AHoamatSky::ShowAir(const FHoamatSkyFrame& Frame)
 
 	// under a closed sky the light has gone through the clouds many times and is grey; the engine only knows the blue of a clear sky.
 	// Low fog is closed only from below, so there the sky stays as it is.
-	const float Closed = Look.CloudCover * FMath::Clamp(1 - Look.Sunshine * 1.4f, 0.f, 1.f) * FMath::SmoothStep(500.f, 1000.f, Look.CloudBase);
+	const float Closed = Shut(Look);
 	const float Below = static_cast<float>(-Frame.Bodies->Sun.Elevation);
 	const FLinearColor Dusk = FMath::Lerp(FLinearColor::White, Frame.Light->Twilight, FMath::SmoothStep(1.f, 5.f, Below) * (1 - FMath::SmoothStep(9.f, 14.f, Below)));
-	Atmosphere->SetSkyAndAerialPerspectiveLuminanceFactor(FMath::Lerp(Dusk, Frame.Light->ClosedSky, Closed) * FMath::Lerp(FLinearColor::White, FLinearColor(0.80f, 0.97f, 1.16f), Gloom(Frame) / FMath::Max(0.01f, Frame.Light->StormDark)) * (1 - Gloom(Frame)));
+	const FLinearColor Low = DuskLightAt(-Below);
+	// a thunder cloud lets less of its own grey through, so more of the blue between the clouds is left than in rain
+	const FLinearColor StormSky(1.10f, 0.98f, 0.79f);
+	Atmosphere->SetSkyAndAerialPerspectiveLuminanceFactor(FMath::Lerp(Dusk, Frame.Light->ClosedSky * Low * Dusk, Closed) * FMath::Lerp(FLinearColor::White, StormSky, Gloom(Frame) / FMath::Max(0.01f, Frame.Light->StormDark)) * (1 - Gloom(Frame)));
 	// no sun comes through closed clouds, so it must not light the haze under them either
-	Atmosphere->SetHeightFogContribution(FMath::Lerp(1.f, 0.55f, Closed));
-	SkyLight->SetLightColor(FMath::Lerp(FLinearColor::White, Frame.Light->ClosedLight, Closed));
-	Sun->SetVolumetricScatteringIntensity(FMath::Lerp(1.f, 0.2f, Closed));
+	// and the engine knows no shadow of the earth: after sunset the haze in the valley would still glow red. The share of the sky stays.
+	const float SunInHaze = FMath::Lerp(0.15f, 1.f, FMath::Max(SunOnGround(-Below), FMath::SmoothStep(4.f, 7.f, Below)));
+	Atmosphere->SetHeightFogContribution(FMath::Lerp(1.f, 0.55f, Closed) * SunInHaze);
+	Fog->SetSkyAtmosphereAmbientContributionColorScale(FLinearColor::White / SunInHaze);
+	// the same for the air itself in front of the mountains
+	Atmosphere->SetAerialPespectiveViewDistanceScale(FMath::Lerp(0.2f, 1.f, SunInHaze));
+	SkyLight->SetLightColor(FMath::Lerp(Low, Frame.Light->ClosedLight, Closed));
+	Sun->SetVolumetricScatteringIntensity(FMath::Lerp(1.f, 0.2f, Closed) * SunInHaze);
 	const int32 Mode = Look.CloudBase < 2300 && Look.CloudCover > 0.01f ? Level.LowCloudMode : UsualCloudMode;
 	if (Mode != CloudMode)
 	{
