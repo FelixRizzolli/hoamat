@@ -258,14 +258,14 @@ def belt(k, a, b, s, half=23):
 
 
 def build(k):
-    front = [Seat(s * 372, (1560, 545), 255, 560, .33, True) for s in (1, -1)]
+    front = [Seat(s * 372, (1610, 545), 255, 560, .33, True) for s in (1, -1)]
     rear = [Seat(s * 360, (2450, 600), 285, 480, .38, False) for s in (1, -1)]
     for seat in front + rear:
         shape(k, seat, 19 if seat.sport else 21)
         dress(k, seat)
     shape(k, Seat(0, (2460, 612), 130, 440, .38, False), 24)
     for s in (1, -1):
-        buckle(k, 1545, s * 152, 612)
+        buckle(k, 1595, s * 152, 612)
         buckle(k, 2395, s * 82, 668)
         belt(k, (1742, s * 712, 1130), (1655, s * 672, 520), s)
         belt(k, (2700, s * 700, 1120), (2520, s * 660, 640), s)

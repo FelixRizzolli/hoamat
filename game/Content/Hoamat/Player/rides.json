@@ -43,29 +43,58 @@
   "Golf": {
    "min": { "x": -186, "y": -81, "z": 0 },
    "max": { "x": 186, "y": 81, "z": 139 },
-   "wheel": { "x": 34, "y": -34, "z": 84 },
+   "wheel": { "x": 37, "y": -34, "z": 83 },
    "wheelRadius": 18,
-   "wheelTilt": 24,
+   "wheelTilt": 20,
    "wheelTurn": 75,
    "bHandlebar": false,
    "seats": [
     {
      "id": "driver",
      "bDrives": true,
-     "hip": { "x": -12, "y": -34, "z": 46 },
+     "hip": { "x": -14, "y": -34, "z": 54 },
      "door": { "x": 10, "y": -128, "z": 0 },
      "handle": { "x": -22, "y": -82, "z": 82 },
      "mount": "door",
-     "stance": "sitCar"
+     "stance": "sitGolf"
     },
     {
      "id": "passenger",
      "bDrives": false,
-     "hip": { "x": -12, "y": 34, "z": 46 },
+     "hip": { "x": -14, "y": 34, "z": 54 },
      "door": { "x": 10, "y": 128, "z": 0 },
      "handle": { "x": -22, "y": 82, "z": 82 },
      "mount": "door",
-     "stance": "sitCar"
+     "stance": "sitGolf"
+    }
+   ]
+  },
+  "Audi": {
+   "min": { "x": -250, "y": -97, "z": 0 },
+   "max": { "x": 250, "y": 97, "z": 149 },
+   "wheel": { "x": 38, "y": -37, "z": 90.5 },
+   "wheelRadius": 17.5,
+   "wheelTilt": 23,
+   "wheelTurn": 75,
+   "bHandlebar": false,
+   "seats": [
+    {
+     "id": "driver",
+     "bDrives": true,
+     "hip": { "x": 4, "y": -37, "z": 61 },
+     "door": { "x": 15, "y": -146, "z": 0 },
+     "handle": { "x": -18, "y": -96, "z": 92 },
+     "mount": "door",
+     "stance": "sitAudi"
+    },
+    {
+     "id": "passenger",
+     "bDrives": false,
+     "hip": { "x": 4, "y": 37, "z": 61 },
+     "door": { "x": 15, "y": 146, "z": 0 },
+     "handle": { "x": -18, "y": 96, "z": 92 },
+     "mount": "door",
+     "stance": "sitAudi"
     }
    ]
   },
@@ -101,16 +130,16 @@
   "Fendt": {
    "min": { "x": -185, "y": -69, "z": 0 },
    "max": { "x": 185, "y": 69, "z": 247 },
-   "wheel": { "x": -14, "y": 0, "z": 132 },
-   "wheelRadius": 19,
-   "wheelTilt": 58,
+   "wheel": { "x": -50, "y": 0, "z": 165.5 },
+   "wheelRadius": 17.8,
+   "wheelTilt": 49,
    "wheelTurn": 60,
    "bHandlebar": false,
    "seats": [
     {
      "id": "driver",
      "bDrives": true,
-     "hip": { "x": -60, "y": 0, "z": 108 },
+     "hip": { "x": -93, "y": 0, "z": 131 },
      "door": { "x": -18, "y": -112, "z": 0 },
      "handle": { "x": -2, "y": -62, "z": 140 },
      "mount": "cab",

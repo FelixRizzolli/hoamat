@@ -1,6 +1,7 @@
 """Cab interior: floor, lining, console, steering wheel, seat, armrest, terminal and headliner. Own mesh."""
 import math
-from mathutils import Vector
+import bpy
+from mathutils import Matrix, Vector
 import geo
 import cab
 import screens
@@ -14,9 +15,18 @@ def build():
     lining()
     console()
     steering()
-    seat()
-    armrest()
+    moved(seat, -0.18)          # a driver of 1.80 m has room under the roof and reaches the pedals
+    moved(armrest, -0.07)
+    terminal()
     headliner()
+
+
+def moved(make, up):
+    """Make something and lift it by so much."""
+    known = set(bpy.data.objects)
+    make()
+    for o in set(bpy.data.objects) - known:
+        o.data.transform(Matrix.Translation((0, 0, up)))
 
 
 def lining():
@@ -148,11 +158,8 @@ def cushion(name, stations, mat, radius):
 
 
 def seat():
-    # suspension with bellows
-    geo.box('seat_base', -1.120, -0.790, -0.165, 0.165, 1.115, 1.165, 'Frame', bevel=0.010, **G)
-    for k in range(5):
-        geo.loft('seat_bellow', [[Vector((-0.955 + a * f, b * f, 1.165 + 0.030 * k + dz)) for a, b in geo.rounded(0.320, 0.310, 0.050, 4)]
-                                 for f, dz in ((0.88, 0.0), (1.0, 0.015), (0.88, 0.030))], 'Rubber', **G)
+    # the suspension is inside the raised middle
+    geo.box('seat_base', -1.120, -0.790, -0.165, 0.165, 1.285, 1.320, 'Frame', bevel=0.010, **G)
     geo.box('seat_pan', -1.160, -0.740, -0.215, 0.215, 1.312, 1.345, 'Trim', bevel=0.012, **G)
     # cushion: middle panel and side bolsters
     cushion('seat_cushion', [(-0.700, 1.372, 0.330, 0.050, 0, 1), (-0.725, 1.383, 0.400, 0.085, 0, 1), (-0.90, 1.385, 0.430, 0.085, 0, 1),
@@ -183,8 +190,8 @@ def armrest():
     y = -0.327                  # middle of the control module; its inner side stays clear of the seat
     geo.loft('armrest', [[Vector((x, yc + a, z + b)) for a, b in geo.rounded(w, h, 0.018, 4)] for x, yc, z, w, h in
                          ((-1.090, -0.297, 1.556, 0.095, 0.040), (-1.060, -0.298, 1.560, 0.116, 0.056), (-0.930, -0.305, 1.562, 0.130, 0.060), (-0.882, -0.310, 1.560, 0.136, 0.056))], 'Fabric', **G)
-    geo.box('armrest_leg', -1.030, -0.950, -0.325, -0.245, 1.330, 1.545, 'Trim', bevel=0.012, **G)
-    geo.box('module_leg', -0.800, -0.640, -0.372, -0.300, 1.330, 1.525, 'Trim', bevel=0.012, **G)
+    geo.box('armrest_leg', -1.030, -0.950, -0.325, -0.245, 1.205, 1.545, 'Trim', bevel=0.012, **G)
+    geo.box('module_leg', -0.800, -0.640, -0.372, -0.300, 1.205, 1.525, 'Trim', bevel=0.012, **G)
     geo.prism('key_shelf', [(-0.768, 1.506), (-0.768, 1.540), (-0.835, 1.546), (-0.888, 1.572), (-0.900, 1.540), (-0.892, 1.512)], y - 0.080, y + 0.092, 'Frame', bevel=0.006, **G)
     geo.prism('module', [(-0.578, 1.505), (-0.556, 1.530), (-0.560, 1.560), (-0.712, 1.578), (-0.756, 1.543), (-0.775, 1.500)], y - 0.100, y + 0.100, 'Frame', bevel=0.008, **G)
 
@@ -207,7 +214,10 @@ def armrest():
 
     multi_joystick(Vector((-0.650, y + 0.052, 1.560)))
     cross_joystick(Vector((-0.640, y - 0.050, 1.570)))
-    geo.tube('terminal_arm', [(-0.585, -0.418, 1.545), (-0.560, -0.415, 1.610), (-0.540, -0.390, 1.705)], 0.011, 'Trim', **G)
+
+
+def terminal():
+    geo.tube('terminal_arm', [(-0.585, -0.418, 1.475), (-0.560, -0.415, 1.610), (-0.540, -0.390, 1.705)], 0.011, 'Trim', **G)
     screens.terminal()
 
 

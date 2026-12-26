@@ -92,12 +92,12 @@ def put(objects, matrix):
 
 def front_seat(materials, y):
     cloth, black = materials['SeatCloth'], materials['Plastic']
-    base = cushion('SeatBase', (0.50, 0.50, 0.170), cloth, 0.004)
+    base = cushion('SeatBase', (0.50, 0.50, 0.150), cloth, 0.004)
     seat = [base, tartan(materials, base, -0.215, 0.225, 0.150, (0.06,))]
     for sign in (1, -1):
         seat += put([cushion('SeatBolster', (0.46, 0.105, 0.150), cloth, 0.0, 3.0, 9)],
                     Matrix.Translation((0.0, sign * 0.198, 0.050)))
-    put(seat, Matrix.Translation((-0.080, y, 0.480)) @ Matrix.Rotation(-0.17, 4, 'Y'))
+    put(seat, Matrix.Translation((-0.035, y, 0.418)) @ Matrix.Rotation(-0.17, 4, 'Y'))
     # Backrest modelled lying down: x up the back, z towards the driver.
     back = cushion('SeatBack', (0.60, 0.48, 0.110), cloth, 0.004)
     rest = [back, tartan(materials, back, -0.235, 0.235, 0.140, (-0.08, 0.08))]
@@ -110,9 +110,9 @@ def front_seat(materials, y):
                 Matrix.Translation((0.418, 0, 0.012)))
     lean = Matrix.Rotation(math.radians(20), 4, 'Y')
     up = Matrix(((0, 0, 1), (0, -1, 0), (1, 0, 0))).to_4x4()    # x -> up, z -> forward
-    put(rest, Matrix.Translation((-0.300, y, 0.500)) @ Matrix.Rotation(-math.radians(21), 4, 'Y')
+    put(rest, Matrix.Translation((-0.255, y, 0.430)) @ Matrix.Rotation(-math.radians(21), 4, 'Y')
         @ Matrix.Translation((-0.02, 0, 0.300)) @ up)
-    rail = box('SeatFrame', (-0.08, y, 0.375), (0.42, 0.42, 0.06), black, 0.01)
+    rail = box('SeatFrame', (-0.035, y, 0.350), (0.42, 0.42, 0.04), black, 0.01)
     return seat + rest + [rail]
 
 
