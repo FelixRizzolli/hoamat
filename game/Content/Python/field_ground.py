@@ -260,7 +260,7 @@ def add(material):
     for name, prop in (('BaseColor', Prop.MP_BASE_COLOR), ('Roughness', Prop.MP_ROUGHNESS), ('Normal', Prop.MP_NORMAL)):
         source = edit.get_material_property_input_node(material, prop)
         if not source:
-            raise RuntimeError(f'{material.get_name()} has no {name}')
+            raise RuntimeError(f'{material.get_name()} has no {name}. If it had the ground of the fields before, take the file from before that: a new function loses its connections.')
         wire(source, call, name, edit.get_material_property_input_node_output_name(material, prop))
     for name, prop in (('BaseColor', Prop.MP_BASE_COLOR), ('Roughness', Prop.MP_ROUGHNESS), ('Normal', Prop.MP_NORMAL)):
         if not edit.connect_material_property(call, name, prop):
