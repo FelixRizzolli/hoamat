@@ -37,7 +37,27 @@ namespace
 	constexpr int32 Window = 4;
 
 	TAutoConsoleVariable<int32> CVarStandIns(TEXT("Hoamat.Fields.StandIns"), 0, TEXT("What shows plants without a mesh: 0 nothing, 1 boxes for rows and posts, 2 also for trees. Before the map starts."));
+	TAutoConsoleVariable<int32> CVarDetail(TEXT("Hoamat.Fields.Detail"), 2, TEXT("How far real plants and posts are drawn: 2 full, 1 less, 0 least. Before the map starts."));
 	const TCHAR* const PlantFolder = TEXT("/Game/Hoamat/World/Plants/Meshes/");
+
+	/** For slower graphics cards: cards take over earlier, posts end earlier. Cards and strips stay as far as before. */
+	void Lighten(FFieldsCatalog& Catalog, int32 Detail)
+	{
+		if (Detail >= 2)
+		{
+			return;
+		}
+		FFieldsRings& Rings = Catalog.Rings;
+		const bool bLeast = Detail <= 0;
+		Rings.Solid = FMath::Min(Rings.Solid, bLeast ? 70.f : 100.f);
+		Rings.SolidLeave = FMath::Min(Rings.SolidLeave, bLeast ? 85.f : 120.f);
+		Rings.Near = FMath::Min(Rings.Near, bLeast ? 85.f : 120.f);
+		Rings.NearLeave = FMath::Min(Rings.NearLeave, bLeast ? 100.f : 140.f);
+		for (FFieldsType& Type : Catalog.Types)
+		{
+			Type.Far *= bLeast ? 0.35f : 0.6f;
+		}
+	}
 
 	/** For a new season while the game runs */
 	constexpr double DressMilliseconds = 0.7;
@@ -252,6 +272,7 @@ bool AHoamatFieldsView::Init(UHoamatFieldsSubsystem& InOwner)
 	}
 	Catalog = MakeShared<FFieldsCatalog, ESPMode::ThreadSafe>();
 	const bool bGood = Catalog->Load(Text);
+	Lighten(*Catalog, CVarDetail.GetValueOnGameThread());
 	for (const FString& Line : Catalog->Problems)
 	{
 		UE_LOG(LogHoamatFields, Warning, TEXT("%s"), *Line);
