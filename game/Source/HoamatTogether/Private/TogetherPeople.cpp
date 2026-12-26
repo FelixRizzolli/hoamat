@@ -140,6 +140,15 @@ namespace
 		}
 
 		virtual FVector2D OnTheWay(const FVector2D& From, const FVector2D& To, EPeopleWay, float Part) const override { return FMath::Lerp(From, To, Part); }
+		virtual bool HasWays() const override { return true; }
+		virtual bool Route(const FVector& From, const FVector& To, TArray<FVector>& Points) const override
+		{
+			FHoamatTrip Trip;
+			Trip.From = From;
+			Trip.To = To;
+			Trip.Mode = EHoamatTravelMode::Walk;
+			return Travel.GetRoute(Trip, Points);
+		}
 		virtual void Tick(float) override {}
 
 	private:
