@@ -22,10 +22,10 @@ struct HOAMATPLAYER_API FHoamatGroundKind
 
 	/** Steepest slope in degrees that shoes hold on, dry and wet */
 	UPROPERTY()
-	float HoldDry = 42;
+	float HoldDry = 45;
 
 	UPROPERTY()
-	float HoldWet = 36;
+	float HoldWet = 41;
 
 	/** Sliding friction on a slope that is too steep to stand on */
 	UPROPERTY()
