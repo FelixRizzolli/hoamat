@@ -46,5 +46,6 @@ private:
 	/** What has to be there while the player still sits in the vehicle, and what on foot */
 	void LookInVehicle();
 	void LookOnFoot();
+	void LookAtWays();
 	void NoteTimes(const TCHAR* Where);
 };
