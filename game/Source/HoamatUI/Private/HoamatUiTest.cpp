@@ -1061,6 +1061,7 @@ void FHoamatUiTest::BuildTest()
 	Tap(EKeys::Gamepad_FaceButton_Right);
 	Tap(EKeys::F1);
 	Expect(EHoamatScreen::Help, TEXT("F1 opens the help on foot"));
+	Add([this] { Check(Root().FocusedId() == TEXT("help.switch"), TEXT("the help begins on its button: ") + Root().FocusedId()); }, 8);
 	CheckReach(TEXT("help on foot"));
 	Add([this] { Settings().SetValue(TEXT("ui_scale"), TEXT("1.5")); }, 20);
 	Add([this] { Root().FocusItem(TEXT("key.shove")); }, 30);

@@ -300,7 +300,7 @@ void SHoamatUiRoot::Back()
 void SHoamatUiRoot::Rebuild()
 {
 	bRefresh = false;
-	const FString Wanted = !FocusId.IsEmpty() ? FocusId : Remembered.FindRef(Screen);
+	FString Wanted = !FocusId.IsEmpty() ? FocusId : Remembered.FindRef(Screen);
 	Items.Reset();
 	AboutBox.Reset();
 	SlotBox.Reset();
@@ -324,6 +324,11 @@ void SHoamatUiRoot::Rebuild()
 	case EHoamatScreen::Loading: Built = BuildLoading(); break;
 	case EHoamatScreen::End: Built = BuildEnd(); break;
 	case EHoamatScreen::Talk: Built = BuildTalk(); break;
+	}
+	if (Wanted.IsEmpty())
+	{
+		// a page may ask for another item than its first one
+		Wanted = FocusId;
 	}
 	Content->SetContent(Built ? Built.ToSharedRef() : SNullWidget::NullWidget);
 	// a screen takes all clicks, the driving display none
