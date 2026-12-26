@@ -4,7 +4,7 @@
 #   tools\test-creator.ps1 -Sculpt                  only sculpting, with pictures of every drag
 # Needs tools\build-character.ps1 and tools\build-character-studio.ps1 first. -Game <Hoamat.exe> runs a cooked build instead.
 [CmdletBinding(PositionalBinding = $false)]
-param([switch]$Shots, [switch]$Sculpt, [int]$Width = 1920, [int]$Height = 1080, [string]$Engine = '', [string]$Game = '')
+param([switch]$Shots, [switch]$Sculpt, [int]$Width = 1920, [int]$Height = 1080, [int]$TimeoutMinutes = 10, [string]$Engine = '', [string]$Game = '')
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\jobs\queue.ps1"
 Join-Queue 'render' $PSCommandPath $PSBoundParameters
@@ -37,10 +37,17 @@ if ($Shots) {
 $arguments = @('/Game/Hoamat/Characters/Creator/L_CharacterCreator?game=/Script/HoamatCharacter.HoamatCreatorMode', '-RenderOffscreen', '-windowed', "-ResX=$Width", "-ResY=$Height",
     '-ForceRes', '-unattended', '-nosplash', '-nosound', $task, "-abslog=`"$log`"")
 if ($Game) {
-    $run = Start-Process $Game -Wait -PassThru -ArgumentList $arguments
+    $run = Start-Process $Game -PassThru -ArgumentList $arguments
 } else {
-    $run = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -Wait -PassThru -ArgumentList (@("`"$root\game\Hoamat.uproject`"") +
+    $run = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -ArgumentList (@("`"$root\game\Hoamat.uproject`"") +
         $arguments[0] + '-game' + $arguments[1..($arguments.Count - 1)])
+}
+# without the handle the exit code is lost
+$null = $run.Handle
+if (-not $run.WaitForExit($TimeoutMinutes * 60000)) {
+    Stop-Process -Id $run.Id -Force
+    Get-Content $log -Tail 5
+    throw "The creator did not end within $TimeoutMinutes minutes, see $log"
 }
 Select-String -Path $log -Pattern 'Creator:|CREATOR FAIL|LogTemp: Error|Fatal error|Assertion failed|Ensure condition' | ForEach-Object Line | Select-Object -First 40
 if (-not $Shots) {

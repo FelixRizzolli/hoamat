@@ -7,7 +7,7 @@
 param([string]$Engine = '', [switch]$LevelOnly, [switch]$HairOnly, [switch]$ClothesOnly, [string]$Person = '', [string]$Python = '', [int]$MaxMemoryGB = 90, [int]$MaxMinutes = 90)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\jobs\queue.ps1"
-Join-Queue $(if ($LevelOnly) { 'import' } else { 'bake' }) $PSCommandPath $PSBoundParameters
+Join-Queue $(if ($LevelOnly -or $HairOnly) { 'import' } else { 'bake' }) $PSCommandPath $PSBoundParameters
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
     $Engine = (Get-ItemProperty 'HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds' -ErrorAction SilentlyContinue).'5.9'
