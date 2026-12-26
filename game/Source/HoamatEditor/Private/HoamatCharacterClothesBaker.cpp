@@ -442,7 +442,13 @@ bool UHoamatCharacterClothesBaker::Stiffen(USkeletalMesh* Mesh, const TArray<int
 	}
 	const TArray<FVector3f> FinePoints = VertexList(*Mesh->GetMeshDescription(0));
 	const int32 Lods = Mesh->GetImportedModel()->LODModels.Num();
-	TMap<FName, TMap<int32, TPair<FVector3f, float>>> Fits;
+	struct FFit
+	{
+		FVector3f Move = FVector3f::ZeroVector;
+		FVector3f Turn = FVector3f::ZeroVector;
+		float Grow = 0;
+	};
+	TMap<FName, TMap<int32, FFit>> Fits;
 	TMap<int32, FVector3f> Centres;
 	{
 		TMap<int32, float> Sums;
@@ -455,26 +461,49 @@ bool UHoamatCharacterClothesBaker::Stiffen(USkeletalMesh* Mesh, const TArray<int
 		{
 			Centre.Value /= FMath::Max(Sums[Centre.Key], 1e-6f);
 		}
-		// the common move and growth of each group, per slider
+		// the common move, growth and turn of each group, per slider: glasses tilt when one ear sits higher
 		const FMeshDescription& Fine = *Mesh->GetMeshDescription(0);
 		for (const FName Name : SliderMorphs(Fine))
 		{
 			const TArray<FVector3f> Delta = Offsets(Fine, Name);
-			TMap<int32, TPair<FVector3f, float>>& Fit = Fits.Add(Name);
+			TMap<int32, FFit>& Fit = Fits.Add(Name);
 			for (int32 At = 0; At < FinePoints.Num(); ++At)
 			{
-				Fit.FindOrAdd(Groups[At], TPair<FVector3f, float>(FVector3f::ZeroVector, 0)).Key += Delta[At] * (Weights[At] / FMath::Max(Sums[Groups[At]], 1e-6f));
+				Fit.FindOrAdd(Groups[At]).Move += Delta[At] * (Weights[At] / FMath::Max(Sums[Groups[At]], 1e-6f));
 			}
 			TMap<int32, float> Spread;
+			TMap<int32, FMatrix44d> Inertia;
+			TMap<int32, FVector3d> Torque;
 			for (int32 At = 0; At < FinePoints.Num(); ++At)
 			{
 				const FVector3f Arm = FinePoints[At] - Centres[Groups[At]];
-				Fit[Groups[At]].Value += Weights[At] * FVector3f::DotProduct(Arm, Delta[At] - Fit[Groups[At]].Key);
+				const FVector3f Rest = Delta[At] - Fit[Groups[At]].Move;
+				Fit[Groups[At]].Grow += Weights[At] * FVector3f::DotProduct(Arm, Rest);
 				Spread.FindOrAdd(Groups[At]) += Weights[At] * Arm.SizeSquared();
+				FMatrix44d& Mass = Inertia.FindOrAdd(Groups[At], FMatrix44d(FVector3d::ZeroVector, FVector3d::ZeroVector, FVector3d::ZeroVector, FVector3d::ZeroVector));
+				for (int32 Row = 0; Row < 3; ++Row)
+				{
+					for (int32 Column = 0; Column < 3; ++Column)
+					{
+						Mass.M[Row][Column] += Weights[At] * ((Row == Column ? Arm.SizeSquared() : 0.0f) - Arm[Row] * Arm[Column]);
+					}
+				}
+				Torque.FindOrAdd(Groups[At], FVector3d::ZeroVector) += FVector3d(FVector3f::CrossProduct(Arm, Rest) * Weights[At]);
 			}
-			for (TPair<int32, TPair<FVector3f, float>>& One : Fit)
+			for (TPair<int32, FFit>& One : Fit)
 			{
-				One.Value.Value = FMath::Clamp(One.Value.Value / FMath::Max(Spread[One.Key], 1e-6f), -0.3f, 0.3f);
+				const float Size = FMath::Max(Spread[One.Key], 1e-6f);
+				One.Value.Grow = FMath::Clamp(One.Value.Grow / Size, -0.3f, 0.3f);
+				// a little weight on the diagonal: points on one line cannot say how they turn around it
+				FMatrix44d Mass = Inertia[One.Key];
+				for (int32 Axis = 0; Axis < 3; ++Axis)
+				{
+					Mass.M[Axis][Axis] += 0.02 * Size;
+				}
+				Mass.M[3][3] = 1;
+				// the matrix is symmetric, so rows and columns do not have to be told apart
+				const FVector3d Turn = Mass.Inverse().TransformVector(Torque[One.Key]);
+				One.Value.Turn = FVector3f(Turn.GetClampedToMaxSize(0.3));
 			}
 		}
 	}
@@ -492,7 +521,7 @@ bool UHoamatCharacterClothesBaker::Stiffen(USkeletalMesh* Mesh, const TArray<int
 		{
 			Keep[Vertex.GetValue()] = Groups[Nearest[Vertex.GetValue()]] < 0 ? 1.0f : 0.0f;
 		}
-		for (const TPair<FName, TMap<int32, TPair<FVector3f, float>>>& Fit : Fits)
+		for (const TPair<FName, TMap<int32, FFit>>& Fit : Fits)
 		{
 			TArray<FVector3f> Out = Offsets(Description, Fit.Key);
 			for (const FVertexID Vertex : Description.Vertices().GetElementIDs())
@@ -500,8 +529,9 @@ bool UHoamatCharacterClothesBaker::Stiffen(USkeletalMesh* Mesh, const TArray<int
 				const int32 Group = Groups[Nearest[Vertex.GetValue()]];
 				if (Group >= 0)
 				{
-					const TPair<FVector3f, float>& One = Fit.Value[Group];
-					Out[Vertex.GetValue()] = One.Key + (Description.GetVertexPositions()[Vertex] - Centres[Group]) * One.Value;
+					const FFit& One = Fit.Value[Group];
+					const FVector3f Arm = Description.GetVertexPositions()[Vertex] - Centres[Group];
+					Out[Vertex.GetValue()] = One.Move + Arm * One.Grow + FVector3f::CrossProduct(One.Turn, Arm);
 				}
 			}
 			SetOffsets(Description, Fit.Key, Out, Keep);
