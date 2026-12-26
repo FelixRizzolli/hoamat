@@ -281,7 +281,8 @@ void SHoamatUiRoot::Open(EHoamatScreen To, bool bReplace)
 
 	APlayerController* Player = Owner->Player();
 	const bool bMenu = To != EHoamatScreen::None;
-	if (Player)
+	// the character creator sets mouse and focus for its own screens
+	if (Player && !Owner->IsCreator())
 	{
 		if (bMenu)
 		{

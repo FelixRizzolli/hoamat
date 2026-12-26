@@ -154,7 +154,9 @@ bool UHoamatUiSubsystem::HasCreator() const
 bool UHoamatUiSubsystem::IsCreator() const
 {
 	const UWorld* World = GetWorld();
-	return World && !IsTitle() && World->GetOutermost()->GetName() == CreatorMap();
+	// also while the menu does not offer it: its level can be started directly
+	const FString& Map = CreatorForTest.IsEmpty() ? FHoamatUiConfig::Get().CreatorMap : CreatorForTest;
+	return World && !IsTitle() && World->GetOutermost()->GetName() == Map;
 }
 
 void UHoamatUiSubsystem::ToCreator()
