@@ -709,15 +709,33 @@ void UHoamatDestructionSubsystem::FindMovers()
 	Query.AddIgnoredActor(View);
 	TArray<FOverlapResult> Found;
 	GetWorld()->OverlapMultiByObjectType(Found, Middle, FQuat::Identity, Kinds, FCollisionShape::MakeSphere(float(MoverReach * Cm)), Query);
-	TSet<const UPrimitiveComponent*> Known;
+	TSet<UPrimitiveComponent*> Known;
+	const APawn* Own = Player ? Player->GetPawn() : nullptr;
+	if (UPrimitiveComponent* Body = Own ? Cast<UPrimitiveComponent>(Own->GetRootComponent()) : nullptr)
+	{
+		Known.Add(Body);
+	}
 	for (const FOverlapResult& One : Found)
 	{
-		UPrimitiveComponent* Body = One.GetComponent();
-		if (!Body || Known.Contains(Body) || !Body->IsSimulatingPhysics() || Movers.Num() >= MaxMovers)
+		if (One.GetComponent())
 		{
-			continue;
+			Known.Add(One.GetComponent());
 		}
-		Known.Add(Body);
+	}
+	// the vehicle of the player first, then the vehicles from near to far, so also what he pulls, then what flies about
+	TArray<TPair<double, UPrimitiveComponent*>> Order;
+	for (UPrimitiveComponent* Body : Known)
+	{
+		if (Body->IsSimulatingPhysics())
+		{
+			const double Far = FVector::Dist(Body->GetComponentLocation(), Middle);
+			Order.Add({ Own && Body->GetOwner() == Own ? -1 : Body->GetCollisionObjectType() == ECC_Vehicle ? Far : Far + 1e6, Body });
+		}
+	}
+	Order.Sort([](const TPair<double, UPrimitiveComponent*>& A, const TPair<double, UPrimitiveComponent*>& B) { return A.Key < B.Key; });
+	for (int32 i = 0; i < FMath::Min(Order.Num(), MaxMovers); ++i)
+	{
+		UPrimitiveComponent* Body = Order[i].Value;
 		const FBox Box = Body->CalcLocalBounds().GetBox();
 		FMoverKnown Mover;
 		Mover.Body = Body;
@@ -726,11 +744,19 @@ void UHoamatDestructionSubsystem::FindMovers()
 		Mover.bVehicle = Body->GetCollisionObjectType() == ECC_Vehicle;
 		Movers.Add(Mover);
 	}
+	for (auto It = Speeds.CreateIterator(); It; ++It)
+	{
+		if (!It.Key().ResolveObjectPtr())
+		{
+			It.RemoveCurrent();
+		}
+	}
 }
 
 void UHoamatDestructionSubsystem::DriveMovers(float DeltaSeconds)
 {
 	TArray<FBreakContact> Contacts;
+	Drives += 1;
 	for (const FMoverKnown& Known : Movers)
 	{
 		UPrimitiveComponent* Body = Known.Body.Get();
@@ -739,6 +765,17 @@ void UHoamatDestructionSubsystem::DriveMovers(float DeltaSeconds)
 			continue;
 		}
 		FVector Velocity = Body->GetPhysicsLinearVelocity();
+		// after a long frame physics may have met a thing first: it is asked again with the speed from before the crash
+		FSpeed& Last = Speeds.FindOrAdd(Body);
+		const FVector After = Velocity, Place = Body->GetComponentLocation();
+		// not one that was put somewhere else
+		const bool bCrashed = Last.Drive == Drives - 1 && Last.Velocity.Size2D() - After.Size2D() > FMath::Max(150.0, 3000.0 * DeltaSeconds)
+			&& FVector::Dist(Place, Last.At) < Last.Velocity.Size() * DeltaSeconds * 1.2 + 20;
+		if (bCrashed)
+		{
+			Velocity = Last.Velocity;
+		}
+		Last = { After, Place, Drives };
 		bool bLeans = false;
 		if (Velocity.SizeSquared2D() < FMath::Square(60.0))
 		{
@@ -759,6 +796,9 @@ void UHoamatDestructionSubsystem::DriveMovers(float DeltaSeconds)
 		Mover.At = Body->GetComponentTransform().TransformPosition(Known.Middle) / Cm;
 		Mover.Yaw = float(Body->GetComponentRotation().Yaw);
 		Mover.Half = Known.Half / Cm;
+		// on a slope the upper or the lower edge goes ahead of the middle of the front
+		const double Lean = FMath::Abs(Body->GetForwardVector().Z);
+		Mover.Half.X = Mover.Half.X * FMath::Sqrt(1 - FMath::Min(1.0, Lean * Lean)) + Mover.Half.Z * Lean;
 		Mover.Velocity = Velocity / Cm;
 		Mover.Mass = Body->GetMass();
 		if (Known.bVehicle)
@@ -786,6 +826,19 @@ void UHoamatDestructionSubsystem::DriveMovers(float DeltaSeconds)
 		if (Core.News.Num() != Before)
 		{
 			Culprit = Actor;
+		}
+		if (bCrashed)
+		{
+			// what gives way does not stop it like a wall
+			if (!Contacts.ContainsByPredicate([](const FBreakContact& Contact) { return !Contact.bHeld; }) || Contacts.ContainsByPredicate([](const FBreakContact& Contact) { return Contact.bHeld; }))
+			{
+				continue;
+			}
+			Body->SetPhysicsLinearVelocity(FVector(Velocity.X, Velocity.Y, After.Z));
+		}
+		if (!bLeans)
+		{
+			Last.Velocity = Mover.Velocity * Cm;
 		}
 		const FVector Middle = Body->GetCenterOfMass();
 		for (const FBreakContact& Contact : Contacts)

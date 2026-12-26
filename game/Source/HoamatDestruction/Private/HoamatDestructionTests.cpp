@@ -71,12 +71,16 @@ namespace
 			GEngine->DestroyWorldContext(World);
 			World->DestroyWorld(false);
 		}
+		/** Frames in a second, and every how many frames one takes a tenth of a second, 0: never */
+		float Rate = 60;
+		int32 Hitch = 0;
+
 		void Run(float Seconds, TFunctionRef<bool()> Until = [] { return false; })
 		{
-			for (int32 i = 0; i < FMath::RoundToInt32(Seconds * 60) && !Until(); ++i)
+			for (int32 i = 0; i < FMath::RoundToInt32(Seconds * Rate) && !Until(); ++i)
 			{
 				const double Begin = FPlatformTime::Seconds();
-				World->Tick(LEVELTICK_All, 1 / 60.f);
+				World->Tick(LEVELTICK_All, Hitch > 0 && i % Hitch == Hitch - 1 ? 0.1f : 1 / Rate);
 				GFrameCounter++;
 				Frame.Add(float((FPlatformTime::Seconds() - Begin) * 1000));
 				const FHoamatDestructionCounts Now = Break->GetCounts();
@@ -163,6 +167,55 @@ bool FHoamatBreakTractorTest::RunTest(const FString& Parameters)
 	const double Went = Car->GetActorLocation().Y / 100 + 2.05;
 	UE_LOG(LogTemp, Display, TEXT("HOAMAT car of 1300 kg with 50 km/h: %.0f rows deep, %.1f km/h left"), Went / 1.92, Car->Kmh());
 	TestTrue(TEXT("A car gets stuck in the vines"), Went > 1.92 * 3 && Went < 1.92 * 17 && Car->Kmh() < 3);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHoamatBreakSlantTest, "Hoamat.Destruction.Slant", Flags)
+
+/** Rows that are not quite across the way must not hold a tractor like a wall, at any frame rate and among many other bodies */
+bool FHoamatBreakSlantTest::RunTest(const FString& Parameters)
+{
+	struct FRound
+	{
+		float Rate;
+		int32 Hitch, Others;
+	};
+	for (const FRound& Round : { FRound{ 60, 0, 0 }, FRound{ 30, 0, 0 }, FRound{ 60, 7, 0 }, FRound{ 60, 0, 80 } })
+	{
+		for (const float Turn : { 0.f, 1.f, -2.f, 6.f, -15.f })
+		{
+			FBreakWorld Test;
+			Test.Rate = Round.Rate;
+			Test.Hitch = Round.Hitch;
+			TArray<int32> Rows;
+			for (int32 i = 0; i < 5; ++i)
+			{
+				Rows.Add(Test.Break->AddThing(TEXT("vine_steel"), FVector(20, i * 400, 0), Turn));
+			}
+			// more bodies than the destruction looks after, all found before the tractor
+			for (int32 i = 0; i < Round.Others; ++i)
+			{
+				AHoamatBreakDummy* Other = Test.Stage->Drive(FVector(-60 + (i % 20) * 6, -40 - (i / 20) * 6, 0), 0, 0, false);
+				Other->Body->SetCollisionObjectType(ECC_PhysicsBody);
+			}
+			AHoamatBreakDummy* Tractor = Test.Stage->Drive(FVector(0, -8, 0), 90, 23, true);
+			float Slowest = 100;
+			Test.Run(6, [&]
+			{
+				Slowest = FMath::Min(Slowest, Tractor->Kmh());
+				return Tractor->GetActorLocation().Y > 1900;
+			});
+			int32 Down = 0;
+			for (const int32 Row : Rows)
+			{
+				Down += Test.Break->GetStage(Row) == 2;
+			}
+			const FString Name = FString::Printf(TEXT("%.0f frames a second, long one every %d, %d others, rows turned by %.0f"), Round.Rate, Round.Hitch, Round.Others, Turn);
+			UE_LOG(LogTemp, Display, TEXT("HOAMAT slant: %s: %d of 5 down, slowest %.1f km/h, y %.1f m"), *Name, Down, Slowest, Tractor->GetActorLocation().Y / 100);
+			TestEqual(*(Name + TEXT(": all rows are down")), Down, 5);
+			TestTrue(*(Name + TEXT(": nothing stops it")), Slowest > 8);
+		}
+	}
 	return true;
 }
 

@@ -648,8 +648,9 @@ void FBreakCore::Drive(FBreakMover& Mover, float Seconds, TArray<FBreakContact>&
 	Body.Y = FVector(-Body.X.Y, Body.X.X, 0);
 	Body.HalfX = Mover.Half.X;
 	Body.HalfY = Mover.Half.Y;
-	// where it will be, a little further than one frame, so that physics never meets what gives way
-	const double Ahead = Speed * Seconds * 1.6 + 0.12;
+	// where it will be, a little further than one frame, so that physics never meets what gives way. The next frame may be
+	// longer than this one, physics goes on for a thirtieth of a second then
+	const double Ahead = Speed * FMath::Max(Seconds * 1.6, 0.036) + 0.12;
 	Body.At = Mover.At;
 
 	TArray<int32> Around;
@@ -682,15 +683,28 @@ void FBreakCore::Drive(FBreakMover& Mover, float Seconds, TArray<FBreakContact>&
 		{
 			continue;
 		}
-		FBox2 Then = Body;
-		Then.At = Body.At + Way * FMath::Clamp(Gap + 0.02, 0.0, Ahead);
-		if (Depth(Then, Box, Body.X) <= 0 || Depth(Then, Box, Body.Y) <= 0 || Depth(Then, Box, Box.X) <= 0 || Depth(Then, Box, Box.Y) <= 0)
+		// the way on which they overlap, seen from each side of both: a row that is not quite across the way is met later than Gap
+		double Enter = -1e9, Leave = 1e9;
+		for (const FVector& Axis : { Body.X, Body.Y, Box.X, Box.Y })
+		{
+			const double Both = Body.Reach(Axis) + Box.Reach(Axis), Off = Dot2(Thing.At - Body.At, Axis), Pace = Dot2(Way, Axis);
+			if (FMath::Abs(Pace) > 1e-6)
+			{
+				Enter = FMath::Max(Enter, FMath::Min((Off - Both) / Pace, (Off + Both) / Pace));
+				Leave = FMath::Min(Leave, FMath::Max((Off - Both) / Pace, (Off + Both) / Pace));
+			}
+			else if (FMath::Abs(Off) >= Both)
+			{
+				Leave = -1e9;
+			}
+		}
+		if (Enter >= Leave || Enter > Ahead || Leave < 0)
 		{
 			continue;
 		}
 		FTouch Touch;
 		Touch.Thing = Index;
-		Touch.Front = Gap;
+		Touch.Front = Enter;
 		// already beside it and only brushing along
 		Touch.bScrape = Gap < -0.6 && Beside < 0.35;
 		Touches.Add(Touch);

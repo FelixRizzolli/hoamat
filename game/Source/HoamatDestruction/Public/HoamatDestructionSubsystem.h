@@ -219,6 +219,14 @@ private:
 	};
 	TArray<FLater> Later;
 	TArray<FMoverKnown> Movers;
+	/** Of each moving body in the last frame (cm/s, cm), to see a crash */
+	struct FSpeed
+	{
+		FVector Velocity = FVector::ZeroVector, At = FVector::ZeroVector;
+		int32 Drive = -1;
+	};
+	TMap<TObjectKey<UPrimitiveComponent>, FSpeed> Speeds;
+	int32 Drives = 0;
 	TMap<TObjectKey<ULevel>, TArray<int32>> OfLevel;
 	TMap<TObjectKey<ULevel>, TArray<TWeakObjectPtr<USpotLightComponent>>> LightsOf;
 	/** Who broke it last, for people and traffic */
