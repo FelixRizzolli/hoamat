@@ -123,6 +123,7 @@
   "tune": {"browDarker": 0.45, "browMin": 0.45, "browDarkSkin": 0.92, "browGrey": 0.6, "lowlights": 0.3,
            "lowlightsDarker": 0.2},
   "groomTune": {
+    "brows/*": {"length": 0.75},
     "stubble/short": {"width": 0.85, "shadow": 0.4}, "stubble/heavy": {"shadow": 0.5},
     "beard/s_pencil_thin": {"width": 0.75, "shadow": 0.4}, "moustache/s_pencil_thin": {"width": 0.8, "shadow": 0.5},
     "hair/l_straight": {"width": 1.5}, "hair/l_straight_bangs": {"width": 1.5},

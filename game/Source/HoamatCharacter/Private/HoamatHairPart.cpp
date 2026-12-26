@@ -238,6 +238,8 @@ void UHoamatHairPart::Show(AHoamatCharacter& Character, int32 Slot)
 			FHairGroupDesc& Desc = Groom->GroomGroupsDesc[Index];
 			Desc.HairWidth_Override = Asset->WidthScale != 1;
 			Desc.HairWidth = Rendering[Index].GeometrySettings.HairWidth * Asset->WidthScale;
+			Desc.HairLengthScale_Override = Asset->LengthScale < 1;
+			Desc.HairLengthScale = Asset->LengthScale;
 			Desc.HairShadowDensity_Override = Asset->ShadowDensity > 0;
 			Desc.HairShadowDensity = Asset->ShadowDensity;
 		}

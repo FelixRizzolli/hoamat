@@ -158,11 +158,13 @@ def hat_materials(folder):
 def entry(slot, option, name, folder, face):
     groom, binding = bind(folder, name, face)
     mask, distance = highlights(name)
-    tune = SETTINGS['groomTune'].get(f'{slot}/{option}', {})
+    # what holds for a whole slot, then what one of its grooms needs
+    tune = dict(SETTINGS['groomTune'].get(f'{slot}/*', {}), **SETTINGS['groomTune'].get(f'{slot}/{option}', {}))
     result = unreal.HoamatHairAsset()
     for key, value in (('slot', slot), ('id', option), ('groom', groom), ('binding', binding),
                        ('highlight_mask', mask), ('highlight_root_distance', distance),
-                       ('width_scale', tune.get('width', 1.0)), ('shadow_density', tune.get('shadow', 0.0))):
+                       ('width_scale', tune.get('width', 1.0)), ('length_scale', tune.get('length', 1.0)),
+                       ('shadow_density', tune.get('shadow', 0.0))):
         result.set_editor_property(key, value)
     return result
 

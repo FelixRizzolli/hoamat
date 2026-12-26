@@ -40,6 +40,10 @@ struct FHoamatHairAsset
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hair")
 	float WidthScale = 1;
 
+	/** Share of each strand that is drawn, from the root. Shorter strands stand off the skin less. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hair")
+	float LengthScale = 1;
+
 	/** Self shadowing of the strands, 0 leaves it as it is */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Hair")
 	float ShadowDensity = 0;
