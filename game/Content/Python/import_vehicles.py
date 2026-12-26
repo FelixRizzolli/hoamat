@@ -353,12 +353,17 @@ def parent_material(name, clear_coat, grain=False, needle=False, digital=False):
                  ONE, -900, 700, P=dents.place)
     scratch = code(m, 'return smoothstep(1.02 - 0.75 * Hurt, 1.1 - 0.7 * Hurt, Noise) * step(0.05, Hurt);', ONE, -700, 600,
                    Hurt=hurt, Noise=noise)
-    base = code(m, 'float3 C = lerp(Colour.rgb, float3(0.16, 0.155, 0.15), Scratch * 0.8); C *= 1 - 0.25 * Hurt;'
+    # dust of the road and the field, uneven; the place is the one in the mesh, so it turns with a wheel
+    dust = code(m, 'float A = sin(P.x * 0.19 + 2.1 * sin(P.z * 0.11 + P.y * 0.07)) * sin(P.z * 0.23 + 1.7 * sin(P.x * 0.13)) * sin(P.y * 0.29 + 1.3);'
+                   'float B = sin(P.x * 0.83 + 1.9 * sin(P.y * 0.61)) * sin(P.z * 0.97 + 1.4 * sin(P.x * 0.57));'
+                   'float3 Q = floor(P * 2.5); float C = frac(sin(dot(Q, float3(12.9898, 78.233, 37.719))) * 43758.5453);'
+                   'return Dirt * saturate(0.62 + 0.14 * A + 0.16 * B + 0.4 * (C - 0.5));', ONE, -700, 1150, P=dents.place, Dirt=parameter(m, scalar, 'Dirt', 0., 1250))
+    base = code(m, 'float3 C = lerp(Colour.rgb, float3(0.16, 0.155, 0.15), Scratch * 0.8); C *= 1 - 0.25 * Hurt; C = lerp(C, float3(0.105, 0.088, 0.066), Dust);'
                    'return lerp(C, lerp(float3(0.012, 0.011, 0.01), float3(0.09, 0.045, 0.025), Noise * Noise), Burnt);', THREE, -250, 0,
-                Colour=colour, Scratch=scratch, Hurt=hurt, Burnt=burnt, Noise=noise)
+                Colour=colour, Scratch=scratch, Hurt=hurt, Burnt=burnt, Noise=noise, Dust=dust)
     edit.connect_material_property(base, '', unreal.MaterialProperty.MP_BASE_COLOR)
     edit.connect_material_property(
-        code(m, 'return lerp(lerp(R, 0.6, 0.7 * Scratch), 0.95, Burnt);', ONE, -250, 250, R=rough, Scratch=scratch, Burnt=burnt),
+        code(m, 'return lerp(lerp(R, 0.6, 0.7 * Scratch), 0.95, max(Burnt, Dust));', ONE, -250, 250, R=rough, Scratch=scratch, Burnt=burnt, Dust=dust),
         '', unreal.MaterialProperty.MP_ROUGHNESS)
     edit.connect_material_property(
         code(m, 'return lerp(max(M, 0.6 * Scratch), 0, Burnt);', ONE, -250, 370, M=metal, Scratch=scratch, Burnt=burnt),
@@ -367,9 +372,9 @@ def parent_material(name, clear_coat, grain=False, needle=False, digital=False):
         code(m, 'return Colour.rgb * Glow * Whole + Shine;', THREE, -250, 500, Colour=colour, Glow=glow, Whole=whole,
              Shine=lights(m, colour, dents.place, whole)), '', unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     if clear_coat:
-        edit.connect_material_property(code(m, 'return 1 - max(0.8 * Scratch, Burnt);', ONE, -250, 760, Scratch=scratch, Burnt=burnt),
+        edit.connect_material_property(code(m, 'return Coat * (1 - max(0.8 * Scratch, Burnt));', ONE, -250, 760, Coat=parameter(m, scalar, 'Coat', 1., 760), Scratch=scratch, Burnt=burnt),
                                        '', unreal.MaterialProperty.MP_CUSTOM_DATA0)
-        edit.connect_material_property(node(m, unreal.MaterialExpressionConstant, -250, 860, r=.08), '',
+        edit.connect_material_property(parameter(m, scalar, 'CoatRoughness', .08, 860), '',       # matt paint has a rough coat
                                        unreal.MaterialProperty.MP_CUSTOM_DATA1)
     # the mesh keeps its old normals when it is bent, so take them from the bent surface there
     smooth = node(m, unreal.MaterialExpressionVertexNormalWS, -900, 950)
@@ -427,8 +432,8 @@ return Gone > 0 ? -1 : Crack * smoothstep(0.04, 0.5, Amount);""", ONE, 500)
              Colour=colour, Crack=cracks, Burnt=burnt, O=opacity), '', unreal.MaterialProperty.MP_BASE_COLOR)
     edit.connect_material_property(code(m, 'return max(R, 0.6 * max(Crack, 0));', ONE, -250, 250, R=rough, Crack=cracks), '',
                                    unreal.MaterialProperty.MP_ROUGHNESS)
-    # two surfaces of every pane reflect
-    edit.connect_material_property(code(m, 'return Crack < 0 ? 0 : 1 - Burnt;', ONE, -250, 130, Crack=cracks, Burnt=burnt), '',
+    # a pane is drawn from both sides, so each reflects like one surface
+    edit.connect_material_property(code(m, 'return Crack < 0 ? 0 : Reflect * (1 - Burnt);', ONE, -250, 130, Crack=cracks, Burnt=burnt, Reflect=parameter(m, scalar, 'Reflect', .5, 610)), '',
                                    unreal.MaterialProperty.MP_SPECULAR)
     edit.connect_material_property(code(m, 'return Crack < 0 ? 0 : max(O, 0.85 * Crack);', ONE, -250, 370, O=opacity, Crack=cracks), '',
                                    unreal.MaterialProperty.MP_OPACITY)
@@ -502,12 +507,13 @@ return Root * Root + 0 * World.x;""", ONE, -500, 0, UV=place, World=node(m, unre
     return m
 
 
-def clear_instance(name, parent, colour, roughness, opacity, own=None):
+def clear_instance(name, parent, colour, roughness, opacity, reflect=.5, own=None):
     mi = asset(f'{MATERIALS}/{name}', unreal.MaterialInstanceConstantFactoryNew(), unreal.MaterialInstanceConstant)
     edit.set_material_instance_parent(mi, parent)
     edit.set_material_instance_vector_parameter_value(mi, 'Color', unreal.LinearColor(*colour, 1))
     edit.set_material_instance_scalar_parameter_value(mi, 'Roughness', roughness)
     edit.set_material_instance_scalar_parameter_value(mi, 'Opacity', opacity)
+    edit.set_material_instance_scalar_parameter_value(mi, 'Reflect', reflect)
     light_kind(mi, name, own)
     edit.update_material_instance(mi)
     assets.save_loaded_asset(mi, False)
@@ -739,6 +745,11 @@ def vehicle(key, v, source, materials):
     skins = v.get('skins', {})
     first = next(iter(skins.values()), {}).get('colours', {})
     paint = instance(f'MI_{key}Paint', assets.load_asset(MATERIALS + '/M_VehiclePaint'), first.get('Paint', v['paint']), .3, v['paintMetallic'])
+    coat, matt = v.get('paintCoat', (1., .08))       # how much clear coat and its roughness
+    edit.set_material_instance_scalar_parameter_value(paint, 'Coat', coat)
+    edit.set_material_instance_scalar_parameter_value(paint, 'CoatRoughness', matt)
+    edit.update_material_instance(paint)
+    assets.save_loaded_asset(paint, False)
     materials = dict(materials, Paint=paint)
     # own colours of this vehicle for shared slots: colour, roughness, metallic
     own = {slot: SURFACES[slot] for slot in {'LampClear', *v.get('lamps', {})} if slot in SURFACES}       # not the shared one
@@ -747,7 +758,12 @@ def vehicle(key, v, source, materials):
         now = assets.load_asset(name).get_editor_property('parent') if not source and assets.does_asset_exist(name) else None
         parent = now if now and now.get_name() in ('M_VehicleGrain', 'M_VehicleNeedle', 'M_VehicleDisplay') else assets.load_asset(MATERIALS + '/M_Vehicle')        # keep the normal map
         materials[slot] = instance(f'MI_{key}{slot}', parent, *values, own=v.get('lamps'))
-    # the same for see-through slots: colour, roughness, opacity
+    # how dusty a slot with an own colour is, 0 to 1
+    for slot, amount in v.get('dirt', {}).items():
+        edit.set_material_instance_scalar_parameter_value(materials[slot], 'Dirt', amount)
+        edit.update_material_instance(materials[slot])
+        assets.save_loaded_asset(materials[slot], False)
+    # the same for see-through slots: colour, roughness, opacity, how much it mirrors (0.5 = plain glass)
     for slot, values in {'Lens': CLEAR['Lens'], **v.get('clear', {})}.items():
         materials[slot] = clear_instance(f'MI_{key}{slot}', assets.load_asset(MATERIALS + '/M_VehicleGlass'), *values, own=v.get('lamps'))
     if source:
