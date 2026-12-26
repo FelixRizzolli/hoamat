@@ -49,3 +49,4 @@ TUniquePtr<FTogetherLink> MakeHornLink(UHoamatTogetherSubsystem& Hub);
 TUniquePtr<FTogetherLink> MakeTrafficLink(UHoamatTogetherSubsystem& Hub);
 TUniquePtr<FTogetherLink> MakeAnimalsLink(UHoamatTogetherSubsystem& Hub);
 TUniquePtr<FTogetherLink> MakeSaveLink(UHoamatTogetherSubsystem& Hub);
+TUniquePtr<FTogetherLink> MakeLevelsLink(UHoamatTogetherSubsystem& Hub);
