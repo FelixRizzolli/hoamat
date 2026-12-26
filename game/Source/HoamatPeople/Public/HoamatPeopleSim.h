@@ -394,7 +394,7 @@ private:
 	void WatchWeather();
 	void CheckLevels(float Seconds);
 	/** In the picture and near enough, walls not considered */
-	bool IsSeen(const FVector2D& Pos) const;
+	bool IsSeen(const FVector2D& Pos, float Margin = 0) const;
 	/** The same with walls. When the time for this frame is used up the answer is yes, and the caller tries again later. */
 	bool CouldNotice(const FVector& Feet);
 	bool IsBehindWall(const FVector& Feet) const;

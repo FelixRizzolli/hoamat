@@ -27,6 +27,8 @@ namespace
 	constexpr float M = 100;
 	/** For lines of sight in one frame */
 	constexpr double SightLimit = 0.1;
+	/** Metres added to the distance of sight, and as much wider the angle, before somebody comes or goes */
+	constexpr float SightMargin = 2;
 	/** From the door into the house, so that the wall hides who comes and goes */
 	constexpr float DoorDepth = 1.6f;
 
@@ -323,11 +325,11 @@ void FPeopleSim::Tick(float Seconds, const FPeopleView& InView)
 
 // --- levels of detail
 
-bool FPeopleSim::IsSeen(const FVector2D& Pos) const
+bool FPeopleSim::IsSeen(const FVector2D& Pos, float Margin) const
 {
 	const FVector2D To = Pos - Flat(View.Eye);
 	const FVector2D Direction = Flat(View.Direction).GetSafeNormal();
-	return To.SizeSquared() < FMath::Square(Settings->SeenDistance * M) && (To.GetSafeNormal() | Direction) > View.Cosine;
+	return To.SizeSquared() < FMath::Square((Settings->SeenDistance + Margin) * M) && (To.GetSafeNormal() | Direction) > View.Cosine - Margin * 0.01f;
 }
 
 bool FPeopleSim::IsBehindWall(const FVector& Feet) const
@@ -338,7 +340,8 @@ bool FPeopleSim::IsBehindWall(const FVector& Feet) const
 
 bool FPeopleSim::CouldNotice(const FVector& Feet)
 {
-	if (!IsSeen(Flat(Feet)))
+	// who is right at the edge would be in view with the next step
+	if (!IsSeen(Flat(Feet), SightMargin))
 	{
 		return false;
 	}
@@ -485,7 +488,7 @@ void FPeopleSim::TryAppear(int32 Person)
 			bFromDoor = true;
 			Door = Before->Place;
 		}
-		else if (Distance < Settings->SeenDistance * M && ((!Where.bIndoor && Distance < Settings->HiddenAppearDistance * M) || (IsSeen(Pos) && CouldNotice(FVector(Pos, World->Ground(Pos, View.Player.Z))))))
+		else if (Distance < (Settings->SeenDistance + SightMargin) * M && ((!Where.bIndoor && Distance < Settings->HiddenAppearDistance * M) || CouldNotice(FVector(Pos, World->Ground(Pos, View.Player.Z)))))
 		{
 			Door = Hidden >= 0 ? Hidden : bAwaited && Where.bIndoor && Now >= E->Arrive ? E->Place : INDEX_NONE;
 			if (Door < 0 || Data->Places[Door].Path.Num() == 0)
@@ -504,7 +507,7 @@ void FPeopleSim::TryAppear(int32 Person)
 		for (int32 i = 0; i < Live.Num(); ++i)
 		{
 			const float Other = FVector2D::Distance(Flat(Live[i].Pos), Flat(View.Player));
-			if (Other > Most && !IsSeen(Flat(Live[i].Pos)) && Live[i].React.Kind == EHoamatReaction::None && !IsAwaited(Live[i].Person))
+			if (Other > Most && !IsSeen(Flat(Live[i].Pos), SightMargin) && Live[i].React.Kind == EHoamatReaction::None && !IsAwaited(Live[i].Person))
 			{
 				Most = Other;
 				Furthest = i;
@@ -1039,7 +1042,7 @@ void FPeopleSim::WatchStuck(FLive& L, float Seconds)
 		Movement->Cancel(L.Person);
 		GoIn(L);
 	}
-	else if (!IsSeen(Flat(L.Pos)))
+	else if (!IsSeen(Flat(L.Pos), SightMargin))
 	{
 		++Stats.Stuck;
 		L.Pos = L.bAtDoor ? DoorstepOf(L.Place, L.Person) : L.Pos;
