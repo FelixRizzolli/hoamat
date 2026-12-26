@@ -448,14 +448,20 @@ class Test:
             f'lowest up vector {worst_up:.2f}')
         car.set_driver_input(unreal.HoamatDriverInput(brake=1))
         stop = self.state()
+        before, hardest, where = stop[4], 0, 0
         for _ in range(FPS * 15):
             yield
+            _, bx, by, _, now, _ = self.state()
+            if (before - now) / 3.6 * FPS > hardest:
+                hardest, where = (before - now) / 3.6 * FPS, math.dist(stop[1:3], (bx, by))
+            before = now
             if abs(self.car().get_speed_kmh()) < 1:
                 break
         car.stop_driver_input()
         _, x, y, _, _, _ = self.state()
         if label == 'straight':
-            log(f'{key} braking from {stop[4]:.0f} km/h: {math.dist(stop[1:3], (x, y)):.0f} m')
+            log(f'{key} braking from {stop[4]:.0f} km/h: {math.dist(stop[1:3], (x, y)):.0f} m, hardest {hardest:.0f} m/s2 after {where:.0f} m, '
+                f'at last {route.locate(x, y)[1]:.1f} m from the centre line')
 
     def draw(self, on):
         """The scenery is only drawn for pictures, so that the drives run much faster than real time."""
