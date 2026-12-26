@@ -228,8 +228,8 @@ def trousers(body, spec):
             stack = step(hem + 18, hem + 7, z) * step(hem + 0.5, hem + 3, z)
             out += spec.get('stack', 0.7) * stack * (0.6 + 0.6 * noise(points, 5, 4)) * np.sin(2 * np.pi * (z + 1.6 * np.sin(around + 0.7) + 2.0 * shift) / 4.6)
             # creases in the hollow of the knee
-            behind = 1 - step(-2, 3, y - body.bone['calf_l'][1])
-            out += 0.45 * behind * bump(z - knee - 1, 7) * np.sin(2 * np.pi * (z + 1.5 * shift) / 3.4)
+            behind = 1 - step(-4, 0, y - body.bone['calf_l'][1])
+            out += 0.32 * behind * bump(z - knee - 1, 7) * np.sin(2 * np.pi * (z + 1.5 * shift) / 4.6)
             out += 0.2 * front * bump(z - knee - 5, 8) * np.sin(2 * np.pi * (z + 0.4 * np.abs(x) + 2 * shift) / 5.5)
         # whiskers from the crotch towards the hips
         spread = bump(np.abs(x) - 7, 5) * bump(z - crotch - 4, 6)
@@ -240,6 +240,10 @@ def trousers(body, spec):
 
     g.folds = folds
     shaped(cloth, folds, gap)
+    # the inner side of the knee is a clean line against the other leg
+    inner = step(-2, 3, abs(body.bone['calf_l'][0]) - np.abs(cloth.points[:, 0]))
+    cloth.smooth(20, 0.55, inner * bump(cloth.points[:, 2] - knee, 16))
+    cloth.outside(gap)
     fit(cloth, step(waist - 8, waist - 2.5, cloth.points[:, 2]), spec.get('waist_gap', 0.25))
     g.add(piece(cloth, 'main', 'trousers'), rim=1.6, thickness=0.3)
 
