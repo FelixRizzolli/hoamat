@@ -335,6 +335,7 @@ def build(area, survey=None, distant=True):
     if survey:
         holes = measured_portals.pierced(G, holes, lines, area, style)
         G = measured_portals.banks(bare, G, holes, low, lines, portals, area, style, survey.house_feet)
+        G = measured_portals.spikes(bare, G)
     builder.land = Land(G, area)
     tubes = tunnels.Tubes(builder, portals, style['tunnel'], Land(G, area))
     if survey:

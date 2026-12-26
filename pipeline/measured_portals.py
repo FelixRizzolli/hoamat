@@ -249,6 +249,21 @@ def patch(bare, G, holes, low, lines, portals, area, style, cover=None):
     return out
 
 
+def spikes(bare, G, most=1., above=.3):
+    """The land over a tube is raised to its roof. A single raised point beside low ground would be a sharp spike: it goes down to
+    just above its highest neighbour. The real land (`bare`) is not touched."""
+    G, count = G.copy(), 0
+    ring = np.ones((3, 3), bool)
+    ring[1, 1] = False
+    for _ in range(3):
+        top = nd.maximum_filter(G, footprint=ring)
+        r, c = np.nonzero((G > top + most) & (G > bare + .5))
+        G[r, c] = np.maximum(top[r, c] + above, bare[r, c])
+        count += len(r)
+    print('spikes over tubes taken down:', count)
+    return G
+
+
 def finish(pos, n, tri):
     """Triangles in the order of the other meshes: the front is where the normal points."""
     turn = np.cross(pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]]) @ n > 0
