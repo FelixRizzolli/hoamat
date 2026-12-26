@@ -47,7 +47,8 @@ class Head:
 
     def direction(self, azimuth, elevation):
         """azimuth 0 is the front, +-180 the back"""
-        a, e = np.radians(azimuth), np.radians(elevation)
+        # one elevation may go with many azimuths
+        a, e = np.broadcast_arrays(np.radians(azimuth), np.radians(elevation))
         return np.stack([np.sin(a) * np.cos(e), np.cos(a) * np.cos(e), np.sin(e)], -1)
 
     def surface(self, directions, lift=0.0):
