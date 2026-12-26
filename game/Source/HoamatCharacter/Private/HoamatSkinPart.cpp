@@ -807,17 +807,19 @@ void UHoamatSkinPart::Joints(AHoamatCharacter& Character, TArray<FHoamatSkinMark
 	const FLinearColor Ink = Skin * FMath::Lerp(FMath::Lerp(FLinearColor(0.9f, 0.82f, 0.8f), FLinearColor(1.05f, 0.62f, 0.6f), Light),
 		FLinearColor(0.34f, 0.28f, 0.29f), Dark);
 	const float Strength = 0.32f + 0.3f * Light + 0.66f * Dark;
-	const auto Shade = [&](const TCHAR* Picture, const FHoamatProjection& Where, float Amount)
+	const auto Shade = [&](const TCHAR* Picture, const FHoamatProjection& Where, float Amount, const FLinearColor& Tint)
 	{
 		FHoamatSkinMark Mark;
 		Mark.Picture = Picture;
 		Mark.Where = Where;
-		Mark.Ink = Ink;
+		Mark.Ink = Tint;
 		Mark.Strength = Strength * Amount;
 		Mark.bHead = false;
 		Mark.bBody = true;
 		Marks.Add(Mark);
 	};
+	// the back of the hand is seen close: on dark skin a warm shade there, a grey one reads as a bruise
+	const FLinearColor Knuckle = FMath::Lerp(Ink, Skin * FLinearColor(0.58f, 0.46f, 0.43f), Dark);
 	for (const int32 Side : { 1, -1 })
 	{
 		const TCHAR* Suffix = Side > 0 ? TEXT("_l") : TEXT("_r");
@@ -829,13 +831,13 @@ void UHoamatSkinPart::Joints(AHoamatCharacter& Character, TArray<FHoamatSkinMark
 			Where.Size = FVector2D(16);
 			Where.Reach = 5;
 			Where.Facing = -0.1f;
-			Shade(TEXT("knuckles"), Where, 1);
+			Shade(TEXT("knuckles"), Where, 0.75f, Knuckle);
 		}
 		Where = FHoamatProjection::Flat(Bone(TEXT("lowerarm")), FVector(Side * 0.4, -1, 0), FVector2D(11), 0, 8);
 		Where.Facing = 0;
-		Shade(TEXT("joint"), Where, 0.9f);
+		Shade(TEXT("joint"), Where, 0.9f, Ink);
 		Where = FHoamatProjection::Flat(Bone(TEXT("calf")), FVector(0, 1, 0), FVector2D(14), 0, 11);
-		Shade(TEXT("joint"), Where, 0.8f);
+		Shade(TEXT("joint"), Where, 0.8f, Ink);
 	}
 }
 

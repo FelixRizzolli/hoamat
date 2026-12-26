@@ -1180,14 +1180,23 @@ def knuckles(seed=71):
     two thirds down the hand: fingers point down"""
     x, y = square()
     rng = np.random.default_rng(seed)
-    fine = mottle(seed, 28, 3)
+    fine, waver = mottle(seed, 28, 3), mottle(seed + 1, 12, 2)
     value = np.zeros_like(x)
-    # the knuckles at the root of the fingers, then the middle joints
-    for row, spots, rx, ry, strength in ((0.25, (-0.33, -0.11, 0.11, 0.32), 0.085, 0.07, 1.0), (0.66, (-0.36, -0.12, 0.13, 0.36), 0.065, 0.085, 0.8)):
+    # the knuckles at the root of the fingers, then the middle joints: a faint soft shade that is carried
+    # mostly by short folds across the finger, so that no round spot shows
+    for row, spots, rx, ry, strength, folds in ((0.25, (-0.33, -0.11, 0.11, 0.32), 0.11, 0.09, 0.75, 2),
+                                                (0.66, (-0.36, -0.12, 0.13, 0.36), 0.075, 0.1, 1.0, 3)):
         for at in spots:
-            d = np.sqrt(((x - at) / rx) ** 2 + ((y - row - abs(at) * 0.12) / ry) ** 2) + (fine - 0.5) * 1.4
-            value = np.maximum(value, smooth(1.4, 0.2, d) * strength * rng.uniform(0.8, 1.0))
-    return grey(value * np.clip(0.55 + fine * 0.9, 0, 1))
+            centre = row + abs(at) * 0.12
+            d = np.sqrt(((x - at) / rx) ** 2 + ((y - centre) / ry) ** 2)
+            soft = smooth(1.3, 0.0, d)
+            lines = np.zeros_like(x)
+            for fold in range(folds):
+                offset = (fold - (folds - 1) / 2) * ry * 0.55 + rng.uniform(-0.008, 0.008)
+                bend = ((x - at) / rx) ** 2 * ry * 0.25 + (waver - 0.5) * 0.05
+                lines = np.maximum(lines, np.exp(-((y - centre - offset - bend) / 0.011) ** 2))
+            value = np.maximum(value, soft * strength * rng.uniform(0.85, 1.0) * (0.3 + 0.6 * lines))
+    return grey(value * np.clip(0.75 + fine * 0.5, 0, 1))
 
 
 def joint(seed=73):
