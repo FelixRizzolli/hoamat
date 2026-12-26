@@ -72,6 +72,30 @@ namespace
 				Ui->SetPrompt(TEXT("interact"), FText::GetEmpty());
 			}
 			UHoamatPlayerControls::bDrawPrompts = true;
+			if (Heard.IsValid())
+			{
+				Heard->OnMessage.Remove(Hearing);
+			}
+		}
+#endif
+
+#if WITH_HOAMAT_PLAYER
+		/** Passes on what the player should read, for example why he cannot get in */
+		void Hear(UHoamatPlayerControls* Controls)
+		{
+			if (Heard == Controls)
+			{
+				return;
+			}
+			if (Heard.IsValid())
+			{
+				Heard->OnMessage.Remove(Hearing);
+			}
+			Heard = Controls;
+			if (Controls)
+			{
+				Hearing = Controls->OnMessage.AddWeakLambda(Ui.Get(), [To = Ui](const FText& Text) { To->ShowMessage(Text, FText::GetEmpty()); });
+			}
 		}
 #endif
 
@@ -85,7 +109,8 @@ namespace
 			FHoamatHudState& Hud = Ui->Hud;
 #if WITH_HOAMAT_PLAYER
 			const APlayerController* Player = Hub.GetWorld()->GetFirstPlayerController();
-			const UHoamatPlayerControls* Controls = Player ? Player->FindComponentByClass<UHoamatPlayerControls>() : nullptr;
+			UHoamatPlayerControls* Controls = Player ? Player->FindComponentByClass<UHoamatPlayerControls>() : nullptr;
+			Hear(Controls);
 			const AHoamatPerson* Person = Controls ? Controls->GetPerson() : nullptr;
 			if (Person && Person->GetHealth())
 			{
@@ -148,6 +173,10 @@ namespace
 
 	private:
 		TWeakObjectPtr<UHoamatUiSubsystem> Ui;
+#if WITH_HOAMAT_PLAYER
+		TWeakObjectPtr<UHoamatPlayerControls> Heard;
+		FDelegateHandle Hearing;
+#endif
 		FString Shown;
 
 		void Say(const FText& Speaker, const FText& Text, float Seconds)

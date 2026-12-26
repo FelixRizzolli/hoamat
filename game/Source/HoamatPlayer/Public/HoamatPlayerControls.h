@@ -25,6 +25,8 @@ struct HOAMATPLAYER_API FHoamatPlayerSave
 	UPROPERTY() FName Seat;
 };
 
+DECLARE_MULTICAST_DELEGATE_OneParam(FHoamatPlayerMessage, const FText& /*Text*/);
+
 /**
  * Keys and gamepad on foot, and getting out of vehicles. Added to every local player controller by
  * UHoamatPlayerWorld. Lies above the driving controls of the controller, which stay as they are: on foot
@@ -53,6 +55,9 @@ public:
 
 	/** Hides the simple prompts when a better screen shows them */
 	static bool bDrawPrompts;
+
+	/** Something the player should read, for example why he cannot get in */
+	FHoamatPlayerMessage OnMessage;
 
 	/** The block for saved games */
 	TArray<uint8> GetSaveData() const;

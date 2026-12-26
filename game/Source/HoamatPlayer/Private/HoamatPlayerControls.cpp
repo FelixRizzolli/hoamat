@@ -402,6 +402,7 @@ void UHoamatPlayerControls::Show(const FText& Text, float Seconds)
 {
 	Message = Text;
 	MessageTime = Seconds;
+	OnMessage.Broadcast(Text);
 }
 
 void UHoamatPlayerControls::Draw(AHUD* Hud, UCanvas* Canvas)
