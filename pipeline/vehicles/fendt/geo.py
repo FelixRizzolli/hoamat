@@ -1,11 +1,27 @@
 """Mesh helpers. Every part is made as its own object and tagged with the export group."""
 import math
+from contextlib import contextmanager
 import bpy
 import bmesh
 from mathutils import Matrix, Vector
 import materials
 
 PARTS = {}      # export group -> objects
+CURRENT = []    # opening part that new objects belong to
+
+
+@contextmanager
+def part(name):
+    """Objects made inside belong to this opening part: <name>, <name>Glass, <name>Badges."""
+    CURRENT.append(name)
+    yield
+    CURRENT.pop()
+
+
+def put(o, group):
+    if CURRENT and CURRENT[-1]:
+        group = CURRENT[-1] + (group if group in ('Glass', 'Badges') else '')
+    PARTS.setdefault(group, []).append(o)
 
 
 def interp(table, x):
@@ -44,8 +60,10 @@ def spline(points, n):
 
 
 def obj(name, verts, faces, mat='Paint', group='Body', face_mats=None, creases=(), mirror=False,
-        subdiv=0, bevel=0.0, solidify=0.0, smooth=True, recalc=True):
-    """mat: default slot; face_mats: slot name per face; creases: vertex index pairs."""
+        subdiv=0, bevel=0.0, solidify=0.0, smooth=True, recalc=True, facing=None):
+    """mat: default slot; face_mats: slot name per face; creases: vertex index pairs.
+
+    facing: direction an open sheet is seen from; without it Blender guesses the side."""
     names = [mat]
     for m in face_mats or []:
         if m not in names:
@@ -61,6 +79,10 @@ def obj(name, verts, faces, mat='Paint', group='Body', face_mats=None, creases=(
     bm.from_mesh(me)
     if recalc:
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if facing:
+        bm.normal_update()
+        if sum(f.normal.dot(Vector(facing)) * f.calc_area() for f in bm.faces) < 0:
+            bmesh.ops.reverse_faces(bm, faces=bm.faces)
     if creases:
         layer = bm.edges.layers.float.new('crease_edge')
         bm.verts.ensure_lookup_table()
@@ -93,7 +115,7 @@ def obj(name, verts, faces, mat='Paint', group='Body', face_mats=None, creases=(
         m.harden_normals = False
     if smooth and not subdiv:
         me.set_sharp_from_angle(angle=math.radians(50 if bevel else 40))
-    PARTS.setdefault(group, []).append(o)
+    put(o, group)
     return o
 
 
@@ -126,22 +148,38 @@ def box(name, x0, x1, y0, y1, z0, z1, mat='Frame', bevel=0.012, **kw):
 
 
 def lathe(name, profile, centre, axis=(0, 1, 0), mat='Frame', steps=48, mats=None, **kw):
-    """profile: [(offset along the axis, radius), ...] revolved around the axis."""
+    """profile: [(offset along the axis, radius), ...] revolved around the axis.
+
+    An end at radius 0 becomes one point; a profile that ends where it starts becomes a closed ring.
+    A cap or bowl (one end open) faces along the axis when its point comes last, against it otherwise."""
     ax = Vector(axis).normalized()
     u = ax.orthogonal().normalized()
     v = ax.cross(u)
     c = Vector(centre)
     n = len(profile)
+    poles = [abs(profile[k][1]) < 1e-9 for k in range(n)]
+    wrap = tuple(profile[0]) == tuple(profile[-1]) and not poles[0]
+    ring = {}                                   # profile index -> index of its first vertex
     verts, faces, fm = [], [], []
-    for s in range(steps):
-        a = 2 * math.pi * s / steps
-        d = u * math.cos(a) + v * math.sin(a)
-        verts += [c + ax * h + d * r for h, r in profile]
+    for k, (h, r) in enumerate(profile):
+        if wrap and k == n - 1:
+            ring[k] = ring[0]
+            continue
+        ring[k] = len(verts)
+        for s in range(1 if poles[k] else steps):
+            a = 2 * math.pi * s / steps
+            verts.append(c + ax * h + (u * math.cos(a) + v * math.sin(a)) * r)
     for s in range(steps):
         t = (s + 1) % steps
         for k in range(n - 1):
-            faces.append((s * n + k, t * n + k, t * n + k + 1, s * n + k + 1))
-            fm.append(mats(k) if mats else mat)
+            quad = [ring[k] + (0 if poles[k] else s), ring[k] + (0 if poles[k] else t),
+                    ring[k + 1] + (0 if poles[k + 1] else t), ring[k + 1] + (0 if poles[k + 1] else s)]
+            face = tuple(dict.fromkeys(quad))
+            if len(face) > 2:
+                faces.append(face)
+                fm.append(mats(k) if mats else mat)
+    if poles[0] != poles[-1]:
+        kw.setdefault('facing', ax if poles[-1] else -ax)
     return obj(name, verts, faces, mat, face_mats=fm, **kw)
 
 
@@ -225,3 +263,28 @@ def loft(name, outlines, mat='Frame', cap=True, mats=None, **kw):
         faces += [tuple(range(n - 1, -1, -1)), tuple(range((len(outlines) - 1) * n, len(outlines) * n))]
         fm += [mat, mat]
     return obj(name, verts, faces, mat, face_mats=fm, **kw)
+
+
+def tube(name, points, r, mat='Plastic', n=None, steps=12, radii=None, **kw):
+    """Round hose or bar along a smooth curve; radii(i, n) changes the radius along the way."""
+    if n is None:
+        length = sum((Vector(b) - Vector(a)).length for a, b in zip(points, points[1:]))
+        n = max(2, min(40, int(length / 0.018))) if len(points) > 2 else 2
+    path = spline(points, n)
+    u = None
+    outlines = []
+    for i, p in enumerate(path):
+        t = (path[min(i + 1, n - 1)] - path[max(i - 1, 0)]).normalized()
+        u = t.orthogonal().normalized() if u is None else (u - t * u.dot(t)).normalized()
+        v = t.cross(u)
+        k = radii(i, n) if radii else r
+        outlines.append([p + (u * math.cos(2 * math.pi * j / steps) + v * math.sin(2 * math.pi * j / steps)) * k
+                         for j in range(steps)])
+    return loft(name, outlines, mat, **kw)
+
+
+def plate(name, corners, thick, mat='Frame', bevel=0.004, **kw):
+    """Flat piece through corner points in space, thickened along its normal."""
+    p = [Vector(c) for c in corners]
+    nrm = (p[1] - p[0]).cross(p[2] - p[0]).normalized() * thick / 2
+    return loft(name, [[q - nrm for q in p], [q + nrm for q in p]], mat, bevel=bevel, **kw)

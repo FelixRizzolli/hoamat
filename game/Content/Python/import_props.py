@@ -439,7 +439,12 @@ def lights(actors, data, function):
 def run(source, night):
     data = json.load(open(source + '/placement.json', encoding='utf-8'))
     area = json.load(open(source + '/../area.json'))
-    path = '/Game/Hoamat/Maps/L_' + ''.join(part.capitalize() for part in area['id'].split('-'))
+    home = f"/Game/Hoamat/Test/{area['id']}" if area.get('test') else '/Game/Hoamat'
+    global GENERATED, TEXTURES
+    if area.get('test'):
+        GENERATED = home + '/World/Props/Generated'
+        TEXTURES = GENERATED + '/Textures'
+    path = home + '/Maps/L_' + ''.join(part.capitalize() for part in area['id'].split('-'))
     if not assets.does_asset_exist(path):
         raise RuntimeError(path + ' is missing. Run tools/import-area.ps1 first.')
     mats, mpc, function = materials(source, data['materials'])

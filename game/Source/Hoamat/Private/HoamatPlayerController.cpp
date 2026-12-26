@@ -5,6 +5,7 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "HoamatGameMode.h"
+#include "HoamatPlayerControls.h"
 #include "HoamatSaveSubsystem.h"
 #include "HoamatSettings.h"
 #include "HoamatVehicle.h"
@@ -42,6 +43,7 @@ void AHoamatPlayerController::CreateControls()
 	CameraSwitch = Action(TEXT("IA_Camera"), EInputActionValueType::Boolean);
 	Reset = Action(TEXT("IA_Reset"), EInputActionValueType::Boolean);
 	SwitchVehicle = Action(TEXT("IA_SwitchVehicle"), EInputActionValueType::Boolean);
+	FourWheelDrive = Action(TEXT("IA_FourWheelDrive"), EInputActionValueType::Boolean);
 
 	QuickSave = Action(TEXT("IA_QuickSave"), EInputActionValueType::Boolean);
 	QuickLoad = Action(TEXT("IA_QuickLoad"), EInputActionValueType::Boolean);
@@ -83,6 +85,8 @@ void AHoamatPlayerController::CreateControls()
 	Controls->MapKey(SwitchVehicle, EKeys::Gamepad_DPad_Up);
 	Controls->MapKey(QuickSave, EKeys::F5);
 	Controls->MapKey(QuickLoad, EKeys::F9);
+	Controls->MapKey(FourWheelDrive, EKeys::X);
+	Controls->MapKey(FourWheelDrive, EKeys::Gamepad_FaceButton_Left);
 }
 
 void AHoamatPlayerController::SetupInputComponent()
@@ -99,6 +103,7 @@ void AHoamatPlayerController::SetupInputComponent()
 	{
 		// puts in the keys that the player has chosen
 		Settings->UseContext(Controls);
+		Settings->OnChanged.AddUniqueDynamic(this, &AHoamatPlayerController::OnSettingChanged);
 	}
 	if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
 	{
@@ -120,6 +125,38 @@ void AHoamatPlayerController::SetupInputComponent()
 	Input->BindAction(CameraSwitch, ETriggerEvent::Started, this, &AHoamatPlayerController::OnCamera);
 	Input->BindAction(Reset, ETriggerEvent::Started, this, &AHoamatPlayerController::OnReset);
 	Input->BindAction(SwitchVehicle, ETriggerEvent::Started, this, &AHoamatPlayerController::OnSwitchVehicle);
+	Input->BindAction(FourWheelDrive, ETriggerEvent::Started, this, &AHoamatPlayerController::OnFourWheelDrive);
+}
+
+void AHoamatPlayerController::PlayerTick(float DeltaTime)
+{
+	Super::PlayerTick(DeltaTime);
+	JoinFootControls();
+}
+
+void AHoamatPlayerController::JoinFootControls()
+{
+	const UHoamatPlayerControls* OnFoot = JoinedFoot.IsValid() ? nullptr : FindComponentByClass<UHoamatPlayerControls>();
+	UHoamatSettingsSubsystem* Settings = OnFoot && OnFoot->GetFootContext() ? UHoamatSettingsSubsystem::Get(this) : nullptr;
+	if (Settings)
+	{
+		JoinedFoot = OnFoot->GetFootContext();
+		Settings->UseContext(OnFoot->GetFootContext());
+		Settings->UseContext(OnFoot->GetRideContext());
+		OnSettingChanged(TEXT("mouse_sensitivity"));
+	}
+}
+
+void AHoamatPlayerController::OnSettingChanged(FName Id)
+{
+	UHoamatPlayerControls* OnFoot = FindComponentByClass<UHoamatPlayerControls>();
+	const UHoamatSettingsSubsystem* Settings = UHoamatSettingsSubsystem::Get(this);
+	if (OnFoot && Settings && (Id == TEXT("mouse_sensitivity") || Id == TEXT("stick_sensitivity")))
+	{
+		const float Mouse = FMath::Max(0.01f, Settings->GetNumber(TEXT("mouse_sensitivity")));
+		OnFoot->LookSpeed = Mouse;
+		OnFoot->StickLookSpeed = Settings->GetNumber(TEXT("stick_sensitivity")) / Mouse;
+	}
 }
 
 AHoamatVehicle* AHoamatPlayerController::Vehicle() const
@@ -220,6 +257,14 @@ void AHoamatPlayerController::OnSwitchVehicle()
 	if (AHoamatGameMode* Mode = GetWorld()->GetAuthGameMode<AHoamatGameMode>())
 	{
 		Mode->NextVehicle(this);
+	}
+}
+
+void AHoamatPlayerController::OnFourWheelDrive()
+{
+	if (AHoamatVehicle* Car = Vehicle())
+	{
+		Car->SetFourWheelDrive(!Car->IsFourWheelDrive());
 	}
 }
 

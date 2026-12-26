@@ -15,6 +15,11 @@ namespace
 	constexpr float SearchReach = 320;	// from the person to the side of the vehicle
 	constexpr float Around = 42;		// room between the vehicle and somebody who walks around it
 	constexpr float RollingSpeed = 160;	// getting in and out normally up to here, cm/s
+	constexpr float LongestWay = 25;	// seconds, with all tries
+	constexpr double Obstacle = 2000;	// a way with something in it counts as this much longer, cm
+	constexpr double OtherSide = 1500;	// the same for a door that is not the own one
+	constexpr int32 FromHere = -1;
+	constexpr int32 FirstDoor = 4;
 	constexpr float JumpSpeed = 330;	// above this the person falls when leaving
 
 	/** Does a level line cross the box? */
@@ -118,51 +123,152 @@ bool UHoamatRider::FindRoom(const UHoamatRide& Of, const FVector& Beside, FVecto
 	return true;
 }
 
-TArray<FVector> UHoamatRider::FindPath(const UHoamatRide& To, const FVector& Door) const
+bool UHoamatRider::IsWayFree(const FVector& From, const FVector& To) const
 {
-	const FHoamatRideData& Data = To.GetData();
-	const FVector Start = To.GetBase().InverseTransformPosition(Person()->GetBodyLocation());
+	const AHoamatPerson& Who = *Person();
+	const UCapsuleComponent* Capsule = Who.GetCapsuleComponent();
+	const float Step = FHoamatPlayerSettings::Get().Move.StepHeight;
+	const float Radius = Capsule->GetScaledCapsuleRadius() - 4;
+	// the lower end is raised, so that kerbs and slopes do not count as walls
+	const float Half = FMath::Max(Radius, Who.GetDefaultHalfHeight() - Step / 2 - 2);
+	const FTransform Base = Ride->GetBase();
+	const FVector A = Base.TransformPosition(From);
+	const FVector B = Base.TransformPosition(To);
+	FCollisionQueryParams Query(NAME_None, false, &Who);
+	Query.AddIgnoredActor(Ride->GetOwner());
+	const FCollisionResponseParams Response(Capsule->GetCollisionResponseToChannels());
+	const UWorld* World = GetWorld();
+	const int32 Count = FMath::Max(1, FMath::CeilToInt32(FVector::Dist2D(A, B) / 25));
+	double Height = Who.GetBodyLocation().Z;
+	FVector Before = A;
+	for (int32 Index = 0; Index <= Count; ++Index)
+	{
+		FVector At = FMath::Lerp(A, B, double(Index) / Count);
+		At.Z = Index == 0 ? FMath::Max(Height, A.Z) : Height;
+		FHitResult Ground;
+		if (!World->LineTraceSingleByChannel(Ground, At + FVector(0, 0, 110), At - FVector(0, 0, 260), ECC_Pawn, Query, Response)
+			|| Ground.bStartPenetrating || (Index > 0 && Ground.ImpactPoint.Z - Height > Step))
+		{
+			return false;
+		}
+		Height = Ground.ImpactPoint.Z;
+		const FVector Middle(At.X, At.Y, Height + Step + 4 + Half);
+		FHitResult Wall;
+		if (Index > 0 && World->SweepSingleByChannel(Wall, FVector(Before.X, Before.Y, FMath::Max(Before.Z, Middle.Z)), Middle, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(Radius, Half), Query, Response))
+		{
+			return false;
+		}
+		Before = Middle;
+	}
+	return true;
+}
+
+bool UHoamatRider::PlanWay()
+{
+	const FHoamatRideData& Data = Ride->GetData();
+	const FHoamatRideSeat* Wanted = Ride->FindSeat(Seat);
+	const FVector Start = Ride->GetBase().InverseTransformPosition(Person()->GetBodyLocation());
 	const FVector2D Room(Around, Around);
 	const FBox2D Keep(FVector2D(Data.Min) - Room * 0.7, FVector2D(Data.Max) + Room * 0.7);
+	// who stands right beside the vehicle only must not walk through it
+	FBox2D KeepStart = Keep;
+	if (Keep.IsInside(FVector2D(Start)))
+	{
+		KeepStart = FBox2D(FVector2D(Data.Min) + Room / 4, FVector2D(Data.Max) - Room / 4);
+	}
+	const bool bInside = KeepStart.IsInside(FVector2D(Start));
 	const FVector2D Low = FVector2D(Data.Min) - Room;
 	const FVector2D High = FVector2D(Data.Max) + Room;
-	const FVector Corners[4] = { FVector(Low.X, Low.Y, 0), FVector(High.X, Low.Y, 0), FVector(High.X, High.Y, 0), FVector(Low.X, High.Y, 0) };
-	if (!Crosses(Start, Door, Keep))
+	TArray<FVector> Points = { FVector(Low.X, Low.Y, 0), FVector(High.X, Low.Y, 0), FVector(High.X, High.Y, 0), FVector(Low.X, High.Y, 0) };
+	for (const FHoamatRideSeat& Each : Data.Seats)
 	{
-		return { Door };
+		Points.Add(Each.Door);
 	}
-	TArray<FVector> Best;
-	double Shortest = UE_BIG_NUMBER;
-	for (int32 First = 0; First < 4; ++First)
+
+	// length of a part of the way; one with something in it counts as very long, but it may be a mistake
+	TMap<FIntPoint, double> Known;
+	const auto Length = [&](int32 From, int32 To)
 	{
-		if (Crosses(Start, Corners[First], Keep))
+		if (const double* Found = Known.Find({ From, To }))
+		{
+			return *Found;
+		}
+		const FVector& A = From == FromHere ? Start : Points[From];
+		const double Out = FVector::Dist2D(A, Points[To]) + (IsWayFree(A, Points[To]) ? 0 : Obstacle);
+		return Known.Add({ From, To }, Out);
+	};
+	const auto Passes = [&](int32 From, int32 To)
+	{
+		return !Failed.Contains({ From, To })
+			&& !(From == FromHere ? !bInside && Crosses(Start, Points[To], KeepStart) : Crosses(Points[From], Points[To], Keep));
+	};
+
+	// after getting stuck the nearest door is good, and nothing that looks shut is tried again
+	const bool bStuck = Failed.Num() > 0;
+	const double Aside = bStuck ? 300 : OtherSide;
+	double Best = UE_BIG_NUMBER;
+	for (int32 Index = 0; Index < Data.Seats.Num(); ++Index)
+	{
+		const FHoamatRideSeat& Each = Data.Seats[Index];
+		FVector Feet;
+		// a driver is pulled out through his own door only
+		if ((&Each != Wanted && (Victim.IsValid() || Ride->GetOccupant(Each.Id))) || !FindRoom(*Ride, Each.Door, Feet, true))
 		{
 			continue;
 		}
-		for (const int32 Way : { 1, 3 })
+		const int32 Door = FirstDoor + Index;
+		const double Extra = &Each == Wanted ? 0 : Aside + (Each.Door.Y * Wanted->Door.Y < 0 ? 0 : 200);
+		const auto Take = [&](const TArray<int32>& Try, double Cost)
 		{
-			// from corner to corner, until the door is in sight
-			TArray<FVector> Try;
-			double Length = FVector::Dist2D(Start, Corners[First]);
-			int32 At = First;
-			Try.Add(Corners[At]);
-			while (Try.Num() < 4 && Crosses(Corners[At], Door, Keep))
+			if (Cost < Best)
 			{
-				const int32 Next = (At + Way) % 4;
-				Length += FVector::Dist2D(Corners[At], Corners[Next]);
-				At = Next;
-				Try.Add(Corners[At]);
+				Best = Cost;
+				Stops = Try;
+				DoorSeat = Each.Id;
 			}
-			Length += FVector::Dist2D(Corners[At], Door);
-			Try.Add(Door);
-			if (Length < Shortest)
+		};
+		const auto Allowed = [&](int32 From, int32 To) { return Passes(From, To) && !(bStuck && Length(From, To) >= Obstacle); };
+		if (Allowed(FromHere, Door))
+		{
+			Take({ FromHere, Door }, Extra + Length(FromHere, Door));
+		}
+		for (int32 First = 0; First < 4; ++First)
+		{
+			for (const int32 Way : { 1, 3 })
 			{
-				Shortest = Length;
-				Best = Try;
+				// from corner to corner, until the door is in sight
+				TArray<int32> Try = { FromHere, First };
+				while (Try.Num() < 5 && !Passes(Try.Last(), Door))
+				{
+					Try.Add((Try.Last() + Way) % 4);
+				}
+				Try.Add(Door);
+				double Cost = Extra;
+				bool bPasses = true;
+				for (int32 At = 1; At < Try.Num() && bPasses && Cost < Best; ++At)
+				{
+					bPasses = Allowed(Try[At - 1], Try[At]);
+					Cost += bPasses ? Length(Try[At - 1], Try[At]) : 0;
+				}
+				if (bPasses)
+				{
+					Take(Try, Cost);
+				}
 			}
 		}
 	}
-	return Best.Num() ? Best : TArray<FVector>{ Door };
+	if (Best == UE_BIG_NUMBER)
+	{
+		return false;
+	}
+	Path.Reset();
+	for (int32 At = 1; At < Stops.Num(); ++At)
+	{
+		Path.Add(Points[Stops[At]]);
+	}
+	StuckSeconds = 0;
+	Nearest = UE_BIG_NUMBER;
+	return true;
 }
 
 bool UHoamatRider::Enter(UHoamatRide* NewRide)
@@ -226,35 +332,19 @@ bool UHoamatRider::Enter(UHoamatRide* NewRide)
 	{
 		return Refuse(TEXT("ride.full"));
 	}
-	// its own door, or the shortest way through another one
-	const FHoamatRideSeat* Through = nullptr;
-	FVector Feet;
-	if (FindRoom(*NewRide, Wanted->Door, Feet, true))
+	Ride = NewRide;
+	Seat = Wanted->Id;
+	Failed.Reset();
+	// its own door, or another one if that is shut in
+	if (!PlanWay())
 	{
-		Through = Wanted;
-	}
-	else
-	{
-		for (const FHoamatRideSeat& Each : Data.Seats)
-		{
-			if (!NewRide->GetOccupant(Each.Id) && FindRoom(*NewRide, Each.Door, Feet, true))
-			{
-				Through = &Each;
-				break;
-			}
-		}
-	}
-	if (!Through)
-	{
+		UE_LOG(LogTemp, Display, TEXT("Getting into %s: no door with room and a way to it"), *NewRide->GetOwner()->GetName());
+		Ride.Reset();
+		Victim = nullptr;
 		return Refuse(TEXT("ride.blocked"));
 	}
 	Who.GetHands()->Drop();
-	Ride = NewRide;
-	Seat = Wanted->Id;
-	DoorSeat = Through->Id;
-	Path = FindPath(*NewRide, Through->Door);
 	Seconds = 0;
-	StuckSeconds = 0;
 	Riding = EHoamatRiding::Coming;
 	return true;
 }
@@ -264,21 +354,41 @@ void UHoamatRider::Come(float DeltaSeconds)
 	AHoamatPerson& Who = *Person();
 	Seconds += DeltaSeconds;
 	const FTransform Base = Ride->GetBase();
-	const bool bChanged = Who.GetPersonState() != EHoamatPersonState::OnFoot || (Seconds > 0.35f && Who.GetWish().Size() > 0.4);
-	if (bChanged || Ride->GetSpeed().Size() > RollingSpeed || Seconds > 9 || Path.IsEmpty())
+	const FString Name = Ride->GetOwner()->GetName();
+	if (Who.GetPersonState() != EHoamatPersonState::OnFoot || (Seconds > 0.35f && Who.GetWish().Size() > 0.4))
 	{
+		// fell over, or the player wants to go somewhere else
 		LetGo();
+		return;
+	}
+	if (Ride->GetSpeed().Size() > RollingSpeed)
+	{
+		UE_LOG(LogTemp, Display, TEXT("Getting into %s: it drove away"), *Name);
+		LetGo();
+		Refuse(TEXT("ride.moving"));
+		return;
+	}
+	if (Seconds > LongestWay || Path.IsEmpty())
+	{
+		UE_LOG(LogTemp, Display, TEXT("Getting into %s: not there after %.0f s, on the way to the door of %s"), *Name, Seconds, *DoorSeat.ToString());
+		LetGo();
+		Refuse(TEXT("ride.blocked"));
 		return;
 	}
 	const FVector Target = Base.TransformPosition(Path[0]);
 	const FVector Way = (Target - Who.GetBodyLocation()) * FVector(1, 1, 0);
 	const float Distance = Way.Size();
 	const float Reach = Path.Num() > 1 ? 35 : 16;
-	StuckSeconds = Who.GetVelocity().Size2D() < 20 ? StuckSeconds + DeltaSeconds : 0;
+	// a person who slips to and fro moves as well, so only coming nearer counts
+	const bool bNearer = Distance < Nearest - 4;
+	Nearest = bNearer ? Distance : Nearest;
+	StuckSeconds = bNearer ? 0 : StuckSeconds + DeltaSeconds;
 	if (Distance < Reach || (Path.Num() == 1 && Distance < 45 && StuckSeconds > 0.3f))
 	{
 		Path.RemoveAt(0);
+		Stops.RemoveAt(0);
 		StuckSeconds = 0;
+		Nearest = UE_BIG_NUMBER;
 		if (Path.IsEmpty())
 		{
 			StartGettingIn();
@@ -287,8 +397,18 @@ void UHoamatRider::Come(float DeltaSeconds)
 	}
 	if (StuckSeconds > 0.9f)
 	{
-		LetGo();
-		Refuse(TEXT("ride.blocked"));
+		// another way round, or another door
+		const FName Old = DoorSeat;
+		Failed.Add({ FromHere, Stops[1] });
+		Failed.Add({ Stops[0], Stops[1] });
+		const bool bAgain = PlanWay();
+		UE_LOG(LogTemp, Display, TEXT("Getting into %s: stuck at %s on the way to the door of %s, %.0f cm missing, %s"), *Name, *Who.GetBodyLocation().ToCompactString(), *Old.ToString(), Distance,
+			!bAgain ? TEXT("no other way") : DoorSeat == Old ? TEXT("tries another way") : TEXT("tries another door"));
+		if (!bAgain)
+		{
+			LetGo();
+			Refuse(TEXT("ride.blocked"));
+		}
 		return;
 	}
 	const float Slow = Path.Num() > 1 ? 1 : FMath::Clamp(Distance / 110, 0.3f, 1.f);

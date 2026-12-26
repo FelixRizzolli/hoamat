@@ -146,6 +146,14 @@ bool FHoamatTasksWorldTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("Problems in the data"), Tasks->GetData().Problems.Num(), 0);
 	TestEqual(TEXT("Start money"), Tasks->GetMoney(), int64(25000));
+	for (const FTaskDef& Def : Tasks->GetData().Tasks)
+	{
+		for (const FTaskStep& Step : Def.Steps)
+		{
+			const bool bVehicle = Step.Kind->Goal == ETaskGoal::Carry && !Step.bHomes && !Tasks->GetData().Thing(Step.What).Vehicle.IsNone();
+			TestTrue(Def.Id.ToString() + TEXT(": says that the vehicle has to stop at the goal"), !bVehicle || (Step.Text.IsEmpty() && !Step.Kind->VehicleText.IsEmpty()));
+		}
+	}
 
 	// a job in the world with the stand-in
 	FTestTaskWorld& Around = Tasks->GetStandIn();
@@ -218,6 +226,72 @@ bool FHoamatTasksWorldTest::RunTest(const FString& Parameters)
 	const double Mean = (FPlatformTime::Seconds() - Begin) / 600;
 	UE_LOG(LogTemp, Display, TEXT("HOAMAT %d tasks, %d broken places, police step %d: %.3f ms a frame, worst %.3f ms"), Running, Tasks->GetRepairs().Num(), Tasks->GetAttention().Step, 1000 * Mean, 1000 * Worst);
 	return TestTrue(TEXT("Less than a third of a millisecond"), Mean < 0.00033);
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FHoamatTasksOldSaveTest, "Hoamat.Tasks.OldSave", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+/** Saves from the time when a place was the middle of its house go on with the same homes, now at their doors */
+bool FHoamatTasksOldSaveTest::RunTest(const FString& Parameters)
+{
+	FTaskTestWorld Before, Now;
+	if (!TestTrue(TEXT("Data is read"), Before.Tasks->StartTasks() && Now.Tasks->StartTasks()))
+	{
+		return false;
+	}
+	int32 Moved = 0;
+	for (TPair<FName, FTaskPlace>& Place : const_cast<FTaskData&>(Before.Tasks->GetData()).Places)
+	{
+		Moved += Place.Value.Out.IsZero() ? 0 : 1;
+		Place.Value.At = Place.Value.Middle;
+		Place.Value.Out = FVector2D::ZeroVector;
+	}
+	TestTrue(TEXT("Places of houses are at the door"), Moved > 100);
+
+	const auto Homes = [](UHoamatTasksSubsystem& Tasks, const FTaskRun& Run)
+	{
+		TArray<FName> Out;
+		for (const FVector2D& Spot : Run.Main.Spots)
+		{
+			FName Found;
+			for (const FName& Home : Tasks.GetData().Homes(Tasks.GetRunner().CurrentStep(Run)->HomesTown))
+			{
+				Found = Tasks.GetData().Place(Home)->At.Equals(Spot, 0.01) ? Home : Found;
+			}
+			Out.Add(Found);
+		}
+		return Out;
+	};
+	int32 Rounds = 0;
+	for (const FTaskDef& Def : Now.Tasks->GetData().Tasks)
+	{
+		for (int32 Index = 0; Index < Def.Steps.Num(); ++Index)
+		{
+			if (!Def.Steps[Index].bHomes)
+			{
+				continue;
+			}
+			for (int32 Seed = 1; Seed <= 20; ++Seed)
+			{
+				const TSharedPtr<FJsonObject> Old = TaskJson::Parse(FString::Printf(TEXT("{\"running\": [{\"id\": \"%s\", \"index\": %d, \"seed\": %d, \"main\": {\"done\": 1, \"begun\": true}}]}"), *Def.Id.ToString(), Index, Seed * 977));
+				Before.Tasks->GetRunner().Load(Old.Get());
+				const FTaskRun* Then = Before.Tasks->GetRunner().FindRun(Def.Id);
+				// what the old game writes is what the new one reads
+				const TSharedRef<FJsonObject> Saved = MakeShared<FJsonObject>();
+				Before.Tasks->GetRunner().Save(*Saved);
+				Now.Tasks->GetRunner().Load(&*Saved);
+				const FTaskRun* Goes = Now.Tasks->GetRunner().FindRun(Def.Id);
+				if (!TestTrue(FString::Printf(TEXT("%s goes on"), *Def.Id.ToString()), Then && Goes && Goes->Index == Index && Goes->Main.Done == Then->Main.Done))
+				{
+					return false;
+				}
+				const TArray<FName> Same = Homes(*Before.Tasks, *Then);
+				TestTrue(FString::Printf(TEXT("%s, seed %d: the same homes in the same order"), *Def.Id.ToString(), Seed), !Same.Contains(FName()) && Same == Homes(*Now.Tasks, *Goes));
+				++Rounds;
+			}
+		}
+	}
+	UE_LOG(LogTemp, Display, TEXT("HOAMAT %d old saves in the middle of a round loaded, %d places moved to the door"), Rounds, Moved);
+	return TestTrue(TEXT("There are rounds"), Rounds > 0);
 }
 
 #endif

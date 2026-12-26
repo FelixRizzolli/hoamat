@@ -38,6 +38,7 @@ void UHoamatPersonCamera::GetCameraView(float DeltaTime, FMinimalViewInfo& Out)
 		PivotZ = Feet.Z;
 		Distance = Settings.Distance;
 		HeadSway = FVector::ZeroVector;
+		Talk = TalkFace ? 1 : 0;
 	}
 	const float Seconds = FMath::Max(0.01f, Settings.SwitchSeconds);
 	Inside = FMath::FInterpConstantTo(Inside, WantedInside, DeltaTime, 1 / Seconds);
@@ -86,6 +87,34 @@ void UHoamatPersonCamera::GetCameraView(float DeltaTime, FMinimalViewInfo& Out)
 	Out.Location = FMath::Lerp(Outer, Inner, Alpha);
 	Out.Rotation = Turn;
 	Out.FOV = FMath::Lerp(View, Settings.FirstPersonFieldOfView, Alpha);
+	// in a talk: close behind the shoulder, the face of the other above the window with the answers
+	Talk = FMath::FInterpConstantTo(Talk, TalkFace ? 1 : 0, DeltaTime, 1 / Seconds);
+	if (TalkFace)
+	{
+		LastFace = *TalkFace;
+	}
+	if (Talk > 0)
+	{
+		const FVector Mine = Middle + FVector(0, 0, EyeHeight);
+		const FVector Way = (LastFace - Mine).GetSafeNormal2D();
+		const FVector Across(-Way.Y, Way.X, 0);
+		const auto Place = [&](float Sign)
+		{
+			const FVector Wanted = Mine - Way * 75 + Across * Sign * 62 + FVector(0, 0, 8);
+			return Mine + (Wanted - Mine) * Sweep(Mine, Wanted);
+		};
+		FVector Shot = Place(Shoulder < 0 ? -1 : 1);
+		if (FVector::Dist2D(Shot, Mine) < 60)
+		{
+			Shot = Place(Shoulder < 0 ? 1 : -1);	// a wall on this side
+		}
+		FRotator Aim = (LastFace - Shot).Rotation();
+		Aim.Pitch -= 7;
+		const float Part = FMath::SmoothStep(0.f, 1.f, Talk);
+		Out.Location = FMath::Lerp(Out.Location, Shot, Part);
+		Out.Rotation = FQuat::Slerp(Out.Rotation.Quaternion(), Aim.Quaternion(), Part).Rotator();
+		Out.FOV = FMath::Lerp(Out.FOV, 55.f, Part);
+	}
 	Out.bConstrainAspectRatio = false;
 	Out.ProjectionMode = ECameraProjectionMode::Perspective;
 	Out.PerspectiveNearClipPlane = Alpha > 0.5f ? 4 : -1;

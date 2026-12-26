@@ -315,14 +315,21 @@ void AHoamatPerson::Hold()
 
 void AHoamatPerson::Release(const FVector& Feet, float Yaw)
 {
+	StopLying();
 	State = EHoamatPersonState::OnFoot;
 	SetStance(GivenStance, 0);
 	SetCollision(true);
-	PlaceFeet(Feet, Yaw);
+	MoveFeet(Feet, Yaw);
 	PersonMovement->SetMovementMode(MOVE_Walking);
 }
 
 void AHoamatPerson::PlaceFeet(const FVector& Feet, float Yaw)
+{
+	StopLying();
+	MoveFeet(Feet, Yaw);
+}
+
+void AHoamatPerson::MoveFeet(const FVector& Feet, float Yaw)
 {
 	const FVector Middle = Feet + FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + FloorGap);
 	SetActorLocationAndRotation(Middle, FRotator(0, Yaw, 0), false, nullptr, ETeleportType::TeleportPhysics);
@@ -347,7 +354,7 @@ void AHoamatPerson::LookAt(const FVector& Point)
 void AHoamatPerson::Rescue()
 {
 	const FVector Dry = PersonMovement->GetLastDry();
-	if (Dry.IsZero() || State != EHoamatPersonState::OnFoot)
+	if (Dry.IsZero() || State == EHoamatPersonState::Held)
 	{
 		return;
 	}
@@ -505,10 +512,13 @@ void AHoamatPerson::FallOver(FVector Velocity, AActor* By)
 	SetStance(GivenStance, 0);
 	StateTime = 0;
 	RestTime = 0;
+	LyingAt = GetActorLocation();
 
 	USkeletalMeshComponent* Shape = GetMesh();
 	if (Shape->GetPhysicsAsset())
 	{
+		// otherwise some ways of moving the actor also move the limp body and others do not
+		Shape->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform);
 		Shape->SetCollisionProfileName(TEXT("Ragdoll"));
 		Shape->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 		Shape->SetAllBodiesSimulatePhysics(true);
@@ -540,11 +550,64 @@ void AHoamatPerson::TakeShove(const FVector& Velocity, float Lost, AActor* By)
 	PersonMovement->Stagger(0.5f);
 }
 
+void AHoamatPerson::Stiffen()
+{
+	USkeletalMeshComponent* Shape = GetMesh();
+	if (Shape->GetPhysicsAsset())
+	{
+		Shape->SetAllBodiesSimulatePhysics(false);
+		Shape->SetPhysicsBlendWeight(0);
+		Shape->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Shape->AttachToComponent(GetCapsuleComponent(), FAttachmentTransformRules::KeepWorldTransform);
+	}
+}
+
+void AHoamatPerson::StopLying()
+{
+	if (State != EHoamatPersonState::Down && State != EHoamatPersonState::GettingUp)
+	{
+		return;
+	}
+	if (State == EHoamatPersonState::Down)
+	{
+		Stiffen();
+		if (Health->IsOut())
+		{
+			Health->Set(FHoamatPlayerSettings::Get().Health.AfterwardsHealth);
+		}
+	}
+	LyingPose.Reset();
+	State = EHoamatPersonState::OnFoot;
+	SetStance(GivenStance, 0);
+	SetCollision(true);
+	PersonMovement->StopMovementImmediately();
+	PersonMovement->SetMovementMode(MOVE_Walking);
+	Poser->bCut = true;
+	Poser->StepOffset = 0;
+	PlaceMesh();
+}
+
 void AHoamatPerson::UpdateDown(float DeltaSeconds)
 {
 	const FHoamatHitSettings& Settings = FHoamatPlayerSettings::Get().Hit;
-	const USkeletalMeshComponent* Shape = GetMesh();
+	USkeletalMeshComponent* Shape = GetMesh();
 	StateTime += DeltaSeconds;
+	if (const FVector Moved = GetActorLocation() - LyingAt; Moved.SizeSquared() > 25)
+	{
+		// somebody moved the person, so the limp body goes along
+		LyingAt = GetActorLocation();
+		for (FBodyInstance* Part : Shape->Bodies)
+		{
+			if (Part && Part->IsValidBodyInstance())
+			{
+				FTransform Place = Part->GetUnrealWorldTransform();
+				Place.AddToTranslation(Moved);
+				Part->SetBodyTransform(Place, ETeleportType::ResetPhysics);
+			}
+		}
+		// the bones follow with the next step of the physics
+		return;
+	}
 	FVector Hips = GetActorLocation();
 	float Speed = 0;
 	if (Shape->GetPhysicsAsset())
@@ -561,6 +624,7 @@ void AHoamatPerson::UpdateDown(float DeltaSeconds)
 		Feet = Hit.ImpactPoint;
 	}
 	SetActorLocation(Feet + FVector(0, 0, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + FloorGap));
+	LyingAt = GetActorLocation();
 
 	RestTime = Speed < RestSpeed ? RestTime + DeltaSeconds : 0;
 	const FHoamatHealthSettings& Healing = FHoamatPlayerSettings::Get().Health;
@@ -594,10 +658,7 @@ void AHoamatPerson::StartGettingUp()
 		{
 			World.Add(Shape->GetBoneTransform(Bone));
 		}
-		Shape->SetAllBodiesSimulatePhysics(false);
-		Shape->SetPhysicsBlendWeight(0);
-		Shape->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Shape->AttachToComponent(GetCapsuleComponent(), FAttachmentTransformRules::KeepWorldTransform);
+		Stiffen();
 	}
 
 	SetCollision(true);
@@ -610,7 +671,7 @@ void AHoamatPerson::StartGettingUp()
 	else if (!PersonMovement->GetLastDry().IsZero())
 	{
 		// lies where nobody can stand, under a car or in a gap
-		PlaceFeet(PersonMovement->GetLastDry(), Yaw);
+		MoveFeet(PersonMovement->GetLastDry(), Yaw);
 	}
 	State = EHoamatPersonState::GettingUp;
 	StateTime = 0;
@@ -720,7 +781,7 @@ void AHoamatPerson::Load(const FHoamatPersonSave& Saved)
 	{
 		ToggleFirstPerson();
 	}
-	if (State == EHoamatPersonState::OnFoot)
+	if (State != EHoamatPersonState::Held)
 	{
 		PlaceFeet(Saved.Feet + FVector(0, 0, 3), Saved.Yaw);
 		if (Saved.bCrouched)

@@ -1,0 +1,1926 @@
+{
+ "version": 1,
+ "_made_by": "tools/build.py from src/, do not edit",
+ "dialogues": [
+  {
+   "id": "konrad_plattner_about_ivo_kofler",
+   "who": {
+    "person": [
+     "konrad_plattner"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "ivo_kofler",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Der Ivo redet mit den Fässern. Die widersprechen halt nicht.",
+      "it": "Ivo parla con le botti. Quelle almeno non rispondono.",
+      "en": "Ivo talks to the barrels. They don't answer back, you see.",
+      "dialect": "Der Ivo redt mit di Fässer. De redn holt net zruck."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "rosmarie_gasser_about_konrad_plattner",
+   "who": {
+    "person": [
+     "rosmarie_gasser"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "konrad_plattner",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Mein Mann hat den Betrieb übergeben. Wem, hat er vergessen.",
+      "it": "Mio marito ha ceduto l'azienda. A chi, non se lo ricorda.",
+      "en": "My husband handed over the farm. He forgets to whom.",
+      "dialect": "Mei Monn hot in Hof ibergebn. Wem, hot er vergessn."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "matthias_plattner_about_verena_plattner",
+   "who": {
+    "person": [
+     "matthias_plattner"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "verena_plattner",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Meine Schwester wohnt vorübergehend hier. Seit drei Jahren.",
+      "it": "Mia sorella abita qui provvisoriamente. Da tre anni.",
+      "en": "My sister's staying here temporarily. For three years now.",
+      "dialect": "Mei Schwester wohnt lei voribergehend do. Seit drei Johr."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "verena_plattner_about_dietmar_huber",
+   "who": {
+    "person": [
+     "verena_plattner"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "dietmar_huber",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Der Dietmar trennt den Joghurtdeckel vom Joghurt. Im Zug.",
+      "it": "Dietmar separa il coperchio dallo yogurt. In treno.",
+      "en": "Dietmar sorts the lid from the yoghurt. On the train.",
+      "dialect": "Der Dietmar trennt in Joghurtdeckel fan Joghurt. In Zug."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "notburga_mair_about_philipp_oberhauser",
+   "who": {
+    "person": [
+     "notburga_mair"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "philipp_oberhauser",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Der Philipp war ein ruhiges Kind. Dann kam der Führerschein.",
+      "it": "Philipp era un bambino tranquillo. Poi è arrivata la patente.",
+      "en": "Philipp was a quiet child. Then came the driving licence.",
+      "dialect": "Der Philipp isch a stills Kind gwesn. Nor isch der Fiehrerschein kemmen."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "ivo_kofler_about_martin_leitner",
+   "who": {
+    "person": [
+     "ivo_kofler"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "martin_leitner",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Der Martin dirigiert mit den Augenbrauen. Links ist Forte.",
+      "it": "Martin dirige con le sopracciglia. La sinistra è il forte.",
+      "en": "Martin conducts with his eyebrows. The left one means loud.",
+      "dialect": "Der Martin dirigiert mit di Augnbraunen. Links isch forte."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "sabine_thurner_about_lena_kofler",
+   "who": {
+    "person": [
+     "sabine_thurner"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "lena_kofler",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Meine Tochter repariert alles. Nur ihr Zimmer nicht.",
+      "it": "Mia figlia ripara tutto. Tranne la sua camera.",
+      "en": "My daughter can fix anything. Except her room.",
+      "dialect": "Mei Tochter richtet olls. Lei ihr Zimmer net."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "lena_kofler_about_heinrich_schwarz",
+   "who": {
+    "person": [
+     "lena_kofler"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "heinrich_schwarz",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Der Schwarz hat mir einmal den Einkaufszettel korrigiert. In Rot.",
+      "it": "Schwarz una volta mi ha corretto la lista della spesa. In rosso.",
+      "en": "Mr Schwarz once corrected my shopping list. In red.",
+      "dialect": "Der Schwarz hot mer amol in Einkafszettl korrigiert. Mit rot."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "jakob_kofler_about_albin_holzer",
+   "who": {
+    "person": [
+     "jakob_kofler"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "albin_holzer",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Der Albin weiß alle Züge auswendig. Auch die, die nicht mehr fahren.",
+      "it": "Albin sa tutti i treni a memoria. Anche quelli che non ci sono più.",
+      "en": "Albin knows all the trains by heart. Even the ones that stopped running.",
+      "dialect": "Der Albin woaß olle Zige auswendig. A de, wos nimmer fohrn."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "simon_egger_about_giulia_zanella",
+   "who": {
+    "person": [
+     "simon_egger"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "giulia_zanella",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Die Giulia redet, ich backe. So hat jeder seine Schicht.",
+      "it": "Giulia parla, io inforno. A ognuno il suo turno.",
+      "en": "Giulia talks, I bake. We each have our shift.",
+      "dialect": "Di Giulia redt, i boch. Asou hot a jeder sei Schicht."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "giulia_zanella_about_monika_winkler",
+   "who": {
+    "person": [
+     "giulia_zanella"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "monika_winkler",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Ciao! Monika erzählt nie Geheimnisse. Sie sagt nur, dass es welche gibt.",
+      "it": "Ciao! Monika non racconta mai i segreti. Dice solo che esistono.",
+      "en": "Ciao! Monika never tells secrets. She only tells you they exist.",
+      "dialect": "Ciao! Di Monika verrot nia a Geheimnis. Sie sogt lei, dass es oans gib."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "noah_egger_about_zita_obexer",
+   "who": {
+    "person": [
+     "noah_egger"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "zita_obexer",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Ciao! Die Zita hat eine Ziege, die heißt wie eine Frau vom Amt.",
+      "it": "Ciao! Zita ha una capra che si chiama come una signora dell'ufficio.",
+      "en": "Ciao! Zita has a goat named after a lady at the council.",
+      "dialect": "Ciao! Di Zita hot a Goaß, de hoaßt wia a Frau fan Amt."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "hildegard_pircher_about_evi_rainer",
+   "who": {
+    "person": [
+     "hildegard_pircher"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "evi_rainer",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Meine Tochter kocht wie im Fernsehen. Man sieht viel Teller.",
+      "it": "Mia figlia cucina come in televisione. Si vede molto piatto.",
+      "en": "My daughter cooks like on television. You see a lot of plate.",
+      "dialect": "Mei Tochter kocht wia in Fernsehn. Man sig viel Teller."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "evi_rainer_about_hildegard_pircher",
+   "who": {
+    "person": [
+     "evi_rainer"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "hildegard_pircher",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Die Mama sagt, sie setzt sich gleich. Das war 2011.",
+      "it": "La mamma dice che si siede subito. Era il 2011.",
+      "en": "Mum says she'll sit down in a minute. That was in 2011.",
+      "dialect": "Di Mamma sogt, sie hockt sich glei. Sell isch 2011 gwesn."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "zuzana_kovacova_about_fabian_kuen",
+   "who": {
+    "person": [
+     "zuzana_kovacova"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "fabian_kuen",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Fabian vergisst jeden Termin. Aber er entschuldigt sich pünktlich.",
+      "it": "Fabian dimentica ogni appuntamento. Ma si scusa puntuale.",
+      "en": "Fabian forgets every appointment. But he apologises on time.",
+      "dialect": "Fabian vergisst jeden Termin. Aber er entschuldigt sich pünktlich."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "renzo_tomasi_about_bruno_nardelli",
+   "who": {
+    "person": [
+     "renzo_tomasi"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "bruno_nardelli",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Ciao! Der Bruno fährt die Ape, als hätte sie einen Anhänger. Voll.",
+      "it": "Ciao! Bruno guida l'Ape come se avesse il rimorchio. Carico.",
+      "en": "Ciao! Bruno drives the Ape as if it had a trailer. A full one.",
+      "dialect": "Ciao! Der Bruno fohrt di Ape, wia wenn a Unhänger drun war. A voller."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "chiara_tomasi_about_renzo_tomasi",
+   "who": {
+    "person": [
+     "chiara_tomasi"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "renzo_tomasi",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Ciao! Papa hat noch nie eine Rechnung geschrieben, ohne zu seufzen.",
+      "it": "Ciao! Papà non ha mai scritto una fattura senza sospirare.",
+      "en": "Ciao! Dad has never written an invoice without sighing.",
+      "dialect": "Ciao! Der Tata hot no nia a Rechnung gschriebn, ohne zi seifzn."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "elias_gruber_about_chiara_tomasi",
+   "who": {
+    "person": [
+     "elias_gruber"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "chiara_tomasi",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Nein, aber die Chiara hört am Telefon, was kaputt ist, oder?",
+      "it": "No, ma Chiara sente dal telefono cosa è rotto, no?",
+      "en": "No, but Chiara can hear what's broken over the phone, right?",
+      "dialect": "Na, ober di Chiara heart ban Telefon, wos hin isch, gell?"
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "loredana_fontana_about_stefano_carli",
+   "who": {
+    "person": [
+     "loredana_fontana"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "stefano_carli",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Ciao! Stefano hat mir zur Scheidung einen Parkplatz freigehalten.",
+      "it": "Ciao! Stefano, il giorno del divorzio, mi ha tenuto il parcheggio.",
+      "en": "Ciao! Stefano saved me a parking space for the divorce.",
+      "dialect": "Ciao! Der Stefano hot mer zur Scheidung an Parkplotz freigholtn."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "alfons_mitterer_about_heinrich_schwarz",
+   "who": {
+    "person": [
+     "alfons_mitterer"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "heinrich_schwarz",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Der Heinrich spielt den Schluss so lang, bis ich fertig bin.",
+      "it": "Heinrich allunga il finale finché ho finito.",
+      "en": "Heinrich stretches the ending until I've finished.",
+      "dialect": "Der Heinrich spielt in Schluss asou long, bis i fertig bin."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "guenther_weger_about_karin_aichner",
+   "who": {
+    "person": [
+     "guenther_weger"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "karin_aichner",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Die Karin bringt die Post auch bei Sturm. Ich bringe die Karin zurück.",
+      "it": "Karin porta la posta anche con la bufera. Io riporto Karin.",
+      "en": "Karin delivers the post even in a storm. I bring Karin back.",
+      "dialect": "Di Karin bringt di Poscht a ba Sturm. I bring di Karin zruck."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "martin_leitner_about_magdalena_trocker",
+   "who": {
+    "person": [
+     "martin_leitner"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "magdalena_trocker",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Die Magdalena zählt richtig. Die Posaunen zählen eher kreativ.",
+      "it": "Magdalena conta giusto. I tromboni contano con fantasia.",
+      "en": "Magdalena counts correctly. The trombones count creatively.",
+      "dialect": "Di Magdalena zählt richtig. Di Posaunen zähln eher kreativ."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "oksana_melnyk_about_albin_holzer",
+   "who": {
+    "person": [
+     "oksana_melnyk"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "albin_holzer",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Albin sagt, er passt auf mich auf. Dann schläft er ein.",
+      "it": "Albin dice che bada lui a me. Poi si addormenta.",
+      "en": "Albin says he looks after me. Then he falls asleep.",
+      "dialect": "Der Albin sogt, er schaug af mi. Nor schloft er in."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "albin_holzer_about_oksana_melnyk",
+   "who": {
+    "person": [
+     "albin_holzer"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "oksana_melnyk",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Die Oksana liest drei Bücher zugleich. Keines hat Verspätung.",
+      "it": "Oksana legge tre libri insieme. Nessuno in ritardo.",
+      "en": "Oksana reads three books at a time. None is running late.",
+      "dialect": "Di Oksana lest drei Biacher afn oanmol. Koans hot Verspätung."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "ionut_munteanu_about_konrad_plattner",
+   "who": {
+    "person": [
+     "ionut_munteanu"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "konrad_plattner",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Konrad sagt \"geht schon\". Das ist sein bestes Zeugnis.",
+      "it": "Konrad dice \"può andare\". È il suo voto più alto.",
+      "en": "Konrad says \"it'll do\". That's his top mark.",
+      "dialect": "Der Konrad sogt \"geat schun\". Sell isch sei beschts Zeignis."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "mirela_munteanu_about_ionut_munteanu",
+   "who": {
+    "person": [
+     "mirela_munteanu"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "ionut_munteanu",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Mein Mann ist still. Bis jemand fragt, wie der Bus damals abgebrannt ist.",
+      "it": "Mio marito è silenzioso. Finché non chiedi del pullman bruciato.",
+      "en": "My husband's quiet. Until someone asks about the bus that burnt down.",
+      "dialect": "Mei Monn isch stad. Bis epper frog, wia der Bus selm obrennt isch."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "dietmar_huber_about_nives_senoner",
+   "who": {
+    "person": [
+     "dietmar_huber"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "nives_senoner",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Die Nives findet unsere Berge süß. Das tut ein bisschen weh.",
+      "it": "Nives trova carine le nostre montagne. Fa un po' male.",
+      "en": "Nives finds our mountains cute. That hurts a little.",
+      "dialect": "Di Nives findet inserne Berg herzig. Sell tuat a bissl weah."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "philipp_oberhauser_about_alois_gasser",
+   "who": {
+    "person": [
+     "philipp_oberhauser"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "alois_gasser",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Der Luis hat eine Traumlage. Und eine Flinte im Kasten.",
+      "it": "Il Luis ha una posizione da sogno. E un fucile nell'armadio.",
+      "en": "Luis has a dream location. And a shotgun in the cupboard.",
+      "dialect": "Der Luis hot a Traumlog. Und a Flint in Koschtn."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "manuel_moser_about_elias_gruber",
+   "who": {
+    "person": [
+     "manuel_moser"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "elias_gruber",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Der Elias fragt viel. Beim dritten Mal fragt er das Richtige.",
+      "it": "Elias chiede tanto. Alla terza chiede la cosa giusta.",
+      "en": "Elias asks a lot. By the third time it's the right question.",
+      "dialect": "Der Elias frog viel. Ban drittn Mol frog er es Richtige."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "anke_petersen_about_notburga_mair",
+   "who": {
+    "person": [
+     "anke_petersen"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "notburga_mair",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Von Notburga lerne ich Geduld. Und ein paar Wörter, nun ja.",
+      "it": "Da Notburga imparo la pazienza. E qualche parola, diciamo.",
+      "en": "From Notburga I learn patience. And a few words, well.",
+      "dialect": "Von Notburga lerne ich Geduld. Und ein paar Wörter, nun ja."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "juergen_brandt_about_gisela_brandt",
+   "who": {
+    "person": [
+     "juergen_brandt"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "gisela_brandt",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Erstens: Gisela liest. Zweitens: Man stört sie nicht. Drittens: Aua.",
+      "it": "Primo: Gisela legge. Secondo: non la si disturba. Terzo: ahi.",
+      "en": "One: Gisela reads. Two: do not disturb. Three: ouch.",
+      "dialect": "Erstens: Gisela liest. Zweitens: Man stört sie nicht. Drittens: Aua."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "gisela_brandt_about_juergen_brandt",
+   "who": {
+    "person": [
+     "gisela_brandt"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "juergen_brandt",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Er hat vierhundert Fotos von Haltestellen. Auf einem bin ich.",
+      "it": "Ha quattrocento foto di fermate. In una ci sono io.",
+      "en": "He has four hundred photos of bus stops. I'm in one.",
+      "dialect": "Er hat vierhundert Fotos von Haltestellen. Auf einem bin ich."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "davide_bassi_about_stefano_carli",
+   "who": {
+    "person": [
+     "davide_bassi"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "stefano_carli",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Ciao! Der Polizist hat mich angehalten. Zu langsam, hat er gemeint. Bergauf.",
+      "it": "Ciao! Il vigile mi ha fermato. Troppo piano, dice. In salita.",
+      "en": "Ciao! The officer stopped me. Too slow, he said. Uphill.",
+      "dialect": "Ciao! Der Polizischt hot mi augholtn. Z' longsam, hot er gmoant. Aufi."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "stefano_carli_about_loredana_fontana",
+   "who": {
+    "person": [
+     "stefano_carli"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "loredana_fontana",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Buongiorno! Loredana ist nie zu spät. Auch nicht mit der Kritik.",
+      "it": "Buongiorno! Loredana non è mai in ritardo. Nemmeno con le critiche.",
+      "en": "Buongiorno! Loredana is never late. Not with criticism, either.",
+      "dialect": "Buongiorno! Di Loredana isch nia z' spot. A net mit der Kritik."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "karin_aichner_about_guenther_weger",
+   "who": {
+    "person": [
+     "karin_aichner"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "guenther_weger",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Mein Günther wiederholt alles zweimal. Alles zweimal.",
+      "it": "Il mio Günther ripete tutto due volte. Tutto due volte.",
+      "en": "My Günther says everything twice. Everything twice.",
+      "dialect": "Mei Günther sogt olls zwoamol. Olls zwoamol."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "francesca_marchetti_about_nives_senoner",
+   "who": {
+    "person": [
+     "francesca_marchetti"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "nives_senoner",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Buongiorno! Nives sagt, es tut nicht weh. Ich höre die Patienten bis hierher.",
+      "it": "Buongiorno! Nives dice che non fa male. Io i pazienti li sento fin qui.",
+      "en": "Buongiorno! Nives says it doesn't hurt. I can hear the patients from here.",
+      "dialect": "Buongiorno! Di Nives sogt, es tuat net weah. I hear di Patientn bis do ummer."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "margit_lechner_about_gisela_brandt",
+   "who": {
+    "person": [
+     "margit_lechner"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "gisela_brandt",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Die Gisela hat alle Krimis gelesen. Jetzt schaut sie mich so an.",
+      "it": "Gisela ha letto tutti i gialli. Ora guarda me in quel modo.",
+      "en": "Gisela has read all the crime novels. Now she's looking at me like that.",
+      "dialect": "Di Gisela hot olle Krimi glesn. Iaz schaug sie mi asou un."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "ida_brunner_about_margit_lechner",
+   "who": {
+    "person": [
+     "ida_brunner"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "margit_lechner",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Die Margit flüstert auch beim Käse. Der Käse versteht sie.",
+      "it": "Margit sussurra anche davanti al formaggio. Lui la capisce.",
+      "en": "Margit whispers even to the cheese. The cheese understands her.",
+      "dialect": "Di Margit flischpert a ban Kas. Der Kas versteat sie."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "bilal_anwar_about_sana_iqbal",
+   "who": {
+    "person": [
+     "bilal_anwar"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "sana_iqbal",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Sana hat mir ein Hemd genäht. Seither muss ich gerade stehen.",
+      "it": "Sana mi ha cucito una camicia. Da allora devo stare dritto.",
+      "en": "Sana made me a shirt. I've had to stand up straight ever since.",
+      "dialect": "Di Sana hot mer a Hemat gnaht. Seitdem muaß i grod stian."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "sana_iqbal_about_bilal_anwar",
+   "who": {
+    "person": [
+     "sana_iqbal"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "bilal_anwar",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Bilal ist immer zu früh. Zu unserer Hochzeit einen Tag.",
+      "it": "Bilal è sempre in anticipo. Al nostro matrimonio, di un giorno.",
+      "en": "Bilal is always early. To our wedding, by a day.",
+      "dialect": "Der Bilal isch olm z' friah. Ba inser Hoazet an Tog."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "arben_leka_about_elira_leka",
+   "who": {
+    "person": [
+     "arben_leka"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "elira_leka",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Meine Tochter misst alte Häuser aus. Neue wären mir lieber.",
+      "it": "Mia figlia misura case vecchie. A me piacerebbero nuove.",
+      "en": "My daughter measures old houses. I'd prefer new ones.",
+      "dialect": "Mei Tochter tuat olte Heiser vermessn. Nuie warn mer liaber."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "elira_leka_about_arben_leka",
+   "who": {
+    "person": [
+     "elira_leka"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "arben_leka",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Ciao! Papa sagt von jeder Mauer, wer schuld ist. Auch im Urlaub.",
+      "it": "Ciao! Papà di ogni muro sa di chi è la colpa. Anche in vacanza.",
+      "en": "Ciao! Dad can tell you whose fault any wall is. Even on holiday.",
+      "dialect": "Ciao! Der Tata sogt ba jeder Mauer, wer schuld isch. A in Urlaub."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "alois_gasser_about_anton_obexer",
+   "who": {
+    "person": [
+     "alois_gasser"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "anton_obexer",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Der Toni redet nicht viel. Mhm. Zu viel eigentlich.",
+      "it": "Toni parla poco. Mhm. Troppo, a dire il vero.",
+      "en": "Toni doesn't say much. Mhm. Too much, really.",
+      "dialect": "Der Toni redt net viel. Mhm. Eigentlich z' viel."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "bruno_nardelli_about_gemma_pedrotti",
+   "who": {
+    "person": [
+     "bruno_nardelli"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "gemma_pedrotti",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Ciao! Die Gemma wirft Schnecken über den Zaun. Mit Drall.",
+      "it": "Ciao! La Gemma lancia le lumache oltre il recinto. Con effetto.",
+      "en": "Ciao! Gemma throws snails over the fence. With spin.",
+      "dialect": "Ciao! Di Gemma schmeißt di Schneckn ibern Zaun. Mit Drall."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "gemma_pedrotti_about_bruno_nardelli",
+   "who": {
+    "person": [
+     "gemma_pedrotti"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "bruno_nardelli",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Ciao! Bruno verliert beim Boccia nie. Der Boden war schief.",
+      "it": "Ciao! Bruno a bocce non perde mai. È il campo che pende.",
+      "en": "Ciao! Bruno never loses at bocce. The ground was crooked.",
+      "dialect": "Ciao! Der Bruno verliert ba Boccia nia. Der Bodn isch schiaf gwesn."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "zita_obexer_about_anton_obexer",
+   "who": {
+    "person": [
+     "zita_obexer"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "anton_obexer",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Mein Bruder braucht für ein Ja zwei Kaffee.",
+      "it": "Mio fratello per un sì ci mette due caffè.",
+      "en": "My brother needs two coffees to say yes.",
+      "dialect": "Mei Bruader braucht fir a Jo zwoa Kaffee."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "anton_obexer_about_zita_obexer",
+   "who": {
+    "person": [
+     "anton_obexer"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "zita_obexer",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Die Zita. Hm. Die Ziegen haben mehr Angst als ich. Knapp.",
+      "it": "La Zita. Hm. Le capre hanno più paura di me. Di poco.",
+      "en": "Zita. Hm. The goats are more afraid than I am. Just.",
+      "dialect": "Di Zita. Hm. Di Goaß ferchtn sich mehr wia i. Knopp."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "mario_bertolini_about_claudia_franceschini",
+   "who": {
+    "person": [
+     "mario_bertolini"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "claudia_franceschini",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Ciao! Claudia redet mit dem Unkraut. Es kommt wieder, natürlich.",
+      "it": "Ciao! La Claudia parla con le erbacce. E loro tornano, per forza.",
+      "en": "Ciao! Claudia talks to the weeds. Of course they come back.",
+      "dialect": "Ciao! Di Claudia redt mitn Unkraut. Notirlich kimmp's wieder."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "samira_bennani_about_lena_kofler",
+   "who": {
+    "person": [
+     "samira_bennani"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "lena_kofler",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Die Lena repariert dir das Auto und beleidigt es dabei.",
+      "it": "Lena ti ripara la macchina e intanto la insulta.",
+      "en": "Lena fixes your car and insults it while she's at it.",
+      "dialect": "Di Lena richtet dir 's Auto und schimpft's derbei."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "fabian_kuen_about_anton_obexer",
+   "who": {
+    "person": [
+     "fabian_kuen"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "anton_obexer",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Der Toni erkennt den Baum am Geruch. Ich erkenne ihn an der Rechnung.",
+      "it": "Toni riconosce l'albero dall'odore. Io dalla fattura.",
+      "en": "Toni knows a tree by its smell. I know it by the invoice.",
+      "dialect": "Der Toni kennt in Bam ban Schmeckn. I kenn ihn ba der Rechnung."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "nives_senoner_about_francesca_marchetti",
+   "who": {
+    "person": [
+     "nives_senoner"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "francesca_marchetti",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Francesca verschreibt Spaziergänge. Sie selbst fährt.",
+      "it": "La Francesca prescrive passeggiate. Lei va in macchina.",
+      "en": "Francesca prescribes walks. She takes the car.",
+      "dialect": "Di Francesca verschreibp Spaziergäng. Sie selber fohrt."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "monika_winkler_about_manuel_moser",
+   "who": {
+    "person": [
+     "monika_winkler"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "manuel_moser",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Mein Manuel hat drei Freunde. Zwei davon haben Turbolader.",
+      "it": "Il mio Manuel ha tre amici. Due hanno il turbo.",
+      "en": "My Manuel has three friends. Two of them are turbocharged.",
+      "dialect": "Mei Manuel hot drei Freind. Zwoa derfun hobn an Turbo."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "gianluca_conci_about_philipp_oberhauser",
+   "who": {
+    "person": [
+     "gianluca_conci"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "philipp_oberhauser",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Ciao! Philipp bestellt schnell, isst schnell und wartet dann aufs Dessert.",
+      "it": "Ciao! Philipp ordina in fretta, mangia in fretta e poi aspetta il dolce.",
+      "en": "Ciao! Philipp orders fast, eats fast and then waits for dessert.",
+      "dialect": "Ciao! Der Philipp bstellt schnell, isst schnell und wortet nor afs Dessert."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "heinrich_schwarz_about_alfons_mitterer",
+   "who": {
+    "person": [
+     "heinrich_schwarz"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "alfons_mitterer",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Der Pfarrer kürzt die Predigt, ich verlängere das Nachspiel. Ausgleich.",
+      "it": "Il parroco accorcia la predica, io allungo l'organo. Pareggio.",
+      "en": "The priest shortens the sermon, I lengthen the organ. It evens out.",
+      "dialect": "Der Pforrer kirzt di Predig, i verlänger es Nochspiel. Nor passt's."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "elisabeth_ploner_about_alois_gasser",
+   "who": {
+    "person": [
+     "elisabeth_ploner"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "alois_gasser",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Der Luis und ich schweigen gern zusammen. Er gewinnt meistens.",
+      "it": "Il Luis e io stiamo volentieri zitti insieme. Di solito vince lui.",
+      "en": "Luis and I like being silent together. He usually wins.",
+      "dialect": "Der Luis und i sein gern mitnonder stad. Er gwingt maischtns."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "walter_telser_about_konrad_plattner",
+   "who": {
+    "person": [
+     "walter_telser"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "konrad_plattner",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Der Konrad braucht vierzig Kubikmeter und sagt zwanzig. Jedes Jahr.",
+      "it": "Konrad ha bisogno di quaranta metri cubi e ne dice venti. Ogni anno.",
+      "en": "Konrad needs forty cubic metres and says twenty. Every year.",
+      "dialect": "Der Konrad braucht vierzg Kubikmeter und sogt zwoanzg. Jeds Johr."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "claudia_franceschini_about_mario_bertolini",
+   "who": {
+    "person": [
+     "claudia_franceschini"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "mario_bertolini",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Ciao! Mario schimpft in Reimen. Ich lasse es im Unterricht analysieren.",
+      "it": "Ciao! Mario brontola in rima. Io lo faccio analizzare in classe.",
+      "en": "Ciao! Mario grumbles in rhyme. I have it analysed in class.",
+      "dialect": "Ciao! Der Mario schimpft in Reim. I loss es in der Schual analysiern."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "magdalena_trocker_about_matthias_plattner",
+   "who": {
+    "person": [
+     "magdalena_trocker"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "matthias_plattner",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Der Matthias hat für unseren Urlaub eine Tabelle. Mit Reblage.",
+      "it": "Matthias ha una tabella per le vacanze. Con i vigneti.",
+      "en": "Matthias has a spreadsheet for our holiday. With vineyards in it.",
+      "dialect": "Der Matthias hot fir insern Urlaub a Tabell. Mit Weinberg drin."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "nadia_zeni_about_renzo_tomasi",
+   "who": {
+    "person": [
+     "nadia_zeni"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "renzo_tomasi",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Ciao! Renzo repariert meine Kaffeemaschine. Jetzt hat sie einen Turbo.",
+      "it": "Ciao! Renzo mi ripara la macchina del caffè. Ora ha il turbo.",
+      "en": "Ciao! Renzo fixes my coffee machine. It has a turbo now.",
+      "dialect": "Ciao! Der Renzo richtet mer di Kaffeemaschin. Iaz hot sie an Turbo."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "erich_hofer_about_anke_petersen",
+   "who": {
+    "person": [
+     "erich_hofer"
+    ]
+   },
+   "when": {
+    "rep": [
+     0,
+     100
+    ],
+    "met": true
+   },
+   "priority": 3,
+   "repeat": "daily",
+   "start": "hello",
+   "_about": "anke_petersen",
+   "nodes": {
+    "hello": {
+     "text": {
+      "de": "Die Anke tanzt gut. Sie führt, ich lasse sie in dem Glauben.",
+      "it": "Anke balla bene. Guida lei, e io le lascio l'illusione.",
+      "en": "Anke dances well. She leads, and I let her believe it.",
+      "dialect": "Di Anke tonzt guat. Sie fiehrt, i loss sie in den Glabn."
+     },
+     "mood": "happy",
+     "gesture": "talk"
+    }
+   },
+   "_dialect_check": "needed"
+  }
+ ]
+}

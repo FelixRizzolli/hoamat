@@ -1,5 +1,8 @@
 #include "HoamatPlayerSettings.h"
 
+#include "Internationalization/Culture.h"
+#include "Internationalization/Internationalization.h"
+#include "Internationalization/StringTableCore.h"
 #include "Internationalization/StringTableRegistry.h"
 #include "JsonObjectConverter.h"
 #include "Misc/FileHelper.h"
@@ -24,7 +27,15 @@ IMPLEMENT_MODULE(FHoamatPlayerModule, HoamatPlayer);
 
 FText HoamatPlayerText(const FString& Key)
 {
-	return Key.IsEmpty() ? FText::GetEmpty() : FText::FromStringTable(TEXT("HoamatPlayer"), Key);
+	if (Key.IsEmpty())
+	{
+		return FText::GetEmpty();
+	}
+	// the other languages stand in the columns after the English text
+	const FString Language = FInternationalization::Get().GetCurrentLanguage()->GetTwoLetterISOLanguageName();
+	const FStringTableConstPtr Table = FStringTableRegistry::Get().FindStringTable(TEXT("HoamatPlayer"));
+	const FString Text = Table ? Table->GetMetaData(Key, *Language) : FString();
+	return Text.IsEmpty() ? FText::FromStringTable(TEXT("HoamatPlayer"), Key) : FText::FromString(Text);
 }
 
 FHoamatStance FHoamatStance::Mix(const FHoamatStance& A, const FHoamatStance& B, float Alpha)

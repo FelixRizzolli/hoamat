@@ -1,0 +1,2 @@
+# Lines of the log that tools\test-main.ps1 lets pass: a regular expression, " # ", the reason and until when.
+# Keep it short. A line goes in only if it is no fault, or if somebody is working on it.

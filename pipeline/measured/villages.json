@@ -1,0 +1,12 @@
+{
+ "about": "Single places, decided with the 0.5 m terrain model (Autonomous Province of Bolzano, CC0) and OpenStreetMap (ODbL). Game metres",
+ "level": [
+  {"name": "Montan", "x": -3545, "z": 18790, "radius": 200, "ramp": 80},
+  {"name": "Auer", "x": -3710, "z": 17095, "radius": 300, "ramp": 100},
+  {"name": "Neumarkt", "x": -6110, "z": 20840, "radius": 230, "ramp": 100}
+ ],
+ "open": [
+  {"x": -3729.8, "z": 19148.2, "why": "Glener Strasse: 8 m below a small old arch (height limit 2.6 m), the land beside it is as high as the road"},
+  {"x": -4187.0, "z": 20243.0, "why": "14 m below the Glener Viadukt, no land above the road"}
+ ]
+}

@@ -53,9 +53,16 @@ namespace
 		return FString::Join(Out, LINE_TERMINATOR);
 	}
 
-	FString DriveText(EVehicleDifferential Drive)
+	FString DriveText(const UHoamatVehicleData& Data)
 	{
-		return Drive == EVehicleDifferential::AllWheelDrive ? TEXT("garage.all") : Drive == EVehicleDifferential::RearWheelDrive ? TEXT("garage.rear") : TEXT("garage.front");
+		// the first axle is the front one
+		const bool bFront = Data.Axles.Num() > 0 && Data.Axles[0].DriveShare > 0;
+		bool bRear = false;
+		for (int32 i = 1; i < Data.Axles.Num(); ++i)
+		{
+			bRear |= Data.Axles[i].DriveShare > 0;
+		}
+		return bFront && bRear ? TEXT("garage.all") : bRear ? TEXT("garage.rear") : TEXT("garage.front");
 	}
 }
 
@@ -158,9 +165,9 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildSlots(bool bSave)
 			+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(12, 6, 16, 6)
 			[
 				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()[Words(Above, Size::Small, C().Muted)]
+				+ SVerticalBox::Slot().AutoHeight()[Words(Above, Size::Small, C().Muted, "Regular", true)]
 				+ SVerticalBox::Slot().AutoHeight()[Words(Middle, Size::Body, bBroken ? C().Bad : C().Text, "Bold", true)]
-				+ SVerticalBox::Slot().AutoHeight()[Words(Below, Size::Small, C().Soft)]
+				+ SVerticalBox::Slot().AutoHeight()[Words(Below, Size::Small, C().Soft, "Regular", true)]
 			];
 		List->AddSlot().AutoHeight().Padding(0, Row ? 12 : 0, 0, 0)
 		[
@@ -556,7 +563,8 @@ TSharedRef<SWidget> SHoamatUiRoot::SettingRow(const FHoamatSetting& Setting, int
 		});
 	};
 	const TSharedRef<STextBlock> Value = SNew(STextBlock).Text_Lambda([this, Setting] { return SettingValue(Setting); })
-		.Font(Font(Size::Body)).ColorAndOpacity(Colour(C().Text, true)).Justification(Setting.Type == EHoamatSettingType::Slider ? ETextJustify::Right : ETextJustify::Center);
+		.Font(Font(Size::Body)).ColorAndOpacity(Colour(C().Text, true)).Justification(Setting.Type == EHoamatSettingType::Slider ? ETextJustify::Right : ETextJustify::Center)
+		.AutoWrapText(Setting.Type != EHoamatSettingType::Slider);
 	TSharedRef<SHorizontalBox> Control = SNew(SHorizontalBox);
 	if (Setting.Type == EHoamatSettingType::Slider)
 	{
@@ -605,7 +613,7 @@ TSharedRef<SWidget> SHoamatUiRoot::SettingRow(const FHoamatSetting& Setting, int
 		[
 			SNew(STextBlock).Text(T(TEXT("setting.") + Id.ToString())).Font(Font(Size::Body)).ColorAndOpacity(Colour(C().Text, false)).AutoWrapText(true)
 		]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(430)[Control]]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(IsNarrow() ? 340 : 430)[Control]]
 	];
 	const FSimpleDelegate Pick = Do([this, Setting]
 	{
@@ -907,7 +915,7 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildGarage()
 				Fact(TEXT("garage.torque"), T(TEXT("unit.nm"), Number(HoamatPictures::TorqueNm(*Shown)))),
 				Fact(TEXT("garage.weight"), T(TEXT("unit.kg"), Number(Shown->Mass))),
 				Fact(TEXT("garage.gears"), FText::AsNumber(Shown->GearRatios.Num())),
-				Fact(TEXT("garage.layout"), T(DriveText(Shown->Drive))),
+				Fact(TEXT("garage.layout"), T(DriveText(*Shown))),
 				Fact(TEXT("garage.limit"), Shown->SpeedLimitKmh > 0 ? Speed(Shown->SpeedLimitKmh) : T(TEXT("garage.free"))) })]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 22, 0, 8)[Words(T(TEXT("garage.curve")), Size::Small, C().Muted)]
 			+ SVerticalBox::Slot().AutoHeight()
@@ -959,6 +967,94 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildGarage()
 
 // --- notebook
 
+void SHoamatUiRoot::TasksChanged()
+{
+	if (Screen == EHoamatScreen::Notebook && NoteTab == 0)
+	{
+		Refresh();
+	}
+}
+
+TSharedRef<SWidget> SHoamatUiRoot::TaskList()
+{
+	const TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
+	int32 Row = 0;
+	const auto Head = [&](const TCHAR* Key)
+	{
+		List->AddSlot().AutoHeight().Padding(20, Row ? 26 : 0, 0, 8)
+		[
+			SNew(STextBlock).Text(T(Key).ToUpper()).Font(Spaced(Size::Tiny, "Bold", 140)).ColorAndOpacity(C().Accent)
+		];
+	};
+	const auto Add = [&](const FHoamatUiTask& Task, const FString& Id, bool bOpen)
+	{
+		const TSharedRef<SVerticalBox> Lines = SNew(SVerticalBox) + SVerticalBox::Slot().AutoHeight()[Words(Task.Title, Size::Body, bOpen ? C().Text : C().Soft, bOpen ? "Bold" : "Regular", true)];
+		const FText Who = Task.Person.IsEmpty() ? Task.Place : Task.Place.IsEmpty() ? Task.Person : FText::Format(INVTEXT("{0} · {1}"), Task.Person, Task.Place);
+		if (!Who.IsEmpty())
+		{
+			Lines->AddSlot().AutoHeight().Padding(0, 2, 0, 0)[Words(Who, Size::Medium, C().Muted, "Regular", true)];
+		}
+		if (bOpen && !Task.Step.IsEmpty())
+		{
+			const FText Step = Task.Needed > 1 ? FText::Format(INVTEXT("{0} ({1} / {2})"), Task.Step, Task.Done, Task.Needed) : Task.Step;
+			Lines->AddSlot().AutoHeight().Padding(0, 8, 0, 0)[Words(Step, Size::Body, C().Text, "Regular", true)];
+		}
+		const TSharedRef<SVerticalBox> Beside = SNew(SVerticalBox);
+		const auto Put = [&](const FText& What, const FLinearColor& Colour)
+		{
+			Beside->AddSlot().AutoHeight().HAlign(HAlign_Right).Padding(0, 0, 0, 4)[Words(What, Size::Medium, Colour)];
+		};
+		if (Task.Euros > 0)
+		{
+			Put(Money(Task.Euros), bOpen ? C().Text : C().Muted);
+		}
+		if (bOpen && Task.SecondsLeft >= 0)
+		{
+			const int32 Left = FMath::CeilToInt32(Task.SecondsLeft);
+			Put(T(TEXT("note.task_left"), FText::FromString(FString::Printf(TEXT("%d:%02d"), Left / 60, Left % 60))), Left < 60 ? C().Bad : C().Gold);
+		}
+		if (bOpen && Task.bTracked)
+		{
+			Put(T(TEXT("note.task_shown")), C().Accent);
+		}
+		if (!bOpen)
+		{
+			Put(FText::AsDate(Task.When, EDateTimeStyle::Medium, FText::GetInvariantTimeZone()), C().Muted);
+			if (Task.bFailed)
+			{
+				Put(T(TEXT("note.task_failed")), C().Bad);
+			}
+		}
+		List->AddSlot().AutoHeight().Padding(0, 0, 0, bOpen ? 10 : 0)
+		[
+			Item(Id, { 0, Row++, 0 }, bOpen ? EHoamatUiLook::Card : EHoamatUiLook::Plain, SNew(SBox).Padding(20, 14)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(1)[Lines]
+				+ SHorizontalBox::Slot().AutoWidth().Padding(28, 2, 0, 0)[Beside]
+			], bOpen ? Do([this, Which = Task.Id] { Owner->OnTaskPicked.Broadcast(Which); }) : FSimpleDelegate(), bOpen && Task.bTracked)
+		];
+	};
+	if (Owner->GetOpenTasks().Num())
+	{
+		Head(TEXT("note.tasks_open"));
+		for (const FHoamatUiTask& Task : Owner->GetOpenTasks())
+		{
+			Add(Task, TEXT("task.") + Task.Id.ToString(), true);
+		}
+	}
+	if (Owner->GetFinishedTasks().Num())
+	{
+		Head(TEXT("note.tasks_finished"));
+		int32 Index = 0;
+		for (const FHoamatUiTask& Task : Owner->GetFinishedTasks())
+		{
+			Add(Task, FString::Printf(TEXT("finished.%d"), Index++), false);
+		}
+	}
+	return SNew(SBox).HAlign(HAlign_Left)[SNew(SBox).WidthOverride(FMath::Min(1150.f, float(Virtual.X) - 176))[Scrolled(List)]];
+}
+
 TSharedRef<SWidget> SHoamatUiRoot::BuildNotebook()
 {
 	static const TCHAR* Names[] = { TEXT("tasks"), TEXT("messages"), TEXT("places"), TEXT("numbers") };
@@ -978,7 +1074,14 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildNotebook()
 	const FHoamatProgressState State = Progress() ? Progress()->GetState() : FHoamatProgressState();
 	if (NoteTab == 0)
 	{
-		Body = Empty(TEXT("note.no_tasks"));
+		if (Owner->GetOpenTasks().IsEmpty() && Owner->GetFinishedTasks().IsEmpty())
+		{
+			Body = Empty(TEXT("note.no_tasks"));
+		}
+		else
+		{
+			Body = TaskList();
+		}
 	}
 	else if (NoteTab == 1)
 	{
@@ -1060,7 +1163,8 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildNotebook()
 	return Page(SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 40, 0)[Words(T(TEXT("note.title")), Size::Heading, C().Text, "Light")]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Tabs(Titles, NoteTab, [this](int32 Index) { SelectTab(Index); })],
-		Body, Foot({ BackHint(T(TEXT("common.back"))) }, SNullWidget::NullWidget));
+		Body, NoteTab == 0 && Owner->GetOpenTasks().Num() ? Foot({ SelectHint(T(TEXT("note.task_show"))), BackHint(T(TEXT("common.back"))) }, SNullWidget::NullWidget)
+			: Foot({ BackHint(T(TEXT("common.back"))) }, SNullWidget::NullWidget));
 }
 
 // --- help and credits
@@ -1073,7 +1177,14 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildHelp()
 	FName Group;
 	int32 Side = -1;
 	int32 InGroup = 0;
-	const auto Line = [&](const FText& Name, const TArray<FKey>& Keys)
+	int32 Rows[2] = { 0, 0 };
+	if (FocusId.IsEmpty())
+	{
+		FocusId = TEXT("help.switch");
+	}
+	// a little lower on a large scale. What still does not fit is scrolled to: every row takes the focus.
+	const float High = Virtual.Y < 950 ? 41 : 50;
+	const auto Line = [&](FName Id, const FText& Name, const TArray<FKey>& Keys)
 	{
 		const TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox) + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Words(Name, Size::Body, C().Text)];
 		for (const FKey& Key : Keys)
@@ -1084,24 +1195,50 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildHelp()
 		{
 			Sides[Side]->AddSlot().AutoHeight()[SNew(SBox).HeightOverride(1)[SNew(SBorder).BorderImage(Box()).BorderBackgroundColor(C().Muted.CopyWithNewOpacity(0.22f))]];
 		}
-		Sides[Side]->AddSlot().AutoHeight()[SNew(SBox).HeightOverride(50)[Row]];
+		Sides[Side]->AddSlot().AutoHeight()
+		[
+			Item(TEXT("key.") + Id.ToString(), { 0, Rows[Side]++, Side }, EHoamatUiLook::Plain, SNew(SBox).HeightOverride(High).Padding(10, 0)[Row], FSimpleDelegate())
+		];
 	};
 	for (const FHoamatControl& Control : Controls)
 	{
-		if (Shown.Contains(Control.What))
+		// the four directions stand in one row
+		const auto Walks = [](const FHoamatControl& One) { return One.What.ToString().StartsWith(TEXT("walk_")); };
+		const bool bWalk = Walks(Control);
+		if (Shown.Contains(Control.What) || (bWalk && Shown.Contains(TEXT("walk_stick"))) || (Control.Group != TEXT("general") && Control.IsOnFoot() != bHelpFoot))
 		{
 			continue;
 		}
 		TArray<FKey> Keys;
+		if (bWalk && bHelpPad)
+		{
+			Keys.Add(EKeys::Gamepad_Left2D);
+		}
+		else if (bWalk)
+		{
+			for (const TCHAR* Column : { TEXT("key1"), TEXT("key2") })
+			{
+				for (const FHoamatControl& Other : Controls)
+				{
+					if (Walks(Other) && Other.Column == Column && Settings()->GetKey(Other.Id).IsValid())
+					{
+						Keys.Add(Settings()->GetKey(Other.Id));
+					}
+				}
+			}
+		}
 		for (const FHoamatControl& Other : Controls)
 		{
-			const FKey Key = Other.What == Control.What && Other.bGamepad == bHelpPad ? Settings()->GetKey(Other.Id) : EKeys::Invalid;
-			if (Key.IsValid())
+			const FKey Key = !bWalk && Other.What == Control.What && Other.bGamepad == bHelpPad ? Settings()->GetKey(Other.Id) : EKeys::Invalid;
+			// on foot a button of walking opens no menu
+			const bool bTaken = bHelpFoot && bHelpPad && Control.Group == TEXT("general") && Settings()->IsUsedOnFoot(Key);
+			if (Key.IsValid() && !bTaken)
 			{
 				Keys.Add(Key);
 			}
 		}
-		Shown.Add(Control.What);
+		const FName Id = bWalk ? FName(TEXT("walk_stick")) : Control.What;
+		Shown.Add(Id);
 		if (Keys.IsEmpty())
 		{
 			continue;
@@ -1112,15 +1249,15 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildHelp()
 			Group = Control.Group;
 			Side = FMath::Min(Side + 1, 1);
 			InGroup = 0;
-			Sides[Side]->AddSlot().AutoHeight().Padding(0, 14, 0, 6)
+			Sides[Side]->AddSlot().AutoHeight().Padding(10, 14, 0, 6)
 			[
 				SNew(STextBlock).Text(T(TEXT("controls.") + Group.ToString()).ToUpper()).Font(Spaced(Size::Tiny, "Bold", 140)).ColorAndOpacity(C().Accent)
 			];
 		}
-		Line(T(TEXT("control.") + Control.What.ToString()), Keys);
+		Line(Id, T(TEXT("control.") + Id.ToString()), Keys);
 	}
 	Side = FMath::Max(Side, 0);
-	Line(T(TEXT("control.pause")), { bHelpPad ? EKeys::Gamepad_Special_Right : EKeys::Escape });
+	Line(TEXT("pause"), T(TEXT("control.pause")), { bHelpPad ? EKeys::Gamepad_Special_Right : EKeys::Escape });
 	return Page(Words(T(TEXT("help.title")), Size::Heading, C().Text, "Light"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().FillHeight(1)
@@ -1132,9 +1269,11 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildHelp()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0).HAlign(HAlign_Left)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).MinDesiredWidth(330)[ButtonItem(TEXT("help.switch"), { 0, 0, 0 }, T(bHelpPad ? TEXT("help.switch_keys") : TEXT("help.switch")),
+			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).MinDesiredWidth(330)[ButtonItem(TEXT("help.switch"), { 0, 100, 0 }, T(bHelpPad ? TEXT("help.switch_keys") : TEXT("help.switch")),
 				Do([this] { bHelpPad = !bHelpPad; Refresh(); }))]]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(16, 0, 0, 0)[SNew(SBox).MinDesiredWidth(330)[ButtonItem(TEXT("help.change"), { 0, 0, 1 }, T(TEXT("help.change")), Do([this]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(16, 0, 0, 0)[SNew(SBox).MinDesiredWidth(330)[ButtonItem(TEXT("help.walk"), { 0, 100, 1 }, T(bHelpFoot ? TEXT("help.drive") : TEXT("help.foot")),
+				Do([this] { bHelpFoot = !bHelpFoot; Refresh(); }))]]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(16, 0, 0, 0)[SNew(SBox).MinDesiredWidth(330)[ButtonItem(TEXT("help.change"), { 0, 100, 2 }, T(TEXT("help.change")), Do([this]
 			{
 				Tab = FMath::Max(0, Settings()->GetPages().Find(TEXT("controls")));
 				Open(EHoamatScreen::Settings);
@@ -1301,10 +1440,10 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildEnd()
 	}
 	return Page(SNew(SSpacer),
 		SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0, 0, 90, 0)
+		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0, 0, IsNarrow() ? 40 : 90, 0)
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight()[Words(T(Kind), 60, C().Text, "Light", true)]
+			+ SVerticalBox::Slot().AutoHeight()[Words(T(Kind), IsNarrow() ? 44 : 60, C().Text, "Light", true)]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 14, 0, 0).HAlign(HAlign_Left)[SNew(SBox).WidthOverride(660)[Words(T(Kind + TEXT("_text")), Size::Body, C().Soft, "Regular", true)]]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 30, 0, 24).HAlign(HAlign_Left)[SNew(SBox).WidthOverride(660)
 			[
@@ -1318,7 +1457,7 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildEnd()
 		]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 		[
-			SNew(SBox).WidthOverride(660)[SNew(SBorder).BorderImage(Box()).BorderBackgroundColor(Hex(TEXT("EDE9E1"))).Padding(44, 38)[List]]
+			SNew(SBox).WidthOverride(IsNarrow() ? 560 : 660)[SNew(SBorder).BorderImage(Box()).BorderBackgroundColor(Hex(TEXT("EDE9E1"))).Padding(44, 38)[List]]
 		],
 		Foot({ SelectHint(T(TEXT("end.continue"))) }, SNullWidget::NullWidget));
 }

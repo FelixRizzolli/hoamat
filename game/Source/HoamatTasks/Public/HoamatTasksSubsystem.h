@@ -291,6 +291,8 @@ public:
 
 	const FTaskData& GetData() const { return Data; }
 	FTaskRunner& GetRunner() { return Runner; }
+	/** The world as the tasks see it: the connected one or the stand-in */
+	ITaskWorld& GetRunnerWorld() { return *World; }
 	FHoamatPolice& GetPolice() { return Police; }
 	FHoamatMoney& GetMoneyBook() { return Money; }
 	/** Moves by hand in tests; follows the player otherwise */

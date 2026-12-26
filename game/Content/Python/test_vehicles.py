@@ -137,6 +137,13 @@ def ground(p):
     return unreal.Vector(p[0] * 100, p[1] * 100, p[2] * 100)
 
 
+def under(world, at, up, down, ignore):
+    """Height in metres of what lies below a place, or None"""
+    hit = unreal.SystemLibrary.line_trace_single(world, ground((at[0], at[1], at[2] + up)), ground((at[0], at[1], at[2] - down)),
+        unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, ignore, unreal.DrawDebugTrace.NONE, True)
+    return hit.to_tuple()[4].z / 100 if hit and hit.to_tuple()[0] else None
+
+
 def frames(seconds):
     for _ in range(int(seconds * FPS)):
         yield
@@ -214,12 +221,21 @@ class Test:
         eye.capture_scene()
         return z - unreal.RenderingLibrary.read_render_target_raw_pixel(self.world, target, 2, 2, False).r
 
+    def wheel_list(self, key):
+        """Component, part name, axle and side (-1 left, 1 right, 0 middle) of every wheel."""
+        components = ['WheelFL', 'WheelFR', 'WheelRL', 'WheelRR']
+        found = []
+        for name, spec in sorted(self.config[key]['wheels'].items(), key=lambda item: -item[1]['position'][0]):
+            for side in ((0,) if spec.get('single') else (-1, 1)):
+                found.append((components[len(found)], name, side))
+        return found
+
     def tyres(self, key):
         """Compare the bottom of every drawn tyre with the collision and with the drawn road."""
         car = self.car()
         worst = 0
         meshes = {c.get_name(): c for c in car.get_components_by_class(unreal.StaticMeshComponent)}
-        for name in ('WheelFL', 'WheelFR', 'WheelRL', 'WheelRR'):
+        for name, _, _ in self.wheel_list(key):
             wheel = meshes[name]
             box = wheel.static_mesh.get_bounding_box()
             at = unreal.SystemLibrary.get_component_bounds(wheel)[0]
@@ -251,15 +267,18 @@ class Test:
         for steer in (0, 1, -1):
             car.set_steering(steer)
             yield from frames(1.5)
-            for name, axle, side in (('WheelFL', 'front', -1), ('WheelFR', 'front', 1),
-                                     ('WheelRL', 'rear', -1), ('WheelRR', 'rear', 1)):
-                hub = data.get_editor_property(f'{axle}_wheel_position')
+            for name, axle, side in self.wheel_list(key):
+                spec = self.config[key]['wheels'][axle]
+                hub = unreal.Vector(*spec['position'])
                 box = data.get_editor_property('box_centre')
                 centre, yaw = place(name)
                 off = math.hypot(centre.x - (hub.x - box.x), centre.y - (side * hub.y - box.y))
                 turns = axle == 'front' and steer
+                if spec.get('single') and steer:
+                    continue        # turns around its fork, see the picture
+                own = spec['steer'] if axle != 'front' else 0
                 log(f'{key} {name} steer {steer:+}: {off:.1f} cm off its hub, turned {yaw:+.0f} degrees')
-                if off > 1 or (turns and yaw * steer < 15) or (not turns and abs(yaw) > 1):
+                if off > 1 or (turns and yaw * steer < 15) or (not turns and abs(yaw) > 1 + abs(own)):
                     unreal.log_error(f'HOAMAT FAIL {key} {name}: wrong pivot, side or steering')
         car.set_steering(0)
         yield from frames(1)
@@ -284,6 +303,10 @@ class Test:
             f'"{self.roads.roads[start[0]]["name"]}"')
         yield from frames(12)     # shaders and textures
 
+        if os.environ.get('HOAMAT_RUNS') == 'views':
+            yield from self.views()
+            log('done')
+            return
         if (os.environ.get('HOAMAT_RUNS') or '').startswith('routes'):
             yield from self.routes(os.environ['HOAMAT_RUNS'].split(':')[1:])
             log('done')
@@ -331,7 +354,7 @@ class Test:
             self.world, unreal.Vector(x * 100, y * 100, z * 100), unreal.Vector(x * 100, y * 100, z * 100 - 1000),
             unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, True, [car], unreal.DrawDebugTrace.NONE, True)
         traced = hit.to_tuple()[5].z / 100
-        log(f'{key} rest: chassis {z - centre - traced:+.2f} m above the surface under it, wheels {wheels}/4, height above road {z - centre - road:+.2f} m, {off:.1f} m from the '
+        log(f'{key} rest: chassis {z - centre - traced:+.2f} m above the surface under it, wheels {wheels}/{len(self.wheel_list(key))}, height above road {z - centre - road:+.2f} m, {off:.1f} m from the '
             f'centre line, moved {moved:.2f} m, speed {speed:.1f} km/h')
         self.tyres(key)
         for name in ("low",):
@@ -345,15 +368,24 @@ class Test:
         self.player.view_vehicle()
         yield from self.wheels(key)
 
+    def check_roads(self, route, label):
+        """roads.json is not in git. An old one does not fit the map, and every number would be wrong."""
+        places = [route.at(s) for s in range(0, int(min(route.s[-1], 100)), 4)]
+        heights = [under(self.world, p, 3, 3, [self.car()]) for p in places]
+        good = sum(h is not None and abs(h - p[2]) < .3 for h, p in zip(heights, places))
+        if good < .8 * len(places):
+            raise RuntimeError(f'roads.json does not belong to this map: only {good} of {len(places)} places of the road "{label}" '
+                'are where it says. Copy or build the one of this commit (pipeline/build_area.py).')
+
     def drive(self, key, label, points, seconds, limit, shots=False):
         """Full throttle along the route, braking only for corners and the speed limit."""
         route = Route(points)
         car = self.car()
         car.place_on_ground(ground(route.p[0]), unreal.Rotator(0, 0, route.facing()))
         yield from frames(2)
+        self.check_roads(route, label)
         data = self.config[key]
         wheelbase = (data['wheels']['front']['position'][0] - data['wheels']['rear']['position'][0]) / 100
-        lock, curve = data['wheels']['front']['steer'], data['drive']['steering']
         car, x, y, z, speed, wheels = self.state()
         centre = data['chassis']['centre'][2] / 100
         begin = (x, y, z)
@@ -369,11 +401,6 @@ class Test:
             yaw = math.radians(car.get_actor_rotation().yaw)
             alpha = turn(yaw, math.atan2(target[1] - y, target[0] - x))
             angle = math.degrees(math.atan2(2 * wheelbase * math.sin(alpha), max(math.dist(target[:2], (x, y)), 1)))
-            factor = 1
-            for (s0, f0), (s1, f1) in zip(curve, curve[1:]):
-                if speed >= s0:
-                    factor = f0 + (f1 - f0) * min(1, (speed - s0) / (s1 - s0))
-            car.set_steering(max(-1, min(1, angle / (lock * factor))))
             # slowest speed that the corners ahead allow
             allowed = limit / 3.6
             corners = 0 if label == 'straight' else int(v * v / (2 * BRAKING)) + 30
@@ -382,8 +409,11 @@ class Test:
                 bend = abs(turn(math.atan2(b[1] - a[1], b[0] - a[0]), math.atan2(c[1] - b[1], c[0] - b[0]))) / 5
                 if bend > .004:
                     allowed = min(allowed, math.sqrt(CORNERING / bend + 2 * BRAKING * max(0, ahead - 8)))
-            car.set_throttle(1 if v < allowed else 0)
-            car.set_brake(min(1, (v - allowed) / 3) if v > allowed + 1 else 0)
+            pedals = unreal.HoamatDriverInput()
+            pedals.steer_angle = angle
+            pedals.throttle = 1 if v < allowed else 0
+            pedals.brake = min(1, (v - allowed) / 3) if v > allowed + 1 else 0
+            car.set_driver_input(pedals)
             yield
             frame += 1
             t = frame / FPS
@@ -391,11 +421,14 @@ class Test:
             to50 = to50 or (t if speed >= 50 else None)
             to100 = to100 or (t if speed >= 100 else None)
             top = max(top, speed)
-            airborne += wheels < 4
+            airborne += wheels < len(self.wheel_list(key))
             if frame > 30:
                 lowest, highest = min(lowest, z - centre - road), max(highest, z - centre - road)
             worst_off = max(worst_off, off)
             worst_up = min(worst_up, car.get_actor_up_vector().z)
+            if frame % 30 == 0 and under(self.world, (x, y, z), 0, 500, [car]) is None:
+                unreal.log_error(f'HOAMAT FAIL {key} {label}: fell through the world at {x:.0f} {y:.0f} {z:.0f}')
+                break
             climb = z - begin[2]
             if frame % (FPS * 5) == 0:
                 log(f'{key} {label} t={t:.0f}s pos {x:.1f} {y:.1f} {z:.1f} speed {speed:.1f} km/h gear {car.get_gear()} wheels {wheels}')
@@ -413,15 +446,13 @@ class Test:
             f'{travelled:.0f} m, climbed {climb:+.1f} m, frames with a wheel off the ground {airborne}/{frame}, '
             f'height over road {lowest:+.2f}..{highest:+.2f} m, farthest from the centre line {worst_off:.1f} m, '
             f'lowest up vector {worst_up:.2f}')
-        car.set_throttle(0)
-        car.set_brake(1)
-        car.set_steering(0)
+        car.set_driver_input(unreal.HoamatDriverInput(brake=1))
         stop = self.state()
         for _ in range(FPS * 15):
             yield
             if abs(self.car().get_speed_kmh()) < 1:
                 break
-        car.set_brake(0)
+        car.stop_driver_input()
         _, x, y, _, _, _ = self.state()
         if label == 'straight':
             log(f'{key} braking from {stop[4]:.0f} km/h: {math.dist(stop[1:3], (x, y)):.0f} m')
@@ -436,6 +467,14 @@ class Test:
         yield from frames(.4)
         yield from self.shot(name)
         self.draw(False)
+
+    def views(self):
+        """Pictures from the places in views.json beside roads.json: [{name, eye, at, fov}], metres, x east, y up, z south."""
+        for v in json.load(open(os.path.join(os.path.dirname(os.environ['HOAMAT_ROADS']), 'views.json'))):
+            eye, at = (unreal.Vector(x * 100, z * 100, y * 100) for x, y, z in (v['eye'], v['at']))
+            self.player.view_from(eye, at, v['fov'])
+            yield from frames(5)
+            yield from self.shot(v['name'])
 
     def routes(self, names):
         """Drive whole routes with the first vehicle and report every place that stops or shakes it.
@@ -452,7 +491,6 @@ class Test:
         key = next(iter(self.config))
         data = self.config[key]
         wheelbase = (data['wheels']['front']['position'][0] - data['wheels']['rear']['position'][0]) / 100
-        lock, curve = data['wheels']['front']['steer'], data['drive']['steering']
         centre = data['chassis']['centre'][2] / 100
         self.draw(False)
         for name in names or every:
@@ -468,21 +506,18 @@ class Test:
             car.place_on_ground(ground(route.p[0]), unreal.Rotator(0, 0, route.facing()))
             yield from frames(2)
             problems, slow, next_shot, frame, last_up, shakes, air = [], 0, 50 if part else 300, 0, 0, 0, 0
+            aside = []
             while True:
                 car, x, y, z, speed, wheels = self.state()
                 v = speed / 3.6
                 s, off, road = route.locate(x, y)
                 if s > route.s[-1] - 15:
                     break
+                aside.append(off)
                 target = route.at(s + max(4, AIM * v))
                 yaw = math.radians(car.get_actor_rotation().yaw)
                 alpha = turn(yaw, math.atan2(target[1] - y, target[0] - x))
                 angle = math.degrees(math.atan2(2 * wheelbase * math.sin(alpha), max(math.dist(target[:2], (x, y)), 1)))
-                factor = 1
-                for (s0, f0), (s1, f1) in zip(curve, curve[1:]):
-                    if speed >= s0:
-                        factor = f0 + (f1 - f0) * min(1, (speed - s0) / (s1 - s0))
-                car.set_steering(max(-1, min(1, angle / (lock * factor))))
                 allowed = 80 / 3.6
                 if frame % 4 == 0:
                     for ahead in range(2, int(v * v / (2 * BRAKING)) + 30, 3):
@@ -491,8 +526,8 @@ class Test:
                         if bend > .004:
                             allowed = min(allowed, math.sqrt(CORNERING / bend + 2 * BRAKING * max(0, ahead - 8)))
                     wanted = allowed
-                car.set_throttle(1 if v < wanted else 0)
-                car.set_brake(min(1, (v - wanted) / 3) if v > wanted + 1 else 0)
+                car.set_driver_input(unreal.HoamatDriverInput(
+                    steer_angle=angle, throttle=1 if v < wanted else 0, brake=min(1, (v - wanted) / 3) if v > wanted + 1 else 0))
                 yield
                 frame += 1
                 driven += 1
@@ -527,13 +562,13 @@ class Test:
                     seen.append((kind, at))
                     log(f'{name} problem: {kind} at {at:.0f} m, {x:.1f} {y:.1f} {z:.1f}')
             log(f'{name} result: {s / 1000:.1f} of {route.s[-1] / 1000:.1f} km, {len(seen)} problem places, bumps {shakes}, frames in the air {air}, '
+                f'beside the lane middle {sorted(aside)[len(aside) * 99 // 100]:.1f} m in 99 %, at most {max(aside):.1f} m, '
                 f'{driven / FPS / max(time.time() - clock, 1):.1f} times real time')
             if any(k != 'bump' for k, _ in seen):
                 unreal.log_error(f'HOAMAT FAIL {name}: the car could not drive the whole route')
-            car.set_throttle(0)
-            car.set_brake(1)
+            car.set_driver_input(unreal.HoamatDriverInput(brake=1))
             yield from frames(3)
-            car.set_brake(0)
+            car.stop_driver_input()
 
     def keys(self, points):
         """Presses keys through the input system."""

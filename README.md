@@ -14,6 +14,7 @@ The map is split so that players only download the towns they want:
 | `pipeline/fetch.py` | Downloads the open source data into `raw/` (about 500 MB, not in Git) | Works |
 | `pipeline/build.py` | Generates the base pack and the town packs | Works |
 | `pipeline/fetch_dtm.py`, `pipeline/build_area.py` | Build a detailed area for Unreal (listed in `pipeline/areas.json`) | Works |
+| `pipeline/fetch_detail.py`, `pipeline/measured/` | Surveyed roads (SS48, Auer, Montan): line, height, width and cross slope from measurements instead of the map, see its README | Works |
 | `pipeline/towns.json` | The towns to build: currently Bozen/Bolzano and Meran/Merano | |
 | `game/` | The game: Unreal Engine 5.9 C++ project | Auer/Ora and Montan/Montagna: terrain, roads, railway, rivers, three drivable vehicles. No buildings yet |
 | `pipeline/build_animals.py` | Places herds, pets, birds and other animals of an area from the nature and house data | Works |
@@ -49,10 +50,12 @@ Build the project (`tools\build-game.ps1`), open `L_AuerMontan` and press Play. 
 | Back on the wheels | R | Y |
 | Next vehicle | V | D-pad up |
 | Quick save, quick load | F5, F9 | |
+| Front axle on or off, where the car has a switch for it | X | X / square |
 
 The vehicles are described in `game/Content/Python/vehicles.json`. After changing it or the models in
 `tools/vehicles/`, close the editor and run `tools\import-vehicles.ps1`. Models made elsewhere are described in `docs/asset-guidelines.md`. `tools\test-vehicles.ps1` drives
-every vehicle without a window and logs speeds and wheel contact.
+every vehicle without a window and logs speeds and wheel contact. `tools\test-physics.ps1` measures acceleration, braking,
+bends, hills, crashes and trailers in a small test world.
 
 All sounds are generated while the game runs. Engines, grounds, breaking things, animals and bells are
 described in `game/Content/Hoamat/Sound/*.json`. `tools\test-sound.ps1` checks them without a window and
@@ -70,6 +73,7 @@ Escape, M, N, F1 and P. How the interface looks and how to add to it: [docs/inte
 
 Press F to get out of the vehicle and again to get in. In a parked vehicle you take the wheel; from a
 standing one with a driver you pull the driver out. Out of a fast one you jump and roll.
+All keys can be changed in the settings, and the help shows them.
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
@@ -92,6 +96,44 @@ use) and `texts.csv`. The body is the mannequin of the engine; `tools\get-manneq
 Another body goes to `AHoamatPerson::SetBody`, see `HoamatPersonBody.h`.
 `tools\test-walking.ps1` walks a test course without a window, `-Look` adds screenshots.
 
+## People
+
+Persons, day plans and texts are JSON files in `game/Content/Hoamat/People/Data`, all persons are invented. Check them with
+`tools/people/validate_people.py <folder>`. `tools\test-people.ps1` simulates a week with 300 test persons without a window; with `-Look` it takes
+pictures of a village square and of the poses. The places are measured on the map (building ids, doors, ways, seats).
+The bodies are stand-ins: adults are Epic's mannequin in coloured clothes (`tools\get-mannequin.ps1`, then
+`tools\make-people-materials.ps1`), children are simple dolls. In the game the console commands `Hoamat.People.Stats` and `Hoamat.People.Where <id>` help.
+
+## Time, light and weather
+
+`HoamatSky` moves the sun, the moon and the stars as they stand over Montan, and makes a weather that fits the month. It starts
+by itself in every map with a sky atmosphere and hides the light of the map while the game runs.
+
+Everything to tune is in `game/Content/Hoamat/Sky/Data/`: `climate.json` (place, temperatures, wind, drying, grip, start time),
+`weather.json` (kinds of weather, their share of each month and their look), `presets.json` (golden hour, first snow, ...),
+`look.json` (light and exposure) and `quality.json` (levels and their cost). `horizon.json` holds the height of the mountains.
+
+The clock runs 10 times as fast as real time, so a day takes 2.4 hours of play; the settings offer 4, 10 and 20
+(`SetPreferredTimeScale`). Clouds, wind and rain keep their real speed at each of them.
+For a time-lapse stay at 600 or below: at 3600 far fields still glow in the dark for a moment, because the engine keeps the old
+light. To pass more time at once, jump (`SkipHours`, `SetLocalTime`): then the light is renewed at once.
+
+In the console: `Hoamat.Sky.Time 2026-10-17T18:05`, `Hoamat.Sky.TimeScale 600`, `Hoamat.Sky.Weather Rain`,
+`Hoamat.Sky.Preset GoldenHour`, `Hoamat.Sky.Quality 2`.
+
+Clouds and rain follow the effects quality of the graphics settings, fog and cloud shadows the shadow quality.
+
+To rebuild the noise, the far mountains and the materials, close the editor and run:
+
+```powershell
+python pipeline\build_sky.py
+powershell -ExecutionPolicy Bypass -File tools\import-sky.ps1
+```
+
+A ground material gets wet and snowy with one line at the end of the script that builds it, see
+`game/Content/Python/sky_surface.py`. `tools\test-sky.ps1` checks sun, moon, climate and wet ground; with `-Pictures look` it takes
+screenshots of many times and weathers, with `-Pictures cost` it measures the GPU time of each quality level.
+
 ## Rebuild a detailed area
 
 Road widths, smoothing, pavements and bridges are tuned in `pipeline/road_style.json`.
@@ -108,6 +150,7 @@ py -3 -m venv .venv
 .venv\Scripts\python pipeline\build.py
 .venv\Scripts\python pipeline\fetch_dtm.py
 .venv\Scripts\python pipeline\fetch_osm.py
+.venv\Scripts\python pipeline\fetch_detail.py
 .venv\Scripts\python pipeline\build_area.py
 .venv\Scripts\python pipeline\check_lanes.py
 powershell -ExecutionPolicy Bypass -File tools\import-area.ps1 auer-montan

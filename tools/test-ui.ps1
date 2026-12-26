@@ -6,7 +6,7 @@
 # Result in build\ui. Needs a built HoamatEditor target. Saves and settings of the player are not touched.
 [CmdletBinding(PositionalBinding = $false)]
 param([switch]$Shots, [switch]$Play, 
-    [string]$Set = 'name=de;name=it,language=it,ui_scale=1.3;name=en,language=en,high_contrast=1,size=1280x720',
+    [string]$Set = 'name=de;name=it,language=it,ui_scale=1.3;name=en,language=en,high_contrast=1,size=1280x720;name=de150,ui_scale=1.5',
     [string]$Name = 'all', [int]$TimeoutMinutes = 9, [string]$Engine = '')
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\jobs\queue.ps1"

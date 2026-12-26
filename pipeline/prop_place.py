@@ -16,6 +16,8 @@ def unit(v):
 
 
 class Placer:
+    listed = frozenset()        # measured roads that bring their own list of guard rails
+
     def __init__(self, world):
         self.w, self.cfg = world, world.cfg
         self.rng = np.random.default_rng(self.cfg['seed'])
@@ -114,7 +116,7 @@ class Placer:
         ends = np.array(self.bridge_ends())
         module = prop_models.BEAM
         for n, l in enumerate(w.lines):
-            if l.cls not in self.cfg['classes']['guardRail'] or l.bridge:
+            if l.cls not in self.cfg['classes']['guardRail'] or l.bridge or l.survey in self.listed:
                 continue
             approach = [np.hypot(*(ends - p).T).min() < 3 for p in (l.p[0], l.p[-1])]
             for side in (1, -1):

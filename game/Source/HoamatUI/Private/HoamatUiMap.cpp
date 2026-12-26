@@ -417,6 +417,17 @@ void FHoamatMap::DrawPin(FHoamatPainter& P, FVector2f At)
 	P.Dot(At + FVector2f(0, -26), 5, Outline());
 }
 
+void FHoamatMap::DrawTarget(FHoamatPainter& P, FVector2f At, float Radius)
+{
+	const auto Diamond = [&P, At](float Half, const FLinearColor& Colour)
+	{
+		P.Shape(TArray<FVector2f>{ At + FVector2f(0, -Half), At + FVector2f(Half, 0), At + FVector2f(0, Half), At + FVector2f(-Half, 0) }, At, Colour);
+	};
+	Diamond(Radius + 3, Outline());
+	Diamond(Radius, HoamatUi::Colours().Accent);
+	Diamond(Radius * 0.36f, FLinearColor::White);
+}
+
 void FHoamatMap::Draw(FHoamatPainter& P, const FHoamatMapView& View)
 {
 	using namespace HoamatUi;
@@ -548,6 +559,32 @@ void FHoamatMap::Draw(FHoamatPainter& P, const FHoamatMapView& View)
 		const FVector2f At = View.ToPicture(*View.Marker, Size);
 		DrawPin(P, At);
 		Taken.Add(FBox2f(At - FVector2f(16, 42), At + FVector2f(16, 4)));
+	}
+	for (const FMapPoint& Target : View.Targets)
+	{
+		FVector2f At = View.ToPicture(Target, Size);
+		float Half = 13;
+		if (View.bKeepTargets)
+		{
+			// on the line from the player to it, so that the direction stays right
+			const FVector2f From = Size * View.Anchor;
+			const FVector2f Way = At - From;
+			constexpr float Rim = 16;
+			float Part = 1;
+			for (int32 Axis = 0; Axis < 2; ++Axis)
+			{
+				const float Room = Way[Axis] > 0 ? Size[Axis] - Rim - From[Axis] : From[Axis] - Rim;
+				Part = FMath::Abs(Way[Axis]) > Room ? FMath::Min(Part, Room / FMath::Abs(Way[Axis])) : Part;
+			}
+			At = From + Way * Part;
+			Half = Part < 1 ? 9 : 11;
+		}
+		else if (At.X < -20 || At.X > Size.X + 20 || At.Y < -20 || At.Y > Size.Y + 20)
+		{
+			continue;
+		}
+		DrawTarget(P, At, Half);
+		Taken.Add(FBox2f(At - FVector2f(18), At + FVector2f(18)));
 	}
 	if (View.bLabels)
 	{

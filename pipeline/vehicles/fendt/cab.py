@@ -2,7 +2,7 @@
 import math
 from mathutils import Vector
 import geo
-from measures import A_PILLAR, C_PILLAR, DOOR_SILL, CAB_Y, ROOF_X, ROOF_HALF, ROOF_Z, ROOF_LAMPS
+from measures import A_PILLAR, C_PILLAR, DOOR_SILL, CAB_Y, ROOF_X, ROOF_HALF, ROOF_TOP, ROOF_LAMPS
 
 REAR_NARROW = 0.955      # the cab is a little narrower at the back and at the front
 FRONT_NARROW = 0.975
@@ -49,16 +49,23 @@ def build():
         sill = on_side(DOOR_SILL, 40, s)
         top = on_side([(A_PILLAR[-1][0], top_z), (-0.75, top_z + 0.004), (C_PILLAR[-1][0], top_z)], 30, s)
         frame_tube('a_pillar', a, 0.050, 0.062)
-        frame_tube('c_pillar', c, 0.050, 0.070)
-        frame_tube('roof_rail', top, 0.045, 0.050)
+        frame_tube('c_pillar', [p + Vector((0, s * 0.006, 0)) for p in c], 0.034, 0.070)
+        frame_tube('roof_rail', top, 0.045, 0.050, 'Trim')
         frame_tube('sill', sill, 0.040, 0.050)
         # black seal of the door, just inside the painted frame
         ring_a = [p + Vector((-0.043, 0, 0)) for p in a]
         ring_c = [p + Vector((0.046, 0, 0)) for p in c]
         ring_t = [p + Vector((0, 0, -0.041)) for p in top[1:-1]]
         ring_s = [p + Vector((0, 0, 0.037)) for p in sill[2:-2]]
-        for path in (ring_a, ring_c, ring_t, ring_s):
-            seal(path, w=0.036)
+        name = 'DoorF' + ('L' if s > 0 else 'R')
+        # rubber on the cab frame behind it, hidden by the closed door
+        for path, to_frame in ((ring_a, (0.012, 0)), (ring_c, (-0.012, 0)), (ring_t, (0, 0.012)), (ring_s, (0, -0.012))):
+            with geo.part(name):
+                seal(path, w=0.036)
+            if path is ring_s:
+                path = [p for p in path if p.x > -0.40]     # further back the mudguard takes over
+            geo.sweep('frame_seal', [p + Vector((to_frame[0], -s * 0.013, to_frame[1])) for p in path],
+                      geo.rounded(0.016, 0.012, 0.004), 'Rubber', side=(0, 1, 0))
 
         # door glass: a surface bounded by the sill, the two pillars and the roof rail
         n, m = 24, 14
@@ -76,15 +83,21 @@ def build():
                 p += (edge_c[k] - edge_sill[-1].lerp(edge_top[-1], f)) * u
                 row.append(Vector((p.x, s * (side_y(p.x, p.y) - 0.006), p.y)))
             rows.append(row)
-        glass_panel('door_glass', rows, 0.018, (0, s, 0))
+        with geo.part(name):
+            glass_panel('door_glass', rows, 0.018, (0, s, 0))
 
-        # handle and hinges
-        geo.sweep('handle', [(-0.135, s * 0.535, 1.33), (-0.150, s * 0.545, 1.42), (-0.135, s * 0.535, 1.52)],
-                  geo.rounded(0.024, 0.030, 0.010), 'Plastic')
-        for z in (1.50, 2.12):
+            # handle and hinges
+            geo.sweep('handle', [(-0.135, s * 0.535, 1.33), (-0.150, s * 0.545, 1.42), (-0.135, s * 0.535, 1.52)],
+                      geo.rounded(0.024, 0.030, 0.010), 'Plastic')
+            for z in (1.50, 2.12):
+                x = xz_at(C_PILLAR, z)
+                geo.sweep('hinge', [(x - 0.01, s * (side_y(x, z) + 0.030), z), (x + 0.22, s * (side_y(x + 0.2, z) + 0.026), z - 0.012)],
+                          geo.rounded(0.026, 0.034, 0.010), 'Plastic', side=(0, 0, 1))
+        for z in (1.50, 2.12):              # pins of the hinges on the pillar
             x = xz_at(C_PILLAR, z)
-            geo.sweep('hinge', [(x - 0.01, s * (side_y(x, z) + 0.030), z), (x + 0.22, s * (side_y(x + 0.2, z) + 0.026), z - 0.012)],
-                      geo.rounded(0.026, 0.034, 0.010), 'Plastic', side=(0, 0, 1))
+            p = Vector((x - 0.004, s * (side_y(x, z) + 0.030), z))
+            geo.cyl('door_pin', p - Vector((0, 0, 0.011)), p + Vector((0, 0, 0.011)), 0.006, 'Chrome', steps=12, bevel=0.001)
+            geo.cyl('pin_foot', p - Vector((0, s * 0.036, 0)), p, 0.007, 'Trim', steps=12, bevel=0.001)
 
     front_and_rear()
     roof()
@@ -109,26 +122,26 @@ def front_and_rear():
     rows = [screen_row(z, bulge=0.02) for z in (0.76, 0.93, 1.10)]
     geo.grid('bulkhead', rows, 'Plastic', solidify=0.02)
 
-    # rear window with rounded lower corners, painted wall below
+    # rear window with cut lower corners in a wide black frame, painted wall below
     def rear_point(u, z):
         x = xz_at(C_PILLAR, max(z, C_PILLAR[0][1])) - 0.012
-        half = side_y(x, max(z, 1.45)) - 0.030
-        return Vector((x - 0.045 * (1 - u * u), u * half, z))
-    n = 21
-    z0, z1 = 1.475, top_z - 0.045
+        half = side_y(x, max(z, 1.45)) - 0.014
+        return Vector((x - 0.022 - 0.045 * (1 - u * u), u * half, z))
+    n = 25
+    z0, z1 = 1.488, top_z - 0.075
 
     def lower(u):
-        return z0 + 0.10 * max(abs(u) - 0.55, 0) ** 2 / 0.2025
+        return z0 + 0.27 * max(abs(u) - 0.82, 0) / 0.18
     rows = [[rear_point(-1 + 2 * j / (n - 1), lower(-1 + 2 * j / (n - 1)) * (1 - f) + z1 * f) for j in range(n)]
             for f in [k / 10 for k in range(11)]]
-    geo.grid('rear_window', rows, 'Glass', group='Glass')
-    for path in (rows[0], rows[-1], [r[0] for r in rows], [r[-1] for r in rows]):
-        seal(path, side=(1, 0, 0), w=0.034)
-    wall = [[rear_point(-1.04 + 2.08 * j / (n - 1), 1.13 * (1 - f) + (lower(-1 + 2 * j / (n - 1)) - 0.018) * f)
+    ring = rows[0] + [r[-1] for r in rows[1:]] + rows[-1][-2::-1] + [r[0] for r in rows[-2:0:-1]]
+    with geo.part('Boot'):
+        geo.grid('rear_window', rows, 'Glass', group='Glass')
+        geo.sweep('rear_frame', ring + ring[:1], geo.rounded(0.018, 0.046, 0.007), 'Trim', side=(1, 0, 0))
+    geo.sweep('rear_seal', [p + Vector((0.016, 0, 0)) for p in ring + ring[:1]], geo.rounded(0.014, 0.026, 0.005), 'Rubber', side=(1, 0, 0))
+    wall = [[rear_point(-1.02 + 2.04 * j / (n - 1), 1.10 * (1 - f) + (lower(-1 + 2 * j / (n - 1)) + 0.004) * f)
              for j in range(n)] for f in [k / 6 for k in range(7)]]
     geo.grid('rear_wall', wall, 'Paint', solidify=0.012)
-    for s in (1, -1):
-        frame_tube('rear_post', [rear_point(s * 1.03, z) for z in [1.45 + 0.077 * k for k in range(11)]], 0.045, 0.05)
     # floor
     geo.box('floor', -0.46, -0.08, -0.455, 0.455, 0.735, 0.790, 'Plastic')
     geo.box('floor_rear', -1.40, -0.46, -0.33, 0.33, 0.80, 0.96, 'Plastic')
@@ -136,41 +149,50 @@ def front_and_rear():
 
 def roof():
     x_f, x_r = ROOF_X
-    zb, zc = ROOF_Z
-    # stations from front to back: x, half width, top edge z, crown z
-    st = [(x_f - 0.035, 0.440, 2.318, 2.345), (x_f - 0.09, 0.490, 2.350, 2.386),
-          (-0.34, 0.508, 2.362, 2.412), (-0.55, ROOF_HALF, 2.374, 2.432),
-          (-0.85, ROOF_HALF, 2.386, zc), (-1.15, ROOF_HALF, 2.388, zc - 0.002),
-          (-1.40, 0.505, 2.378, 2.432), (x_r + 0.05, 0.492, 2.362, 2.410), (x_r, 0.470, 2.345, 2.385)]
+    # stations from front to back: x of the lower and of the upper edge, half width, lower edge, upper edge, crown
+    top = ROOF_TOP
+    st = [(x_f - 0.060, x_f, 0.490, 2.243, 2.356, 2.372), (x_f - 0.090, x_f - 0.050, 0.508, 2.243, 2.364, 2.390),
+          (-0.34, -0.33, ROOF_HALF, 2.245, 2.382, 2.424), (-0.60, -0.60, ROOF_HALF, 2.249, 2.396, top - 0.014),
+          (-0.90, -0.90, ROOF_HALF, 2.253, 2.402, top), (-1.20, -1.20, ROOF_HALF, 2.257, 2.397, top - 0.008),
+          (-1.45, -1.45, 0.510, 2.260, 2.384, 2.440), (x_r + 0.02, x_r + 0.03, 0.502, 2.262, 2.374, 2.420),
+          (x_r + 0.004, x_r + 0.012, 0.500, 2.262, 2.370, 2.414)]
     rows = []
-    for i, (x, w, ze, z) in enumerate(st):
-        half = [(w - 0.028, zb), (w - 0.004, zb + 0.014), (w, zb + 0.044), (w - 0.012, ze - 0.028),
-                (w - 0.040, ze), (w * 0.62, z - (z - ze) * 0.34), (w * 0.30, z - (z - ze) * 0.07), (0.0, z)]
+    for i, (xb, xt, w, zb, ze, z) in enumerate(st):
+        half = [(w - 0.050, zb - 0.004, 0), (w - 0.006, zb, 0), (w, zb + 0.012, 0), (w - 0.010, ze - 0.034, 0.8),
+                (w - 0.030, ze - 0.006, 1), (w - 0.060, ze + 0.004, 1), (w * 0.60, z - (z - ze) * 0.30, 1),
+                (w * 0.30, z - (z - ze) * 0.07, 1), (0.0, z, 1)]
         row = []
-        for y, hz in half:
-            # the front edge is curved in plan view
-            dx = -0.06 * (y / ROOF_HALF) ** 4 if i < 2 else 0.0
-            row.append(Vector((x + dx, y, hz)))
+        for y, hz, f in half:
+            dx = 0.030 * (1 - (y / w) ** 2) if i < 2 else 0.0        # the visor bows forward in the middle
+            row.append(Vector((xb + (xt - xb) * f + dx, y, hz)))
         rows.append(row)
-
-    def mats(i, j):
-        return 'Trim' if j < 2 else 'RoofWhite'
-    geo.grid('roof', rows, mats=mats, mirror=True, subdiv=2, crease_cols=(2,), crease_rows=(0, len(st) - 1))
-    for i, mat in ((0, 'RoofWhite'), (len(st) - 1, 'Trim')):
-        r = rows[i]
-        pts = r + [Vector((r[0].x, 0, zb))]
-        geo.obj('roof_end', pts, [tuple(range(len(pts)))], mat, mirror=True)
-    geo.box('ceiling', x_r + 0.06, x_f - 0.07, -0.46, 0.46, zb - 0.006, zb + 0.03, 'Trim')
+    geo.grid('roof', rows, 'RoofWhite', mirror=True, subdiv=2, crease_cols=(1, 2), crease_rows=(0, len(st) - 1),
+             solidify=0.010)
+    # dark end wall that closes the shell above the number plate box
+    end = [p + Vector((0.016, 0, -0.004)) for p in rows[-1][2:]]
+    end = [Vector((x_r + 0.022, p.y * 0.99, p.z)) for p in end] + [Vector((x_r + 0.022, 0, 2.262))]
+    geo.obj('roof_end', end, [tuple(range(len(end)))], 'Plastic', mirror=True, facing=(-1, 0, 0))
+    # white front between the lamp housings
+    front = [[Vector((-0.118 + 0.022 * f - 0.03 * (y / 0.3) ** 2, y, 2.222 + (2.352 - 2.222) * f)) for y in
+              (0.0, 0.10, 0.20, 0.30)] for f in (0, 0.33, 0.66, 1.0)]
+    geo.grid('roof_front', front, 'RoofWhite', mirror=True, facing=(1, 0, 0))
+    # part lines of the shell
+    for x in (-0.50, -0.92, -1.36):
+        w = ROOF_HALF + 0.0005
+        for s in (1, -1):
+            geo.sweep('roof_line', [(x, s * w, 2.262), (x, s * (w - 0.004), 2.320), (x, s * (w - 0.010), 2.360)],
+                      geo.rounded(0.004, 0.004, 0.001, 1), 'Trim', side=(1, 0, 0))
+    # dark underside and the headliner
+    under = [(-0.15, 0.485, 2.196), (-0.45, 0.496, 2.206), (-0.90, 0.496, 2.206), (-1.30, 0.490, 2.196)]
+    geo.loft('underside', [[Vector((x, y, z)) for y, z in ((-w, 2.262), (-w - 0.004, z + 0.02), (-w + 0.03, z),
+                                                           (w - 0.03, z), (w + 0.004, z + 0.02), (w, 2.262))]
+                           for x, w, z in under], 'Plastic', bevel=0.006)
+    for s in (1, -1):       # green hinge brackets under the roof edge
+        for x in (-0.44, -0.94):
+            geo.box('roof_hinge', x - 0.062, x + 0.062, s * 0.488, s * 0.511, 2.206, 2.240, 'Paint', bevel=0.006)
+            geo.box('roof_hinge_in', x - 0.044, x + 0.044, s * 0.500, s * 0.5125, 2.214, 2.230, 'Trim', bevel=0.004)
     roof_front()
     roof_rear()
-    # dome of the air filter housing / receiver
-    rows = []
-    for x, w, h in ((-0.74, 0.14, 0.0), (-0.80, 0.21, 0.042), (-1.00, 0.24, 0.060), (-1.30, 0.23, 0.060),
-                    (-1.44, 0.19, 0.040), (-1.50, 0.12, 0.0)):
-        base = zc - 0.035
-        rows.append([Vector((x, y, base + hh)) for y, hh in
-                     ((w, 0), (w - 0.008, h * 0.8 + 0.004), (w - 0.04, h + 0.012), (w * 0.4, h + 0.018), (0, h + 0.02))])
-    geo.grid('dome', rows, 'RoofWhite', mirror=True, subdiv=2, crease_cols=(0,))
 
 
 def roof_front():
@@ -178,50 +200,55 @@ def roof_front():
     for s in (1, -1):
         def face(x, pts):
             return [Vector((x + dx, s * y, z)) for dx, y, z in pts]
-        front = [(0.000, 0.170, 2.222), (0.000, 0.482, 2.222), (-0.045, 0.462, 2.392), (-0.045, 0.200, 2.372)]
-        back = [(-0.19, 0.165, 2.222), (-0.19, 0.500, 2.222), (-0.19, 0.480, 2.398), (-0.19, 0.195, 2.380)]
-        geo.loft('lamp_housing', [face(0.0, back), face(-0.032, front)], 'Trim', bevel=0.014)
-        # lip under the housing
+        front = [(0.004, 0.150, 2.196), (0.000, 0.482, 2.190), (-0.034, 0.450, 2.356), (-0.034, 0.222, 2.342)]
+        back = [(-0.16, 0.150, 2.200), (-0.16, 0.502, 2.196), (-0.13, 0.470, 2.360), (-0.13, 0.215, 2.348)]
+        geo.loft('lamp_housing', [face(-0.030, back), face(-0.052, front)], 'Trim', bevel=0.012)
         geo.loft('lamp_lip', [[Vector((x, s * y, z)) for y, z in
-                               ((0.140, 2.214), (0.495, 2.214), (0.495, 2.236), (0.140, 2.236))]
-                              for x in (-0.17, -0.020)], 'Trim', bevel=0.006)
-        slant = Vector((1, 0, 0.26)).normalized()
+                               ((0.110, 2.182), (0.500, 2.178), (0.500, 2.198), (0.110, 2.200))]
+                              for x in (-0.19, -0.034)], 'Trim', bevel=0.006)
+        slant = Vector((1, 0, 0.22)).normalized()
         for y, r in ROOF_LAMPS:
-            z = 2.300
-            c = Vector((-0.032 - 0.045 * (z - 2.222) / 0.17, s * y, z))
-            geo.lathe('roof_ring', [(-0.004, r + 0.010), (0.012, r + 0.008), (0.010, r)], c, slant, 'Plastic',
+            z = 2.272
+            c = Vector((-0.050 - 0.034 * (z - 2.19) / 0.166, s * y, z))
+            geo.lathe('roof_ring', [(-0.004, r + 0.010), (0.010, r + 0.008), (0.008, r), (-0.004, r), (-0.004, r + 0.010)], c, slant, 'Plastic',
                       steps=32)
-            geo.lathe('roof_bowl', [(0.009, r), (0.005, r * 0.5), (0.003, 0.0)], c, slant, 'Chrome', steps=32)
-            geo.lathe('roof_bulb', [(0.003, r * 0.3), (0.009, r * 0.2), (0.011, 0.0)], c, slant, 'Led', steps=16)
-            geo.lathe('roof_lens', [(0.010, r), (0.017, r * 0.7), (0.021, 0.0)], c, slant, 'Lens', steps=32,
+            geo.lathe('roof_bowl', [(0.007, r), (0.004, r * 0.55), (0.002, 0.0)], c, slant, 'Chrome', steps=32)
+            geo.lathe('roof_bulb', [(0.002, r * 0.42), (0.009, r * 0.34), (0.011, 0.0)], c, slant, 'Led', steps=20)
+            geo.lathe('roof_lens', [(0.008, r), (0.014, r * 0.7), (0.017, 0.0)], c, slant, 'Lens', steps=32,
                       group='Glass')
-    # bracket in the middle
-    geo.sweep('bracket', [(-0.058, -0.075, 2.318), (-0.045, -0.045, 2.306), (-0.045, 0.045, 2.306),
-                          (-0.058, 0.075, 2.318)], geo.rounded(0.016, 0.014, 0.004), 'Plastic', side=(1, 0, 0))
+        for y, z in ((0.178, 2.215), (0.462, 2.212), (0.300, 2.340)):
+            geo.cyl('screw', (-0.060, s * y, z), (-0.044 - 0.2 * (z - 2.19), s * y, z), 0.006, 'Frame', steps=10,
+                    bevel=0.001)
+    # grab bracket in the middle
+    geo.sweep('bracket', [(-0.090, -0.098, 2.318), (-0.066, -0.066, 2.300), (-0.066, 0.066, 2.300),
+                          (-0.090, 0.098, 2.318)], geo.rounded(0.018, 0.012, 0.004), 'Trim', side=(1, 0, 0))
+    for y in (-0.098, 0.098):
+        geo.box('bracket_foot', -0.112, -0.086, y - 0.014, y + 0.014, 2.300, 2.334, 'Trim', bevel=0.004)
 
 
 def roof_rear():
-    """Tapered box with bevelled corners, plate recess and two work lamps below."""
-    def outline(x, w, top_w, z0, z1):
-        pts = ((-w + 0.07, z0), (w - 0.07, z0), (w, z0 + 0.065), (w, z1 - 0.045), (top_w, z1),
-               (-top_w, z1), (-w, z1 - 0.045), (-w, z0 + 0.065))
-        return [Vector((x, y, z)) for y, z in pts]
-    geo.loft('rear_box', [outline(-1.50, 0.505, 0.470, 2.170, 2.392), outline(-1.61, 0.495, 0.462, 2.185, 2.388),
-                          outline(-1.700, 0.468, 0.430, 2.220, 2.375)], 'Plastic', bevel=0.012)
-    # raised frame around the plate recess
-    for y0, y1, z0, z1 in ((-0.250, 0.310, 2.366, 2.380), (-0.250, 0.310, 2.226, 2.240),
-                           (-0.250, -0.236, 2.240, 2.366), (0.296, 0.310, 2.240, 2.366)):
-        geo.box('plate_frame', -1.716, -1.690, y0, y1, z0, z1, 'Trim', bevel=0.004)
-    geo.box('plate', -1.710, -1.698, -0.228, 0.288, 2.245, 2.360, 'Plate', bevel=0.004)
-    geo.box('plate_lamp', -1.722, -1.695, -0.345, -0.300, 2.270, 2.345, 'Trim', bevel=0.010)
-    geo.box('marker', -1.712, -1.695, -0.425, -0.395, 2.295, 2.335, 'LensAmber', bevel=0.006, group='Glass')
+    """Dark box under the back of the roof: number plate, plugs and two work lamps below."""
+    def outline(x, w, zt, zm, zl, zb):
+        half = ((w * 0.86, zb), (w * 0.945, zl), (w, zm), (w * 0.925, zt))
+        return [Vector((x, y, z)) for y, z in half] + [Vector((x, -y, z)) for y, z in half[::-1]]
+    geo.loft('rear_box', [outline(-1.26, 0.490, 2.345, 2.300, 2.225, 2.195),
+                          outline(-1.44, 0.494, 2.360, 2.306, 2.195, 2.145),
+                          outline(-1.560, 0.494, 2.360, 2.308, 2.188, 2.120),
+                          outline(-1.580, 0.488, 2.354, 2.306, 2.192, 2.130)], 'Plastic', bevel=0.010)
+    geo.box('plate_frame', -1.592, -1.576, -0.230, 0.296, 2.178, 2.342, 'Trim', bevel=0.005)
+    geo.box('plate', -1.597, -1.590, -0.216, 0.282, 2.206, 2.332, 'White', bevel=0.0033)
+    geo.box('plate_blue', -1.5985, -1.592, 0.236, 0.280, 2.209, 2.329, 'CapBlue', bevel=0.0015)
+    geo.box('plug', -1.620, -1.576, -0.330, -0.280, 2.215, 2.318, 'Trim', bevel=0.010)
+    geo.box('marker', -1.602, -1.578, -0.425, -0.398, 2.258, 2.312, 'LensAmber', bevel=0.006, group='Glass')
+    for y, z in ((0.40, 2.31), (0.40, 2.19), (-0.37, 2.19), (-0.37, 2.33)):
+        geo.cyl('screw', (-1.576, y, z), (-1.584, y, z), 0.007, 'Frame', steps=10, bevel=0.001)
     for s in (1, -1):
-        y0, y1 = s * 0.285, s * 0.440
-        geo.box('rear_lamp_case', -1.700, -1.640, y0, y1, 2.140, 2.190, 'Trim', bevel=0.012)
-        geo.box('rear_lamp_base', -1.660, -1.640, s * 0.345, s * 0.380, 2.180, 2.225, 'Plastic')
+        y0, y1 = s * 0.300, s * 0.445
+        geo.box('rear_lamp_case', -1.625, -1.575, y0, y1, 2.082, 2.122, 'Frame', bevel=0.010)
+        geo.box('rear_lamp_base', -1.600, -1.570, s * 0.350, s * 0.395, 2.112, 2.150, 'Plastic')
         for k in range(4):
-            y = s * (0.305 + 0.037 * k)
-            geo.lathe('led_cup', [(0.0, 0.015), (0.006, 0.010), (0.007, 0.0)], (-1.700, y, 2.165), (-1, 0, 0),
-                      'Chrome', steps=16)
-        geo.box('rear_lamp_lens', -1.714, -1.706, y0 + s * 0.008, y1 - s * 0.008, 2.148, 2.182, 'Lens',
+            y = s * (0.318 + 0.0365 * k)
+            geo.lathe('led_cup', [(0.0, 0.015), (0.004, 0.012), (0.005, 0.0)], (-1.625, y, 2.102), (-1, 0, 0),
+                      'Led', steps=16)
+        geo.box('rear_lamp_lens', -1.634, -1.628, y0 + s * 0.006, y1 - s * 0.006, 2.086, 2.118, 'Lens',
                 bevel=0.003, group='Glass')

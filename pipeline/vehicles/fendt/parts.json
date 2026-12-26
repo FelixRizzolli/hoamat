@@ -1,0 +1,227 @@
+{
+ "model": "Fendt 211 F Vario",
+ "units": "origin in metres, Blender axes (X forward, Y left, Z up); axis + open are for vehicles.json \"parts\" (X forward, Y right, Z up, signs as in import_vehicles.py); blenderAxis + blenderOpen: right-hand rotation in Blender",
+ "parts": {
+  "DoorFL": {
+   "origin": [
+    -1.3828,
+    0.5101,
+    1.81
+   ],
+   "axis": [
+    -0.1475,
+    -0.0376,
+    -0.9884
+   ],
+   "open": 75,
+   "mass": 30,
+   "blenderAxis": [
+    0.1475,
+    -0.0376,
+    0.9884
+   ],
+   "blenderOpen": 75,
+   "meshes": [
+    "SM_FendtDoorFL",
+    "SM_FendtDoorFLGlass"
+   ],
+   "note": "glass door, hinged at the rear pillar, front edge swings out"
+  },
+  "DoorFR": {
+   "origin": [
+    -1.3828,
+    -0.5101,
+    1.81
+   ],
+   "axis": [
+    0.1475,
+    -0.0376,
+    0.9884
+   ],
+   "open": 75,
+   "mass": 30,
+   "blenderAxis": [
+    0.1475,
+    0.0376,
+    0.9884
+   ],
+   "blenderOpen": -75,
+   "meshes": [
+    "SM_FendtDoorFR",
+    "SM_FendtDoorFRGlass"
+   ],
+   "note": "glass door, hinged at the rear pillar, front edge swings out"
+  },
+  "Boot": {
+   "origin": [
+    -1.368,
+    0.0,
+    2.172
+   ],
+   "axis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "open": 45,
+   "mass": 14,
+   "blenderAxis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "blenderOpen": 45,
+   "meshes": [
+    "SM_FendtBoot",
+    "SM_FendtBootGlass"
+   ],
+   "note": "rear window, hinged at the top, lower edge swings out"
+  },
+  "Bonnet": {
+   "origin": [
+    0.05,
+    0.0,
+    1.565
+   ],
+   "axis": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "open": 50,
+   "mass": 38,
+   "blenderAxis": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "blenderOpen": -50,
+   "meshes": [
+    "SM_FendtBonnet",
+    "SM_FendtBonnetGlass",
+    "SM_FendtBonnetBadges"
+   ],
+   "note": "one piece with mask and headlamps, hinged at the cab, nose goes up"
+  },
+  "BumperF": {
+   "origin": [
+    1.7,
+    0.0,
+    0.65
+   ],
+   "axis": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "open": 8,
+   "mass": 190,
+   "blenderAxis": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "blenderOpen": 8,
+   "meshes": [
+    "SM_FendtBumperF"
+   ],
+   "note": "front linkage with lift cylinders and top link; comes off in one piece, origin in its middle"
+  },
+  "FenderFL": {
+   "origin": [
+    1.09,
+    0.335,
+    0.45
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "open": 0,
+   "mass": 6,
+   "blenderAxis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "blenderOpen": 0,
+   "meshes": [
+    "SM_FendtFenderFL"
+   ],
+   "note": "front mudguard, only comes off; origin on the steering axis of the wheel"
+  },
+  "MirrorL": {
+   "origin": [
+    -0.055,
+    0.5,
+    2.03
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "open": 70,
+   "mass": 3,
+   "blenderAxis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "blenderOpen": 70,
+   "meshes": [
+    "SM_FendtMirrorL"
+   ],
+   "note": "mirror with its arm, folds back"
+  },
+  "FenderFR": {
+   "origin": [
+    1.09,
+    -0.335,
+    0.45
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "open": 0,
+   "mass": 6,
+   "blenderAxis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "blenderOpen": 0,
+   "meshes": [
+    "SM_FendtFenderFR"
+   ],
+   "note": "front mudguard, only comes off; origin on the steering axis of the wheel"
+  },
+  "MirrorR": {
+   "origin": [
+    -0.055,
+    -0.5,
+    2.03
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "open": 70,
+   "mass": 3,
+   "blenderAxis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "blenderOpen": -70,
+   "meshes": [
+    "SM_FendtMirrorR"
+   ],
+   "note": "mirror with its arm, folds back"
+  }
+ }
+}

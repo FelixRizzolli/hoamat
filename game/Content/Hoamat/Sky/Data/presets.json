@@ -1,0 +1,18 @@
+{
+	"presets": [
+		{"Name": "MorningShade", "Time": "2026-04-22T07:20", "Weather": "Clear"},
+		{"Name": "SummerNoon", "Time": "2026-07-08T13:15", "Weather": "Fair"},
+		{"Name": "OraAfternoon", "Time": "2026-06-18T16:30", "Weather": "Fair"},
+		{"Name": "GoldenHour", "Time": "2026-10-17T17:20", "Weather": "Clear"},
+		{"Name": "BlueHour", "Time": "2026-10-17T18:55", "Weather": "Clear"},
+		{"Name": "FullMoon", "Time": "2026-08-27T23:30", "Weather": "Clear"},
+		{"Name": "StarryNight", "Time": "2026-08-12T23:45", "Weather": "Clear"},
+		{"Name": "SteadyRain", "Time": "2026-05-11T11:00", "Weather": "Rain", "Wetness": 1, "Puddles": 0.7},
+		{"Name": "SummerStorm", "Time": "2026-07-22T18:10", "Weather": "Thunderstorm", "Wetness": 1, "Puddles": 0.8},
+		{"Name": "AfterRain", "Time": "2026-05-12T17:30", "Weather": "Fair", "Wetness": 0.75, "Puddles": 0.8},
+		{"Name": "SeaOfFog", "Time": "2026-11-08T08:40", "Weather": "ValleyFog", "Wetness": 0.4},
+		{"Name": "AutumnHaze", "Time": "2026-11-15T14:30", "Weather": "Inversion"},
+		{"Name": "FirstSnow", "Time": "2026-12-05T10:30", "Weather": "Snow", "SnowDepth": 6, "Wetness": 0.2},
+		{"Name": "WinterSun", "Time": "2027-01-14T12:00", "Weather": "Clear", "SnowDepth": 25, "SnowAbove": 350, "Wetness": 0, "Puddles": 0}
+	]
+}

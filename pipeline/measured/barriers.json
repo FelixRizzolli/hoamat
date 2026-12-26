@@ -1,0 +1,11 @@
+{
+  "about": "What a module stands up to. Same values as breakage.json of the Montan survey: section sizes and masses assumed from common products, forces computed or assumed, nothing tested. Tune in the game.",
+  "rule": "A module gives way when the force of the impact is above force_kN and the energy left is above energy_kJ; then the vehicle loses that energy. Otherwise it stops or slides along and takes the damage.",
+  "beam": {"breakage": "guard_rail", "mass_kg": 22, "force_kN": 60, "energy_kJ": 20, "gives_way": "bend", "bend_m": [0.6, 1.5], "pulls_neighbours": 2},
+  "post": {"breakage": "guard_rail", "mass_kg": 16, "force_kN": 30, "energy_kJ": 8, "gives_way": "lean, then pull out of the ground"},
+  "end": {"breakage": "guard_rail", "mass_kg": 30, "force_kN": 40, "energy_kJ": 15, "gives_way": "bend"},
+  "wall": {"breakage": "retaining_wall", "force_kN": 400, "energy_kJ": 300, "gives_way": "does not move, a few top stones fall"},
+  "steep_side": {"gives_way": "never"},
+  "bridge_rail": {"note": "bridge parapets are still one mesh with the bridge"},
+  "models": {"w_beam": {"factor": 1.0}, "h2": {"factor": 1.6, "note": "posts every 1.5-2 m; uses the same mesh until there is an own one"}}
+}

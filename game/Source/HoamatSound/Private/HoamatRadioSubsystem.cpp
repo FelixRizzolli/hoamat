@@ -163,12 +163,14 @@ void UHoamatRadioSubsystem::FindVehicle()
 {
 	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
 	APawn* Pawn = Player ? Player->GetPawn() : nullptr;
-	if (Pawn == LastPawn) { return; }
+	const double Now = GetWorld()->GetTimeSeconds();
+	if (Pawn == LastPawn && (bHasSound || Now < LookAgain)) { return; }
+	LookAgain = Now + 0.25;
 	const UHoamatVehicleSound* VehicleSound = Pawn ? Pawn->FindComponentByClass<UHoamatVehicleSound>() : nullptr;
-	// its data is known one frame later
-	if (VehicleSound && !VehicleSound->GetData()) { return; }
+	// the sound may be added to a vehicle after the player got in, and its data is known one frame later
+	bHasSound = VehicleSound && VehicleSound->GetData();
 	LastPawn = Pawn;
-	if (VehicleSound && State.bOn) { TurnOn(Pawn); }
+	if (bHasSound && State.bOn) { TurnOn(Pawn); }
 }
 
 void UHoamatRadioSubsystem::Tick(float DeltaTime)

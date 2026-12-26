@@ -68,6 +68,10 @@ struct FHoamatMapView
 	float PlayerYaw = 0;
 	TOptional<FMapPoint> Marker;
 	const FHoamatRoute* Route = nullptr;
+	/** Where the player should go */
+	TArray<FMapPoint> Targets;
+	/** Targets outside of the picture stand at its edge */
+	bool bKeepTargets = false;
 	/** Parts of the picture where no names go, in its units */
 	TArray<FBox2f> Covered;
 
@@ -107,6 +111,7 @@ public:
 
 	void Draw(FHoamatPainter& P, const FHoamatMapView& View);
 	static void DrawPin(FHoamatPainter& P, FVector2f At);
+	static void DrawTarget(FHoamatPainter& P, FVector2f At, float Radius);
 	/** The heights along a route */
 	static void DrawProfile(FHoamatPainter& P, const FHoamatRoute& Route);
 

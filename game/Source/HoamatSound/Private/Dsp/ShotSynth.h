@@ -5,6 +5,7 @@
 namespace HoamatDsp
 {
 	constexpr int32_t MaxModes = 12;
+	constexpr int32_t MaxCries = 8;
 
 	/** One short sound: something is struck, rings, breaks and falls. Used for steps, doors, crashes, bells. */
 	struct FShotParams
@@ -16,6 +17,15 @@ namespace HoamatDsp
 		float BoomHz = 60, BoomMs = 0, BoomGain = 0;   // falling low tone of heavy things and explosions
 		float Bits = 0, BitSeconds = 0.6f, BitHz[2] = { 2500, 9000 }, BitMs = 12, BitGain = 0.2f, BitDelayMs = 40; // glass, stones, splinters
 		float CrunchMs = 0, CrunchGain = 0, CrunchHz = 1200; // folding metal, breaking wood
+		// the voice of an animal: a tone with a pitch curve goes through three formants
+		float Cries = 0, CryMs = 400, CryGapMs = 100;  // so many syllables, their length and the pauses
+		float CryLong[MaxCries] = {}, CryStep[MaxCries] = {}; // length and pitch of each syllable as a factor, 0: like the first
+		float CryHz[5] = {};                         // pitch along one syllable
+		float CryFormants[3] = {}, CryQ = 5;
+		float CryRough = 0.1f, CryBreath = 0.1f;     // hoarse 0..1, air instead of tone 0..1
+		float CryPure = 0;                           // 1: whistle, as of small birds
+		float CryShake[2] = {};                      // bleating: per second, depth 0..1
+		float CryAttackMs = 30, CryGain = 1;
 		float Bright = 0.5f;                         // hard hits sound brighter
 		float Level = 1;
 	};
@@ -29,6 +39,11 @@ namespace HoamatDsp
 		HOAMAT_PARAM(FShotParams, "bits", Bits), HOAMAT_PARAM(FShotParams, "bitSeconds", BitSeconds), HOAMAT_PARAM(FShotParams, "bitHz", BitHz),
 		HOAMAT_PARAM(FShotParams, "bitMs", BitMs), HOAMAT_PARAM(FShotParams, "bitGain", BitGain), HOAMAT_PARAM(FShotParams, "bitDelayMs", BitDelayMs),
 		HOAMAT_PARAM(FShotParams, "crunchMs", CrunchMs), HOAMAT_PARAM(FShotParams, "crunchGain", CrunchGain), HOAMAT_PARAM(FShotParams, "crunchHz", CrunchHz),
+		HOAMAT_PARAM(FShotParams, "cries", Cries), HOAMAT_PARAM(FShotParams, "cryMs", CryMs), HOAMAT_PARAM(FShotParams, "cryGapMs", CryGapMs),
+		HOAMAT_PARAM(FShotParams, "cryLong", CryLong), HOAMAT_PARAM(FShotParams, "cryStep", CryStep), HOAMAT_PARAM(FShotParams, "cryHz", CryHz),
+		HOAMAT_PARAM(FShotParams, "cryFormants", CryFormants), HOAMAT_PARAM(FShotParams, "cryQ", CryQ), HOAMAT_PARAM(FShotParams, "cryRough", CryRough),
+		HOAMAT_PARAM(FShotParams, "cryBreath", CryBreath), HOAMAT_PARAM(FShotParams, "cryPure", CryPure), HOAMAT_PARAM(FShotParams, "cryShake", CryShake),
+		HOAMAT_PARAM(FShotParams, "cryAttackMs", CryAttackMs), HOAMAT_PARAM(FShotParams, "cryGain", CryGain),
 		HOAMAT_PARAM(FShotParams, "bright", Bright), HOAMAT_PARAM(FShotParams, "level", Level),
 	};
 
@@ -65,6 +80,16 @@ namespace HoamatDsp
 			BitWait = P.BitDelayMs * 0.001f * Rate;
 			CrunchLeft = P.CrunchMs * 0.001f * (0.5f + 0.5f * Force) * Rate;
 			CrunchAll = std::max(CrunchLeft, 1.f);
+			if (P.Cries > 0)
+			{
+				for (int32_t i = 0; i < 3; ++i) { Formant[i].Bandpass(P.CryFormants[i], P.CryQ, Rate); }
+				CriesLeft = static_cast<int32_t>(P.Cries);
+				// every animal has its own voice, and a frightened one is higher
+				CryTone = (1 + P.Detune * Random.Noise()) * (0.95f + 0.1f * Force);
+				float All = 0;
+				for (int32_t i = 0; i < CriesLeft; ++i) { All += 1.15f * P.CryMs * Of(P.CryLong, i) + 1.3f * P.CryGapMs; }
+				Longest = std::max(Longest, All + 60);
+			}
 			Length = (Longest * 0.001f + (P.Hits - 1) * P.HitGapMs * 0.0013f + (P.Bits > 0 ? P.BitSeconds * 1.6f + P.BitMs * 0.007f : 0)) * Rate + 256;
 		}
 
@@ -100,6 +125,7 @@ namespace HoamatDsp
 				Excite += 0.12f * P.CrunchGain * CrunchEnv * White;
 			}
 			for (int32_t i = 0; i < Num; ++i) { Sum += RingGain[i] * Rings[i].Run(Excite); }
+			if (P.Cries > 0) { Sum += P.CryGain * Cry(White); }
 			if (BoomLevel > 0.0002f)
 			{
 				BoomPhase += P.BoomHz * (0.55f + 1.6f * BoomRise) / Rate;
@@ -136,6 +162,60 @@ namespace HoamatDsp
 
 	private:
 		static constexpr int32_t MaxBits = 10;
+
+		static float Of(const float (&List)[MaxCries], int32_t Index)
+		{
+			const float Value = List[Index % MaxCries];
+			return Value > 0 ? Value : (List[0] > 0 ? List[0] : 1);
+		}
+
+		float Cry(float White)
+		{
+			float Source = 0;
+			if (CryPause > 0) { CryPause -= 1; }
+			else if (CriesLeft > 0)
+			{
+				if (CryAt == 0)
+				{
+					CryAll = P.CryMs * 0.001f * Of(P.CryLong, CryIndex) * Random.Between(0.88f, 1.12f) * Rate;
+					CryPitch = CryTone * Of(P.CryStep, CryIndex) * (1 + 0.5f * P.Detune * Random.Noise());
+				}
+				CryAt += 1;
+				const float Part = Clamp(CryAt / CryAll, 0, 1);
+				const float Place = Part * 4;
+				const int32_t From = std::min(static_cast<int32_t>(Place), 3);
+				const float Shake = P.CryShake[1] * std::sin(2 * Pi * P.CryShake[0] * CryAt / Rate);
+				const float Hz = Mix(P.CryHz[From], P.CryHz[From + 1], Place - From) * CryPitch * (1 + 0.06f * Shake) * CryJitter;
+				const float Add = Clamp(Hz / Rate, 0, 0.45f);
+				CryPhase += Add;
+				if (CryPhase >= 1)
+				{
+					// a hoarse voice: no two swings are equal
+					CryPhase -= 1;
+					CryJitter = 1 + 0.09f * P.CryRough * Random.Noise();
+					CrySwing = 1 - 0.75f * P.CryRough * Random.Unit();
+				}
+				// a saw without its corners, so that it does not alias
+				float Tone = 2 * CryPhase - 1;
+				if (CryPhase < Add) { const float T = CryPhase / Add; Tone -= T + T - T * T - 1; }
+				else if (CryPhase > 1 - Add) { const float T = (CryPhase - 1) / Add; Tone -= T * T + T + T + 1; }
+				Tone = Mix(Tone, std::sin(2 * Pi * CryPhase), P.CryPure) * CrySwing;
+				const float Rise = std::max(P.CryAttackMs * 0.001f * Rate, 1.f);
+				const float Fall = std::max(0.22f * CryAll, 0.012f * Rate);
+				const float Height = Step01(CryAt, 0, Rise) * Step01(CryAll - CryAt, 0, Fall) * (1 - 0.5f * P.CryShake[1] + 0.5f * Shake);
+				Source = Height * Mix(Tone, White * 1.4f, P.CryBreath);
+				if (CryAt >= CryAll)
+				{
+					--CriesLeft;
+					++CryIndex;
+					CryAt = 0;
+					CryPause = P.CryGapMs * 0.001f * Random.Between(0.8f, 1.2f) * Rate;
+				}
+			}
+			const float Mouth = 1.5f * Formant[0].Run(Source) + 1.1f * Formant[1].Run(Source) + 0.7f * Formant[2].Run(Source);
+			return Mix(Mouth + 0.12f * Source, Source, P.CryPure * 0.8f);
+		}
+
 		FShotParams P;
 		float Rate;
 		FRandom Random;
@@ -151,5 +231,8 @@ namespace HoamatDsp
 		float BitChance = 0, BitFade = 0, BitWait = 0, BitWeight = 1;
 		FRing BitRing[MaxBits];
 		float BitHit[MaxBits] = {};
+		FBiquad Formant[3];
+		int32_t CriesLeft = 0, CryIndex = 0;
+		float CryTone = 1, CryPitch = 1, CryAt = 0, CryAll = 1, CryPause = 0, CryPhase = 0, CryJitter = 1, CrySwing = 1;
 	};
 }

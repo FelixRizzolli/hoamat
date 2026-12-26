@@ -25,6 +25,8 @@ class Line:
         self.p, self.y = p[:, [0, 2]], p[:, 1]
         self.s = np.r_[0, np.cumsum(np.hypot(*np.diff(self.p, axis=0).T))]
         self.hw, self.length = self.width / 2, float(self.s[-1])
+        self.survey = o.get('survey')       # a measured road has its true width at every point
+        self.half = np.array(o['widths'], float)[keep] / 2 if 'widths' in o else None
 
     def at(self, s):
         """Position, direction and road height at a distance along the line."""
@@ -34,10 +36,13 @@ class Line:
         d = (self.p[i + 1] - self.p[i]) / (self.s[i + 1] - self.s[i])
         return self.p[i] * (1 - t) + self.p[i + 1] * t, d, float(self.y[i] * (1 - t) + self.y[i + 1] * t)
 
+    def half_at(self, s):
+        return self.hw if self.half is None else np.interp(s, self.s, self.half)
+
     def beside(self, s, side, offset):
         """Point beside the road: side +1 is right of the line direction, offset counts from the edge."""
         p, d, _ = self.at(s)
-        return p + right(d) * side * (self.hw + offset)
+        return p + right(d) * side * (self.half_at(s) + offset)
 
 
 class World:
@@ -71,7 +76,7 @@ class World:
         for i, l in enumerate(self.lines):
             s = np.linspace(0, l.length, max(2, int(l.length / .5) + 2))
             pts.append(np.c_[np.interp(s, l.s, l.p[:, 0]), np.interp(s, l.s, l.p[:, 1])])
-            hw.append(np.full(len(s), l.hw))
+            hw.append(np.full(len(s), l.half_at(s)))
             hs.append(np.interp(s, l.s, l.y))
             own.append(np.full(len(s), i))
             edge.append(np.minimum(s, l.length - s))

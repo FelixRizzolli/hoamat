@@ -183,4 +183,6 @@ private:
 	FHoamatRadioState State;
 	FHoamatRadioWorld World;
 	TWeakObjectPtr<AActor> LastPawn;
+	bool bHasSound = false;
+	double LookAgain = 0;
 };

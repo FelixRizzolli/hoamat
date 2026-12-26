@@ -1,0 +1,17 @@
+{
+ "Asphalt": {"dry": 1.0, "wet": 0.72, "slide": 0.8, "materials": ["Asphalt", "Road"]},
+ "Concrete": {"dry": 0.98, "wet": 0.74, "slide": 0.8, "materials": ["Concrete", "Pavement", "Kerb"]},
+ "Setts": {"dry": 0.85, "wet": 0.52, "slide": 0.78, "slip": 1.1, "rolling": 0.005, "materials": ["Sett", "Cobble", "Paving", "Porphyr"]},
+ "Gravel": {"dry": 0.62, "wet": 0.58, "slide": 0.92, "slip": 2.2, "rolling": 0.02, "loose": true, "materials": ["Gravel", "Ballast", "Shoulder", "Path"]},
+ "Dirt": {"dry": 0.66, "wet": 0.42, "slide": 0.88, "slip": 1.8, "rolling": 0.025, "loose": true, "materials": ["Dirt", "Soil", "Earth", "Field"]},
+ "Mud": {"dry": 0.42, "wet": 0.32, "slide": 0.88, "slip": 2.4, "rolling": 0.09, "loose": true, "materials": ["Mud"]},
+ "Grass": {"dry": 0.52, "wet": 0.32, "slide": 0.84, "slip": 1.8, "rolling": 0.045, "loose": true, "materials": ["Grass", "Terrain", "Meadow", "Landscape"]},
+ "Forest": {"dry": 0.5, "wet": 0.36, "slide": 0.88, "slip": 2.0, "rolling": 0.05, "loose": true, "materials": ["Forest", "Leaves"]},
+ "Rock": {"dry": 0.88, "wet": 0.6, "slide": 0.8, "slip": 1.1, "rolling": 0.01, "materials": ["Rock", "Cliff", "Stone"]},
+ "Sand": {"dry": 0.5, "wet": 0.55, "slide": 0.95, "slip": 2.5, "rolling": 0.1, "loose": true, "materials": ["Sand"]},
+ "Snow": {"dry": 0.28, "wet": 0.22, "slide": 0.85, "slip": 2.2, "rolling": 0.025, "loose": true, "materials": ["Snow"]},
+ "Ice": {"dry": 0.11, "wet": 0.07, "slide": 0.72, "slip": 0.7, "materials": ["Ice", "Icy"]},
+ "Water": {"dry": 0.3, "wet": 0.3, "slide": 0.8, "rolling": 0.35, "materials": ["Water", "River"]},
+ "Wood": {"dry": 0.8, "wet": 0.4, "slide": 0.75, "materials": ["Wood", "Plank"]},
+ "Metal": {"dry": 0.7, "wet": 0.35, "slide": 0.72, "materials": ["Metal", "Steel", "Rail", "Grate"]}
+}

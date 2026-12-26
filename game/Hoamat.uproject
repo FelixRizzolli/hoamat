@@ -40,6 +40,11 @@
 			"LoadingPhase": "Default"
 		},
 		{
+			"Name": "HoamatPeople",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
 			"Name": "HoamatPlayer",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
@@ -56,6 +61,11 @@
 		},
 		{
 			"Name": "HoamatTogether",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		},
+		{
+			"Name": "HoamatSky",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"
 		},

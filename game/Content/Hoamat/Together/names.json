@@ -1,0 +1,11 @@
+{
+	"_": "vehicles: name of the data asset without DA_ -> name in the tasks and the people data",
+	"vehicles": {
+		"Golf": "golf_gti", "Golf2": "golf2", "CityCar": "fiat500", "Fendt": "fendt", "Audi": "audi_rs6",
+		"Ape": "ape50", "Ape50": "ape50", "Vespa": "vespa", "Fiat500": "fiat500", "Fiat126": "fiat126", "Panda": "panda_4x4",
+		"T3": "vw_t3_syncro", "Haflinger": "haflinger", "PuchG": "puch_g", "Suzuki": "suzuki_sj", "Samurai": "suzuki_sj", "Delta": "delta_integrale", "Skyline": "skyline_r33",
+		"Niva": "niva"
+	},
+	"instead": { "ape50": "CityCar", "panda_4x4": "CityCar", "vespa": "CityCar", "vw_t3_syncro": "Golf", "haflinger": "Fendt", "suzuki_sj": "Golf", "puch_g": "Golf",
+		"delta_integrale": "Golf", "skyline_r33": "Golf", "golf2": "Golf", "fiat126": "CityCar", "audi_rs6": "Golf" }
+}

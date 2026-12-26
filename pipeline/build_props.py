@@ -2,15 +2,18 @@
 
     python pipeline/build_props.py        after build_area.py, writes build/<area>/props/
 
+Takes the same names and --plain and --rock as build_area.py. Measured roads bring their own guard rails (measured_props.py).
+
 Output: meshes/*.glb, textures/*.png and placement.json for game/Content/Python/import_props.py.
 """
 import collections
 import json
 import os
 import shutil
+import sys
 import numpy as np
 import shapely
-from build_area import BUILD, HERE
+from build_area import BUILD, HERE, chosen
 from lamps import LAMPS, MATERIALS
 import prop_models
 import prop_signs
@@ -122,14 +125,20 @@ def check_walls(world, placer, depths):
     return report
 
 
-def build(area, cfg):
+def build(area, cfg, survey=None):
     source = f"{BUILD}/{area['id']}"
     out = source + '/props'
     shutil.rmtree(out, ignore_errors=True)
     os.makedirs(out + '/meshes')
     os.makedirs(out + '/textures')
-    world = World(source, cfg)
-    placer = Placer(world)
+    if survey:
+        import measured_props
+        survey.rock = survey.rock or survey.leave_rock
+        world = measured_props.World(source, cfg, survey)
+        placer = measured_props.Placer(world, survey)
+    else:
+        world = World(source, cfg)
+        placer = Placer(world)
     entrances = placer.run()
     built = models(cfg['wall']['depths'])
     built.update(sign_meshes(placer.signs, cfg, out + '/textures'))
@@ -151,7 +160,7 @@ def build(area, cfg):
         t = f"{int((light[1] - area['x0']) // tile):02d}_{int((light[3] - area['z0']) // tile):02d}"
         lights[t].append(light)
     counts = {names[k]: len(v) for k, v in sorted(placer.items.items())}
-    report = check(world, placer)
+    report = (measured_props.check if survey else check)(world, placer)
     report['walls'] = check_walls(world, placer, cfg['wall']['depths'])
     report['railKm'] = {k: round(v / 1000, 1) for k, v in sorted(placer.rail_length.items())}
     print('guard rail km per class:', report['railKm'], 'total', round(sum(placer.rail_length.values()) / 1000, 1))
@@ -162,6 +171,8 @@ def build(area, cfg):
                        lamp={k: cfg['lamp'][k] for k in ('drawDistance', 'nightAtImport', 'colour')},
                        lightKinds=[light for key in LAMPS for light in LAMPS[key].lights], materials=MATERIALS,
                        collision={names[k]: LAMPS[k].collision for k in LAMPS if k in names}, wallDepths=cfg['wall']['depths'], report=report), f, separators=(',', ':'))
+    if survey:
+        measured_props.write_barriers(out, placer, area, tile, names)
     print('counts:', counts)
     print('instances', sum(counts.values()), 'tiles', len(instances), 'lights', len(placer.lights),
           'junctions', len(world.junctions), 'hairpins', len(placer.found_hairpins), 'town signs', dict(entrances))
@@ -170,5 +181,5 @@ def build(area, cfg):
 
 if __name__ == '__main__':
     settings = json.load(open(HERE + '/props.json', encoding='utf-8'))
-    for a in json.load(open(HERE + '/areas.json')):
-        build(a, settings)
+    for a, survey, _ in chosen(sys.argv[1:]):
+        build(a, settings, survey)

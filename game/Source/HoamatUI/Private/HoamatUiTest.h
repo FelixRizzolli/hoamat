@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
 #include "UObject/StrongObjectPtr.h"
+#include "HoamatUiTest.generated.h"
 
 class SHoamatUiRoot;
 class SWidget;
@@ -10,6 +11,19 @@ class UHoamatSaveSubsystem;
 class UHoamatSettingsSubsystem;
 class UHoamatUiSubsystem;
 class UHoamatVehicleCatalog;
+
+/** Notes which job the notebook reports */
+UCLASS()
+class UHoamatUiTestListener : public UObject
+{
+	GENERATED_BODY()
+
+public:
+	FName Task;
+
+	UFUNCTION()
+	void OnTask(FName Picked) { Task = Picked; }
+};
 
 /**
  * Uses the interface like a player, with real keys, buttons, sticks and clicks, and quits. See tools\test-ui.ps1.
@@ -49,6 +63,7 @@ private:
 	FVector2D Cursor = FVector2D(10, 10);
 	TSet<FString> Overflowing;
 	TStrongObjectPtr<UHoamatVehicleCatalog> Vehicles;
+	TStrongObjectPtr<UHoamatUiTestListener> Listener;
 	int32 Vehicle = 0;
 	bool bDriving = true;
 	FVector Place = FVector::ZeroVector;

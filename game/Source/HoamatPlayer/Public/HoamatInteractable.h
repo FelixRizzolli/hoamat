@@ -71,6 +71,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Use")
 	FText Subject;
 
+	/** What the key does, instead of the word of the kind */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Use")
+	FText Verb;
+
+	/** Seconds to hold the key, instead of those of the kind; below 0 the kind says it */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Use")
+	float HoldSeconds = -1;
+
 	/** Text of a sign */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Use")
 	FText Reading;
@@ -98,6 +106,7 @@ public:
 	const FHoamatUseKind& GetKind() const;
 	FVector GetPoint() const { return GetComponentTransform().TransformPosition(Point); }
 	FText GetVerb() const;
+	float GetHoldSeconds() const { return HoldSeconds >= 0 ? HoldSeconds : GetKind().HoldSeconds; }
 
 	/** Does what the kind says and tells OnUsed */
 	void Use(AHoamatPerson& By);

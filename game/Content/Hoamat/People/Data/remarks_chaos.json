@@ -1,0 +1,1903 @@
+{
+ "version": 1,
+ "_made_by": "tools/build.py from src/, do not edit",
+ "remarks": [
+  {
+   "id": "pass_chaos_18",
+   "event": "pass",
+   "when": {
+    "remembers": {
+     "what": "ape_stolen",
+     "days": 7
+    }
+   },
+   "priority": 5,
+   "cooldown": 30,
+   "texts": [
+    {
+     "de": "Die Ape! Meine Ape! Mit den Kartoffeln!",
+     "it": "L'Ape! La mia Ape! Con le patate!",
+     "en": "My Ape! My Ape! With the potatoes in!",
+     "dialect": "Di Ape! Mei Ape! Mit di Erdäpfl!"
+    },
+    {
+     "de": "Dieb! Der dritte Gang klemmt!",
+     "it": "Al ladro! La terza si incastra!",
+     "en": "Thief! Third gear sticks!",
+     "dialect": "Diab! Der dritte Gong klemmp!"
+    },
+    {
+     "de": "Bring sie zurück, bevor der Diesel … ach, Benzin!",
+     "it": "Riportala! E col pieno!",
+     "en": "Bring it back! And fill it up!",
+     "dialect": "Bring sie zrugg! Und tonk sie voll!"
+    },
+    {
+     "de": "Wer stiehlt denn bitte eine Ape?",
+     "it": "Ma chi ruba un'Ape, scusa?",
+     "en": "Who on earth steals an Ape?",
+     "dialect": "Wer stiehlt nor bitte a Ape?"
+    },
+    {
+     "de": "Lauft ihm nach! Er fährt ja nur dreißig!",
+     "it": "Inseguitelo! Tanto fa i trenta!",
+     "en": "Chase him! It only does thirty!",
+     "dialect": "Laft's ihm noch! Er fohrt jo lei dreißig!"
+    },
+    {
+     "de": "Meine Jause liegt da noch drin!",
+     "it": "Dentro c'è ancora la mia merenda!",
+     "en": "My lunch is still in there!",
+     "dialect": "Mei Marende isch no drin!"
+    },
+    {
+     "de": "Mein Traktor! Der hat noch nie jemanden gestohlen!",
+     "it": "Il mio trattore! Il trattore non si ruba!",
+     "en": "My tractor! You don't steal tractors!",
+     "dialect": "Mei Traktor! In Traktor stiehlt man net!"
+    },
+    {
+     "de": "Der kommt nicht weit. Der Tank ist leer.",
+     "it": "Non va lontano. Il serbatoio è vuoto.",
+     "en": "Won't get far. The tank's empty.",
+     "dialect": "Weit kimmp er net. Der Tank isch laar."
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "vehicle_stolen",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pass_chaos_19",
+   "event": "pass",
+   "when": {
+    "remembers": {
+     "what": "ape_stolen",
+     "days": 7
+    }
+   },
+   "priority": 5,
+   "cooldown": 30,
+   "texts": [
+    {
+     "de": "Al ladro! Meine Vespa, mein halbes Leben!",
+     "it": "Al ladro! La mia Vespa, la mia gioventù!",
+     "en": "Stop, thief! My Vespa, my youth!",
+     "dialect": "Al ladro! Mei Vespa, mei holbs Lebn!"
+    },
+    {
+     "de": "Lass wenigstens den Kindersitz da!",
+     "it": "Lascia almeno il seggiolino!",
+     "en": "At least leave the child seat!",
+     "dialect": "Loss wianigschtns in Kindersitz do!"
+    },
+    {
+     "de": "Fahr nicht so hoch! Zweiter! ZWEITER!",
+     "it": "Non tirarla così! Seconda! SECONDA!",
+     "en": "Don't rev it like that! Second! SECOND!",
+     "dialect": "Fohr net asou hoach! In Zwoatn! IN ZWOATN!"
+    },
+    {
+     "de": "Der Schlüssel steckte. Meine Schuld. Haltet ihn!",
+     "it": "C'erano dentro le chiavi. Fermatelo lo stesso!",
+     "en": "The key was in it. My fault. Stop him anyway!",
+     "dialect": "Der Schlissl isch gsteckt. Hebt's ihn au!"
+    }
+   ],
+   "_first_language": "it",
+   "_chaos": "vehicle_stolen",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "reckless_chaos_06",
+   "event": "reckless",
+   "when": {
+    "place": [
+     "vineyard"
+    ]
+   },
+   "priority": 2,
+   "cooldown": 10,
+   "gesture": "angry",
+   "texts": [
+    {
+     "de": "Raus aus den Reben!",
+     "it": "Fuori dalle viti!",
+     "en": "Get out of the vines!",
+     "dialect": "Außer aus di Rebn!"
+    },
+    {
+     "de": "Das ist eine Zeile und keine Fahrbahn!",
+     "it": "È un filare, non una strada!",
+     "en": "That's a row of vines, not a road!",
+     "dialect": "Sell isch a Zeil und koa Stroß!"
+    },
+    {
+     "de": "Dreißig Jahre alt, der Stock! Und jetzt Zahnstocher!",
+     "it": "Trent'anni quella vite! Adesso è stuzzicadenti!",
+     "en": "Thirty years old, that vine! Now toothpicks!",
+     "dialect": "Dreißig Johr olt, der Stock! Iaz Zohnstocher!"
+    },
+    {
+     "de": "Jetzt hast du die Trauben schon gepresst. Bravo.",
+     "it": "Bravo, l'uva l'hai già pigiata.",
+     "en": "Well done, you've pressed the grapes already.",
+     "dialect": "Iaz hosch di Weimer schun gepresst. Bravo."
+    },
+    {
+     "de": "Der Draht! Der ganze Draht!",
+     "it": "Il filo! Tutto il filo!",
+     "en": "The wire! All that wire!",
+     "dialect": "Der Droht! Der gonze Droht!"
+    },
+    {
+     "de": "Hagel wäre mir lieber gewesen!",
+     "it": "Preferivo la grandine!",
+     "en": "I'd rather have had hail!",
+     "dialect": "Der Hogl war mer liaber gwesn!"
+    },
+    {
+     "de": "Du Rebenschreck! Du Pfostenfresser!",
+     "it": "Terrore delle viti! Mangiapali!",
+     "en": "You vine-wrecker! You post-eater!",
+     "dialect": "Du Rebnschreck! Du Steckenfresser!"
+    },
+    {
+     "de": "Und wer bindet das jetzt alles auf?",
+     "it": "E adesso chi lega tutto di nuovo?",
+     "en": "And who's going to tie all that up now?",
+     "dialect": "Und wer bindet sell iaz olls au?"
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "vines_broken",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "reckless_chaos_07",
+   "event": "reckless",
+   "when": {
+    "place": [
+     "orchard"
+    ]
+   },
+   "priority": 2,
+   "cooldown": 10,
+   "gesture": "angry",
+   "texts": [
+    {
+     "de": "Der Baum hat angehalten. Du nicht.",
+     "it": "L'albero era fermo. Tu no.",
+     "en": "The tree was standing still. You weren't.",
+     "dialect": "Der Bam isch stiangebliebn. Du net."
+    },
+    {
+     "de": "Ernten macht man mit der Hand!",
+     "it": "Le mele si raccolgono a mano!",
+     "en": "You pick apples by hand!",
+     "dialect": "Klaubm tuat man mit der Hond!"
+    },
+    {
+     "de": "So viel Fallobst hatten wir noch nie.",
+     "it": "Mai viste tante mele per terra.",
+     "en": "We've never had so many windfalls.",
+     "dialect": "Asou viel Follobst hobn mir no nia ghobt."
+    },
+    {
+     "de": "Das wird ein sehr teurer Strudel!",
+     "it": "Sarà uno strudel carissimo!",
+     "en": "That's going to be one expensive strudel!",
+     "dialect": "Sell werd a gonz a tuirer Strudl!"
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "trees_broken",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pass_chaos_20",
+   "event": "pass",
+   "when": {
+    "remembers": {
+     "what": "bench_broken",
+     "days": 2
+    }
+   },
+   "priority": 5,
+   "cooldown": 30,
+   "texts": [
+    {
+     "de": "Die Bank! Darauf hab ich mich verlobt!",
+     "it": "La panchina! Ci ho fatto la promessa!",
+     "en": "The bench! I got engaged on that!",
+     "dialect": "Di Bonk! Do drau hon i mi verlobt!"
+    },
+    {
+     "de": "Wo sitzen jetzt die, die alles wissen?",
+     "it": "E adesso dove si siede chi sa tutto?",
+     "en": "Where will the know-alls sit now?",
+     "dialect": "Wo hockn iaz sell, di olls wissn?"
+    },
+    {
+     "de": "Die war gerade frisch gestrichen.",
+     "it": "L'avevano appena verniciata.",
+     "en": "It had only just been painted.",
+     "dialect": "De isch grod frisch gstrichn gwesn."
+    },
+    {
+     "de": "Der Blumentrog auch? Was tut dir ein Geranium?",
+     "it": "Anche la fioriera? Che ti ha fatto un geranio?",
+     "en": "The flower trough as well? What did a geranium do?",
+     "dialect": "Der Bluamentrog a? Wos tuat dir a Bluam?"
+    },
+    {
+     "de": "Jetzt leuchtet die Laterne in den Bach.",
+     "it": "Adesso il lampione illumina il rio.",
+     "en": "Now the lamp's lighting up the stream.",
+     "dialect": "Iaz leichtet di Latern in Boch."
+    },
+    {
+     "de": "Das Schild sagt Halt. Sagte.",
+     "it": "Il cartello dice stop. Diceva.",
+     "en": "The sign says stop. Said.",
+     "dialect": "'s Schild sogt Holt. Hot gsogt."
+    },
+    {
+     "de": "Der Brunnen läuft jetzt in alle Richtungen.",
+     "it": "La fontana adesso va in tutte le direzioni.",
+     "en": "The fountain runs in all directions now.",
+     "dialect": "Der Brunnen rinnt iaz in olle Richtungen."
+    },
+    {
+     "de": "Dreihundert Jahre Mauer, drei Sekunden du.",
+     "it": "Trecento anni di muro, tre secondi di te.",
+     "en": "Three hundred years of wall, three seconds of you.",
+     "dialect": "Dreihundert Johr Mauer, drei Sekundn du."
+    },
+    {
+     "de": "Wer zahlt das? Wir. Immer wir.",
+     "it": "Chi paga? Noi. Sempre noi.",
+     "en": "Who pays for that? We do. Always.",
+     "dialect": "Wer zohlt sell? Mir. Olm mir."
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "street_furniture_broken",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pass_chaos_21",
+   "event": "pass",
+   "when": {
+    "remembers": {
+     "what": "bench_broken",
+     "days": 2
+    }
+   },
+   "priority": 5,
+   "cooldown": 30,
+   "texts": [
+    {
+     "de": "Meine Fensterbank! Mit den Kräutern!",
+     "it": "Il davanzale! Col basilico!",
+     "en": "My window sill! With the basil!",
+     "dialect": "Mei Fenschterbonk! Mit di Kräuter!"
+    },
+    {
+     "de": "Zum Glück war es nur der Parkautomat.",
+     "it": "Per fortuna era solo il parchimetro.",
+     "en": "Luckily it was only the parking meter.",
+     "dialect": "Zin Glick isch's lei der Parkautomat gwesn."
+    },
+    {
+     "de": "Der Marktstand! Der Käse rollt!",
+     "it": "Il banco del mercato! Il formaggio rotola!",
+     "en": "The market stall! The cheese is rolling!",
+     "dialect": "Der Marktstond! Der Kas kugelt dervun!"
+    },
+    {
+     "de": "Schau, eine Abkürzung durch die Bäckerei.",
+     "it": "Guarda, una scorciatoia dal fornaio.",
+     "en": "Look, a short cut through the bakery.",
+     "dialect": "Schaug, a Okirzung durch di Beckerei."
+    }
+   ],
+   "_first_language": "it",
+   "_chaos": "street_furniture_broken",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "crash_help_chaos_03",
+   "event": "crash_help",
+   "priority": 0,
+   "cooldown": 10,
+   "texts": [
+    {
+     "de": "Das war mal ein Auto.",
+     "it": "Quella una volta era una macchina.",
+     "en": "That used to be a car.",
+     "dialect": "Sell isch amol a Auto gwesn."
+    },
+    {
+     "de": "Es raucht. Es soll nicht rauchen.",
+     "it": "Fuma. Non dovrebbe fumare.",
+     "en": "It's smoking. It shouldn't be smoking.",
+     "dialect": "Es raucht. Sell soll's net."
+    },
+    {
+     "de": "Wo ist die Tür? Ah. Am Baum.",
+     "it": "Dov'è la portiera? Ah. Sull'albero.",
+     "en": "Where's the door? Ah. In the tree.",
+     "dialect": "Wo isch di Tir? Ah. Afn Bam."
+    },
+    {
+     "de": "Und jetzt rückwärts wieder raus?",
+     "it": "E adesso fuori in retromarcia?",
+     "en": "And now back out in reverse?",
+     "dialect": "Und iaz hintersche wieder außer?"
+    },
+    {
+     "de": "Der Renzo weint, wenn er das sieht.",
+     "it": "Renzo piange, se lo vede.",
+     "en": "Renzo will cry when he sees that.",
+     "dialect": "Der Renzo reart, wenn er sell segg."
+    },
+    {
+     "de": "Das Dorf hat jetzt einen Kreisverkehr. Aus Blech.",
+     "it": "Ora il paese ha una rotonda. Di lamiera.",
+     "en": "The village has a roundabout now. Made of tin.",
+     "dialect": "'s Dorf hot iaz an Kreisverkehr. Aus Blech."
+    },
+    {
+     "de": "Die Hupe geht noch. Leider.",
+     "it": "Il clacson funziona ancora. Purtroppo.",
+     "en": "The horn still works. Unfortunately.",
+     "dialect": "Di Hup geat no. Leider."
+    },
+    {
+     "de": "Bleib sitzen! Der Kuchen kommt gleich.",
+     "it": "Resta seduto! Arriva la torta.",
+     "en": "Stay sitting! Cake's on its way.",
+     "dialect": "Bleib hockn! Der Kuachn kimmp glei."
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "crash",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "crash_help_chaos_04",
+   "event": "crash_help",
+   "priority": 0,
+   "cooldown": 10,
+   "texts": [
+    {
+     "de": "Hoppla. Das war die Kurve.",
+     "it": "Ops. Quella era la curva.",
+     "en": "Whoops. That was the bend.",
+     "dialect": "Hoppala. Sell isch di Kurv gwesn."
+    },
+    {
+     "de": "Gestern ein Fiat, heute eine Ziehharmonika.",
+     "it": "Ieri una Fiat, oggi una fisarmonica.",
+     "en": "A Fiat yesterday, an accordion today.",
+     "dialect": "Geschtern a Fiat, heit a Ziachorgl."
+    },
+    {
+     "de": "Kein Problem, das lackieren wir. Alles.",
+     "it": "Nessun problema, la verniciamo. Tutta.",
+     "en": "No problem, we'll respray it. All of it.",
+     "dialect": "Koa Problem, sell lackier mer. Olls."
+    }
+   ],
+   "_first_language": "it",
+   "_chaos": "crash",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "reckless_chaos_08",
+   "event": "reckless",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "angry",
+   "texts": [
+    {
+     "de": "Vai, vai! Nein, ich meine: Halt!",
+     "it": "Vai, vai! Cioè, no: fermati!",
+     "en": "Go, go! No, I mean: stop!",
+     "dialect": "Vai, vai! Na, i moan: Holt!"
+    },
+    {
+     "de": "Die Polizei ist hinter ihm. Weit hinter ihm.",
+     "it": "La polizia gli sta dietro. Molto dietro.",
+     "en": "The police are behind him. A long way behind.",
+     "dialect": "Di Polizei isch hinter ihm. Weit hinter ihm."
+    },
+    {
+     "de": "Drei Runden! Jetzt kommt er wieder!",
+     "it": "Tre giri! Eccolo che torna!",
+     "en": "Three laps! Here he comes again!",
+     "dialect": "Drei Rundn! Iaz kimmp er wieder!"
+    },
+    {
+     "de": "Er ist links! Nein, ihr Links!",
+     "it": "È andato a sinistra! No, la vostra sinistra!",
+     "en": "He went left! No, your left!",
+     "dialect": "Er isch links ummi! Na, enker Links!"
+    }
+   ],
+   "_first_language": "it",
+   "_chaos": "chase",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "reckless_chaos_09",
+   "event": "reckless",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "angry",
+   "texts": [
+    {
+     "de": "Schau, Blaulicht! Und keiner grüßt.",
+     "it": "Guarda, i lampeggianti! E nessuno saluta.",
+     "en": "Look, blue lights! And nobody waves.",
+     "dialect": "Schaug, Blauliacht! Und koaner griaßt."
+    },
+    {
+     "de": "Fahrt ihm nicht nach, wartet an der Kreuzung!",
+     "it": "Non inseguitelo, aspettatelo all'incrocio!",
+     "en": "Don't follow him, wait at the junction!",
+     "dialect": "Net nochfohrn, ban Kreiz wortn!"
+    },
+    {
+     "de": "Mit dem Traktor! Er flieht mit dem Traktor!",
+     "it": "Col trattore! Scappa col trattore!",
+     "en": "On a tractor! He's fleeing on a tractor!",
+     "dialect": "Mitn Traktor! Er haut mitn Traktor o!"
+    },
+    {
+     "de": "Endlich ist auf dem Platz was los.",
+     "it": "Finalmente in piazza succede qualcosa.",
+     "en": "Finally something's happening on the square.",
+     "dialect": "Endlich isch afn Plotz amol eppes los."
+    },
+    {
+     "de": "Zehn Euro auf die Ape!",
+     "it": "Dieci euro sull'Ape!",
+     "en": "Ten euros on the Ape!",
+     "dialect": "Zehn Euro af di Ape!"
+    },
+    {
+     "de": "Der kennt den Feldweg nicht. Sackgasse.",
+     "it": "Non conosce la stradina. È senza uscita.",
+     "en": "He doesn't know that track. Dead end.",
+     "dialect": "Der kennt in Feldweg net. Sockgoss."
+    },
+    {
+     "de": "Macht die Hennen rein, sie kommen zurück!",
+     "it": "Dentro le galline, stanno tornando!",
+     "en": "Get the hens in, they're coming back!",
+     "dialect": "Tiat's di Hennen eini, sie kemmen zrugg!"
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "chase",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "reckless_chaos_10",
+   "event": "reckless",
+   "who": {
+    "job": [
+     "police"
+    ]
+   },
+   "priority": 2,
+   "cooldown": 10,
+   "gesture": "angry",
+   "texts": [
+    {
+     "de": "Halten Sie an! Bitte! Ich habe Knieprobleme!",
+     "it": "Si fermi! Per favore! Ho male al ginocchio!",
+     "en": "Stop! Please! I've got a bad knee!",
+     "dialect": "Holtn Sie un! Bitte! I hon's in Knia!"
+    },
+    {
+     "de": "Rechts ran! Das andere Rechts!",
+     "it": "Accosti a destra! L'altra destra!",
+     "en": "Pull over to the right! The other right!",
+     "dialect": "Rechts zuachi! Es ondre Rechts!"
+    },
+    {
+     "de": "Führerschein, Fahrzeugschein, Erklärung.",
+     "it": "Patente, libretto e una spiegazione.",
+     "en": "Licence, registration and an explanation.",
+     "dialect": "Patent, Biachl, und a Erklärung."
+    },
+    {
+     "de": "Das waren vier Übertretungen in einem Satz.",
+     "it": "Quattro infrazioni in una frase sola.",
+     "en": "That was four offences in one sentence.",
+     "dialect": "Sell sein vier Ibertretungen af oanmol gwesn."
+    },
+    {
+     "de": "Verstärkung! Und bringt Kaffee mit!",
+     "it": "Rinforzi! E portate il caffè!",
+     "en": "Backup! And bring coffee!",
+     "dialect": "Verstärkung! Und bringt's an Kaffee mit!"
+    },
+    {
+     "de": "Ich habe Ihre Nummer. Und Ihre Mutter auch.",
+     "it": "Ho la sua targa. E il numero di sua madre.",
+     "en": "I've got your number. And your mother's.",
+     "dialect": "I hon Ihre Nummer. Und di fa der Mamma a."
+    },
+    {
+     "de": "Dieser Brunnen ist kein Parkplatz.",
+     "it": "Questa fontana non è un parcheggio.",
+     "en": "This fountain is not a parking space.",
+     "dialect": "Der Brunnen isch koa Parkplotz."
+    },
+    {
+     "de": "Steigen Sie langsam vom Traktor.",
+     "it": "Scenda lentamente dal trattore.",
+     "en": "Step slowly away from the tractor.",
+     "dialect": "Steign Sie longsam fan Traktor oer."
+    },
+    {
+     "de": "Und das schreibe ich in zwei Sprachen!",
+     "it": "E questo lo verbalizzo in due lingue!",
+     "en": "And I'm writing this up in two languages!",
+     "dialect": "Und sell schreib i af zwoa Sprochn au!"
+    }
+   ],
+   "_first_language": "it",
+   "_chaos": "police_shout",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pass_chaos_22",
+   "event": "pass",
+   "who": {
+    "job": [
+     "police"
+    ]
+   },
+   "priority": 2,
+   "cooldown": 30,
+   "texts": [
+    {
+     "de": "Eben war er noch da. Mit Ziege.",
+     "it": "Era qui un attimo fa. Con una capra.",
+     "en": "He was here a second ago. With a goat.",
+     "dialect": "Grod isch er no do gwesn. Mit a Goaß."
+    },
+    {
+     "de": "Ein Heuhaufen, der hustet. Interessant.",
+     "it": "Un pagliaio che tossisce. Interessante.",
+     "en": "A haystack that coughs. Interesting.",
+     "dialect": "A Heihaufn, der huaschtet. Interessant."
+    },
+    {
+     "de": "Niemand hat etwas gesehen. Alle grinsen.",
+     "it": "Nessuno ha visto niente. Tutti ridacchiano.",
+     "en": "Nobody saw anything. Everyone's grinning.",
+     "dialect": "Koaner hot eppes gsegn. Olle grinsn."
+    },
+    {
+     "de": "Noch fünf Minuten, dann ist Papierkram.",
+     "it": "Ancora cinque minuti, poi scartoffie.",
+     "en": "Five more minutes, then paperwork.",
+     "dialect": "No finf Minutn, nor isch Popierkrom."
+    }
+   ],
+   "_first_language": "it",
+   "_chaos": "police_search",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "work_chaos_18",
+   "event": "work",
+   "who": {
+    "any": [
+     {
+      "job": [
+       "firefighter"
+      ]
+     },
+     {
+      "person": [
+       "matthias_plattner",
+       "guenther_weger",
+       "anton_obexer",
+       "fabian_kuen"
+      ]
+     }
+    ]
+   },
+   "priority": 2,
+   "cooldown": 10,
+   "texts": [
+    {
+     "de": "Wasser marsch! … Marsch! … Dreht ihn auf!",
+     "it": "Acqua! … Acqua! … Aprite!",
+     "en": "Water on! … On! … Turn it on!",
+     "dialect": "Wosser marsch! … Marsch! … Draht's au!"
+    },
+    {
+     "de": "Zurück! Das ist keine Grillstelle!",
+     "it": "Indietro! Non è una grigliata!",
+     "en": "Get back! This isn't a barbecue!",
+     "dialect": "Zrugg! Sell isch koa Grillfescht!"
+    },
+    {
+     "de": "Schlauch gerade, nicht auf den Pfarrer!",
+     "it": "Dritto col tubo, non sul parroco!",
+     "en": "Straight with the hose, not at the priest!",
+     "dialect": "Schlauch grod, net afn Pforrer!"
+    },
+    {
+     "de": "Zuerst das Haus, dann das Auto, dann du.",
+     "it": "Prima la casa, poi la macchina, poi tu.",
+     "en": "House first, then the car, then you.",
+     "dialect": "Z'erscht 's Haus, nor 's Auto, nor du."
+    },
+    {
+     "de": "Wer hat im Weinberg gezündelt?",
+     "it": "Chi ha giocato col fuoco nella vigna?",
+     "en": "Who's been playing with fire in the vineyard?",
+     "dialect": "Wer hot in Weinberg gezindlt?"
+    },
+    {
+     "de": "Alle da? Einer fehlt. Der zahlt die Runde.",
+     "it": "Tutti presenti? Manca uno. Paga lui il giro.",
+     "en": "Everyone here? One's missing. He's paying.",
+     "dialect": "Olle do? Oaner fahlt. Der zohlt di Rund."
+    },
+    {
+     "de": "Glut aus, Helm ab, Suppe an.",
+     "it": "Brace spenta, via il casco, su la minestra.",
+     "en": "Embers out, helmet off, soup on.",
+     "dialect": "Gluat aus, Helm o, Supp un."
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "fire",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "flee_chaos_03",
+   "event": "flee",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "scared",
+   "texts": [
+    {
+     "de": "Es brennt! Holt den Günther!",
+     "it": "Va a fuoco! Chiamate Günther!",
+     "en": "Fire! Get Günther!",
+     "dialect": "Es brennt! Holt's in Günther!"
+    },
+    {
+     "de": "Nicht löschen mit Schnaps!",
+     "it": "Non spegnetelo con la grappa!",
+     "en": "Don't put it out with schnapps!",
+     "dialect": "Net mitn Schnops leschn!"
+    },
+    {
+     "de": "Rettet das Fass! Dann das Klavier!",
+     "it": "Salvate la botte! Poi il pianoforte!",
+     "en": "Save the barrel! Then the piano!",
+     "dialect": "Rettet's es Foss! Nor 's Klavier!"
+    },
+    {
+     "de": "Fenster zu, Vieh raus, Oma raus!",
+     "it": "Chiudi le finestre, fuori le bestie e la nonna!",
+     "en": "Windows shut, animals out, Gran out!",
+     "dialect": "Fenschter zua, Viech außi, Oma außi!"
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "fire",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "reckless_chaos_11",
+   "event": "reckless",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "angry",
+   "texts": [
+    {
+     "de": "Porca miseria!",
+     "it": "Porca miseria!",
+     "en": "Blast it!",
+     "dialect": "Porca miseria!"
+    },
+    {
+     "de": "Mannaggia a te und deiner Kupplung!",
+     "it": "Mannaggia a te e alla tua frizione!",
+     "en": "Curse you and your clutch!",
+     "dialect": "Mannaggia a te und deiner Kupplung!"
+    },
+    {
+     "de": "Du Bremsklotz! Du Hupkonzert!",
+     "it": "Pezzo di freno a mano! Clacson ambulante!",
+     "en": "You brake block! You walking horn!",
+     "dialect": "Du Bremsklotz! Du Hupkonzert!"
+    },
+    {
+     "de": "Per la miseria, meine Tomaten!",
+     "it": "Per la miseria, i miei pomodori!",
+     "en": "For pity's sake, my tomatoes!",
+     "dialect": "Per la miseria, meine Tomatn!"
+    },
+    {
+     "de": "Möge dein Navi nur noch nach Verona wollen!",
+     "it": "Che il navigatore ti porti sempre a Verona!",
+     "en": "May your satnav only ever want Verona!",
+     "dialect": "Dei Navi soll lei mehr af Verona welln!"
+    },
+    {
+     "de": "Porca paletta, schon wieder du!",
+     "it": "Porca paletta, ancora tu!",
+     "en": "Oh, for crying out loud, you again!",
+     "dialect": "Porca paletta, schun wieder du!"
+    },
+    {
+     "de": "Dass dir die Nudeln verkochen! Jeden Tag!",
+     "it": "Che ti scuocia la pasta! Ogni giorno!",
+     "en": "May your pasta overcook! Every day!",
+     "dialect": "Dass dir di Nudl verkochn! Olle Tog!"
+    }
+   ],
+   "_first_language": "it",
+   "_chaos": "curse",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "reckless_chaos_12",
+   "event": "reckless",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "angry",
+   "texts": [
+    {
+     "de": "Du Hennenhirn!",
+     "it": "Cervello di gallina!",
+     "en": "You hen-brain!",
+     "dialect": "Du Hennenhirn!"
+    },
+    {
+     "de": "Himmel, Arsch und Zwirn!",
+     "it": "Ma porca di quella miseria!",
+     "en": "Hell's bells and buckets!",
+     "dialect": "Himml, Orsch und Zwirn!"
+    },
+    {
+     "de": "Du Lapp! Du doppelter!",
+     "it": "Scemo! Scemo al quadrato!",
+     "en": "You fool! You double fool!",
+     "dialect": "Du Lapp! Du doppelter!"
+    },
+    {
+     "de": "Du Zwetschgenknödel ohne Zwetschge!",
+     "it": "Canederlo alle prugne senza prugna!",
+     "en": "You plum dumpling without a plum!",
+     "dialect": "Du Zwetschgnknedl ohne Zwetschg!"
+    },
+    {
+     "de": "Dir hat wohl die Ziege den Führerschein gemacht!",
+     "it": "A te la patente l'ha fatta la capra!",
+     "en": "Did a goat sit your driving test?",
+     "dialect": "Dir hot woll di Goaß di Patent gmocht!"
+    },
+    {
+     "de": "Blöder als ein Zaunpfahl, und der steht wenigstens!",
+     "it": "Più tonto di un palo, e quello almeno sta su!",
+     "en": "Dafter than a fence post, and at least that stands!",
+     "dialect": "Bleder wia a Zaunsteckn, und der steat!"
+    },
+    {
+     "de": "Dass dir der Speck ranzig wird!",
+     "it": "Che ti diventi rancido lo speck!",
+     "en": "May your speck go rancid!",
+     "dialect": "Dass dir der Speck ranzig werd!"
+    },
+    {
+     "de": "Dass dir der Traktor im Mai verreckt!",
+     "it": "Che ti si fermi il trattore a maggio!",
+     "en": "May your tractor die in May!",
+     "dialect": "Dass dir der Traktor in Mai verreckt!"
+    },
+    {
+     "de": "Du Güllefass auf Rädern!",
+     "it": "Botte di liquame su ruote!",
+     "en": "You slurry tank on wheels!",
+     "dialect": "Du Gillnfoss af Raadlen!"
+    },
+    {
+     "de": "Fahr doch in den Kompost, da gehörst du hin!",
+     "it": "Va' nel compost, è il tuo posto!",
+     "en": "Drive into the compost, that's where you belong!",
+     "dialect": "Fohr in Kompost, zem kheartsch hin!"
+    },
+    {
+     "de": "Du hast ja Most im Kopf!",
+     "it": "Hai il mosto nella testa!",
+     "en": "You've got must for brains!",
+     "dialect": "Du hosch jo Moscht in Schedl!"
+    },
+    {
+     "de": "Zum Kuckuck mit dir und deinem Auspuff!",
+     "it": "Al diavolo tu e la tua marmitta!",
+     "en": "To blazes with you and your exhaust!",
+     "dialect": "Zin Gugger mit dir und dein Auspuff!"
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "curse",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "near_miss_chaos_03",
+   "event": "near_miss",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "scared",
+   "texts": [
+    {
+     "de": "Blinder Maulwurf!",
+     "it": "Talpa cieca!",
+     "en": "Blind mole!",
+     "dialect": "Blinder Scher!"
+    },
+    {
+     "de": "Du Wildsau! Entschuldigung an die Wildsau!",
+     "it": "Cinghiale! Con tante scuse al cinghiale!",
+     "en": "You wild boar! With apologies to the boar!",
+     "dialect": "Du Wildsau! Tschuldig, Wildsau!"
+    },
+    {
+     "de": "Dich sollte man mit dem Mist ausfahren!",
+     "it": "Andresti sparso sul campo col letame!",
+     "en": "You ought to be spread with the muck!",
+     "dialect": "Di sollt man mitn Mischt ausfiahrn!"
+    },
+    {
+     "de": "Hast du Knödel auf den Augen?",
+     "it": "Hai i canederli sugli occhi?",
+     "en": "Have you got dumplings on your eyes?",
+     "dialect": "Hosch Knedl af di Augn?"
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "curse",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pass_chaos_23",
+   "event": "pass",
+   "when": {
+    "remembers": {
+     "what": "chase",
+     "days": 3
+    }
+   },
+   "priority": 5,
+   "cooldown": 30,
+   "texts": [
+    {
+     "de": "So viel war seit dem Hochwasser nicht los.",
+     "it": "Dall'alluvione non succedeva così tanto.",
+     "en": "There's not been this much fuss since the flood.",
+     "dialect": "Asou viel isch seit'n Hoachwosser net los gwesn."
+    },
+    {
+     "de": "Heute steht es sicher in der Zeitung.",
+     "it": "Oggi di sicuro è sul giornale.",
+     "en": "It's bound to be in the paper today.",
+     "dialect": "Heit steat's gwiss in der Zeitung."
+    },
+    {
+     "de": "Ich hab's gefilmt. Von hinten. Mit Finger.",
+     "it": "L'ho filmato. Da dietro. Col dito davanti.",
+     "en": "I filmed it. From behind. With my thumb.",
+     "dialect": "I hon's gfilmt. Fa hintn. Mitn Finger."
+    },
+    {
+     "de": "Die Hennen legen seither nicht.",
+     "it": "Da allora le galline non fanno uova.",
+     "en": "The hens haven't laid since.",
+     "dialect": "Di Hennen legn seitdem nimmer."
+    },
+    {
+     "de": "Und dann hat er noch freundlich gegrüßt!",
+     "it": "E poi ha pure salutato!",
+     "en": "And then he waved politely, too!",
+     "dialect": "Und nor hot er no fein griaßt!"
+    },
+    {
+     "de": "Aber fahren kann er. Leider.",
+     "it": "Però guidare sa guidare. Purtroppo.",
+     "en": "He can drive, though. Unfortunately.",
+     "dialect": "Ober fohrn konn er. Leider."
+    },
+    {
+     "de": "Kehr du links, ich kehr rechts.",
+     "it": "Tu scopa a sinistra, io a destra.",
+     "en": "You sweep left, I'll sweep right.",
+     "dialect": "Kehr du links, i kehr rechts."
+    },
+    {
+     "de": "Das wird eine schöne Rechnung.",
+     "it": "Sarà un bel conto.",
+     "en": "That'll be a handsome bill.",
+     "dialect": "Sell werd a schiane Rechnung."
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "after_chaos",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "pass_chaos_24",
+   "event": "pass",
+   "when": {
+    "remembers": {
+     "what": "chase",
+     "days": 3
+    }
+   },
+   "priority": 5,
+   "cooldown": 30,
+   "texts": [
+    {
+     "de": "Meine Wäsche hing an seinem Auspuff!",
+     "it": "I miei panni erano appesi alla sua marmitta!",
+     "en": "My washing was hanging off his exhaust!",
+     "dialect": "Mei Wäsch isch af sein Auspuff ghängt!"
+    },
+    {
+     "de": "Er hat den Balkon mitgenommen. Den Balkon!",
+     "it": "Si è portato via il balcone. Il balcone!",
+     "en": "He took the balcony with him. The balcony!",
+     "dialect": "In Balkon hot er mitgnummen. In Balkon!"
+    },
+    {
+     "de": "Wenigstens war es keine Sitzung.",
+     "it": "Almeno non era una riunione.",
+     "en": "At least it wasn't a meeting.",
+     "dialect": "Wianigschtns isch's koa Sitzung gwesn."
+    },
+    {
+     "de": "Einer hat gewettet. Auf die Mauer.",
+     "it": "Uno aveva scommesso. Sul muro.",
+     "en": "Someone placed a bet. On the wall.",
+     "dialect": "Oaner hot gwettet. Af di Mauer."
+    }
+   ],
+   "_first_language": "it",
+   "_chaos": "after_chaos",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "greet_chaos_20",
+   "event": "greet",
+   "when": {
+    "remembers": {
+     "what": "fire",
+     "days": 14
+    }
+   },
+   "priority": 5,
+   "cooldown": 30,
+   "gesture": "wave",
+   "texts": [
+    {
+     "de": "Bitte heute ohne Rauch.",
+     "it": "Oggi senza fumo, per favore.",
+     "en": "No smoke today, please.",
+     "dialect": "Bitte heit ohne Rach."
+    },
+    {
+     "de": "Du riechst noch nach Grillkohle.",
+     "it": "Sai ancora di brace.",
+     "en": "You still smell of charcoal.",
+     "dialect": "Du schmecksch no noch Grillkohl."
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "after_chaos",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "greet_chaos_21",
+   "event": "greet",
+   "when": {
+    "remembers": {
+     "what": "stole",
+     "days": 14
+    }
+   },
+   "priority": 5,
+   "cooldown": 30,
+   "gesture": "wave",
+   "texts": [
+    {
+     "de": "Taschen auf. War ein Scherz. Halber.",
+     "it": "Vuota le tasche. Scherzo. A metà.",
+     "en": "Empty your pockets. Joking. Half joking.",
+     "dialect": "Taschn au. Isch a Spaß gwesn. Holbeter."
+    },
+    {
+     "de": "Diesmal ist die Ape angekettet.",
+     "it": "Stavolta l'Ape è incatenata.",
+     "en": "The Ape's chained up this time.",
+     "dialect": "Desmol isch di Ape ungekettet."
+    },
+    {
+     "de": "Zähl die Löffel, er ist wieder da.",
+     "it": "Conta i cucchiai, è tornato.",
+     "en": "Count the spoons, he's back.",
+     "dialect": "Zähl di Leffl, er isch wieder do."
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "after_chaos",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "greet_chaos_22",
+   "event": "greet",
+   "when": {
+    "remembers": {
+     "what": "crash",
+     "days": 7
+    }
+   },
+   "priority": 5,
+   "cooldown": 30,
+   "gesture": "wave",
+   "texts": [
+    {
+     "de": "Ganz geblieben? Das Auto ja nicht.",
+     "it": "Tutto intero? La macchina no di certo.",
+     "en": "Still in one piece? The car isn't.",
+     "dialect": "Gonz gebliebn? 's Auto jo net."
+    },
+    {
+     "de": "Schau, es lebt!",
+     "it": "Guarda, è vivo!",
+     "en": "Look, it's alive!",
+     "dialect": "Schaug, er lebt!"
+    },
+    {
+     "de": "Neue Beule oder noch die alte?",
+     "it": "Bozzo nuovo o ancora quello vecchio?",
+     "en": "New dent, or still the old one?",
+     "dialect": "Nuie Buil oder no di olte?"
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "after_chaos",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "panic_trouble_01",
+   "event": "panic",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "scared",
+   "texts": [
+    {
+     "de": "Heute nicht! Heute wirklich nicht!",
+     "it": "Oggi no! Oggi proprio no!",
+     "en": "Not today! Really not today!",
+     "dialect": "Heit net! Heit wirklich net!"
+    },
+    {
+     "de": "Wo ist hinten? Wo ist hinten?",
+     "it": "Dov'è l'uscita? Dov'è?",
+     "en": "Which way is out? Which way?",
+     "dialect": "Wo isch hintn? Wo isch hintn?"
+    },
+    {
+     "de": "Ich war nie hier!",
+     "it": "Io qui non ci sono mai stato!",
+     "en": "I was never here!",
+     "dialect": "I bin nia do gwesn!"
+    },
+    {
+     "de": "Unter die Bank! Welche Bank?",
+     "it": "Sotto la panchina! Quale panchina?",
+     "en": "Under the bench! What bench?",
+     "dialect": "Unter di Bonk! Welche Bonk?"
+    },
+    {
+     "de": "Alle schreien, also schrei ich auch!",
+     "it": "Urlano tutti, allora urlo anch'io!",
+     "en": "Everyone's screaming, so I will too!",
+     "dialect": "Olle plärrn, also plärr i a!"
+    },
+    {
+     "de": "Meine Beine sind schon weg! Ich komme nach!",
+     "it": "Le gambe sono già partite! Arrivo!",
+     "en": "My legs have left already! I'm coming!",
+     "dialect": "Meine Fiaß sein schun weck! I kimm no!"
+    },
+    {
+     "de": "Das steht so nicht im Gemeindeblatt!",
+     "it": "Questo sul bollettino comunale non c'era!",
+     "en": "That wasn't in the parish newsletter!",
+     "dialect": "Sell steat net in Gemeindeblattl!"
+    },
+    {
+     "de": "Atmen. Atmen. Laufen. Atmen!",
+     "it": "Respira. Respira. Corri. Respira!",
+     "en": "Breathe. Breathe. Run. Breathe!",
+     "dialect": "Schnaufn. Schnaufn. Lafn. Schnaufn!"
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "panic",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "panic_trouble_02",
+   "event": "panic",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "scared",
+   "texts": [
+    {
+     "de": "Aiuto aiuto aiuto, der Kinderwagen!",
+     "it": "Aiuto aiuto aiuto, il passeggino!",
+     "en": "Oh no oh no oh no, the pram!",
+     "dialect": "Aiuto aiuto aiuto, der Kinderwogn!"
+    },
+    {
+     "de": "Ruhe bewahren! ICH BIN RUHIG!",
+     "it": "Mantenere la calma! IO SONO CALMO!",
+     "en": "Keep calm! I AM CALM!",
+     "dialect": "Stad bleibn! I BIN STAD!"
+    },
+    {
+     "de": "Warum bin ich heute nur rausgegangen?",
+     "it": "Ma chi me l'ha fatto fare di uscire?",
+     "en": "Why on earth did I go out today?",
+     "dialect": "Wieso bin i heit lei außergongen?"
+    }
+   ],
+   "_first_language": "it",
+   "_chaos": "panic",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "film_trouble_01",
+   "event": "film",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "phone",
+   "texts": [
+    {
+     "de": "Bleib so! Nein, mehr links explodieren!",
+     "it": "Fermo così! No, più a sinistra!",
+     "en": "Hold that! No, a bit more to the left!",
+     "dialect": "Bleib asou! Na, mehr links!"
+    },
+    {
+     "de": "Das glaubt mir im Gasthaus keiner.",
+     "it": "All'osteria non mi crede nessuno.",
+     "en": "Nobody at the inn will believe me.",
+     "dialect": "Sell glabt mer in Gosthaus koaner."
+    },
+    {
+     "de": "Speicher voll. Natürlich. Jetzt.",
+     "it": "Memoria piena. Ovviamente. Adesso.",
+     "en": "Storage full. Of course. Now.",
+     "dialect": "Speicher voll. Notirlich. Iaz."
+    },
+    {
+     "de": "Hochformat oder Querformat? Quer!",
+     "it": "Verticale o orizzontale? Orizzontale!",
+     "en": "Portrait or landscape? Landscape!",
+     "dialect": "Hoach oder quer? Quer!"
+    },
+    {
+     "de": "Geh aus dem Bild, Hermann!",
+     "it": "Togliti dall'inquadratura, Hermann!",
+     "en": "Get out of the shot, Hermann!",
+     "dialect": "Gea ausn Bild, Hermann!"
+    },
+    {
+     "de": "Noch einmal bitte, die Linse war schmutzig.",
+     "it": "Ancora una volta, l'obiettivo era sporco.",
+     "en": "Once more please, the lens was dirty.",
+     "dialect": "No amol bitte, di Lins isch dreckig gwesn."
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "film",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "film_trouble_02",
+   "event": "film",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "phone",
+   "texts": [
+    {
+     "de": "Direkt in die Familiengruppe damit.",
+     "it": "Questo va dritto nel gruppo di famiglia.",
+     "en": "Straight into the family chat.",
+     "dialect": "Glei in di Familiengruppe mit den."
+    },
+    {
+     "de": "Lächeln! Nein, nicht das Auto.",
+     "it": "Sorridi! No, non la macchina.",
+     "en": "Smile! No, not the car.",
+     "dialect": "Lochn! Na, net 's Auto."
+    }
+   ],
+   "_first_language": "it",
+   "_chaos": "film",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "call_police_trouble_01",
+   "event": "call_police",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "phone",
+   "texts": [
+    {
+     "de": "Ja, hallo, hier fährt einer durch die Reben.",
+     "it": "Sì, pronto, c'è uno che guida tra le viti.",
+     "en": "Yes, hello, someone's driving through the vines.",
+     "dialect": "Jo, hoi, do fohrt oaner durch di Rebn."
+    },
+    {
+     "de": "Nein, nicht die Straße. Den Brunnen.",
+     "it": "No, non la strada. La fontana.",
+     "en": "No, not the road. The fountain.",
+     "dialect": "Na, net di Stroß. In Brunnen."
+    },
+    {
+     "de": "Wie er ausschaut? Wie einer, der zahlt.",
+     "it": "Com'è fatto? Come uno che pagherà.",
+     "en": "What does he look like? Like he'll pay.",
+     "dialect": "Wia er ausschaug? Wia oaner, der zohlt."
+    },
+    {
+     "de": "Kommen Sie schnell. Oder langsam, er steckt.",
+     "it": "Venga subito. Anzi, con calma, è incastrato.",
+     "en": "Come quickly. Or slowly, he's stuck.",
+     "dialect": "Kemmen Sie schnell. Oder longsam, er steckt."
+    },
+    {
+     "de": "Mein Name? Den kennt eh jeder.",
+     "it": "Il mio nome? Lo sanno tutti.",
+     "en": "My name? Everybody knows it.",
+     "dialect": "Mei Nomen? Den kennt eh a jeder."
+    },
+    {
+     "de": "Ich bleibe dran. Er auch, am Zaun.",
+     "it": "Resto in linea. Lui resta sul recinto.",
+     "en": "I'll hold. So will he, on the fence.",
+     "dialect": "I bleib drun. Er a, afn Zaun."
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "police",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "call_police_trouble_02",
+   "event": "call_police",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "phone",
+   "texts": [
+    {
+     "de": "Pronto? Es ist wieder der von gestern.",
+     "it": "Pronto? È di nuovo quello di ieri.",
+     "en": "Hello? It's yesterday's one again.",
+     "dialect": "Pronto? Es isch wieder der fa geschtern."
+    },
+    {
+     "de": "Kennzeichen? Das liegt hier vor mir.",
+     "it": "La targa? Ce l'ho qui, per terra.",
+     "en": "Number plate? It's lying here in front of me.",
+     "dialect": "Nummerntafl? De liegg do vor mir."
+    },
+    {
+     "de": "Schicken Sie jemanden mit Geduld.",
+     "it": "Mandi qualcuno con molta pazienza.",
+     "en": "Send someone patient.",
+     "dialect": "Schickn Sie epper mit Geduld."
+    }
+   ],
+   "_first_language": "it",
+   "_chaos": "police",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "threatened_trouble_01",
+   "event": "threatened",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "scared",
+   "texts": [
+    {
+     "de": "Ruhig! Ich hab ein schwaches Herz und keine Lust.",
+     "it": "Calma! Ho il cuore debole e poca voglia.",
+     "en": "Easy! I've a weak heart and no patience.",
+     "dialect": "Stad! I hon a schwochs Herz und koa Luscht."
+    },
+    {
+     "de": "Leg das weg, du tust dir noch weh.",
+     "it": "Metti giù, che ti fai male.",
+     "en": "Put that away, you'll hurt yourself.",
+     "dialect": "Leg sell weck, du tuasch dir no weah."
+    },
+    {
+     "de": "Überleg es dir. Ich kenn deine Mutter.",
+     "it": "Pensaci bene. Conosco tua madre.",
+     "en": "Think about it. I know your mother.",
+     "dialect": "Iberleg's dir. I kenn dei Mamma."
+    },
+    {
+     "de": "Muss das vor dem Mittagessen sein?",
+     "it": "Proprio prima di pranzo?",
+     "en": "Does it have to be before lunch?",
+     "dialect": "Muaß sell vorn Mittogessn sein?"
+    },
+    {
+     "de": "Ich zittere. Das ist aber der Kaffee.",
+     "it": "Tremo. Ma è il caffè.",
+     "en": "I'm shaking. That's the coffee, though.",
+     "dialect": "I zitter. Ober sell isch der Kaffee."
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "threat",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "threatened_trouble_02",
+   "event": "threatened",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "scared",
+   "texts": [
+    {
+     "de": "Parliamone! Bei einem Kaffee!",
+     "it": "Parliamone! Davanti a un caffè!",
+     "en": "Let's talk about it! Over coffee!",
+     "dialect": "Red mer driber! Ba an Kaffee!"
+    },
+    {
+     "de": "Hände oben. Beide. Der Einkauf fällt aber.",
+     "it": "Mani in alto. Però la spesa cade.",
+     "en": "Hands up. Both. The shopping will fall, though.",
+     "dialect": "Händ obn. Olle zwoa. Der Einkaf follt ober."
+    }
+   ],
+   "_first_language": "it",
+   "_chaos": "threat",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "give_in_trouble_01",
+   "event": "give_in",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "scared",
+   "texts": [
+    {
+     "de": "Nimm es. Der Reißverschluss klemmt.",
+     "it": "Prendila. La cerniera si inceppa.",
+     "en": "Take it. The zip sticks.",
+     "dialect": "Nimm's. Der Reißverschluss klemmp."
+    },
+    {
+     "de": "Da. Zwölf Euro und eine Rabattkarte.",
+     "it": "Ecco. Dodici euro e una tessera sconti.",
+     "en": "Here. Twelve euros and a loyalty card.",
+     "dialect": "Do. Zwelf Euro und a Rabattkort."
+    },
+    {
+     "de": "Gut, gut! Aber die Fotos bleiben bei mir.",
+     "it": "Va bene! Ma le foto restano a me.",
+     "en": "All right! But I'm keeping the photos.",
+     "dialect": "Passt, passt! Ober di Fotos bleibn ba mir."
+    },
+    {
+     "de": "Der Schlüssel. Zweiter Gang mit Gefühl.",
+     "it": "La chiave. La seconda, con dolcezza.",
+     "en": "The key. Be gentle with second gear.",
+     "dialect": "Der Schlissl. Zwoater Gong mit Gfihl."
+    },
+    {
+     "de": "Nimm den Wein auch, er ist nicht gut.",
+     "it": "Prendi anche il vino, non è buono.",
+     "en": "Take the wine as well, it isn't good.",
+     "dialect": "Nimm in Wein a, er isch net guat."
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "threat",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "give_in_trouble_02",
+   "event": "give_in",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "scared",
+   "texts": [
+    {
+     "de": "Ecco, ecco. Der Bon ist auch drin.",
+     "it": "Ecco, ecco. C'è dentro anche lo scontrino.",
+     "en": "There, there. The receipt's in it, too.",
+     "dialect": "Ecco, ecco. Der Zettl isch a drin."
+    },
+    {
+     "de": "Nimm die Tasche, lass mir die Brille.",
+     "it": "Prendi la borsa, lasciami gli occhiali.",
+     "en": "Take the bag, leave me my glasses.",
+     "dialect": "Nimm di Tosch, loss mer di Brill."
+    }
+   ],
+   "_first_language": "it",
+   "_chaos": "threat",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "fight_back_trouble_01",
+   "event": "fight_back",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "angry",
+   "texts": [
+    {
+     "de": "Jetzt reicht's! Halt meinen Hut!",
+     "it": "Adesso basta! Tienimi il cappello!",
+     "en": "That's it! Hold my hat!",
+     "dialect": "Iaz glongt's! Heb mein Huat!"
+    },
+    {
+     "de": "Ich hab Kisten gehoben, da warst du nicht geboren!",
+     "it": "Sollevavo cassette prima che nascessi!",
+     "en": "I was lifting crates before you were born!",
+     "dialect": "I hon Kischtn ghebt, do bisch no net geborn gwesn!"
+    },
+    {
+     "de": "Komm her, du Krautkopf!",
+     "it": "Vieni qui, testa di cavolo!",
+     "en": "Come here, you cabbage head!",
+     "dialect": "Kimm her, du Krautkopf!"
+    },
+    {
+     "de": "Die Handtasche wiegt vier Kilo. Bitte sehr!",
+     "it": "La borsetta pesa quattro chili. Prego!",
+     "en": "This handbag weighs four kilos. There you go!",
+     "dialect": "Di Hondtosch wiegg vier Kilo. Bitteschian!"
+    },
+    {
+     "de": "Dir zeig ich, wie man Teig schlägt!",
+     "it": "Ti faccio vedere come si batte l'impasto!",
+     "en": "I'll show you how to beat dough!",
+     "dialect": "Dir zoag i, wia man Toag schlogt!"
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "threat",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "fight_back_trouble_02",
+   "event": "fight_back",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "angry",
+   "texts": [
+    {
+     "de": "Ah sì? Und jetzt mit dem Baguette!",
+     "it": "Ah sì? E adesso col filone di pane!",
+     "en": "Oh yes? And now with the baguette!",
+     "dialect": "Ah sì? Und iaz mitn Weckn!"
+    },
+    {
+     "de": "Vierzig Jahre Bocce! Ich treffe alles!",
+     "it": "Quarant'anni di bocce! Io prendo tutto!",
+     "en": "Forty years of bocce! I never miss!",
+     "dialect": "Vierzig Johr Boccia! I triff olls!"
+    }
+   ],
+   "_first_language": "it",
+   "_chaos": "threat",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "robbed_trouble_01",
+   "event": "robbed",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "angry",
+   "texts": [
+    {
+     "de": "Meine Tasche! Da war mein Strudel drin!",
+     "it": "La borsa! C'era dentro lo strudel!",
+     "en": "My bag! My strudel was in there!",
+     "dialect": "Mei Tosch! Do isch mei Strudl drin gwesn!"
+    },
+    {
+     "de": "Haltet ihn! Oder wenigstens den Schirm!",
+     "it": "Fermatelo! O almeno l'ombrello!",
+     "en": "Stop him! Or at least the umbrella!",
+     "dialect": "Hebt's ihn au! Oder wianigschtns in Schirm!"
+    },
+    {
+     "de": "Bestohlen! Bei uns! Am helllichten Tag!",
+     "it": "Derubato! Da noi! In pieno giorno!",
+     "en": "Robbed! Here! In broad daylight!",
+     "dialect": "Bstohln! Ba ins! Am helliachtn Tog!"
+    },
+    {
+     "de": "Behalt das Geld, gib mir den Einkaufszettel!",
+     "it": "Tieni i soldi, ridammi la lista!",
+     "en": "Keep the money, give me my list back!",
+     "dialect": "Pholt es Geld, gib mer in Einkafszettl!"
+    },
+    {
+     "de": "Das Handy ist gesperrt. Mein Humor auch.",
+     "it": "Il telefono è bloccato. Il mio umorismo pure.",
+     "en": "The phone's locked. So's my sense of humour.",
+     "dialect": "'s Handy isch gsperrt. Mei Humor a."
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "robbed",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "robbed_trouble_02",
+   "event": "robbed",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "angry",
+   "texts": [
+    {
+     "de": "Al ladro! Er läuft wie meine Tante!",
+     "it": "Al ladro! Corre come mia zia!",
+     "en": "Thief! He runs like my aunt!",
+     "dialect": "Al ladro! Er laft wia mei Tante!"
+    },
+    {
+     "de": "Die Uhr ging sowieso falsch!",
+     "it": "Tanto l'orologio andava male!",
+     "en": "The watch was wrong anyway!",
+     "dialect": "Di Uhr isch eh folsch gongen!"
+    }
+   ],
+   "_first_language": "it",
+   "_chaos": "robbed",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "destroyed_trouble_01",
+   "event": "destroyed",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "angry",
+   "texts": [
+    {
+     "de": "Das hat mein Großvater gebaut!",
+     "it": "L'aveva costruito mio nonno!",
+     "en": "My grandfather built that!",
+     "dialect": "Sell hot mei Nono gebaut!"
+    },
+    {
+     "de": "Kaputt. Alles kaputt. Nur die Raten nicht.",
+     "it": "Distrutto. Tutto. Tranne le rate.",
+     "en": "Broken. All of it. Except the instalments.",
+     "dialect": "Hin. Olls hin. Lei di Ratn net."
+    },
+    {
+     "de": "Und wer erklärt das der Versicherung?",
+     "it": "E all'assicurazione chi lo spiega?",
+     "en": "And who'll explain that to the insurance?",
+     "dialect": "Und wer derklärt sell der Versicherung?"
+    },
+    {
+     "de": "Jahre! JAHRE hab ich daran gebaut!",
+     "it": "Anni! ANNI ci ho lavorato!",
+     "en": "Years! I spent YEARS building that!",
+     "dialect": "Johre! JOHRE hon i do drun gebaut!"
+    },
+    {
+     "de": "Es war hässlich. Aber es war MEINS!",
+     "it": "Era brutto. Ma era MIO!",
+     "en": "It was ugly. But it was MINE!",
+     "dialect": "Es isch schiach gwesn. Ober es isch MEINS gwesn!"
+    },
+    {
+     "de": "Mein Zaun! Drei Generationen Zaun!",
+     "it": "Il mio recinto! Tre generazioni di recinto!",
+     "en": "My fence! Three generations of fence!",
+     "dialect": "Mei Zaun! Drei Generationen Zaun!"
+    },
+    {
+     "de": "Die Tür war offen! Du Rindvieh, OFFEN!",
+     "it": "La porta era aperta! Bestione, APERTA!",
+     "en": "The door was open! You ox, OPEN!",
+     "dialect": "Di Tir isch offn gwesn! Du Rindviech, OFFN!"
+    },
+    {
+     "de": "Gestern war das noch ein Traktor.",
+     "it": "Ieri quello era ancora un trattore.",
+     "en": "Yesterday that was still a tractor.",
+     "dialect": "Geschtern isch sell no a Traktor gwesn."
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "broken",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "destroyed_trouble_02",
+   "event": "destroyed",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "angry",
+   "texts": [
+    {
+     "de": "La mia macchina! Noch vierzehn Raten!",
+     "it": "La mia macchina! Ancora quattordici rate!",
+     "en": "My car! Fourteen payments to go!",
+     "dialect": "La mia macchina! No vierzehn Ratn!"
+    },
+    {
+     "de": "Das Fenster, der Topf, das Basilikum. Mörder!",
+     "it": "Il vetro, il vaso, il basilico. Assassino!",
+     "en": "The window, the pot, the basil. Murderer!",
+     "dialect": "Es Fenschter, der Topf, es Basilikum. Mörder!"
+    },
+    {
+     "de": "Bravo. Jetzt hab ich eine Terrasse.",
+     "it": "Bravo. Adesso ho una terrazza.",
+     "en": "Well done. I have a terrace now.",
+     "dialect": "Bravo. Iaz hon i a Terrass."
+    }
+   ],
+   "_first_language": "it",
+   "_chaos": "broken",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "forgive_trouble_01",
+   "event": "forgive",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "nod",
+   "texts": [
+    {
+     "de": "Schwamm drüber. Aber ein großer.",
+     "it": "Mettiamoci una pietra sopra. Bella grossa.",
+     "en": "Let's say no more. For now.",
+     "dialect": "Schwomm driber. Ober a groaßer."
+    },
+    {
+     "de": "Vergessen hab ich's nicht. Verziehen schon.",
+     "it": "Non ho dimenticato. Però ho perdonato.",
+     "en": "I haven't forgotten. But I've forgiven.",
+     "dialect": "Vergessn hon i's net. Verziehen schun."
+    },
+    {
+     "de": "Gut. Aber den Kaffee zahlst du.",
+     "it": "Va bene. Ma il caffè lo paghi tu.",
+     "en": "Fine. But the coffee's on you.",
+     "dialect": "Passt. Ober in Kaffee zohlsch du."
+    },
+    {
+     "de": "Es war sowieso ein alter Zaun.",
+     "it": "Tanto era un recinto vecchio.",
+     "en": "It was an old fence anyway.",
+     "dialect": "Es isch eh a olter Zaun gwesn."
+    },
+    {
+     "de": "Komm, wir reden nicht mehr davon. Fast nicht.",
+     "it": "Dai, non ne parliamo più. Quasi più.",
+     "en": "Come on, we won't mention it. Hardly ever.",
+     "dialect": "Kimm, mir redn nimmer derfun. Fost nimmer."
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "peace",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "forgive_trouble_02",
+   "event": "forgive",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "nod",
+   "texts": [
+    {
+     "de": "Dai, acqua passata. Teures Wasser.",
+     "it": "Dai, acqua passata. Acqua cara, però.",
+     "en": "Come on, water under the bridge. Costly water.",
+     "dialect": "Dai, acqua passata. Tuirs Wosser."
+    },
+    {
+     "de": "Umarmung. Kurz. Ich bin noch böse.",
+     "it": "Un abbraccio. Breve. Sono ancora in collera.",
+     "en": "A hug. A short one. I'm still cross.",
+     "dialect": "Druck mi. Kurz. I bin no bes."
+    }
+   ],
+   "_first_language": "it",
+   "_chaos": "peace",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "revenge_trouble_01",
+   "event": "revenge",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "laugh",
+   "texts": [
+    {
+     "de": "Schau einmal unter deine Scheibenwischer.",
+     "it": "Guarda un po' sotto i tergicristalli.",
+     "en": "Take a look under your wipers.",
+     "dialect": "Schaug amol unter deine Scheibnwischer."
+    },
+    {
+     "de": "Eine Kartoffel im Auspuff. Nur so ein Gedanke.",
+     "it": "Una patata nella marmitta. Così, per dire.",
+     "en": "A potato in the exhaust. Just a thought.",
+     "dialect": "A Erdopfl in Auspuff. Lei asou a Gedonkn."
+    },
+    {
+     "de": "Jetzt sind wir quitt. Riecht man das?",
+     "it": "Adesso siamo pari. Si sente l'odore?",
+     "en": "Now we're even. Can you smell it?",
+     "dialect": "Iaz sein mir quitt. Schmeckt man sell?"
+    },
+    {
+     "de": "Dein Auto, mein Miststreuer. Schöner Zufall.",
+     "it": "La tua auto, il mio spandiletame. Che caso.",
+     "en": "Your car, my muck spreader. What a coincidence.",
+     "dialect": "Dei Auto, mei Mischtstreier. Schianer Zuafoll."
+    },
+    {
+     "de": "Der Mostfleck geht nie wieder raus.",
+     "it": "La macchia di mosto non va più via.",
+     "en": "That must stain will never come out.",
+     "dialect": "Der Moschtfleck geat nia mehr außer."
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "revenge",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "revenge_trouble_02",
+   "event": "revenge",
+   "priority": 0,
+   "cooldown": 10,
+   "gesture": "laugh",
+   "texts": [
+    {
+     "de": "Rache serviert man kalt. Wie Tiramisù.",
+     "it": "La vendetta va servita fredda. Come il tiramisù.",
+     "en": "Revenge is best served cold. Like tiramisu.",
+     "dialect": "Rache serviert man kolt. Wia Tiramisù."
+    },
+    {
+     "de": "Ich hab dir die Ventile gezählt. Eins fehlt.",
+     "it": "Ti ho contato le valvole. Ne manca una.",
+     "en": "I counted your tyre valves. One's missing.",
+     "dialect": "I hon dir di Ventile zählt. Oans fahlt."
+    }
+   ],
+   "_first_language": "it",
+   "_chaos": "revenge",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "relief_trouble_01",
+   "event": "relief",
+   "priority": 0,
+   "cooldown": 10,
+   "texts": [
+    {
+     "de": "Vorbei? Vorbei. Setzen.",
+     "it": "Finito? Finito. Sediamoci.",
+     "en": "Over? Over. Sit down.",
+     "dialect": "Vorbei? Vorbei. Hockn."
+    },
+    {
+     "de": "Alle da? Der Hund auch? Der Hund auch.",
+     "it": "Ci siamo tutti? Anche il cane? Anche il cane.",
+     "en": "Everyone here? The dog too? The dog too.",
+     "dialect": "Olle do? Der Hund a? Der Hund a."
+    },
+    {
+     "de": "Jetzt einen Schnaps. Medizinisch.",
+     "it": "Adesso un grappino. Terapeutico.",
+     "en": "A schnapps now. Medicinal.",
+     "dialect": "Iaz a Schnapsl. Medizinisch."
+    },
+    {
+     "de": "Ich lebe. Und die Suppe steht noch.",
+     "it": "Sono vivo. E la minestra è ancora lì.",
+     "en": "I'm alive. And the soup's still there.",
+     "dialect": "I leb. Und di Supp steat no."
+    },
+    {
+     "de": "Schauen wir, was noch steht.",
+     "it": "Vediamo cosa è rimasto in piedi.",
+     "en": "Let's see what's still standing.",
+     "dialect": "Schaug mer, wos no steat."
+    },
+    {
+     "de": "Ruhig. Man hört wieder die Glocke.",
+     "it": "Silenzio. Si risente la campana.",
+     "en": "Quiet. You can hear the bell again.",
+     "dialect": "Stad. Man heart wieder di Glogg."
+    }
+   ],
+   "_first_language": "dialect",
+   "_chaos": "relief",
+   "_dialect_check": "needed"
+  },
+  {
+   "id": "relief_trouble_02",
+   "event": "relief",
+   "priority": 0,
+   "cooldown": 10,
+   "texts": [
+    {
+     "de": "Uff. Ich brauche etwas mit Zucker.",
+     "it": "Uff. Mi serve qualcosa di dolce.",
+     "en": "Phew. I need something sugary.",
+     "dialect": "Uff. I brauch eppes mit Zucker."
+    },
+    {
+     "de": "Alles gut? Alles gut. Fast alles gut.",
+     "it": "Tutto bene? Tutto bene. Quasi tutto.",
+     "en": "All good? All good. Nearly all.",
+     "dialect": "Olls guat? Olls guat. Fost olls guat."
+    }
+   ],
+   "_first_language": "it",
+   "_chaos": "relief",
+   "_dialect_check": "needed"
+  }
+ ]
+}

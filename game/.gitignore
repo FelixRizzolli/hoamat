@@ -14,3 +14,7 @@ Saved/
 Content/Hoamat/Characters/Test/Generated/
 # rebuilt by tools/make-skin-thumbs.ps1 and make-hair-thumbs.ps1, pictures of MetaHuman faces
 Content/Hoamat/Characters/Catalog/Thumbs/
+# small areas for trying out the roads, made by tools/import-area.ps1
+Content/Hoamat/Test/
+Content/__ExternalActors__/Hoamat/Test/
+Content/__ExternalObjects__/Hoamat/Test/

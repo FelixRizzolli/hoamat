@@ -61,7 +61,17 @@ public:
 	/** Metres, as the tasks count */
 	FVector2D PlayerPlace() const;
 	/** The surface below a place, false while it is not loaded */
-	bool FindGround(const FVector2D& Centimetres, FVector& Out, const AActor* Ignored = nullptr) const;
+	bool FindGround(const FVector2D& Centimetres, FVector& Out, const AActor* Ignored = nullptr, FString* Surface = nullptr) const;
+	/** True when the map around a place is there. Before that FindGround may find only the coarse land of the distance. */
+	bool IsGroundLoaded(const FVector2D& Centimetres) const;
+
+	/**
+	 * Puts the player, or the vehicle he sits in, on the ground at a place, centimetres. Everything that moves him uses
+	 * this: jobs, hospital, cell, tests. It waits until he no longer lies, holds him while the map comes, and lets him go
+	 * when the ground has carried for some frames.
+	 */
+	void JumpTo(const FVector2D& Centimetres);
+	bool IsJumping() const { return Jump.IsSet(); }
 
 	/** Tells people and radio */
 	void ReportDeed(FName What, const FVector& Where);
@@ -81,6 +91,9 @@ public:
 		Delegate.BindUFunction(Catch([Do](void* Args) { Do(*static_cast<const TArgs*>(Args)); }), TEXT("Caught"));
 		Event.Add(Delegate);
 	}
+
+	/** How often the player was brought back because he fell through the ground. Tests want none. */
+	int32 Rescues = 0;
 
 	/** One line for each link, for the log and tests */
 	TArray<FString> Describe() const;
@@ -103,6 +116,21 @@ private:
 	float UntilSlow = 0;
 	bool bConnected = false;
 
+	struct FJump
+	{
+		FVector2D To;
+		double Since = 0;
+		/** Where he hangs until the ground is there */
+		double Height = 0;
+		bool bHeld = false;
+		bool bWarned = false;
+		bool bLay = false;
+		/** For so many frames the ground has been solid */
+		int32 Solid = 0;
+	};
+	TOptional<FJump> Jump;
+
 	void Connect();
+	void HoldJump();
 	UObject* Catch(TFunction<void(void*)> Do);
 };

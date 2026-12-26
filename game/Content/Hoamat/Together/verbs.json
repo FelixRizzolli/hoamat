@@ -1,0 +1,24 @@
+{
+	"_": "what the key does to a thing of a job, by the verb of steps.json",
+	"verbs": {
+		"here": { "de": "Anhalten", "it": "Fermati", "en": "Stop here" },
+		"paint": { "de": "Beschmieren", "it": "Imbratta", "en": "Paint" },
+		"load": { "de": "Aufladen", "it": "Carica", "en": "Load" },
+		"take": { "de": "Nehmen", "it": "Prendi", "en": "Take" },
+		"unload": { "de": "Abladen", "it": "Scarica", "en": "Unload" },
+		"carry": { "de": "Servieren", "it": "Servi", "en": "Serve" },
+		"pick": { "de": "Pflücken", "it": "Raccogli", "en": "Pick" },
+		"repair": { "de": "Richten", "it": "Sistema", "en": "Fix" },
+		"stick": { "de": "Aufhängen", "it": "Appendi", "en": "Put up" },
+		"open": { "de": "Öffnen", "it": "Apri", "en": "Open" },
+		"swap": { "de": "Vertauschen", "it": "Scambia", "en": "Swap" },
+		"give": { "de": "Verkaufen", "it": "Vendi", "en": "Sell" },
+		"destroy": { "de": "Kaputt machen", "it": "Distruggi", "en": "Smash" },
+		"photo": { "de": "Fotografieren", "it": "Fotografa", "en": "Photograph" },
+		"record": { "de": "Aufnehmen", "it": "Registra", "en": "Record" },
+		"spray": { "de": "Löschen", "it": "Spegni", "en": "Put out" },
+		"grab": { "de": "Festhalten", "it": "Afferra", "en": "Grab" },
+		"shoo": { "de": "Verscheuchen", "it": "Scaccia", "en": "Shoo away" },
+		"knock": { "de": "Anklopfen", "it": "Bussa", "en": "Knock" }
+	}
+}

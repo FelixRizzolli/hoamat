@@ -48,11 +48,27 @@ public:
 	void Toast(const FHoamatMessage& Message);
 	void ShowSubtitle(const FText& Speaker, const FText& Line, float Seconds);
 	void SetPrompt(FName Control, const FText& What);
+	/** The notebook shows them new when it is open */
+	void TasksChanged();
+	/** Items that the edge of a scrolled list cuts, for the test */
+	TArray<FString> CutItems() const;
+	/** Takes over the targets of the subsystem */
+	void ShowTargets();
+	/** Direction to the target in the display in degrees, 0 is ahead and 90 to the right. Nothing without a place. */
+	TOptional<float> TargetTurn() const;
 	/** No goal any more, on the map and beside the road */
 	void ForgetRoute();
 	void AskKeepDisplay(float SecondsLeft);
 	/** A message that has to be closed */
 	void ShowProblem(const FText& What);
+
+	// --- black over everything, see UHoamatUiSubsystem::ShowBlack
+	void ShowBlack(const FText& Line, bool bAtOnce);
+	void HideBlack() { bBlackWanted = false; }
+	/** Without a wait */
+	void DropBlack();
+	bool IsFullyBlack() const { return Black >= 1; }
+	bool IsBlackShown() const { return bBlackWanted || bBlackUnread || Black > 0; }
 
 	// --- input, called before the widgets get it. True when it is used up.
 	bool KeyDown(const FKeyEvent& Event);
@@ -89,6 +105,7 @@ public:
 	TArray<FString> ItemIds() const;
 	void FocusItem(const FString& Id);
 	void SetDusk(float To) { Dusk = To; }
+	float GetGrade() const { return Grade; }
 	bool IsPhotoHidden() const { return bPhotoHidden; }
 
 private:
@@ -118,6 +135,15 @@ private:
 	/** Fades a new screen in */
 	float Fade = 1;
 	float Dusk = 0;
+	/** 0 is the open picture, 1 is black */
+	float Black = 0;
+	bool bBlackWanted = false;
+	/** The line has not been there long enough */
+	bool bBlackUnread = false;
+	float BlackSeconds = 0;
+	FText BlackLine;
+	void AddBlack();
+	void MoveBlack(float Delta);
 	FVector2D Virtual = FVector2D(1920, 1080);
 
 	// --- state of the screens
@@ -128,6 +154,9 @@ private:
 	int32 NewVehicle = 0;
 	int32 GarageVehicle = 0;
 	bool bHelpPad = false;
+	/** Shows the keys on foot; starts with what the player does at the moment */
+	bool bHelpFoot = false;
+	bool IsWalking() const;
 	FName LoadPlace;
 	TSharedPtr<FHoamatLoading> Loading;
 	/** The player wants less motion */
@@ -136,6 +165,9 @@ private:
 	TSharedPtr<SBox> AboutBox;
 	TSharedPtr<SBox> SlotBox;
 	TSharedPtr<SBox> TargetBox;
+	/** Where to go, in the display */
+	TSharedPtr<SBox> GoalBox;
+	TArray<FMapPoint> TargetPoints() const;
 	/** Control waiting for a key */
 	FName Listening;
 	bool bListenRefused = false;
@@ -181,8 +213,8 @@ private:
 	float NearAge = 1;
 	FHoamatMap::FNearest Near;
 	float Grade = 0;
-	double GradeHeight = 0;
 	FVector GradeAt = FVector::ZeroVector;
+	FVector WasAt = FVector::ZeroVector;
 	double SaveShown = 0;
 	double SaveEnded = 0;
 	bool bSaveOk = true;
@@ -200,12 +232,15 @@ private:
 	UHoamatSaveSubsystem* Saves() const;
 	UHoamatProgressSubsystem* Progress() const;
 	const HoamatUi::FColours& C() const { return HoamatUi::Colours(); }
+	/** So large a scale that two columns get tight */
+	bool IsNarrow() const { return Virtual.X < 1400; }
 	float Scale() const;
 	bool InGame() const;
 	void Rebuild();
 	void Focus(const TSharedPtr<SWidget>& Item);
 	TSharedPtr<SHoamatUiItem> FirstFocus() const;
 
+	TSharedRef<SWidget> TaskList();
 	TSharedRef<SWidget> Words(const FText& Text, int32 Size, const FLinearColor& Colour, const char* Weight = "Regular", bool bWrap = false) const;
 	TSharedRef<SHoamatUiItem> Item(const FString& Id, FHoamatNav Nav, EHoamatUiLook Look, const TSharedRef<SWidget>& Inner, FSimpleDelegate OnPick,
 		TAttribute<bool> Selected = false, FHoamatStep OnStep = FHoamatStep(), FSimpleDelegate OnFocus = FSimpleDelegate(), TAttribute<bool> Enabled = true, bool bDangerous = false);
