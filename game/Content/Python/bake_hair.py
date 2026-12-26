@@ -32,6 +32,9 @@ def make_braids(data, folder, person):
     root = GAME.parent
     work = root / 'build/character/hair' / person
     work.mkdir(parents=True, exist_ok=True)
+    # a style that the script no longer makes must not be imported again
+    for old in work.glob('*.abc'):
+        old.unlink()
     body = work / 'body.json'
     if not unreal.HoamatCharacterClothesBaker.export_body(data, str(body)):
         raise RuntimeError(f'cannot write {body}')
@@ -60,6 +63,12 @@ def make_braids(data, folder, person):
         if not groom:
             raise RuntimeError(f'cannot import {file}')
         groom.set_editor_property('hair_groups_materials', model.get_editor_property('hair_groups_materials'))
+        # fewer hairs are drawn when the head is small on screen; our grooms have no levels of detail of their own
+        try:
+            groom.set_editor_property('lod_mode', unreal.GroomLODMode.AUTO)
+        except Exception as error:
+            # only a saving: the hair must still be built if the engine names this differently
+            unreal.log_warning(f'CHARACTER no automatic level of detail for {file.stem}: {error}')
         unreal.EditorAssetLibrary.save_loaded_asset(groom)
 
 

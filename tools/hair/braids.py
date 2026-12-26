@@ -51,16 +51,26 @@ class Head:
         a, e = np.broadcast_arrays(np.radians(azimuth), np.radians(elevation))
         return np.stack([np.sin(a) * np.cos(e), np.cos(a) * np.cos(e), np.sin(e)], -1)
 
+    def radius(self, direction):
+        ray = Vector(direction)
+        hit = self.tree.ray_cast(Vector(self.centre) + ray * 30, -ray, 30)
+        return 30 - hit[3] if hit[0] is not None else 9.0
+
     def surface(self, directions, lift=0.0):
-        """Points on the outermost skin seen from the middle of the head, lifted off it"""
+        """Points on the outermost skin seen from the middle of the head, lifted off it. The ears do not count:
+        hair runs behind them and does not stand out over them."""
         out = np.empty_like(directions)
         lift = np.broadcast_to(lift, len(directions))
-        centre = Vector(self.centre)
         for i, d in enumerate(directions):
-            ray = Vector(d)
             # from outside towards the middle, so that the skin found is the outer one
-            hit = self.tree.ray_cast(centre + ray * 30, -ray, 30)
-            distance = 30 - hit[3] if hit[0] is not None else 9.0
+            distance = self.radius(d)
+            azimuth = math.degrees(math.atan2(d[0], d[1]))
+            elevation = math.degrees(math.asin(max(-1.0, min(1.0, d[2]))))
+            if 72 < abs(azimuth) < 128 and -35 < elevation < 14:
+                # no further out than the head before and behind the ear
+                side = math.copysign(1, azimuth)
+                around = max(self.radius(self.direction(side * a, elevation)) for a in (68, 132))
+                distance = min(distance, around + 0.2)
             out[i] = self.centre + d * (distance + lift[i])
         return out
 
@@ -84,6 +94,12 @@ def hairline(azimuth):
     return np.interp(np.abs(azimuth), at, low)
 
 
+def cap_line(azimuth):
+    """Lowest elevation of the long hairs. The sideburns and the hair by the ears are short ones only."""
+    at, low = zip(*SETTINGS['capline'])
+    return np.maximum(hairline(azimuth), np.interp(np.abs(azimuth), at, low))
+
+
 def roots(head, count):
     """Evenly spread directions on the scalp"""
     out = np.empty((0, 3))
@@ -92,7 +108,7 @@ def roots(head, count):
         azimuth = np.degrees(np.arctan2(d[:, 0], d[:, 1]))
         elevation = np.degrees(np.arcsin(d[:, 2]))
         ragged = RANDOM.normal(0, SETTINGS['hairlineRagged'], len(d))
-        out = np.concatenate([out, d[elevation > hairline(azimuth) + ragged]])
+        out = np.concatenate([out, d[elevation > cap_line(azimuth) + ragged]])
     return out[:count]
 
 
@@ -133,7 +149,7 @@ def frames(line, outward, closed=False):
 
 def braid(line, outward, hairs, width, period, taper=0.6, closed=False):
     """Three bundles that cross each other along a line"""
-    count = int(np.linalg.norm(np.diff(line, axis=0), axis=1).sum() / period * 10) + 2
+    count = int(length_of(line) / period * SETTINGS['braidPoints']) + 2
     line, length = resample(np.concatenate([line, line[:1]]) if closed else line, count)
     outward = resample(np.concatenate([outward, outward[:1]]) if closed else outward, count)[0]
     _, normal, side = frames(line, outward, closed)
@@ -150,11 +166,12 @@ def braid(line, outward, hairs, width, period, taper=0.6, closed=False):
         tangent = unit(np.gradient(centre, axis=0))
         across = unit(np.cross(tangent, normal))
         over = np.cross(across, tangent)
-        radius = np.sqrt(RANDOM.random(hairs))[:, None]
+        # the middle of a bundle is never seen, so no hairs are spent there
+        radius = np.sqrt(RANDOM.uniform(0.3, 1.0, hairs))[:, None]
         angle = RANDOM.random(hairs)[:, None] * 2 * np.pi
         x = radius * np.cos(angle) * width * 0.24
         y = radius * np.sin(angle) * width * 0.17
-        stray = RANDOM.normal(0, 0.03, (hairs, 1, 3)) * np.sin(s / 1.7 + RANDOM.random((hairs, 1)) * 7)[..., None]
+        stray = RANDOM.normal(0, 0.05, (hairs, 1, 3)) * np.sin(s / 1.7 + RANDOM.random((hairs, 1)) * 7)[..., None]
         out.append(centre[None] + across[None] * (x * scale)[..., None] + over[None] * (y * scale)[..., None] + stray)
     return np.concatenate(out)
 
@@ -221,12 +238,43 @@ def cap(head, start, targets, style):
     return combed(head, start, targets, SETTINGS['capSteps'], lift, style['cross'])
 
 
+def underlay(head, toward):
+    """What makes a hairline: very short hairs that colour the skin at the roots, and some soft longer ones along the
+    edge. toward gives for root directions the directions the hair is combed to."""
+    out = []
+    for style in (SETTINGS['roots'], SETTINGS['baby']):
+        start = np.empty((0, 3))
+        while len(start) < style['hairs']:
+            d = unit(RANDOM.standard_normal((style['hairs'] * 8, 3)))
+            azimuth = np.degrees(np.arctan2(d[:, 0], d[:, 1]))
+            above = np.degrees(np.arcsin(d[:, 2])) - hairline(azimuth) - RANDOM.normal(0, 1.0, len(d))
+            # thinning out towards the edge
+            keep = (above < style['band'][1]) & (RANDOM.random(len(d)) < (above - style['band'][0]) / style['feather'])
+            start = np.concatenate([start, d[keep]])
+        start = start[:style['hairs']]
+        way = toward(start)
+        way = unit(way - (way * start).sum(1, keepdims=True) * start)
+        angle = (RANDOM.uniform(*style['length'], len(start)) / 10)[:, None]
+        end = unit(start * np.cos(angle) + way * np.sin(angle))
+        lift = RANDOM.uniform(*style['lift'], len(start))
+        out.append(combed(head, start, end, style['steps'], lift, style['cross']))
+    return out
+
+
+def covered(head, targets, style):
+    """The whole scalp combed to targets(root directions), with its hairline"""
+    start = roots(head, SETTINGS['capHairs'])
+    return [cap(head, start, targets(start), style), *underlay(head, targets)]
+
+
+def to_knot(knot, spread):
+    return lambda start: unit(knot + RANDOM.normal(0, spread, (len(start), 3)))
+
+
 def ponytail(head, hat):
     style = SETTINGS['tail']
-    start = roots(head, SETTINGS['capHairs'])
     knot = head.direction(180, style['hatElevation'] if hat else style['elevation'])
-    target = unit(knot + RANDOM.normal(0, 0.035, (len(start), 3)))
-    strands = [cap(head, start, target, style)]
+    strands = covered(head, to_knot(knot, 0.035), style)
     base = head.surface(knot[None], style['lift'][1])[0]
     back = head.centre + [0, -12.5, 0]
     way = [base + [0, -3.0, 0.3], [0, back[1] - 2, head.eyes - 7], [0, back[1] + 1, head.eyes - 17],
@@ -241,11 +289,13 @@ def ponytail(head, hat):
 
 def plaits(head, hat):
     style = SETTINGS['plaits']
-    start = roots(head, SETTINGS['capHairs'])
-    side = np.where(start[:, 0] > 0, 1.0, -1.0)
     knots = {s: head.direction(s * style['azimuth'], style['elevation']) for s in (-1.0, 1.0)}
-    target = unit(np.array([knots[s] for s in side]) + RANDOM.normal(0, 0.05, (len(start), 3)))
-    strands = [cap(head, start, target, style)]
+
+    def targets(start):
+        side = np.where(start[:, 0] > 0, 1.0, -1.0)
+        return unit(np.array([knots[s] for s in side]) + RANDOM.normal(0, 0.05, (len(start), 3)))
+
+    strands = covered(head, targets, style)
     for s, knot in knots.items():
         base = head.surface(knot[None], style['lift'][1])[0]
         way = [[s * x, head.centre[1] + y, head.eyes + z] for x, y, z in style['way']]
@@ -267,15 +317,16 @@ def crown(head, hat):
     elevation = np.interp(np.abs(around), at, height)
     ring = head.direction(around, elevation)
     ring = unit(smooth(ring, 40, closed=True))
-    start = roots(head, SETTINGS['capHairs'])
-    # every hair is combed to the braid, a little towards the back
-    nearest = (start @ ring.T).argmax(1)
-    azimuth = np.degrees(np.arctan2(ring[nearest, 0], ring[nearest, 1]))
-    azimuth = azimuth + np.sign(azimuth) * style['combBack'] * (1 - np.abs(azimuth) / 180)
-    target = head.direction(azimuth, np.interp(np.abs(azimuth), at, height))
-    target = unit(target + RANDOM.normal(0, 0.03, target.shape))
-    strands = [cap(head, start, target, style)]
-    # under a hat the low part at the back of the head stays to be seen
+
+    def targets(start):
+        # every hair is combed to the braid, a little towards the back
+        nearest = (start @ ring.T).argmax(1)
+        azimuth = np.degrees(np.arctan2(ring[nearest, 0], ring[nearest, 1]))
+        azimuth = azimuth + np.sign(azimuth) * style['combBack'] * (1 - np.abs(azimuth) / 180)
+        target = head.direction(azimuth, np.interp(np.abs(azimuth), at, height))
+        return unit(target + RANDOM.normal(0, 0.03, target.shape))
+
+    strands = covered(head, targets, style)
     line = head.surface(ring, style['offset'])
     line = smooth(line, 20, closed=True)
     outward = unit(line - head.centre)
@@ -283,23 +334,93 @@ def crown(head, hat):
     return strands
 
 
+def pulled(head, hat):
+    """Hair pulled back low into the neck, without the knot itself"""
+    style = SETTINGS['bun']
+    knot = head.direction(180, style['elevation'])
+    strands = covered(head, to_knot(knot, 0.04), style)
+    if hat:
+        strands = under_rim(head, strands)
+    out = unit(knot)
+    across = np.array([1.0, 0, 0])
+    up = np.cross(across, out)
+    up = up if up[2] > 0 else -up
+    middle = head.surface(knot[None], style['depth'])[0]
+    return strands, middle, across, up, out
+
+
+def knot(head, hat):
+    """A plain twisted knot low in the neck. It sits below the rim of a hat."""
+    style = SETTINGS['knot']
+    strands, middle, across, up, out = pulled(head, hat)
+    s = np.linspace(0, 1, 120)
+    angle = (s * 2 * np.pi * style['turns'])[:, None]
+    radius = (style['radius'] * (1 - 0.75 * s))[:, None]
+    line = middle + (across * np.cos(angle) + up * np.sin(angle)) * radius + out * s[:, None] * style['rise']
+    strands.append(tuft(line, style['hairs'], style['thick'], [(0, 0.5), (0.15, 1), (0.85, 0.8), (1, 0.2)], 0.08))
+    return strands
+
+
+def bun(head, hat):
+    """Two braids from the forehead back over the ears into a braided bun"""
+    style = SETTINGS['bun']
+    strands, middle, across, up, out = pulled(head, hat)
+    angle = np.linspace(0, 2 * np.pi, 80, endpoint=False)[:, None]
+    for radius, forward in zip(style['rings'], (0.0, 0.9)):
+        ring = middle + (across * np.cos(angle) + up * np.sin(angle)) * radius + out * forward
+        strands.append(braid(ring, np.tile(out, (len(ring), 1)), style['hairs'], style['width'], style['period'],
+                             closed=True))
+    sides = []
+    for side in (-1.0, 1.0):
+        at, height = zip(*style['side'])
+        azimuth = np.linspace(at[0], at[-1], 90)
+        way = head.direction(side * azimuth, np.interp(azimuth, at, height))
+        line = smooth(head.surface(unit(smooth(way, 9)), style['sideOffset']), 9)
+        sides.append(braid(line, unit(line - head.centre), style['sideHairs'], style['sideWidth'], style['period'],
+                           taper=0.35))
+    return strands + (under_rim(head, sides) if hat else sides)
+
+
 def short(head, hat):
-    """Short hair combed flat downwards, worn in place of bulky styles under a hat"""
+    """Short hair lying flat, worn in place of bulky styles under a hat"""
     style = SETTINGS['short']
-    start = roots(head, SETTINGS['capHairs'])
-    azimuth = np.degrees(np.arctan2(start[:, 0], start[:, 1]))
-    elevation = np.degrees(np.arcsin(start[:, 2]))
-    reach = RANDOM.uniform(*style['length'], len(start))
-    target = head.direction(azimuth + RANDOM.normal(0, 5, len(start)), elevation - reach)
-    strands = [cap(head, start, target, style)]
-    locks = style['locks'].get(head.person)
-    if locks:
-        # locks over the ears and the nape, so that a woman under a hat does not look bald
-        for around in np.linspace(locks['from'], 360 - locks['from'], locks['count']):
-            top = head.surface(head.direction(np.array([around]), locks['elevation']), 0.5)[0]
-            drop = locks['length'] * RANDOM.uniform(0.85, 1.1)
-            line = hang(head, top, [top - [0, 0, drop / 2], top - [0, 0, drop]], 0.6)
-            strands.append(tuft(line, locks['hairs'], locks['radius'], [(0, 0.8), (0.5, 1), (1, 0.3)], 0.15))
+
+    def targets(start):
+        azimuth = np.degrees(np.arctan2(start[:, 0], start[:, 1]))
+        elevation = np.degrees(np.arcsin(start[:, 2]))
+        reach = RANDOM.uniform(*style['length'], len(start))
+        # not further down than the nape, else hairs reach out to the shoulders
+        low = np.minimum(elevation, style['lowest'])
+        return head.direction(azimuth + RANDOM.normal(0, 4, len(start)), np.maximum(elevation - reach, low))
+
+    return covered(head, targets, style)
+
+
+def curls(head, hat):
+    """Ringlets that come out under a hat, for curly hair"""
+    style = SETTINGS['curls']
+    strands = under_rim(head, short(head, hat))
+    at, height = zip(*style['from'])
+    for row, (lift, drop) in enumerate(style['rows']):
+        for around in np.linspace(at[0], 360 - at[0], style['around']) + RANDOM.normal(0, 4.0, style['around']):
+            azimuth = (around + 180) % 360 - 180
+            elevation = np.interp(abs(azimuth), at, height) - drop
+            # ringlets hang over the ears, not through them
+            ear = style['overEar'] if 70 < abs(azimuth) < 130 else 0
+            top = head.surface(head.direction(np.array([azimuth]), elevation), lift + ear)[0]
+            length = RANDOM.uniform(*style['length'])
+            out = unit((top - head.centre) * [1, 1, 0])
+            line = hang(head, top, [top + out * 0.8 - [0, 0, length / 2], top + out - [0, 0, length]], 0.9)
+            line, total = resample(line, style['points'])
+            tangent = unit(np.gradient(line, axis=0))
+            a = unit(np.cross(tangent, out))
+            b = np.cross(tangent, a)
+            s = np.linspace(0, total, len(line))
+            turn = 2 * np.pi * (s / (style['period'] * RANDOM.uniform(0.75, 1.3)) + RANDOM.random())
+            wide = style['radius'] * np.minimum(s / 1.5 + 0.2, 1)
+            spiral = line + (a * np.cos(turn)[:, None] + b * np.sin(turn)[:, None]) * wide[:, None]
+            stray = RANDOM.normal(0, style['loose'], (style['hairs'], 1, 3))
+            strands.append(spiral[None] + stray * np.linspace(0.4, 1, len(line))[None, :, None])
     return strands
 
 
@@ -343,14 +464,15 @@ def main():
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     head = Head(body)
-    # the folder is named after the person
-    head.person = out.name
     print('BRAIDS head: eyes', round(head.eyes, 1), 'top', round(head.top, 1), 'middle y', round(head.centre[1], 1))
-    for name, make, variants in (('crown', crown, (False, True)), ('plaits', plaits, (False, True)),
-                                 ('tail', ponytail, (False, True)), ('short', short, (True,))):
+    for name, make, variants in (('crown', crown, (False,)), ('plaits', plaits, (False, True)),
+                                 ('tail', ponytail, (False, True)), ('knot', knot, (False, True)),
+                                 ('bun', bun, (False, True)),
+                                 ('short', short, (True,)), ('curls', curls, (True,))):
         for hat in variants:
             strands = make(head, hat)
-            if hat:
+            # knot, bun and curls have cut their hair themselves and hang below the rim
+            if hat and make not in (knot, bun, curls):
                 strands = under_rim(head, strands)
             file = out / f'{name}{"_hat" if hat else ""}.abc'
             write(file, strands)
