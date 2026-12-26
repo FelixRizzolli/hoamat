@@ -58,7 +58,7 @@
     {
       "slot": "shoes", "id": "trainers", "layer": 2, "kind": "shoes",
       "shape": {"lift": 1.9, "top": 0.8, "ease": 0.45, "lip": 0.35, "band": 0.62, "spring": 1.7, "toe_height": 4.0, "cap": 3.6, "heel_height": 7.5, "side_panel": true, "tongue": 2.4, "tab": 1.0, "padding": 0.55, "creases": 0.5, "lace": 0.27, "lace_end": 9.0},
-      "people": {"Woman": {"lift": 1.6, "lip": 0.2, "ease": 0.32, "toe_wide": 0.84, "toe_height": 3.2, "cap": 4.2, "heel_height": 6.5, "tongue": 1.2, "tab": 0.5, "padding": 0.35, "lace": 0.2, "band": 0.5, "shaft": 0.1}},
+      "people": {"Woman": {"lift": 1.6, "lip": 0.2, "ease": 0.45, "toe_wide": 0.97, "toe_height": 3.5, "cap": 4.2, "heel_height": 6.5, "tongue": 1.2, "tab": 0.5, "padding": 0.35, "lace": 0.2, "band": 0.5, "shaft": 0.1}},
       "stitch": {"seam": [], "hem": [0.6], "patch": [0.18, 0.4]},
       "materials": {
         "main": {"fabric": "canvas", "colour": [0.16, 0.17, 0.19], "thread": [0.06, 0.06, 0.07], "threads": 0.6, "rough": 0.85, "cloth": 0.4, "wear": 0.3, "tile": 3},

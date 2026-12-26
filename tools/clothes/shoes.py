@@ -175,7 +175,7 @@ def sole(foot, spec, garment, cloth_above):
     # from below: (outwards, height, bends up at the toe, material)
     profile = [(-0.9, -lift, 1), (lip - 0.25, -lift + 0.15, 1), (lip, -lift + 0.5, 1), (lip, -lift + lift * spec.get('band', 0.45), 1),
                (lip - 0.28, -lift + lift * spec.get('band', 0.45) + 0.12, 1), (lip + spec.get('flare', 0.0), -0.45, 1),
-               (lip + 0.05, 0.45, 1), (lip - 0.15, 0.95, 0.9), (-0.55, 1.1, 0.9)]
+               (lip + 0.05, 0.45, 1), (lip + 0.02, 1.0, 0.9), (-0.55, 1.1, 0.9)]
     points, anchors, uvs, triangles = [], [], [], []
     length = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(outline, axis=0, append=outline[:1]), axis=1))])
     run = 0
