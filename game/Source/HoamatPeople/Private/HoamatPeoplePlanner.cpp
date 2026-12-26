@@ -1221,7 +1221,9 @@ FPeopleWhere FPeoplePlanner::Where(int32 Person, double Now, const IPeopleMoveme
 	else
 	{
 		Result.Way = (Now - E.Leave()) / FMath::Max(1, E.Arrive - E.Leave());
-		Result.Pos = Movement.OnTheWay(Data->EntranceOf(Before.Place, Before.Spot), Data->EntranceOf(E.Place, E.Spot), E.Way, Result.Way);
+		// a plan made anew on the way starts at no place
+		const FVector2D From = Before.Kind == EPeopleEntry::OnTheWay ? Before.Pos : Data->EntranceOf(Before.Place, Before.Spot);
+		Result.Pos = Movement.OnTheWay(From, Data->EntranceOf(E.Place, E.Spot), E.Way, Result.Way);
 	}
 	return Result;
 }
