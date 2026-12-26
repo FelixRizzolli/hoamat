@@ -108,6 +108,10 @@ void UHoamatJobTest::Picture(const FString& Name)
 void UHoamatJobTest::Finish()
 {
 	Steps.Reset();
+	if (const UHoamatTogetherSubsystem* Hub = UHoamatTogetherSubsystem::Get(this))
+	{
+		Check(Hub->Rescues == 0, FString::Printf(TEXT("the player fell through the ground %d times"), Hub->Rescues));
+	}
 	Note(FString::Printf(TEXT("%d checks failed"), Failed));
 	FFileHelper::SaveStringArrayToFile(Report, *ReportFile, FFileHelper::EEncodingOptions::ForceUTF8);
 	FPlatformMisc::RequestExitWithStatus(false, Failed ? 1 : 0);
@@ -223,34 +227,21 @@ bool UHoamatJobTest::FindJob(FHoamatTaskView& Out) const
 
 bool UHoamatJobTest::Put(const FVector2D& Centimetres, float Beside)
 {
-	APawn* Body = Pawn();
-	FVector Ground;
-	if (!Body)
+	UHoamatTogetherSubsystem* Hub = UHoamatTogetherSubsystem::Get(this);
+	const FVector2D To = Centimetres + FVector2D(Beside, 0);
+	if (bPlaced || !Pawn())
 	{
+		return bPlaced;
+	}
+	if (!Sent.Equals(To, 1))
+	{
+		Sent = To;
+		Hub->JumpTo(To);
 		return false;
 	}
-	const FVector2D To = Centimetres + FVector2D(Beside, 0);
-	const bool bGround = UHoamatTogetherSubsystem::Get(this)->FindGround(To, Ground, Body);
-	if (bPlaced)
-	{
-		return true;
-	}
-	if (AHoamatVehicle* Driven = Cast<AHoamatVehicle>(Body))
-	{
-		if (bGround)
-		{
-			Driven->PlaceOnGround(Ground, FRotator(0, Driven->GetActorRotation().Yaw, 0));
-			bPlaced = true;
-			return true;
-		}
-	}
-	else if (UPawnMovementComponent* Movement = Body->GetMovementComponent())
-	{
-		Movement->StopMovementImmediately();
-	}
-	Body->SetActorLocation(bGround ? Ground + FVector(0, 0, 100) : FVector(To, FMath::Max(60000., Body->GetActorLocation().Z)), false, nullptr, ETeleportType::ResetPhysics);
-	bPlaced = bGround;
-	return bGround;
+	bPlaced = !Hub->IsJumping();
+	Sent = bPlaced ? FVector2D::ZeroVector : Sent;
+	return bPlaced;
 }
 
 void UHoamatJobTest::Look(const FVector& At) const
@@ -690,6 +681,17 @@ void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
 		Load();
 	}
 	Until(TEXT("everything is loaded, now to the fruit cooperative"), 5, [this] { FHoamatTaskView View; return FindJob(View) && View.Marker == TEXT("goal"); });
+#if WITH_HOAMAT_UI
+	if (FApp::CanEverRender())
+	{
+		// now the target is far away
+		Do([this] { UHoamatUiSubsystem::Get(this)->Open(EHoamatScreen::Map); });
+		Wait(1.5f);
+		Picture(TEXT("2_map_goal"));
+		Do([this] { UHoamatUiSubsystem::Get(this)->CloseAll(); });
+		Wait(0.5f);
+	}
+#endif
 	Do([this] { bPlaced = false; });
 	Until(TEXT("stands beside the tractor"), 60, [this] { return Tractor() && Put(FVector2D(Tractor()->GetActorLocation()), 230); });
 	Wait(1);
@@ -755,7 +757,36 @@ void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
 		bPlaced = false;
 		Goal = FindJob(View) && View.Locations.Num() > 0 ? View.Locations[0] : FVector2D::ZeroVector;
 	});
-	Until(TEXT("the tractor is at the fruit cooperative"), 90, [this] { return Put(Goal, 250); });
+	// first there, so that the ground is loaded and the crates have their place; then where a driver would stop
+	Until(TEXT("the tractor is at the fruit cooperative"), 90, [this] { return Put(Goal, 1200); });
+	Wait(1);
+	Do([this]
+	{
+		FHoamatTaskView View;
+		Goal = FindJob(View) && View.Locations.Num() > 0 ? View.Locations[0] : Goal;
+		UHoamatTogetherSubsystem* Hub = UHoamatTogetherSubsystem::Get(this);
+		FVector2D Best = Goal + FVector2D(700, 0);
+		double Least = UE_BIG_NUMBER;
+		for (int32 Angle = 0; Angle < 360; Angle += 30)
+		{
+			const FVector2D Stop = Goal + FVector2D(FRotator(0, Angle, 0).Vector()) * 700;
+			FVector Middle, Edge;
+			double Uneven = Hub->FindGround(Stop, Middle, Pawn()) ? 0 : UE_BIG_NUMBER;
+			for (int32 Side = 0; Side < 360; Side += 45)
+			{
+				Uneven = Hub->FindGround(Stop + FVector2D(FRotator(0, Side, 0).Vector()) * 250, Edge, Pawn()) ? FMath::Max(Uneven, FMath::Abs(Edge.Z - Middle.Z)) : UE_BIG_NUMBER;
+			}
+			if (Uneven < Least)
+			{
+				Least = Uneven;
+				Best = Stop;
+			}
+		}
+		Note(FString::Printf(TEXT("     stops at %s, 7 m from the crates at %s, uneven %.0f cm"), *Best.ToString(), *Goal.ToString(), Least));
+		Goal = Best;
+		bPlaced = false;
+	});
+	Until(TEXT("the tractor stops beside the road, 7 m from the place"), 30, [this] { return Put(Goal, 0); });
 	Do([this] { Key(TEXT("SpaceBar"), true); });
 	Wait(1);
 	Picture(TEXT("5_there"));

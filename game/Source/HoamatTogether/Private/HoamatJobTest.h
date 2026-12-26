@@ -50,6 +50,8 @@ private:
 	/** Centimetres */
 	FVector2D Goal = FVector2D::ZeroVector;
 	bool bPlaced = false;
+	/** Where the player was sent last */
+	FVector2D Sent = FVector2D::ZeroVector;
 	float NextAnswer = 0;
 	int32 Tries = 0;
 	bool bKey = false;
