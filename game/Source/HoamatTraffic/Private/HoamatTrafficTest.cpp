@@ -414,6 +414,38 @@ bool FHoamatTrafficChaosTest::RunTest(const FString&)
 		Sim.SetClosed(FVector2f(Place.X, Place.Y), 5, false);
 	}
 
+	// something stands on every second parking place, for example a lent tractor: nobody is put into it
+	{
+		FSim Other(A.Net, A.Set, 5);
+		Other.Centre = Middle;
+		Other.Now.Hour = 17;
+		TArray<int32> Taken;
+		for (int32 i = 0; i < A.Net.Places.Num(); i += 2)
+		{
+			if ((FVector2f(A.Net.Places[i].P.X, A.Net.Places[i].P.Y) - FVector2f(Middle.X, Middle.Y)).Size() < 500)
+			{
+				FObstacle O;
+				O.Id = i + 1;
+				O.P = A.Net.Places[i].P;
+				O.Yaw = A.Net.Places[i].Yaw;
+				O.HalfLength = 2;
+				O.HalfWidth = .9f;
+				O.Kind = FObstacle::EKind::Vehicle;
+				Other.Obstacles.Add(O);
+				Taken.Add(i);
+			}
+		}
+		Other.Fill();
+		int32 Parked = 0, Inside = 0;
+		for (const FVehicle& V : Other.Vehicles)
+		{
+			Parked += V.State == EDrive::Parked;
+			Inside += V.State == EDrive::Parked && Taken.Contains(V.Place);
+		}
+		TestTrue(TEXT("Places for this test"), Taken.Num() > 5);
+		TestEqual(FString::Printf(TEXT("Of %d parked vehicles, in something that stands there"), Parked), Inside, 0);
+	}
+
 	// a unit with a blue light is quicker than a car
 	// (a single trip is luck: a lorry ahead, a level crossing)
 	float Times[2] = {};

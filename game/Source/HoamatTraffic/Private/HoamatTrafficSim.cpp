@@ -30,6 +30,11 @@ namespace HoamatTraffic
 
 	}
 
+	static FVector2f Heading(float Yaw)
+	{
+		return FVector2f(FMath::Cos(Yaw), FMath::Sin(Yaw));
+	}
+
 	bool Touch(const FVector2f& PA, const FVector2f& DA, float LA, float WA, const FVector2f& PB, const FVector2f& DB, float LB, float WB)
 	{
 		const FVector2f D = PB - PA;
@@ -1824,6 +1829,44 @@ namespace HoamatTraffic
 		{
 			V.Calm = 0;
 		}
+		// the tail of a bus or lorry cuts the corner: is there room for all of it? Not for ever, or two of them wait for each other
+		if (Kind.Length > 8 && V.Speed < 8 && V.Stuck < 15)
+		{
+			constexpr int32 Most = 7;
+			constexpr float Every = .6f;
+			FVehicle There = V;
+			FPose Poses[Most];
+			for (int32 i = 0; i < Most; ++i)
+			{
+				There.S = V.S + (i + 1) * Every;
+				SetPose(There);
+				Poses[i] = There.Pose;
+			}
+			const FVector2f P = Flat(V.Pose.P);
+			const float Reach = Kind.Length / 2 + 9;
+			float Room = 1e9f;
+			for (const FBody& O : Bodies)
+			{
+				if (O.Vehicle == INDEX_NONE || O.Vehicle == Index || (O.P - P).SizeSquared() > (Reach + O.HalfLength) * (Reach + O.HalfLength) || FMath::Abs(O.Z - V.Pose.P.Z) > 2.5f
+					|| Touch(P, Heading(V.Pose.Yaw), Kind.Length / 2, Kind.Width / 2, O.P, O.Dir, O.HalfLength, O.HalfWidth))
+				{
+					continue;
+				}
+				for (int32 i = 0; i < Most && (i + 1) * Every < Room; ++i)
+				{
+					const float Soon = (i + 1) * Every / FMath::Max(V.Speed, 1.5f);
+					if (Touch(Flat(Poses[i].P), Heading(Poses[i].Yaw), Kind.Length / 2 + .1f, Kind.Width / 2 + .1f, O.P + O.Velocity * Soon, O.Dir, O.HalfLength, O.HalfWidth))
+					{
+						Room = (i + 1) * Every;
+						V.Watching = O.Vehicle;
+					}
+				}
+			}
+			if (Room < 1e8f)
+			{
+				StopAt(Room, EHold::Body);
+			}
+		}
 		if (V.Around > 0)
 		{
 			V.Around -= Step * (V.Speed > .5f ? 1.f : .25f);
@@ -3231,6 +3274,17 @@ namespace HoamatTraffic
 					{
 						continue;
 					}
+					// somebody else, for example a vehicle of the game, may stand there already
+					const FPlace& Here = Net.Places[i];
+					bool bFree = true;
+					for (const FObstacle& O : Obstacles)
+					{
+						bFree &= FMath::Abs(O.P.Z - Here.P.Z) > 3 || !Touch(Flat(O.P), Heading(O.Yaw), O.HalfLength + .3f, O.HalfWidth + .3f, Flat(Here.P), Heading(Here.Yaw), 2.5f, 1.f);
+					}
+					if (!bFree)
+					{
+						continue;
+					}
 					// only cars and what has two wheels
 					const auto Share = [&](const FKind& K)
 					{
@@ -3432,7 +3486,17 @@ namespace HoamatTraffic
 				// into the car park
 				if (V.Goal != INDEX_NONE && Goals[V.Goal].Kind == EGoal::CarPark && LaneOf(V) == Goals[V.Goal].Lane && !V.bGhost)
 				{
-					if (V.Place == INDEX_NONE)
+					if (V.S - KindOf(V).Length / 2 > Goals[V.Goal].At + 3)
+					{
+						// the entrance is behind it, for example because it has just come out there
+						if (V.Place != INDEX_NONE)
+						{
+							PlaceUser[V.Place] = INDEX_NONE;
+							V.Place = INDEX_NONE;
+						}
+						ChooseGoal(V, false);
+					}
+					else if (V.Place == INDEX_NONE)
 					{
 						for (int32 p = 0; p < Net.Places.Num(); ++p)
 						{
