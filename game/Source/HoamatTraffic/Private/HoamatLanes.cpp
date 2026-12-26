@@ -380,6 +380,31 @@ namespace HoamatTraffic
 		return Lane != INDEX_NONE;
 	}
 
+	bool FNetwork::IsLaneWithin(const FVector3f& P, float Reach) const
+	{
+		TArray<int32> Near;
+		LanesNear(FVector2f(P.X, P.Y), Reach, Near);
+		for (const int32 i : Near)
+		{
+			const FLane& L = Lanes[i];
+			for (int32 k = L.First; k + 1 < L.First + L.Count; ++k)
+			{
+				// what is above or below on a bridge does not count
+				if (FMath::Abs(Points[k].P.Z - P.Z) > 4)
+				{
+					continue;
+				}
+				float Share;
+				const FVector3f A(Points[k].P.X, Points[k].P.Y, 0), B(Points[k + 1].P.X, Points[k + 1].P.Y, 0);
+				if (Nearest(A, B, FVector3f(P.X, P.Y, 0), Share) < Reach * Reach)
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	bool FNetwork::AddStop(const FVector3f& P)
 	{
 		constexpr float Reach = 14;

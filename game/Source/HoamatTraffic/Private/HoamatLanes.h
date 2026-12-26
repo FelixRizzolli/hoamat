@@ -168,6 +168,8 @@ namespace HoamatTraffic
 		/** Nearest place on a lane that is no junction path. Height counts four times, so that bridges stay apart. */
 		bool NearestLane(const FVector3f& P, float Reach, bool bNoMotorway, int32& Lane, float& S, const TFunction<bool(int32)>& Fits = nullptr) const;
 		bool NearestWay(const FVector3f& P, float Reach, int32& Way, float& S) const;
+		/** The middle of a lane or of a junction path passes closer than Reach */
+		bool IsLaneWithin(const FVector3f& P, float Reach) const;
 
 		/** Lanes or ways with a point in this circle */
 		void LanesNear(const FVector2f& P, float Reach, TArray<int32>& Out) const;

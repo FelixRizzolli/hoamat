@@ -18,6 +18,12 @@ namespace
 	constexpr double DoorStep = 30;
 	/** Free way in front of the vehicle */
 	constexpr double Ahead = 600;
+	/** The ways to the roads are looked for in cells of this size, so far around, and may rise so much per metre */
+	constexpr double Cell = 200;
+	constexpr int32 CellsAround = 30;
+	constexpr double SteepWay = 0.25;
+	/** What is lower does not stop a wheel */
+	constexpr double LowStep = 30;
 
 	struct FSearch
 	{
@@ -83,7 +89,7 @@ namespace
 			{
 				const FVector End = Ground + FRotator(0, Edge, 0).Vector() * Radius;
 				FVector At;
-				if (!Feel(End, At) || FMath::Abs(At.Z - Ground.Z) >= Radius * 0.2 || !Even(Ground, End))
+				if (!Feel(End, At) || FMath::Abs(At.Z - Ground.Z) >= Radius * Wish.Slope || !Even(Ground, End))
 				{
 					return false;
 				}
@@ -142,6 +148,88 @@ namespace
 	};
 }
 
+namespace
+{
+	/** All ground around from which this vehicle gets to a road: spreads from the roads over everything that is wide and even enough */
+	struct FWays
+	{
+		FWays(const FSearch& Search) : Middle(Search.Wish.Near.X, Search.Wish.Near.Y)
+		{
+			constexpr int32 Side = CellsAround * 2 + 1;
+			Open.Init(false, Side * Side);
+			TArray<double> Height;
+			Height.Init(MAX_dbl, Side * Side);
+			TArray<int32> Next, Roads;
+			for (int32 i = 0; i < Height.Num(); ++i)
+			{
+				FVector Ground;
+				bool bRoad = false;
+				if (Search.Feel(At(i), Ground, &bRoad))
+				{
+					Height[i] = Ground.Z;
+					if (Search.Wish.Road(Ground))
+					{
+						Next.Add(i);
+					}
+					else if (bRoad)
+					{
+						Roads.Add(i);
+					}
+				}
+			}
+			// where no traffic comes, any road is good
+			Next = Next.IsEmpty() ? Roads : Next;
+			bAny = !Next.IsEmpty();
+			for (const int32 i : Next)
+			{
+				Open[i] = true;
+			}
+			const double Half = FMath::Max(Search.Data.BoxSize.Y / 2, 60.) + 10;
+			const FCollisionQueryParams Query(SCENE_QUERY_STAT(HoamatParking), false, Search.Wish.Ignored);
+			for (int32 k = 0; k < Next.Num(); ++k)
+			{
+				const int32 X = Next[k] % Side, Y = Next[k] / Side;
+				for (const FIntPoint& Way : { FIntPoint(1, 0), FIntPoint(-1, 0), FIntPoint(0, 1), FIntPoint(0, -1) })
+				{
+					const int32 To = (Y + Way.Y) * Side + X + Way.X;
+					if (X + Way.X < 0 || X + Way.X >= Side || Y + Way.Y < 0 || Y + Way.Y >= Side || Open[To] || FMath::Abs(Height[To] - Height[Next[k]]) > Cell * SteepWay)
+					{
+						continue;
+					}
+					FVector Between;
+					const FVector Here(At(To).X, At(To).Y, Height[To]);
+					// moving things do not count: they are gone when he comes
+					if (!Search.Feel((At(Next[k]) + At(To)) / 2, Between) || FMath::Abs(Between.Z - (Height[Next[k]] + Height[To]) / 2) > LowStep
+						|| Search.World.OverlapAnyTestByObjectType(Here + FVector(0, 0, LowStep + 60), FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeBox(FVector(Half, Half, 60)), Query))
+					{
+						continue;
+					}
+					Open[To] = true;
+					Next.Add(To);
+				}
+			}
+		}
+
+		bool Has(const FVector& Place) const
+		{
+			const int32 X = FMath::RoundToInt32((Place.X - Middle.X) / Cell) + CellsAround, Y = FMath::RoundToInt32((Place.Y - Middle.Y) / Cell) + CellsAround;
+			return !bAny || (X >= 0 && Y >= 0 && X <= CellsAround * 2 && Y <= CellsAround * 2 && Open[Y * (CellsAround * 2 + 1) + X]);
+		}
+
+	private:
+		FVector2D Middle;
+		TBitArray<> Open;
+		/** False: there is no road near, so nothing is asked */
+		bool bAny = false;
+
+		FVector At(int32 Index) const
+		{
+			constexpr int32 Side = CellsAround * 2 + 1;
+			return FVector(Middle.X + (Index % Side - CellsAround) * Cell, Middle.Y + (Index / Side - CellsAround) * Cell, 0);
+		}
+	};
+}
+
 bool FHoamatParking::StandsEven(const UWorld& World, const UHoamatVehicleData& Data, const FTransform& OnGround, const FHoamatParkingWish& Wish)
 {
 	const FSearch Search{ World, Data, Wish };
@@ -156,16 +244,23 @@ EHoamatParking FHoamatParking::Find(const UWorld& World, const UHoamatVehicleDat
 {
 	const FSearch Search{ World, Data, Wish };
 	const double Radius = Data.BoxSize.Size2D() / 2 + 60;
-	const auto Try = [&](double Away, bool bRoadOnly)
+	TOptional<FWays> Ways;
+	if (Wish.Road)
+	{
+		Ways.Emplace(Search);
+	}
+	const double Front = Data.BoxCentre.X + Data.BoxSize.X / 2 + 100;
+	const auto Try = [&](double Away, bool bRoadOnly, bool bAsk = true)
 	{
 		// the further away, the more places on the ring
-		const int32 Places = FMath::Clamp(FMath::RoundToInt32(Away / 50), 12, 36);
+		const int32 Places = Ways ? FMath::Clamp(FMath::RoundToInt32(Away / 30), 24, 90) : FMath::Clamp(FMath::RoundToInt32(Away / 50), 12, 36);
+		const bool bReach = bAsk && !bRoadOnly && Ways;
 		for (int32 Place = 0; Place < Places; ++Place)
 		{
 			const double Angle = 360. * Place / Places;
 			bool bRoad = false;
 			FVector At;
-			if (!Search.Feel(Wish.Near + FRotator(0, Angle, 0).Vector() * Away, At, &bRoad) || (bRoadOnly && !bRoad) || !Search.Level(At, Radius)
+			if (!Search.Feel(Wish.Near + FRotator(0, Angle, 0).Vector() * Away, At, &bRoad) || (bRoadOnly && !bRoad) || (bReach && !Ways->Has(At)) || !Search.Level(At, Radius)
 				|| !Search.Empty(At + FVector(0, 0, Radius * 0.2 + 110), FQuat::Identity, FCollisionShape::MakeBox(FVector(Radius * 0.7, Radius * 0.7, 80))))
 			{
 				continue;
@@ -174,6 +269,10 @@ EHoamatParking FHoamatParking::Find(const UWorld& World, const UHoamatVehicleDat
 			{
 				const FRotator Yaw(0, Wish.Yaw.Get(Angle + 90) + Turn, 0);
 				const FTransform Stand(Yaw, At);
+				if ((bAsk && Wish.Allowed && !Wish.Allowed(Stand)) || (bReach && !Ways->Has(Stand.TransformPosition(FVector(Front, 0, 0)))))
+				{
+					continue;
+				}
 				if (bRoadOnly || (Search.Door(Stand) && Search.Way(Stand)))
 				{
 					Ground = At;
@@ -184,14 +283,14 @@ EHoamatParking FHoamatParking::Find(const UWorld& World, const UHoamatVehicleDat
 		}
 		return false;
 	};
-	for (double Away = Wish.From; Away <= 2500; Away += FMath::Max(300., Away * 0.4))
+	for (double Away = Wish.From; Away <= 2500; Away += Ways ? 250 : FMath::Max(300., Away * 0.4))
 	{
 		if (Try(Away, false))
 		{
 			return EHoamatParking::Good;
 		}
 	}
-	for (double Away = 3200; Away <= 10000; Away *= 1.25)
+	for (double Away = Ways ? 2800 : 3200; Away <= 10000; Away = Ways ? Away + 300 : Away * 1.25)
 	{
 		if (Try(Away, false))
 		{
@@ -203,6 +302,17 @@ EHoamatParking FHoamatParking::Find(const UWorld& World, const UHoamatVehicleDat
 		if (Try(Away, true))
 		{
 			return EHoamatParking::Road;
+		}
+	}
+	// then where it is not wanted, but so that one gets in and drives off, and at last anywhere on a road
+	for (const bool bRoadOnly : { false, true })
+	{
+		for (double Away = Wish.From; Away <= 15000 && Wish.Allowed; Away += FMath::Max(300., Away * 0.25))
+		{
+			if (Try(Away, bRoadOnly, false))
+			{
+				return EHoamatParking::Unwanted;
+			}
 		}
 	}
 	return EHoamatParking::None;

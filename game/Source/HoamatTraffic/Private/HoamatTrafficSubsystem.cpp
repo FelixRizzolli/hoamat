@@ -1745,6 +1745,11 @@ float UHoamatTrafficSubsystem::RoadWidth(FVector Place) const
 	return Impl && Impl->Net.NearestLane(ToSim(Place), 30, false, Lane, S) ? Impl->Net.WidthAt(Lane, S) * 100 : 0;
 }
 
+bool UHoamatTrafficSubsystem::IsOnLane(FVector Place, float Within) const
+{
+	return Impl && Impl->Net.IsLaneWithin(ToSim(Place), Within / 100);
+}
+
 bool UHoamatTrafficSubsystem::FindRoadAhead(FVector Place, FVector Velocity, float Near, float Far, FHoamatRoadSpot& Spot) const
 {
 	int32 At = INDEX_NONE;

@@ -89,6 +89,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Traffic")
 	float RoadWidth(FVector Place) const;
 
+	/** True if the middle of a lane, also inside a junction, passes closer than Within cm: what stands there is in the way of the traffic */
+	UFUNCTION(BlueprintPure, Category = "Traffic")
+	bool IsOnLane(FVector Place, float Within = 160) const;
+
 	/**
 	 * Follows the road from Place the way somebody with this velocity goes, straight on at junctions, and gives
 	 * the narrowest place between Near and Far cm that is no junction. False: no road, or it ends before.

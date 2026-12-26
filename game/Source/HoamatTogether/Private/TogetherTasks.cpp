@@ -16,7 +16,9 @@
 #include "HoamatTogetherSubsystem.h"
 #include "HoamatVehicle.h"
 #include "HoamatVehicleData.h"
+#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -28,6 +30,9 @@
 #if WITH_HOAMAT_DRIVING
 #include "HoamatParking.h"
 #include "HoamatVehicleTypes.h"
+#endif
+#if WITH_HOAMAT_TRAFFIC
+#include "HoamatTrafficSubsystem.h"
 #endif
 #if WITH_HOAMAT_UI
 #include "HoamatUiSubsystem.h"
@@ -341,11 +346,9 @@ namespace
 				}
 			}
 			FVector Ground;
-			FRotator Facing;
+			FRotator Facing = FRotator::ZeroRotator;
 			UHoamatVehicleData* Data = Names.Find(Wanted);
-			FHoamatParkingWish Wish;
-			Wish.Near = FVector(Near * 100, 0);
-			const EHoamatParking Found = Data ? FHoamatParking::Find(*Hub.GetWorld(), *Data, Wish, Ground, Facing) : EHoamatParking::None;
+			const EHoamatParking Found = Data ? TogetherFindParking(*Hub.GetWorld(), *Data, Near * 100, Ground, Facing) : EHoamatParking::None;
 			if (Found == EHoamatParking::None)
 			{
 				UE_LOG(LogHoamatTogether, Warning, TEXT("No %s for %s: %s"), *Wanted.ToString(), *Task.ToString(), Data ? TEXT("no free place") : TEXT("no such vehicle"));
@@ -354,8 +357,9 @@ namespace
 			if (Found != EHoamatParking::Good)
 			{
 				UE_LOG(LogHoamatTogether, Warning, TEXT("%s for %s stands %.0f m away%s"), *Wanted.ToString(), *Task.ToString(), FVector2D::Distance(FVector2D(Ground), Near * 100) / 100,
-					Found == EHoamatParking::Road ? TEXT(", on the road, its door or its way may be blocked") : TEXT(""));
+					Found == EHoamatParking::Road ? TEXT(", on the road, its door or its way may be blocked") : Found == EHoamatParking::Unwanted ? TEXT(", NO GOOD PLACE: on a lane or without a way to the road") : TEXT(""));
 			}
+			UE_LOG(LogHoamatTogether, Log, TEXT("%s for %s stands at %s, facing %.0f"), *Wanted.ToString(), *Task.ToString(), *Ground.ToCompactString(), Facing.Yaw);
 			const FTransform At(Facing, Ground + FVector(0, 0, Data->BoxCentre.Z + 10));
 			AHoamatVehicle* New = Hub.GetWorld()->SpawnActorDeferred<AHoamatVehicle>(AHoamatVehicle::StaticClass(), At, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
 			New->Data = Data;
@@ -920,6 +924,70 @@ namespace
 		}
 
 	};
+}
+
+bool TogetherIsOnLane(const UWorld& World, const UHoamatVehicleData& Data, const FTransform& Middle)
+{
+#if WITH_HOAMAT_TRAFFIC
+	if (const UHoamatTrafficSubsystem* Traffic = UHoamatTrafficSubsystem::Get(&World))
+	{
+		for (const double Along : { -1., -0.5, 0., 0.5, 1. })
+		{
+			for (const double Aside : { -1., 0., 1. })
+			{
+				if (Traffic->IsOnLane(Middle.TransformPosition(FVector(Along * Data.BoxSize.X / 2, Aside * Data.BoxSize.Y / 2, 0))))
+				{
+					return true;
+				}
+			}
+		}
+	}
+#endif
+	return false;
+}
+
+EHoamatParking TogetherFindParking(const UWorld& World, const UHoamatVehicleData& Data, const FVector2D& Near, FVector& Ground, FRotator& Facing)
+{
+	FHoamatParkingWish Wish;
+	Wish.Near = FVector(Near, 0);
+	// even ground with a free way ahead is most often a road, and there the traffic would drive into it
+	TArray<FVector> Taken;
+	Wish.Allowed = [&World, &Data, &Taken](const FTransform& Stand)
+	{
+		return !Taken.ContainsByPredicate([&Stand](const FVector& One) { return FVector::Dist2D(One, Stand.GetLocation()) < 200; }) && !TogetherIsOnLane(World, Data, FTransform(Stand.GetRotation(), Stand.TransformPosition(FVector(Data.BoxCentre.X, Data.BoxCentre.Y, 0))));
+	};
+	Wish.Slope = 0.12;
+#if WITH_HOAMAT_TRAFFIC
+	if (const UHoamatTrafficSubsystem* Traffic = UHoamatTrafficSubsystem::Get(&World); Traffic && Traffic->IsRunning())
+	{
+		// beside a road there is often a bank that nobody gets down
+		Wish.Road = [Traffic](const FVector& At) { return Traffic->IsOnLane(At, 120); };
+	}
+#endif
+#if !UE_BUILD_SHIPPING
+	// -HoamatLendPlace=3: as if the two best places were occupied, as the traffic does it now and then
+	int32 Place = 1;
+	FParse::Value(FCommandLine::Get(), TEXT("HoamatLendPlace="), Place);
+	for (int32 i = 1; i < Place; ++i)
+	{
+		const EHoamatParking Kind = FHoamatParking::Find(World, Data, Wish, Ground, Facing);
+		if (Kind == EHoamatParking::None || Kind == EHoamatParking::Unwanted)
+		{
+			UE_LOG(LogHoamatTogether, Display, TEXT("Lending: there are only %d good places"), i - 1);
+			break;
+		}
+		const auto Height = [&](double X, double Y)
+		{
+			const FVector At = Ground + Facing.RotateVector(FVector(X, Y, 0));
+			FHitResult Hit;
+			return World.LineTraceSingleByObjectType(Hit, At + FVector(0, 0, 300), At - FVector(0, 0, 300), FCollisionObjectQueryParams(ECC_WorldStatic)) ? Hit.ImpactPoint.Z : Ground.Z;
+		};
+		UE_LOG(LogHoamatTogether, Display, TEXT("Lending: place %d taken: %s, facing %.0f, kind %d, ground rises %.1f degrees ahead and %.1f to the left"), i, *Ground.ToCompactString(), Facing.Yaw, int32(Kind),
+			FMath::RadiansToDegrees(FMath::Atan2(Height(120, 0) - Height(-120, 0), 240.)), FMath::RadiansToDegrees(FMath::Atan2(Height(0, -90) - Height(0, 90), 180.)));
+		Taken.Add(Ground);
+	}
+#endif
+	return FHoamatParking::Find(World, Data, Wish, Ground, Facing);
 }
 
 TUniquePtr<FTogetherLink> MakeTasksLink(UHoamatTogetherSubsystem& Hub)

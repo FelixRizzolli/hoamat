@@ -386,6 +386,10 @@ namespace
 			Horns += bHorn;
 			Crashes += bCrash;
 			Hits += bHit;
+			if (bCrash)
+			{
+				UE_LOG(LogHoamatTogether, Log, TEXT("Traffic: %s crashes with %.0f km/h into %s at %s"), *Report.Kind.ToString(), Report.Strength, *GetNameSafe(Report.Actor.Get()), *Report.Place.ToCompactString());
+			}
 			if (bPlayer && (bHit || (bCrash && Report.Strength > WorthATalk)))
 			{
 				Hub.ReportDeed(bHit ? TEXT("reckless_driving") : TEXT("car_damaged"), Report.Place);
