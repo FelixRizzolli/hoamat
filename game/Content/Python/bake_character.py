@@ -171,7 +171,7 @@ def clothes_again(settings, person):
     unreal.EditorAssetLibrary.save_directory(folder, only_if_is_dirty=True, recursive=True)
 
 
-def sculpt(settings, person):
+def sculpt(settings, person, body_only=False):
     """Sculpts one base body to every slider end and writes its assets"""
     name = person['name']
     folder = f"{settings['folder']}/{name}"
@@ -210,13 +210,14 @@ def sculpt(settings, person):
     if not data:
         raise RuntimeError('no data asset')
     unreal.HoamatCharacterBaker.tidy('head and body')
-    bake_clothes.bake(baker, settings, person, data, folder)
-
-    unreal.HoamatCharacterBaker.tidy('clothes')
+    if not body_only:
+        bake_clothes.bake(baker, settings, person, data, folder)
+        unreal.HoamatCharacterBaker.tidy('clothes')
     cloth_materials(settings, data, folder)
     face = data.get_editor_property('face')
     bake_skin.finish(data, skin, settings, folder)
-    bake_hair.bake(settings, person, data, face)
+    if not body_only:
+        bake_hair.bake(settings, person, data, face)
     data.set_editor_property('id', person['name'])
     data.set_editor_property('idle', unreal.load_asset(settings['animations']['idle']))
     data.set_editor_property('walk', unreal.load_asset(settings['animations']['walk']))
@@ -296,14 +297,11 @@ def make_level():
 
 def main():
     settings = json.loads(SETTINGS_FILE.read_text(encoding='utf-8'))
-    # tools/build-character.ps1 starts one editor for each person and one for the level: what a person
+    # tools/build-character.ps1 starts one editor for each part of a person and one for the level: what a part
     # leaves in memory is only gone with the process. Without the variable all is done in one go.
     step = os.environ.get('HOAMAT_BAKE', '')
     # sys.argv holds only what follows the script's name, not the switches of the editor
     switches = unreal.SystemLibrary.get_command_line().split()
-    # tools/build-character.ps1 starts one editor for each person and one for the level: what a person
-    # leaves in memory is only gone with the process. Without the variable all is done in one go.
-    step = os.environ.get('HOAMAT_BAKE', '')
     if '-HairOnly' in switches:
         for person in settings['people']:
             if step in ('', person['name']):
@@ -318,7 +316,7 @@ def main():
     elif step != 'level':
         for person in settings['people']:
             if step in ('', person['name']):
-                sculpt(settings, person)
+                sculpt(settings, person, '-BodyOnly' in switches)
                 unreal.HoamatCharacterBaker.tidy(person['name'])
     if step in ('', 'level'):
         make_level()

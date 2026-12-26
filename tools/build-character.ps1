@@ -43,20 +43,22 @@ $arguments = @("`"$root\game\Hoamat.uproject`"", '/Engine/Maps/Entry', '-ExecCmd
     '-RenderOffscreen', '-unattended', '-nosplash',
     # reads the braids that tools/hair/braids.py writes
     '-EnablePlugins=AlembicHairImporter')
-if ($HairOnly) { $arguments += '-HairOnly' }
-if ($ClothesOnly) { $arguments += '-ClothesOnly' }
-# One editor for each person and one for the level. A person takes tens of GB of memory, and the swap file
-# that this fills takes the disk with it; all of it is free again when the process ends.
+# One editor for each part of a person and one for the level. A part takes tens of GB of memory, and the swap
+# file that this fills takes the disk with it; all of it is free again when the process ends.
+$parts = @('BodyOnly', 'ClothesOnly', 'HairOnly')
+if ($HairOnly -or $ClothesOnly) { $parts = @(if ($ClothesOnly) { 'ClothesOnly' }; if ($HairOnly) { 'HairOnly' }) }
 $steps = @('level')
 if (-not $LevelOnly) {
     $settings = Get-Content "$root\game\Content\Python\character.json" -Raw -Encoding UTF8 | ConvertFrom-Json
-    $steps = @($settings.people | ForEach-Object name | Where-Object { -not $Person -or $_ -eq $Person }) + $steps
+    $steps = @(foreach ($one in $settings.people.name | Where-Object { -not $Person -or $_ -eq $Person }) { foreach ($part in $parts) { "$one-$part" } }) + $steps
 }
 foreach ($step in $steps) {
     $log = "$root\build\character\bake-$step.log"
     Remove-Item $log -ErrorAction SilentlyContinue
-    $env:HOAMAT_BAKE = $step
-    $run = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -ArgumentList ($arguments + "-abslog=`"$log`"")
+    $name, $part = $step -split '-'
+    $env:HOAMAT_BAKE = $name
+    $only = @(if ($part) { "-$part" })
+    $run = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -ArgumentList ($arguments + $only + "-abslog=`"$log`"")
     $peak = [long]0
     $began = Get-Date
     while (-not $run.HasExited) {
