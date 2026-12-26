@@ -33,10 +33,16 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<class APawn> Vehicle;
 	int32 Target = 0;
+	bool bFlat = false;
 	float Fastest = 0, AtImpact = 0, Slowest = 1000, Highest = 0, Tilt = 0, Closest = 1000;
 	int32 Bumped = 0;
+	/** 0: the person stands beside the Golf, 1: gets in, 2: drives, 3: all is told */
+	int32 Phase = 0;
+	float InPhase = 0, Contact = -1, LastSpeed = 0, CowHigh = 0;
+	FVector2D CowFrom = FVector2D::ZeroVector;
+	FString Before;
 	UFUNCTION()
 	void OnAnimal(const struct FHoamatAnimalEvent& Event);
-	void DriveInto(class UHoamatAnimalsSubsystem& Animals, const struct FAnimalHerd& Herd, float DeltaTime, float Kmh, float Start);
+	void DriveInto(class UHoamatAnimalsSubsystem& Animals, const struct FAnimalHerd& Herd, float DeltaTime, const TCHAR* Name, float Kmh, float Start);
 	void WalkThrough(class UHoamatAnimalsSubsystem& Animals, const struct FAnimalHerd& Herd, float DeltaTime, bool bSprint);
 };
