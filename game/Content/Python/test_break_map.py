@@ -20,6 +20,10 @@ RUN_UP, BEHIND = 75, 14     # metres before and behind the thing
 WORST, TWICE = 30.0, 17.0
 
 
+# told in more detail; with HOAMAT_ONLY only these are driven into
+LOOK = [name for name in os.environ.get('HOAMAT_ONLY', '').split(',') if name]
+
+
 class BreakTest(Test):
     failed = 0
     lights = 0      # lamps whose light was looked at
@@ -70,13 +74,16 @@ class BreakTest(Test):
             u = (tx - c[0]) / far, (ty - c[1]) / far
             bend = abs(turn(math.atan2(b[1] - a[1], b[0] - a[0]), math.atan2(u[1], u[0])))
             slope = abs(c[2] - a[2]) / RUN_UP
+            # no car follows a sharp bend at this speed: the most it turns within 8 m, on the way before the last piece
+            heads = [math.radians(route.facing(s - RUN_UP + d)) for d in range(0, RUN_UP - 23, 2)]
+            sharp = max(abs(turn(p, q)) for p, q in zip(heads, heads[4:]))
             last = [(c[0] + u[0] * d, c[1] + u[1] * d) for d in range(0, 21)]
             near = min([math.dist(p, o[1:3]) for p in last for o in others if .5 < math.dist(o[1:3], (tx, ty)) < 40] or [99])
-            if near < 1.8 or bend > .4 or slope > .06:
+            if near < 1.8 or bend > .4 or sharp > .16 or slope > .06:
                 continue
             way = [route.at(s - RUN_UP + d) for d in range(0, RUN_UP - 15, 3)]
             way += [(tx, ty, tz), (tx + u[0] * BEHIND, ty + u[1] * BEHIND, tz)]
-            score = bend + slope * 4
+            score = bend + sharp + slope * 4
             if best is None or score < best[0]:
                 best = score, way
         return best
@@ -107,17 +114,20 @@ class BreakTest(Test):
         return self.breaks.get_stage(number) if number >= 0 else -1
 
     def lit(self, thing):
-        """Whether each light at the head of a lamp is on."""
+        """Whether each light at the head of a lamp is on, and why not: the sky turns it off, or the lamp is broken."""
         out = []
         for actor in unreal.GameplayStatics.get_all_actors_with_tag(self.world, 'HoamatProps'):
             for light in actor.get_components_by_class(unreal.SpotLightComponent):
                 p = light.get_world_location()
                 if math.dist((p.x / 100, p.y / 100), thing[1:3]) < 1.3:
-                    out.append(light.is_visible() and not light.get_editor_property('hidden_in_game'))
+                    out.append((light.is_visible(), light.get_editor_property('hidden_in_game')))
         return out
 
     def calm(self, label):
-        """Waits until the map around the car is loaded and the frames are even."""
+        """Waits until the map around the car is loaded and, for measuring, until the frames are even."""
+        if not os.environ.get('HOAMAT_MEASURE'):
+            yield from frames(4)
+            return
         times, last = [], time.perf_counter()
         for _ in range(FPS * 60):
             yield
@@ -190,6 +200,8 @@ class BreakTest(Test):
                 if picture and frame in (broke + 8, broke + 40):
                     unreal.SystemLibrary.execute_console_command(
                         self.world, f'HighResShot 1600x900 filename="{self.out}/break_{label}_{2 if frame == broke + 8 else 3}.png"')
+            if label in LOOK and frame % 30 == 0:
+                log(f'NOTE {label}: {frame / FPS:.1f} s, {s:.1f} m of {route.s[-1]:.1f}, {speed:.1f} km/h, {z - route.at(s)[2]:+.2f} m above the way')
             if s > route.s[-1] - 3 or (broke is not None and frame > broke + FPS * 2) or (frame > FPS * 4 and speed < 1):
                 break
             target = route.at(s + max(4, AIM * v))
@@ -203,6 +215,8 @@ class BreakTest(Test):
                    f'{label}: {key} breaks it at {before:.1f} km/h, {after:.1f} km/h a quarter of a second later; stage {self.breaks.get_stage(number)}, '
                    f'the car is {math.dist((x, y), thing[1:3]):.1f} m away, up vector {car.get_actor_up_vector().z:.2f}, '
                    f'its middle came as near as {nearest[0]:.2f} m, {nearest[1]:+.2f} m above the foot')
+        if broke is None:
+            self.around(label)
         if broke is not None and not picture:
             self.times(label, times, costs, broke)
         for _ in range(FPS * 6):
@@ -213,6 +227,27 @@ class BreakTest(Test):
             yield from self.shot(f'break_{label}_4_after')
             self.player.view_vehicle()
         self.car().stop_driver_input()
+
+    def around(self, label):
+        """What stands at a car that did not come to the thing."""
+        car, x, y, z, speed, _ = self.state()
+        ahead = car.get_actor_forward_vector()
+        log(f'NOTE {label}: {car.get_name()} stands at {x:.1f} {y:.1f} {z:.2f}, {speed:.1f} km/h, yaw {car.get_actor_rotation().yaw:.0f}, pitch {car.get_actor_rotation().pitch:.1f}')
+        kinds = [getattr(unreal.ObjectTypeQuery, f'OBJECT_TYPE_QUERY{i}') for i in range(1, 7)]
+        here = car.get_actor_location() + unreal.Vector(0, 0, 20)
+        for turned in (0, 180):
+            way = ahead if turned == 0 else ahead * -1
+            hit = unreal.SystemLibrary.sphere_trace_single_for_objects(self.world, here, here + way * 500, 45, kinds, False, [car], unreal.DrawDebugTrace.NONE, True)
+            if hit:
+                h = hit.to_dict()
+                part = h.get('hit_component') or h.get('component')
+                mesh = getattr(part, 'static_mesh', None)
+                log(f'NOTE {label}: {"before" if turned == 0 else "behind"} it {part.get_name() if part else None} of {part.get_owner().get_name() if part else None}, '
+                    f'mesh {mesh.get_name() if mesh else None}, instance {h.get("hit_item")}, {h.get("distance", 0) / 100:.2f} m')
+        traffic = unreal.get_world_subsystem(self.world, unreal.HoamatTrafficSubsystem)
+        for v in traffic.get_vehicles(car.get_actor_location(), 2000) if traffic else []:
+            p = v.transform.translation
+            log(f'NOTE {label}: {v.kind} {v.model} of the traffic {math.dist((p.x / 100, p.y / 100), (x, y)):.1f} m away at {p.x / 100:.1f} {p.y / 100:.1f} {p.z / 100:.2f}, {v.speed * .036:.1f} km/h, driver {v.has_driver}')
 
     def times(self, label, times, costs, broke):
         quiet = sorted(times[10:broke - 3])
@@ -321,7 +356,8 @@ class BreakTest(Test):
                 lights = self.lit(t)
                 if lights:
                     self.lights += 1
-                    self.check(all(on == (night and stage < 2) for on in lights), f'{label}: lights of the lamp at stage {stage}: {lights}')
+                    self.check(all((lit and not broken) == (night and stage < 2) and broken == (stage == 2) for lit, broken in lights),
+                               f'{label}: lights of the lamp at stage {stage}, (turned on by the sky, off as broken): {lights}')
                 else:
                     log(f'NOTE {label}: no light is loaded for the lamp at {t[1]:.1f} {t[2]:.1f}')
 
@@ -345,6 +381,8 @@ class BreakTest(Test):
         save = unreal.get_game_instance_subsystem(unreal.GameplayStatics.get_game_instance(self.world), unreal.HoamatSaveSubsystem)
         self.check(self.breaks.get_counts().things > 0, f'{self.breaks.get_counts().things} things of the map can break')
 
+        traffic = unreal.get_world_subsystem(self.world, unreal.HoamatTrafficSubsystem)
+        log(f'the traffic {"runs" if traffic and traffic.is_running() else "is left out"}')
         used, ways = [], {}
         for label, names in (('lamp', 'SM_Prop_Lamp'), ('sign', 'SM_Prop_Sign'),
                              ('lamp_2', 'SM_Prop_Lamp'), ('delineator', 'SM_Prop_Delineator'),
@@ -355,6 +393,11 @@ class BreakTest(Test):
                 return
             used.append(found[0])
             ways[label] = found
+        if LOOK:
+            for label in LOOK:
+                yield from self.hit(label, *ways[label], picture=True)
+            log(f'done, {self.failed} checks failed')
+            return
         if os.environ.get('HOAMAT_MEASURE'):
             # nothing but the times: everybody else waits meanwhile
             for label in ('lamp', 'sign', 'lamp_3'):
