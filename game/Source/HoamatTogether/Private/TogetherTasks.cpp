@@ -852,7 +852,8 @@ namespace
 			return Hits.ContainsByPredicate([](const FHitResult& Hit)
 			{
 				const UStaticMeshComponent* Part = Cast<UStaticMeshComponent>(Hit.GetComponent());
-				return Part && GetNameSafe(Part->GetStaticMesh()).StartsWith(TEXT("SM_World_b_"));
+				const FString Mesh = Part ? GetNameSafe(Part->GetStaticMesh()) : FString();
+				return Mesh.StartsWith(TEXT("SM_World_b_")) || Mesh.StartsWith(TEXT("SM_World_l_"));
 			});
 		}
 
