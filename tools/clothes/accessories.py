@@ -137,6 +137,29 @@ def earring(body, spec):
     return g
 
 
+def brow_bar(g, body, head):
+    """A curved bar through the tail of the left brow: a flat arc on the skin with a ball at each end.
+    Every point lies on the skin by itself, so that it stays there on every face."""
+    x, z = 4.6, head.eyes + 1.7
+
+    def skin(dx, dz):
+        start = head.front(x + dx, z + dz)
+        hit, normal = body.tree.ray_cast(Vector((x + dx, start[1] + 4.0, z + dz)), Vector((0, -1, 0)), 10)[:2]
+        return (np.array(hit), np.array(normal)) if hit is not None else (start, np.array([0.0, 1.0, 0.0]))
+
+    path, out, anchors = [], [], []
+    for t in np.linspace(-1, 1, 11):
+        point, normal = skin(0.16 * t, 0.5 * t)
+        normal = unit(normal)
+        anchors.append(near_anchor(body, point))
+        # just above the skin in the middle, into it at the ends
+        path.append(point + normal * (0.02 + 0.13 * (1 - t * t)))
+        out.append(normal)
+    hard(g.add(tube(body, path, 0.08, anchors, 'main', 'ring', 8, out)), 0)
+    for k, i in enumerate((0, 10)):
+        hard(g.add(disc(body, path[i] + out[i] * 0.04, out[i], 0.13, 0.12, anchors[i], 'main', f'ball{k}')), 0)
+
+
 def piercing(body, spec):
     g = Garment(body)
     head = Head(body)
@@ -145,8 +168,8 @@ def piercing(body, spec):
         at = head.front(1.25, head.nose[2] - 0.55) + (0.1, -0.15, -0.2)
         path = ring(at, unit(np.array([1, 0.4, 0])), (0, 0, 1), 0.34, 0.34, 24)
     else:
-        at = head.front(4.6, head.eyes + 1.7) + (0, 0.05, 0)
-        path = ring(at, (0, 1, 0), unit(np.array([0.3, 0, 1])), 0.36, 0.55, 24)
+        brow_bar(g, body, head)
+        return g
     anchor = near_anchor(body, at)
     hard(loop(g, path, 0.09, [anchor] * len(path), 'main', 'ring'), 0)
     for k in (6, 18):
