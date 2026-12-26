@@ -44,11 +44,11 @@ return saturate(c * lerp(float3(1, 1, 1), float3(0.5, 0.46, 0.41), damp * 0.8) *
 # Some windows are lit after dark, each by its own number; most are warm, one in eight is the blue of a screen. Night comes from the sky.
 WINDOW = """float on = step(1 - Share, Random) * Lit;
 float own = frac(Random * 37.7), kind = frac(Random * 91.3);
-float3 tone = kind < 0.12 ? float3(0.45, 0.62, 1) : lerp(float3(1, 0.62, 0.3), float3(1, 0.8, 0.56), own);
+float3 tone = kind < 0.12 ? float3(0.45, 0.62, 1) : lerp(float3(1, 0.5, 0.17), float3(1, 0.66, 0.34), own);
 float folds = 0.86 + 0.14 * sin(Place.x * 0.42 + own * 20) * sin(Place.x * 0.17 + 2);
 float high = lerp(0.55, 1.1, saturate(Place.z / 130));
 return (tone * on * lerp(0.35, 1.3, own) * folds * high * Bright + float3(1, 0.72, 0.42) * Glow) * Night;"""
-WINDOW_SHARE, WINDOW_BRIGHT = .38, 22.    # part of the windows, cd/m2 behind the pane
+WINDOW_SHARE, WINDOW_BRIGHT = .38, 3.    # part of the windows, cd/m2 behind the pane
 LIGHTS = '/Game/Hoamat/World/Props/Materials/MPC_PropLights'    # the sky switches Night in it
 
 
@@ -272,7 +272,7 @@ def materials(source, names, look):
         if title.endswith('_' + town) and town:
             edit.set_material_instance_texture_parameter_value(mi, 'Wear', wear)
         if not see_through:
-            values.update(Metallic=metal, Tintable=1. if name in look.get('tintable', []) else 0.)
+            values.update(Metallic=metal, Tintable=1. if name in look.get('tintable', []) + ['TileOld'] else 0.)
             if picture and f'{picture}_d' in pictures:
                 u, v = size[picture] if isinstance(size[picture], list) else (size[picture],) * 2
                 values.update(Textured=1., RepeatU=1 / u, RepeatV=1 / v)

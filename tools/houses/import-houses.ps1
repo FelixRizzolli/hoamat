@@ -6,8 +6,8 @@ $ErrorActionPreference = 'Stop'
 . "$(Split-Path $PSScriptRoot)\jobs\queue.ps1"
 Join-Queue 'import' $PSCommandPath $PSBoundParameters
 $root = Split-Path (Split-Path $PSScriptRoot)
-# start of the sha256 of the heightmaps the houses fit: before and after the repair of the road at -3648, 18605, 39 m from the next house
-$placedOn = 'd13750697a48116c', '3f77a38d9d9ef040'
+# start of the sha256 of the heightmaps the houses fit: before and after the repair of the road at -3648, 18605, 39 m from the next house, the last one with the rock
+$placedOn = 'd13750697a48116c', '3f77a38d9d9ef040', 'ed89f51df3828534'
 if ($placedOn -notcontains (Get-FileHash $Ground -Algorithm SHA256).Hash.ToLower().Substring(0, 16)) { throw "$Ground is other ground than the houses were placed on" }
 if ((Get-PSDrive C).Free / 1GB -lt 50) { throw 'Less than 50 GB free' }
 $level = @{ montan = 'L_HousesMontan'; auer = 'L_HousesAuer'; auer_church = 'L_HousesAuerChurch'; neumarkt = 'L_HousesNeumarkt' }[$Town]
