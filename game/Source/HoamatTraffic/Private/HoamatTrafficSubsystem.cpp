@@ -172,6 +172,7 @@ struct FHoamatTrafficImpl
 	TArray<FShown> ShownVehicles, ShownWalkers;
 	bool bFilled = false;
 	FVector3f LastCentre = FVector3f::ZeroVector;
+	FVector LastLook = FVector::ZeroVector;
 	FVector Eye = FVector::ZeroVector;
 
 	// statistics
@@ -319,9 +320,10 @@ struct FHoamatTrafficImpl
 	void LookAround(float DeltaTime)
 	{
 		NextLook -= DeltaTime;
-		if (NextLook <= 0)
+		if (NextLook <= 0 || FVector::DistSquared2D(LastLook, Eye) > FMath::Square(3000.))
 		{
 			NextLook = .5f;
+			LastLook = Eye;
 			for (TActorIterator<APawn> It(&World); It; ++It)
 			{
 				if (FVector::DistSquared2D(It->GetActorLocation(), Eye) < FMath::Square(60000.) && !It->IsHidden())
@@ -356,6 +358,33 @@ struct FHoamatTrafficImpl
 			O.HalfWidth = float(Watched[i].Box.GetExtent().Y) / 100;
 			O.Kind = Watched[i].bPerson ? FObstacle::EKind::Person : Actor->IsA<APawn>() ? FObstacle::EKind::Vehicle : FObstacle::EKind::Thing;
 			Sim->Obstacles.Add(O);
+		}
+	}
+
+	/** Traffic is solid only near the player, so a vehicle of the game can be put where one of the traffic stands. That one goes
+	 *  before it becomes solid too, or it would throw the other one over. */
+	void GiveWay()
+	{
+		for (const FObstacle& O : Sim->Obstacles)
+		{
+			if (O.Kind == FObstacle::EKind::Person || O.Velocity.SizeSquared() > 1)
+			{
+				continue;
+			}
+			for (int32 i = 0; i < Sim->Vehicles.Num(); ++i)
+			{
+				const FVehicle& V = Sim->Vehicles[i];
+				if (!IsUsed(V) || V.State == EDrive::Away || V.bGhost || V.bKeep || FMath::Abs(V.Pose.P.Z - O.P.Z) > 3 || Owner.Drawn->HasCollision(i))
+				{
+					continue;
+				}
+				const FKind& Kind = Set.Kinds[V.Kind];
+				if (Touch(Flat(O.P), DirOf(O.Yaw), O.HalfLength, O.HalfWidth, Flat(V.Pose.P), DirOf(V.Pose.Yaw), Kind.Length / 2, Kind.Width / 2))
+				{
+					UE_LOG(LogTemp, Display, TEXT("Traffic: %s goes, %s stands in the same place at %.0f %.0f"), *Kind.Name.ToString(), *GetNameSafe(ActorOf(O.Id)), O.P.X, O.P.Y);
+					Sim->RemoveVehicle(i);
+				}
+			}
 		}
 	}
 
@@ -1199,6 +1228,7 @@ struct FHoamatTrafficImpl
 			bAhead = false;
 			KeepPoses();
 		}
+		GiveWay();
 
 		{
 			SCOPE_CYCLE_COUNTER(STAT_HoamatTrafficSim);

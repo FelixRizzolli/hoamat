@@ -90,6 +90,7 @@ public:
 	int32 FindPerson(const UPrimitiveComponent* Component) const;
 	/** Takes the collision away at once, because a real vehicle comes into this place */
 	void RemoveCollision(int32 Vehicle);
+	bool HasCollision(int32 Vehicle) const { return Vehicles.IsValidIndex(Vehicle) && Vehicles[Vehicle].Collision != INDEX_NONE; }
 
 	int32 NumInstances() const;
 
