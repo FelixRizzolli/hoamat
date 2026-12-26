@@ -548,7 +548,8 @@ void UHoamatSkinPart::Surface(AHoamatCharacter& Character)
 	const float Tone = Value(TEXT("skin_tone"));
 	const float Shows = 1 - 0.9f * Tone;
 	const float NoseShows = 1 - 0.75f * Tone;
-	const float Red = Value(TEXT("skin_redness")) * Shows;
+	// even calm skin has some blood showing in cheeks, nose and ears
+	const float Red = FMath::Lerp(0.22f, 1.f, Value(TEXT("skin_redness"))) * Shows;
 	const float Burn = Value(TEXT("skin_sunburn")) * Shows;
 	const float Circles = Value(TEXT("skin_circles"));
 	const float Oil = Value(TEXT("skin_roughness"));
@@ -565,6 +566,8 @@ void UHoamatSkinPart::Surface(AHoamatCharacter& Character)
 		return;
 	}
 
+	// the pores, to be seen from close by
+	Scalar(TEXT("Micro Skin Normal Strength"), 1.45f);
 	Scalar(TEXT("Normal Global Strength"), 1 + Age * 0.35f);
 	for (UMaterialInstanceDynamic* Material : Head)
 	{
@@ -583,7 +586,7 @@ void UHoamatSkinPart::Surface(AHoamatCharacter& Character)
 	Accent(TEXT("Cheeks"), 0.5f + Red * 0.5f + Burn * 0.08f, 0.5f + Red * 0.12f, 0.5f);
 	Accent(TEXT("Nose"), 0.5f + (Red * 0.45f + Burn * 0.12f) * NoseShows, 0.5f + Red * 0.12f * NoseShows, 0.5f - Burn * 0.04f);
 	Accent(TEXT("Chin"), 0.5f + Red * 0.25f, 0.5f, 0.5f);
-	Accent(TEXT("Ears"), 0.5f + Red * 0.25f + Burn * 0.15f, 0.5f, 0.5f);
+	Accent(TEXT("Ears"), 0.5f + Red * 0.25f + Burn * 0.15f + 0.04f * Shows, 0.5f, 0.5f);
 	Accent(TEXT("Forehead"), 0.5f + Red * 0.1f + Burn * 0.1f, 0.5f, 0.5f - Burn * 0.04f);
 	Accent(TEXT("UnderEye"), 0.5f + Circles * 0.2f, 0.5f - Circles * 0.15f, 0.5f - Circles * 0.45f);
 	// light skin has pink lips, the lips of dark skin are darker above than below
