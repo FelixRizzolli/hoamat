@@ -14,6 +14,7 @@
 #include "HoamatHealth.h"
 #include "HoamatInteractable.h"
 #include "HoamatInteractor.h"
+#include "GameFramework/DamageType.h"
 #include "GameFramework/PlayerStart.h"
 #include "EngineUtils.h"
 #include "HoamatPerson.h"
@@ -1334,6 +1335,73 @@ void AHoamatWalkTest::AddFightCases()
 			Check(TEXT("wakes up again"), T - Memo["hit"] > 7 && Him->GetHealth()->Get() > 30, FString::Printf(TEXT("after %.1f s with health %.0f"), T - Memo["hit"], Him->GetHealth()->Get()));
 			return true;
 		}, 25 });
+	// moved 500 m while lying: by the actor with and without teleport, by the feet, and by the rescue.
+	// It is somebody else who is knocked out, because for the player that ends in the hospital.
+	struct FMove { const TCHAR* Name; int32 How; float Within; };
+	for (const FMove& Each : { FMove{ TEXT("moved while lying"), 0, 5 }, FMove{ TEXT("moved without teleport while lying"), 3, 5 }, FMove{ TEXT("placed while lying"), 1, 0.5f }, FMove{ TEXT("rescued while lying"), 2, 0.5f } })
+	{
+		Cases.Add({ Each.Name,
+			[this, Each]
+			{
+				Put(FVector(Each.How == 1 ? -24000 : -25000, GaitY, 0), 0);
+				if (Each.How == 1)
+				{
+					Other(FVector(-25000, GaitY, 0), 0);
+				}
+			},
+			[this, Each](float T)
+			{
+				AHoamatPerson& Who = Each.How == 1 ? *Cast<AHoamatPerson>(Spawned.Last()) : *Me();
+				const bool bActor = Each.How == 0 || Each.How == 3;
+				if (T < 1)
+				{
+					return false;
+				}
+				if (!Memo.Contains("hit"))
+				{
+					Memo.Add("hit", T);
+					Each.How == 1 ? Who.GetHealth()->Hurt(150, nullptr) : Who.FallOver(FVector(0, 120, 60), nullptr);
+				}
+				if (T < Memo["hit"] + (bActor ? 1.2f : 0.8f))
+				{
+					return false;
+				}
+				if (!Memo.Contains("moved"))
+				{
+					Memo.Add("moved", T);
+					Memo.Add("lay", Who.GetPersonState() == EHoamatPersonState::Down);
+					if (bActor)
+					{
+						Who.SetActorLocation(Who.GetActorLocation() + FVector(50000, 0, 0), false, nullptr, Each.How == 0 ? ETeleportType::TeleportPhysics : ETeleportType::None);
+					}
+					else if (Each.How == 1)
+					{
+						Who.PlaceFeet(FVector(25000, GaitY, 0), 0);
+					}
+					else
+					{
+						// as if the ground below had gone
+						Who.SetActorLocation(FVector(25000, GaitY, -4000), false, nullptr, ETeleportType::TeleportPhysics);
+						Who.FellOutOfWorld(*GetDefault<UDamageType>());
+					}
+				}
+				// getting up takes its time, the others stand at once
+				if (T < Memo["moved"] + Each.Within && (!bActor || Who.GetPersonState() != EHoamatPersonState::OnFoot))
+				{
+					return false;
+				}
+				const FVector At = Who.GetBodyLocation();
+				const FVector Bone = Who.GetMesh()->GetBoneLocation(TEXT("pelvis"));
+				const double Wanted = Each.How == 2 ? -25000 : 25000;
+				Check(TEXT("lay before"), Memo["lay"] > 0, Memo["lay"] > 0 ? TEXT("yes") : TEXT("no"));
+				Check(TEXT("stands there"), Who.GetPersonState() == EHoamatPersonState::OnFoot && Who.GetPersonMovement()->IsMovingOnGround() && FMath::Abs(At.X - Wanted) < 300 && FMath::Abs(At.Z) < 6,
+					FString::Printf(TEXT("%.1f s later at %s, state %d"), T - Memo["moved"], *At.ToCompactString(), int32(Who.GetPersonState())));
+				Check(TEXT("body is there as well"), FVector::Dist(Bone, At) < 130 && Bone.Z > 60, FString::Printf(TEXT("hips at %s"), *Bone.ToCompactString()));
+				Check(TEXT("is awake"), !Who.GetHealth()->IsOut(), FString::Printf(TEXT("health %.0f"), Who.GetHealth()->Get()));
+				Who.GetHealth()->Set(100);
+				return true;
+			} });
+	}
 	Cases.Add({ TEXT("protected"),
 		[this]
 		{

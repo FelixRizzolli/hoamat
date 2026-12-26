@@ -112,8 +112,11 @@ public:
 	/** Turns the head to a point for this frame, instead of where the camera looks */
 	void LookAt(const FVector& Point);
 
-	/** Puts the feet on this point */
+	/** Puts the feet on this point. A lying person stands there at once; moved in any other way it goes on lying. */
 	void PlaceFeet(const FVector& Feet, float Yaw);
+
+	/** Back to the last dry, safe place, also from lying. Not in a vehicle. */
+	void Rescue();
 
 	/**
 	 * Shows another body instead of the stand-in, which stays as a hidden source of the pose. It is attached
@@ -202,9 +205,16 @@ private:
 	float Balance = 1;
 	bool bOnBack = false;
 	TArray<FTransform> LyingPose;
+	/** Where the limp body has put the actor; anywhere else means that somebody moved it */
+	FVector LyingAt = FVector::ZeroVector;
 
 	void LoadStandIn();
-	void Rescue();
+	/** PlaceFeet without a change of the state */
+	void MoveFeet(const FVector& Feet, float Yaw);
+	/** Ends the physics of the limp body */
+	void Stiffen();
+	/** On the feet at once, without getting up */
+	void StopLying();
 	void SetCollision(bool bOn);
 	void PlaceMesh();
 	void UpdateVehicles(float DeltaSeconds);
