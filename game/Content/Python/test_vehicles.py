@@ -411,7 +411,7 @@ class Test:
         centre = data['chassis']['centre'][2] / 100
         begin = (x, y, z)
         self.draw(False)
-        best_at, last = 0, 0
+        best, best_at, last = 0, 0, 0
         to30 = to50 = to100 = None
         top, frame, airborne, lowest, highest, worst_off, worst_up, climb, shot_done = 0, 0, 0, 9, -9, 0, 1, 0, False
         while frame < seconds * FPS:
@@ -422,8 +422,8 @@ class Test:
             s, off, road = route.locate(x, y)
             if s > route.s[-1] - max(15, v * v / 12):
                 break
-            if speed > top + .1:
-                best_at = frame
+            if speed > best + .5:
+                best, best_at = speed, frame
             if label == 'straight' and frame - best_at > FPS * 15:
                 break       # it does not get any faster
             target = route.at(s + max(4, AIM * v))
