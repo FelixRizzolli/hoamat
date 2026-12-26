@@ -214,6 +214,8 @@ private:
 	UHoamatSaveSubsystem* Saves() const;
 	UHoamatProgressSubsystem* Progress() const;
 	const HoamatUi::FColours& C() const { return HoamatUi::Colours(); }
+	/** So large a scale that two columns get tight */
+	bool IsNarrow() const { return Virtual.X < 1400; }
 	float Scale() const;
 	bool InGame() const;
 	void Rebuild();

@@ -165,9 +165,9 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildSlots(bool bSave)
 			+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(12, 6, 16, 6)
 			[
 				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()[Words(Above, Size::Small, C().Muted)]
+				+ SVerticalBox::Slot().AutoHeight()[Words(Above, Size::Small, C().Muted, "Regular", true)]
 				+ SVerticalBox::Slot().AutoHeight()[Words(Middle, Size::Body, bBroken ? C().Bad : C().Text, "Bold", true)]
-				+ SVerticalBox::Slot().AutoHeight()[Words(Below, Size::Small, C().Soft)]
+				+ SVerticalBox::Slot().AutoHeight()[Words(Below, Size::Small, C().Soft, "Regular", true)]
 			];
 		List->AddSlot().AutoHeight().Padding(0, Row ? 12 : 0, 0, 0)
 		[
@@ -563,7 +563,8 @@ TSharedRef<SWidget> SHoamatUiRoot::SettingRow(const FHoamatSetting& Setting, int
 		});
 	};
 	const TSharedRef<STextBlock> Value = SNew(STextBlock).Text_Lambda([this, Setting] { return SettingValue(Setting); })
-		.Font(Font(Size::Body)).ColorAndOpacity(Colour(C().Text, true)).Justification(Setting.Type == EHoamatSettingType::Slider ? ETextJustify::Right : ETextJustify::Center);
+		.Font(Font(Size::Body)).ColorAndOpacity(Colour(C().Text, true)).Justification(Setting.Type == EHoamatSettingType::Slider ? ETextJustify::Right : ETextJustify::Center)
+		.AutoWrapText(Setting.Type != EHoamatSettingType::Slider);
 	TSharedRef<SHorizontalBox> Control = SNew(SHorizontalBox);
 	if (Setting.Type == EHoamatSettingType::Slider)
 	{
@@ -612,7 +613,7 @@ TSharedRef<SWidget> SHoamatUiRoot::SettingRow(const FHoamatSetting& Setting, int
 		[
 			SNew(STextBlock).Text(T(TEXT("setting.") + Id.ToString())).Font(Font(Size::Body)).ColorAndOpacity(Colour(C().Text, false)).AutoWrapText(true)
 		]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(430)[Control]]
+		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(IsNarrow() ? 340 : 430)[Control]]
 	];
 	const FSimpleDelegate Pick = Do([this, Setting]
 	{
@@ -1439,10 +1440,10 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildEnd()
 	}
 	return Page(SNew(SSpacer),
 		SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0, 0, 90, 0)
+		+ SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center).Padding(0, 0, IsNarrow() ? 40 : 90, 0)
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight()[Words(T(Kind), 60, C().Text, "Light", true)]
+			+ SVerticalBox::Slot().AutoHeight()[Words(T(Kind), IsNarrow() ? 44 : 60, C().Text, "Light", true)]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 14, 0, 0).HAlign(HAlign_Left)[SNew(SBox).WidthOverride(660)[Words(T(Kind + TEXT("_text")), Size::Body, C().Soft, "Regular", true)]]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 30, 0, 24).HAlign(HAlign_Left)[SNew(SBox).WidthOverride(660)
 			[
@@ -1456,7 +1457,7 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildEnd()
 		]
 		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 		[
-			SNew(SBox).WidthOverride(660)[SNew(SBorder).BorderImage(Box()).BorderBackgroundColor(Hex(TEXT("EDE9E1"))).Padding(44, 38)[List]]
+			SNew(SBox).WidthOverride(IsNarrow() ? 560 : 660)[SNew(SBorder).BorderImage(Box()).BorderBackgroundColor(Hex(TEXT("EDE9E1"))).Padding(44, 38)[List]]
 		],
 		Foot({ SelectHint(T(TEXT("end.continue"))) }, SNullWidget::NullWidget));
 }

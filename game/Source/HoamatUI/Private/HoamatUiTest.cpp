@@ -570,15 +570,52 @@ void FHoamatUiTest::BuildShots()
 	Add([this] { Press(EKeys::Escape); });
 	Show(EHoamatScreen::Save, TEXT("40-save"));
 	Show(EHoamatScreen::Photo, TEXT("41-photo"));
-	const auto Fits = [this]
+	const auto Fits = [this](const TCHAR* Where)
 	{
-		const TArray<FString> Cut = Root().CutItems();
-		Check(Cut.IsEmpty(), Prefix + TEXT("all rows of the help are in the picture ") + FString::Join(Cut, TEXT(" ")));
+		// on a large scale the rows are scrolled to, one after the other
+		const TSharedRef<TArray<FString>> Rows = MakeShared<TArray<FString>>();
+		const TSharedRef<TArray<FString>> Cut = MakeShared<TArray<FString>>();
+		const TSharedRef<FIntPoint> At = MakeShared<FIntPoint>(0, 0);
+		Add([this, Rows, Where]
+		{
+			*Rows = Root().ItemIds().FilterByPredicate([](const FString& Id) { return Id.StartsWith(TEXT("key.")); });
+			if (Settings().GetNumber(TEXT("ui_scale")) < 1.4f)
+			{
+				const TArray<FString> Hidden = Root().CutItems();
+				Check(Rows->Num() > 5 && Hidden.IsEmpty(), Prefix + Where + TEXT(": all rows are in the picture ") + FString::Join(Hidden, TEXT(" ")));
+				Rows->Reset();
+			}
+		});
+		WaitFor(TEXT("looked at the rows of the help"), [this, Rows, Cut, At, Where]
+		{
+			if (At->X >= Rows->Num())
+			{
+				if (Rows->Num())
+				{
+					Check(Cut->IsEmpty(), FString::Printf(TEXT("%s%s: all %d rows can be scrolled to %s"), *Prefix, Where, Rows->Num(), *FString::Join(*Cut, TEXT(" "))));
+				}
+				return true;
+			}
+			const FString Id = (*Rows)[At->X];
+			if (At->Y == 0)
+			{
+				Root().FocusItem(Id);
+			}
+			if (++At->Y > 6)
+			{
+				if (Root().FocusedId() != Id || Root().CutItems().Contains(Id))
+				{
+					Cut->Add(Id);
+				}
+				*At = FIntPoint(At->X + 1, 0);
+			}
+			return false;
+		});
 	};
 	Show(EHoamatScreen::Help, TEXT("42-help-game"));
-	Add(Fits);
+	Fits(TEXT("help"));
 	Then(TEXT("45-help-foot"), [this] { Root().FocusItem(TEXT("help.walk")); Press(EKeys::Enter); });
-	Add(Fits);
+	Fits(TEXT("help on foot"));
 	Then(TEXT("46-help-foot-pad"), [this] { Root().FocusItem(TEXT("help.switch")); Press(EKeys::Enter); });
 	Add([this] { Press(EKeys::Enter); });
 	const auto Bill = [this](bool bHospital)
@@ -967,15 +1004,19 @@ void FHoamatUiTest::BuildTest()
 	Add([this] { Check(!Root().IsListening() && Ui->GetScreen() == EHoamatScreen::Settings, TEXT("Escape stops waiting and stays in the settings")); });
 
 	// --- languages: everything has to fit
-	for (const TCHAR* Language : { TEXT("it"), TEXT("en"), TEXT("de") })
+	for (const TCHAR* Size : { TEXT("1.5"), TEXT("1") })
 	{
-		Add([this, Language] { Settings().SetValue(TEXT("language"), Language); });
-		for (int32 Index = 0; Index < 6; ++Index)
+		Add([this, Size] { Settings().SetValue(TEXT("ui_scale"), Size); }, 20);
+		for (const TCHAR* Language : { TEXT("it"), TEXT("en"), TEXT("de") })
 		{
-			Add([this, Index] { Root().SelectTab(Index); }, 12);
-			Add([this, Index, Language] { LookForOverflow(FString::Printf(TEXT("%s settings %d"), Language, Index)); }, 12);
+			Add([this, Language] { Settings().SetValue(TEXT("language"), Language); });
+			for (int32 Index = 0; Index < 6; ++Index)
+			{
+				Add([this, Index] { Root().SelectTab(Index); }, 12);
+				Add([this, Index, Language, Size] { LookForOverflow(FString::Printf(TEXT("%s settings %d, size %s"), Language, Index, Size)); }, 12);
+			}
+			Add([this, Language] { Check(HoamatUi::Language() == Language, FString(TEXT("language ")) + Language); });
 		}
-		Add([this, Language] { Check(HoamatUi::Language() == Language, FString(TEXT("language ")) + Language); });
 	}
 	Tap(EKeys::Escape);
 	Expect(EHoamatScreen::Title, TEXT("back on the title"));
