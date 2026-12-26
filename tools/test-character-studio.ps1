@@ -14,7 +14,12 @@ if (-not $Engine) {
     if (-not $Engine) { $Engine = (Get-ItemProperty 'HKLM:\SOFTWARE\EpicGames\Unreal Engine\5.9' -ErrorAction SilentlyContinue).InstalledDirectory }
     if (-not $Engine) { throw 'Unreal Engine 5.9 not found. Pass its folder with -Engine.' }
 }
-if (-not $Python) { $Python = "$root\.venv\Scripts\python.exe" }
+if (-not $Python) {
+    # a worktree uses the Python of the main checkout
+    $main = Split-Path (git -C $root rev-parse --path-format=absolute --git-common-dir)
+    $Python = @("$root\.venv\Scripts\python.exe", "$main\.venv\Scripts\python.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $Python) { throw 'No Python found, pass one with numpy and pillow with -Python.' }
+}
 $out = "$root\build\studio\shots"
 New-Item -ItemType Directory -Force $out | Out-Null
 Remove-Item "$out\studio_report.txt" -ErrorAction SilentlyContinue

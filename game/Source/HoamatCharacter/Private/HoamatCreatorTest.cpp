@@ -850,7 +850,7 @@ void FHoamatCreatorDriver::BuildSculpt()
 	Add([this] { MouseMove(Cursor - FVector2D(200, 0)); });
 	Add([this] { MouseUp(Cursor, EKeys::RightMouseButton); });
 	Add([this, Turned] { Check(FMath::Abs(Mode->GetTurn() - *Turned) > 60, FString::Printf(TEXT("the right button turns, by %.0f degrees"), Mode->GetTurn() - *Turned)); });
-	Add([] {}, 150);
+	Add([] {}, 400);
 	Hover(TEXT("FACIAL_C_12IPV_NoseTip2"), TEXT("nose_tip"));
 	Drag([At] { return At(TEXT("FACIAL_C_12IPV_NoseTip2")); }, [At]
 	{
