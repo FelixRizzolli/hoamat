@@ -249,11 +249,19 @@ bool FHoamatSculptor::Update()
 		{
 			Mesh.Frame = GFrameCounter;
 			Component->CacheRefToLocalMatrices(Mesh.Bones);
-			// bones that the drawn level of detail does not use have no pose, they go with their parent
+			// bones that the drawn level of detail does not use keep an old pose or none, they go with their parent
 			const FReferenceSkeleton& Skeleton = Component->GetSkeletalMeshAsset()->GetRefSkeleton();
+			TBitArray<> Posed(Component->LeaderPoseComponent.IsValid(), Mesh.Bones.Num());
+			for (const FBoneIndexType Bone : Component->FillComponentSpaceTransformsRequiredBones)
+			{
+				if (Posed.IsValidIndex(Bone))
+				{
+					Posed[Bone] = true;
+				}
+			}
 			for (int32 Bone = 1; Bone < FMath::Min(Mesh.Bones.Num(), Skeleton.GetNum()); ++Bone)
 			{
-				if (Mesh.Bones[Bone].GetScaledAxis(EAxis::X).IsNearlyZero())
+				if (!Posed[Bone] || Mesh.Bones[Bone].GetScaledAxis(EAxis::X).IsNearlyZero())
 				{
 					Mesh.Bones[Bone] = Mesh.Bones[Skeleton.GetParentIndex(Bone)];
 				}
@@ -275,6 +283,25 @@ bool FHoamatSculptor::Update()
 		}
 	}
 	return true;
+}
+
+float FHoamatSculptor::Stretch()
+{
+	float Most = 0;
+	if (Update())
+	{
+		for (const FShaped& Mesh : Meshes)
+		{
+			const TArray<uint16>& Triangles = Mesh.Source->Triangles;
+			for (int32 Corner = 0; Corner < Triangles.Num(); ++Corner)
+			{
+				const int32 A = Triangles[Corner];
+				const int32 B = Triangles[Corner % 3 == 2 ? Corner - 2 : Corner + 1];
+				Most = FMath::Max(Most, FVector3f::Dist(Mesh.Posed[A], Mesh.Posed[B]) - FVector3f::Dist(Mesh.Morphed[A], Mesh.Morphed[B]));
+			}
+		}
+	}
+	return Most;
 }
 
 bool FHoamatSculptor::Projection(FMatrix& Matrix, FIntRect& Rect) const

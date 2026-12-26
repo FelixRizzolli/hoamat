@@ -747,8 +747,12 @@ void FHoamatCreatorDriver::BuildSculpt()
 		Add([this, At, Bone] { MouseMove(At(Bone)); }, 3);
 		Add([this, Area, Region]
 		{
-			const FName Found = Area().GetSculptor().RegionOf(Area().GetHover());
+			const FHoamatSculptor::FHit Hit = Area().GetHover();
+			const FName Found = Area().GetSculptor().RegionOf(Hit);
+			UE_LOG(LogTemp, Display, TEXT("Creator: hover %s, mesh %d, triangle %d, %.1f cm away"), *Found.ToString(), Hit.Mesh, Hit.Triangle, Hit.Distance);
 			Check(Found == Region, FString::Printf(TEXT("hover finds %s (got %s, %.2f ms)"), Region, *Found.ToString(), Area().GetSculptor().LastPickMs));
+			const float Stretch = Area().GetSculptor().Stretch();
+			Check(Stretch < 4, FString::Printf(TEXT("the skin under the mouse is where it is drawn: longest edge grew %.1f cm"), Stretch));
 		}, 3);
 	};
 

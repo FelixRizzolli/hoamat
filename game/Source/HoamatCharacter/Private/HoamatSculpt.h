@@ -69,6 +69,9 @@ public:
 	TArray<const FHoamatEntry*> Dragged() const;
 	float ValueOf(const FHoamatEntry& Entry) const;
 
+	/** How much the longest edge of the pick meshes grew by the pose, in cm. Much means that a bone is in a wrong place. */
+	float Stretch();
+
 	double LastPickMs = 0;
 
 private:
