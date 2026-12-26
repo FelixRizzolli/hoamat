@@ -10,6 +10,7 @@ LOW, WORK, HIGH = .06, .1, .6     # a step is higher than LOW, one above WORK is
 NEAR = .2               # two points of asphalt this close belong to the same place
 SEARCH, REACH = 14., 8.
 SIGMA = 1.6
+SMALL, SHORT = .012, 4.  # low steps are blended over a shorter way
 
 
 def samples(t, step=.3):
@@ -20,6 +21,27 @@ def samples(t, step=.3):
         w = np.array([[i, j, m - i - j] for i in range(m + 1) for j in range(m + 1 - i)]) / m
         out.append(np.einsum('kc,tcd->tkd', w, t[size == m]).reshape(-1, 3))
     return np.concatenate(out)
+
+
+def small_steps(t):
+    """The same for steps from SMALL up, too low for a wheel, but lamps throw a row of shadows from them. The slope of the road
+    itself is taken off."""
+    n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    t, n = t[np.abs(n[:, 1]) > 1e-6], n[np.abs(n[:, 1]) > 1e-6]
+    size = np.ceil(np.linalg.norm(t - np.roll(t, 1, axis=1), axis=2).max(1) / .15).astype(int).clip(1, 80)
+    q, g = [np.zeros((0, 3))], [np.zeros((0, 2))]
+    for m in np.unique(size):
+        w = np.array([[i, j, m - i - j] for i in range(m + 1) for j in range(m + 1 - i) if 0 in (i, j, m - i - j)]) / m
+        k = size == m
+        q.append(np.einsum('kc,tcd->tkd', w, t[k]).reshape(-1, 3))
+        g.append(np.repeat(-n[k][:, [0, 2]] / n[k][:, 1:2], len(w), axis=0))
+    q, g = np.concatenate(q), np.concatenate(g)
+    i, j = cKDTree(q[:, [0, 2]]).query_pairs(.1, output_type='ndarray').T
+    off = q[j][:, [0, 2]] - q[i][:, [0, 2]]
+    rise = q[j, 1] - q[i, 1]
+    d = np.minimum(np.abs(rise - (off * g[i]).sum(1)), np.abs(rise - (off * g[j]).sum(1)))
+    k = (d > SMALL) & (np.abs(rise) < HIGH)
+    return (q[i[k]] + q[j[k]]) / 2, d[k]
 
 
 def steps(q):
@@ -57,17 +79,27 @@ def level(tiles, origin, junctions):
             continue
         where, high = steps(samples(tri[near]))
         if len(where) and WORK < high.max() < HIGH:      # above HIGH there is a road above another one
-            spots.append((where, high.max()))
+            spots.append((where, high.max(), REACH))
+        if not len(where) or high.max() < HIGH:
+            where, high = small_steps(tri[near])
+            if len(where):
+                spots.append((where, high.max(), SHORT))
     if spots:
-        where = np.concatenate([w for w, _ in spots])
-        _, one = np.unique(np.round(where[:, [0, 2]] / .3), axis=0, return_index=True)
-        where = where[one]
-        at = cKDTree(where[:, [0, 2]])
-        far, i = at.query(points[:, [0, 2]], distance_upper_bound=REACH)
-        k = np.flatnonzero(np.isfinite(far))
-        k = k[np.abs(points[k, 1] - where[i[k], 1]) < 2.5]
-        w = 1 - far[k] / REACH
+        one = lambda q: q[np.unique(np.round(q[:, [0, 2]] / .3), axis=0, return_index=True)[1]]
+        w, near = np.zeros(len(points)), np.zeros(len(points), bool)
+        for reach in (REACH, SHORT):
+            where = [q for q, _, r in spots if r == reach]
+            if not where:
+                continue
+            where = one(np.concatenate(where))
+            far, i = cKDTree(where[:, [0, 2]]).query(points[:, [0, 2]], distance_upper_bound=reach)
+            k = np.flatnonzero(np.isfinite(far))
+            k = k[np.abs(points[k, 1] - where[i[k], 1]) < 2.5]
+            w[k], near[k] = np.maximum(w[k], 1 - far[k] / reach), True
+        k = np.flatnonzero(near)
+        w = w[k]
         w, road = w * w * (3 - 2 * w), asphalt[k]
+        at = cKDTree(np.concatenate([q for q, _, _ in spots])[:, [0, 2]])
         far, _ = at.query(tri.mean(1)[:, [0, 2]], distance_upper_bound=REACH + 6)
         q, p = samples(tri[np.isfinite(far)]), points[k[road]]
         # a plane through the asphalt around each point, near points count more
@@ -91,4 +123,4 @@ def level(tiles, origin, junctions):
         d = moved[start:start + len(a[k])]
         if d.any():
             a[k] = a[k] + np.c_[np.zeros(len(d)), d, np.zeros(len(d))]
-    print(f'steps in junctions: {len(spots)} junctions blended, highest step {max([h for _, h in spots], default=0):.2f} m, moved by at most {np.abs(moved).max():.2f} m')
+    print(f'steps in junctions: {sum(r == REACH for _, _, r in spots)} junctions blended, {sum(r == SHORT for _, _, r in spots)} with low steps, highest step {max([h for _, h, _ in spots], default=0):.2f} m, moved by at most {np.abs(moved).max():.2f} m')
