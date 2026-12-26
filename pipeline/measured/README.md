@@ -40,6 +40,7 @@ surveys; `build_area.py` asks it at every stage.
 * `"crossings": "crossings.json"` uses the file below.
 
 `crossings.json`: single ways of the map where railway and river are crossed. `openRoads`: the map says tunnel, really an open cutting below a short bridge; the reason stands beside each. `noPiers`: bridges whose piers and abutments come from elsewhere. `heights`: measured heights of the road surface (x, z, y), also for the road before and after a bridge.
+`villages.json`: `level`: villages where the asphalt lies at the measured height, not the lift of the style above it, because the doors of the houses stand there (inside `radius`, running out over `ramp`). `open`: short roads below a bridge or an arch that the map calls tunnels, but no land covers them.
 
 
 `null` means not known: the pipeline fills it as before. `tilt` is the rise to the right per metre, seen in the direction of the stations. `structure`: 0 open road, 1 bridge, 2 tunnel; a change to or from 2 is a tunnel mouth. The value `basis` says how sure a barrier is; `rule` means nobody has seen it there.

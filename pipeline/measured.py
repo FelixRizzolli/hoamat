@@ -273,6 +273,31 @@ class Survey:
                 t = np.clip((d - 1) / RAMP, 0, 1)
                 l['tilt'] = l['tilt'] * t * t * (3 - 2 * t)
 
+    @staticmethod
+    def places():
+        path = HERE + '/measured/villages.json'
+        if not os.path.exists(path):
+            return dict(level=[], open=[])
+        with open(path, encoding='utf-8') as f:
+            return json.load(f)
+
+    def uncover(self, lines):
+        """Short roads below a bridge or an arch are tunnels on the map, but no land covers them."""
+        for at in self.places()['open']:
+            near = [l for l in lines if l['tunnel'] and l['s'][-1] < 20 and np.hypot(*(l['p'] - [at['x'], at['z']]).T).min() < 4]
+            for l in near:
+                l['open'] = True
+            print('open road, no tunnel:', len(near), 'at', at['x'], at['z'])
+
+    def level(self, lines, lift):
+        """In the villages the asphalt lies at the measured height, not `lift` above it: the doors of the houses stand there."""
+        for v in self.places()['level']:
+            for l in lines:
+                if l['cls'] < roadnet.RAIL:
+                    d = np.hypot(*(l['p'] - [v['x'], v['z']]).T)
+                    t = np.clip((v['radius'] + v['ramp'] - d) / v['ramp'], 0, 1)
+                    l['y'] = l['y'] - lift * t * t * (3 - 2 * t)
+
     def ground(self, other):
         """Terrain height, but the measured height on a measured road."""
         # not in tunnels and on bridges: there the ground is the land above or below. Roundabouts and one-way halves in a gap
