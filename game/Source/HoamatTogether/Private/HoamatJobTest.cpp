@@ -557,6 +557,18 @@ void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
 	Do([this] { bPlaced = false; });
 	Until(TEXT("stands beside the tractor"), 60, [this] { return Tractor() && Put(FVector2D(Tractor()->GetActorLocation()), 230); });
 	Wait(1);
+	Do([this] { Stood = Tractor() ? Tractor()->GetActorTransform() : FTransform::Identity; });
+	Wait(2);
+	// across a wall it rocks, and then one cannot get in
+	Do([this]
+	{
+		const FTransform Now = Tractor() ? Tractor()->GetActorTransform() : FTransform::Identity;
+		const FRotator Lies = Now.Rotator();
+		const double Turned = FMath::RadiansToDegrees(Now.GetRotation().AngularDistance(Stood.GetRotation()));
+		const double Moved = FVector::Dist(Now.GetLocation(), Stood.GetLocation());
+		Check(Tractor() && Turned < 0.2 && Moved < 1, FString::Printf(TEXT("the lent tractor stands still: pitch %.1f, roll %.1f degrees, in 2 s turned %.2f degrees and moved %.1f cm"), Lies.Pitch, Lies.Roll, Turned, Moved));
+	});
+	Wait(1);
 	Do([this] { if (Tractor()) { Look(Tractor()->GetActorLocation()); } });
 	Wait(0.7f);
 	Picture(TEXT("3_tractor"));
