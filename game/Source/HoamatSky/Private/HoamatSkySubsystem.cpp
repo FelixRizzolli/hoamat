@@ -376,6 +376,16 @@ float UHoamatSkySubsystem::GetSnowLine() const
 	return bLoaded ? Climate->SnowLine(ValleyTemperature, Look.Inversion) : 5000;
 }
 
+FVector UHoamatSkySubsystem::GetMeanWind(FVector Location) const
+{
+	if (!bLoaded)
+	{
+		return FVector::ZeroVector;
+	}
+	const double Height = FMath::Max(0.0, Location.Z / 100 - Climate->Data().ValleyFloor);
+	return FVector(Climate->MeanWind(Utc, Look) * (1 + Height / 1200) * 100, 0);
+}
+
 FVector UHoamatSkySubsystem::GetWind(FVector Location) const
 {
 	if (!bLoaded)

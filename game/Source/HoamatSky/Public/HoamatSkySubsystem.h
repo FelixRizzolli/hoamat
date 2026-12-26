@@ -133,6 +133,9 @@ public:
 	/** Wind with gusts, cm per second */
 	UFUNCTION(BlueprintPure, Category = "Hoamat|Sky")
 	FVector GetWind(FVector Location) const;
+	/** Wind of the weather and the valley without gusts, cm per second. For what makes its own gusts, such as plants */
+	UFUNCTION(BlueprintPure, Category = "Hoamat|Sky")
+	FVector GetMeanWind(FVector Location) const;
 	/** Rain and snow, mm per hour */
 	UFUNCTION(BlueprintPure, Category = "Hoamat|Sky")
 	float GetPrecipitation() const { return Look.Precipitation; }
