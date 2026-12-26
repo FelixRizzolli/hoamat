@@ -2,12 +2,14 @@
 
 #if WITH_HOAMAT_TASKS
 
+#include "Algo/AnyOf.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/PawnMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "HoamatTasksSubsystem.h"
 #include "HoamatTogetherSubsystem.h"
@@ -35,6 +37,16 @@
 
 namespace
 {
+	/** Goods are moved so far at most to stand beside the road, m */
+	constexpr float FarthestVerge = 16;
+	/** So that a person fits between two stacks, m */
+	constexpr float RoomBetween = 2.2f;
+	/** Rise per metre: up to here one stands well, and from here on one slides on grass */
+	constexpr float SteepStand = 0.4f;
+	constexpr float SteepSlide = 0.7f;
+	/** Then the player is put down even if the map is not complete, s */
+	constexpr float LongestWait = 30;
+
 	/** Near enough to use a thing from a vehicle, or while there are no hands for it, metres */
 	constexpr float UseReach = 4;
 	/** Standing still for that, m/s */
@@ -360,7 +372,7 @@ namespace
 
 		// --- IHoamatTasksGame
 
-		virtual void MovePlayer(const FVector2D& To) override { MoveTo = To; }
+		virtual void MovePlayer(const FVector2D& To) override { MoveTo = To; MoveSince = Hub.GetWorld()->GetTimeSeconds(); }
 		virtual void SkipMinutes(int32 Minutes) override { Hub.SkipMinutes(Minutes); }
 
 		virtual void HoldPlayer(bool bHeld) override
@@ -439,6 +451,8 @@ namespace
 			int32 CoursePoint = 0;
 			float Used = 0;
 			bool bOnGround = false;
+			/** A good place near the given one has been looked for */
+			bool bPlaced = false;
 		};
 		struct FLent
 		{
@@ -454,6 +468,7 @@ namespace
 		/** To be taken away when nobody looks */
 		TArray<TWeakObjectPtr<AHoamatVehicle>> Return;
 		TOptional<FVector2D> MoveTo;
+		double MoveSince = 0;
 		bool bHolding = false;
 
 		void Watch(AHoamatVehicle& Vehicle)
@@ -520,6 +535,92 @@ namespace
 			return How != TEXT("push") && How != TEXT("tow") && How != TEXT("herd");
 		}
 
+		/**
+		 * Goods to load or unload stand on the verge or in the yard, not where the cars drive. And everything that is
+		 * used stands where a person can stand beside it: on a steep meadow he would slide away.
+		 */
+		void FindStand(FThing& Thing) const
+		{
+			if (Thing.bPlaced || !Hub.IsGroundLoaded(Thing.At * 100))
+			{
+				return;
+			}
+			Thing.bPlaced = true;
+			const FName Verb = Thing.Prop.Verb;
+			if (Thing.Prop.Behaviour != TEXT("spot"))
+			{
+				return;
+			}
+			const bool bGoods = Verb == TEXT("load") || Verb == TEXT("unload") || Verb == TEXT("take");
+			const bool bOnRoad = bGoods && IsRoad(Thing, Thing.At);
+			const float Here = Steepness(Thing, Thing.At);
+			if (!bOnRoad && Here <= SteepStand)
+			{
+				return;
+			}
+			// the nearest good place, or else the least steep one
+			FVector2D Best = Thing.At;
+			float Least = bOnRoad ? UE_BIG_NUMBER : Here;
+			for (float Away = 1; Away <= FarthestVerge && Least > SteepStand; Away += Away < 4 ? 1 : 3)
+			{
+				for (int32 Angle = 0; Angle < 360; Angle += 30)
+				{
+					const FVector2D Side(FRotator(0, Angle, 0).Vector());
+					const FVector2D Spot = Thing.At + Side * Away;
+					// also the metre behind it is no road, so that it does not stand on the kerb
+					if (bGoods && (IsRoad(Thing, Spot) || IsRoad(Thing, Spot + Side)))
+					{
+						continue;
+					}
+					const bool bTaken = Algo::AnyOf(Things, [&](const TPair<int32, FThing>& Other) { return &Other.Value != &Thing && FVector2D::Distance(Other.Value.At, Spot) < RoomBetween; });
+					const float Steep = bTaken ? UE_BIG_NUMBER : Steepness(Thing, Spot);
+					if (Steep < Least)
+					{
+						Least = Steep;
+						Best = Spot;
+						if (Steep <= SteepStand)
+						{
+							break;
+						}
+					}
+				}
+			}
+			Thing.At = Best;
+			if (Least > SteepSlide)
+			{
+				UE_LOG(LogHoamatTogether, Warning, TEXT("%s of %s at (%.0f, %.0f): no place beside the road where one can stand"), *Thing.Prop.What.ToString(), *Thing.Prop.Task.ToString(), Thing.At.X, Thing.At.Y);
+			}
+		}
+
+		/** Rise per metre in the steepest direction around a place */
+		float Steepness(const FThing& Thing, const FVector2D& Metres) const
+		{
+			FVector Middle;
+			if (!Hub.FindGround(Metres * 100, Middle, Thing.Actor.Get()))
+			{
+				return UE_BIG_NUMBER;
+			}
+			FVector2D Rise = FVector2D::ZeroVector;
+			for (const FVector2D& Side : { FVector2D(1, 0), FVector2D(-1, 0), FVector2D(0, 1), FVector2D(0, -1) })
+			{
+				FVector Edge;
+				if (!Hub.FindGround(Metres * 100 + Side * 110, Edge, Thing.Actor.Get()))
+				{
+					return UE_BIG_NUMBER;
+				}
+				double& Along = Side.X != 0 ? Rise.X : Rise.Y;
+				Along = FMath::Max(Along, FMath::Abs(Edge.Z - Middle.Z) / 110);
+			}
+			return Rise.Size();
+		}
+
+		bool IsRoad(const FThing& Thing, const FVector2D& Metres) const
+		{
+			FVector Ground;
+			FString Surface;
+			return Hub.FindGround(Metres * 100, Ground, Thing.Actor.Get(), &Surface) && (Surface.StartsWith(TEXT("SM_Road")) || Surface.StartsWith(TEXT("SM_Bridge")));
+		}
+
 		void Put(FThing& Thing) const
 		{
 			FVector Ground;
@@ -528,6 +629,7 @@ namespace
 			{
 				return;
 			}
+			FindStand(Thing);
 			Thing.bOnGround = Hub.FindGround(Thing.At * 100, Ground, Actor);
 			const UStaticMeshComponent* Shape = Actor->FindComponentByClass<UStaticMeshComponent>();
 			const float Half = Shape && Shape->GetStaticMesh() ? -Shape->GetStaticMesh()->GetBoundingBox().Min.Z * Actor->GetActorScale3D().Z : 0;
@@ -587,7 +689,7 @@ namespace
 					Thing.At += (To - Thing.At) * FMath::Min(1.0, Pace * Seconds / Way);
 					Put(Thing);
 				}
-				else if (!Thing.bOnGround && Far < 400)
+				else if ((!Thing.bOnGround || !Thing.bPlaced) && Far < 400)
 				{
 					// the place has been loaded in the meantime
 					Put(Thing);
@@ -623,9 +725,14 @@ namespace
 				Pawn->SetActorLocation(FVector(*MoveTo * 100, Pawn->GetActorLocation().Z), false, nullptr, ETeleportType::ResetPhysics);
 				return;
 			}
-			if (!Hub.FindGround(*MoveTo * 100, Ground, Pawn))
+			const bool bWaits = !Hub.IsGroundLoaded(*MoveTo * 100) && Hub.GetWorld()->GetTimeSeconds() - MoveSince < LongestWait;
+			if (bWaits || !Hub.FindGround(*MoveTo * 100, Ground, Pawn))
 			{
 				// it must not fall while it waits for the ground
+				if (UPawnMovementComponent* Movement = Pawn->GetMovementComponent())
+				{
+					Movement->StopMovementImmediately();
+				}
 				if (UPrimitiveComponent* Root = Cast<UPrimitiveComponent>(Pawn->GetRootComponent()); Root && Root->IsSimulatingPhysics())
 				{
 					Root->SetPhysicsLinearVelocity(FVector::ZeroVector);

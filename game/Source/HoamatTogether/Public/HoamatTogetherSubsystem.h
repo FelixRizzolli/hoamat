@@ -61,7 +61,9 @@ public:
 	/** Metres, as the tasks count */
 	FVector2D PlayerPlace() const;
 	/** The surface below a place, false while it is not loaded */
-	bool FindGround(const FVector2D& Centimetres, FVector& Out, const AActor* Ignored = nullptr) const;
+	bool FindGround(const FVector2D& Centimetres, FVector& Out, const AActor* Ignored = nullptr, FString* Surface = nullptr) const;
+	/** True when the map around a place is there. Before that FindGround may find only the coarse land of the distance. */
+	bool IsGroundLoaded(const FVector2D& Centimetres) const;
 
 	/** Tells people and radio */
 	void ReportDeed(FName What, const FVector& Where);

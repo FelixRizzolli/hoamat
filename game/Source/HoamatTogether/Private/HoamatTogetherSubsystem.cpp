@@ -1,6 +1,8 @@
 #include "HoamatTogetherSubsystem.h"
 
+#include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
@@ -10,6 +12,8 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "TogetherLink.h"
+#include "WorldPartition/WorldPartitionRuntimeCell.h"
+#include "WorldPartition/WorldPartitionSubsystem.h"
 #if WITH_HOAMAT_SKY
 #include "HoamatSkySubsystem.h"
 #endif
@@ -130,7 +134,7 @@ FVector2D UHoamatTogetherSubsystem::PlayerPlace() const
 	return Pawn ? FVector2D(Pawn->GetActorLocation()) / 100 : FVector2D::ZeroVector;
 }
 
-bool UHoamatTogetherSubsystem::FindGround(const FVector2D& Centimetres, FVector& Out, const AActor* Ignored) const
+bool UHoamatTogetherSubsystem::FindGround(const FVector2D& Centimetres, FVector& Out, const AActor* Ignored, FString* Surface) const
 {
 	FHitResult Hit;
 	const FCollisionQueryParams Query(NAME_None, true, Ignored);
@@ -139,7 +143,21 @@ bool UHoamatTogetherSubsystem::FindGround(const FVector2D& Centimetres, FVector&
 		return false;
 	}
 	Out = Hit.ImpactPoint;
+	if (Surface)
+	{
+		const UStaticMeshComponent* Shown = Cast<UStaticMeshComponent>(Hit.GetComponent());
+		*Surface = Shown && Shown->GetStaticMesh() ? Shown->GetStaticMesh()->GetName() : GetNameSafe(Hit.GetComponent());
+	}
 	return true;
+}
+
+bool UHoamatTogetherSubsystem::IsGroundLoaded(const FVector2D& Centimetres) const
+{
+	const UWorldPartitionSubsystem* Parts = GetWorld()->GetSubsystem<UWorldPartitionSubsystem>();
+	FWorldPartitionStreamingQuerySource Around(FVector(Centimetres, 0));
+	Around.bUseGridLoadingRange = false;
+	Around.Radius = 3000;
+	return !Parts || Parts->IsStreamingCompleted(EWorldPartitionRuntimeCellState::Activated, { Around }, false);
 }
 
 void UHoamatTogetherSubsystem::ReportDeed(FName What, const FVector& Where)
