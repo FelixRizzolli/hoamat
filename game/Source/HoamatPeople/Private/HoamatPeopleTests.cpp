@@ -1,3 +1,5 @@
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/World.h"
 #include "HoamatPeopleAppearance.h"
 #include "HoamatPeopleMath.h"
 #include "HoamatPeoplePoses.h"
@@ -1140,6 +1142,57 @@ bool FPeopleStartTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPeopleGazeTest, "Hoamat.People.Gaze", Flags)
+bool FPeopleGazeTest::RunTest(const FString&)
+{
+	// the heads of the figures as they are drawn: a grown-up with the mannequin and a child
+	UWorld* World = UWorld::CreateWorld(EWorldType::Inactive, false);
+	AHoamatStandInPeople* Actor = World->SpawnActor<AHoamatStandInPeople>();
+	Actor->Load();
+	FPeoplePerson Adult, Child;
+	Adult.Look.Height = 1.8f;
+	Child.Look.Height = 1.2f;
+	Actor->Show(0, Adult, FVector(100, 0, 0), 0);
+	Actor->Show(1, Child, FVector(100, 300, 0), 0);
+	AddInfo(FString::Printf(TEXT("HOAMAT gaze: %d mannequins"), Actor->NumMannequins()));
+	constexpr float Step = 0.05f;
+	World->DeltaTimeSeconds = Step;
+	for (const FName Gesture : { FName(TEXT("idle")), FName(TEXT("talk")), FName(TEXT("shrug")), FName(TEXT("listen")) })
+	{
+		for (const FVector& Offset : { FVector(200, 0, 160), FVector(170, 100, 160), FVector(150, -120, 250), FVector(200, 40, 70), FVector(120, 0, 210) })
+		{
+			for (int32 Person = 0; Person < 2; ++Person)
+			{
+				const FVector Eyes = FVector(100, 300 * Person, 0) + Offset;
+				Actor->Pose(Person, Gesture, FName());
+				Actor->Look(Person, &Eyes);
+			}
+			for (float Time = 0; Time < 1; Time += Step)
+			{
+				Actor->Update();
+				TInlineComponentArray<USkeletalMeshComponent*> Bodies(Actor);
+				for (USkeletalMeshComponent* Body : Bodies)
+				{
+					Body->bEnableUpdateRateOptimizations = false;
+					Body->TickAnimation(Step, false);
+					Body->RefreshBoneTransforms();
+				}
+			}
+			Actor->Update();
+			for (int32 Person = 0; Person < 2; ++Person)
+			{
+				const FTransform Head = Actor->GetHead(Person);
+				const FVector To = FVector(100, 300 * Person, 0) + Offset - Head.GetLocation();
+				const float Angle = FMath::RadiansToDegrees(FMath::Acos(Head.GetRotation().GetForwardVector() | To.GetSafeNormal()));
+				AddInfo(FString::Printf(TEXT("HOAMAT gaze: person %d, %s, player at %s: %.1f degrees beside him"), Person, *Gesture.ToString(), *Offset.ToCompactString(), Angle));
+				TestTrue(TEXT("less than 10 degrees beside the player"), Angle < 10);
+			}
+		}
+	}
+	World->DestroyWorld(false);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPeopleTalkTest, "Hoamat.People.Talk", Flags)
 bool FPeopleTalkTest::RunTest(const FString&)
 {
@@ -1154,7 +1207,26 @@ bool FPeopleTalkTest::RunTest(const FString&)
 	}
 	// go to the giver of the hook, wherever the plan says he is
 	const int32 Hero = T.Data.Hooks[0].Giver;
+	struct FWatched final : FNoPeopleBodies
+	{
+		int32 Person = INDEX_NONE;
+		float Yaw = 0;
+		bool bLooks = false;
+		FVector At = FVector::ZeroVector;
+		virtual void Place(int32 Who, const FVector&, float InYaw, float, bool, bool) override { Yaw = Who == Person ? InYaw : Yaw; }
+		virtual void LookAt(int32 Who, const FVector* Point) override
+		{
+			if (Who == Person)
+			{
+				bLooks = Point != nullptr;
+				At = Point ? *Point : At;
+			}
+		}
+	};
+	FWatched Watched;
+	Watched.Person = Hero;
 	T.Start(FDateTime(2026, 6, 13, 11), 4, 1);
+	T.Sim.Connect(T.World, T.Movement, Watched);
 	T.StandAt(FVector2D(T.Sim.PositionOf(Hero)) - FVector2D(150, 0));
 	T.Sim.Resync();
 	T.Run(3);
@@ -1171,7 +1243,25 @@ bool FPeopleTalkTest::RunTest(const FString&)
 	TestTrue(TEXT("first talk"), T.Sim.StartTalk(Hero));
 	TestEqual(TEXT("small talk with a stranger"), T.Data.Dialogues[T.Sim.Talk().Dialogue].Id, FName(TEXT("small_talk")));
 	TestEqual(TEXT("two answers at first"), T.Sim.Talk().Options.Num(), 2);
-	T.Run(2);
+	T.Run(1);
+	const auto LooksAtMe = [&T, &Watched, Hero]
+	{
+		const FVector Head = T.Sim.PositionOf(Hero) + FVector(0, 0, 160), Me = T.View.Player + FVector(0, 0, 160);
+		const FVector To = Me - Head;
+		return Watched.bLooks && FMath::RadiansToDegrees(FMath::Acos((Watched.At - Head).GetSafeNormal() | To.GetSafeNormal())) < 10
+			&& FMath::Abs(FMath::FindDeltaAngleDegrees(Watched.Yaw, float(To.Rotation().Yaw))) < 10;
+	};
+	TestTrue(TEXT("looks at the player after a second"), LooksAtMe());
+	// around him and up the slope
+	T.StandAt(FVector2D(T.Sim.PositionOf(Hero)) + FVector2D(60, 150));
+	T.View.Player.Z = 120;
+	T.Run(1);
+	TestTrue(TEXT("and still when the player goes uphill"), LooksAtMe());
+	T.StandAt(FVector2D(T.Sim.PositionOf(Hero)) - FVector2D(150, 0));
+	T.View.Player.Z = -100;
+	T.Run(1);
+	TestTrue(TEXT("and downhill"), LooksAtMe());
+	T.View.Player.Z = 0;
 	TestTrue(TEXT("the talk stays open"), T.Sim.Talk().IsOpen());
 	T.Sim.Choose(1);
 	TestFalse(TEXT("an answer without next ends the talk"), T.Sim.Talk().IsOpen());

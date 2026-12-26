@@ -7,6 +7,8 @@
 
 namespace
 {
+	/** Of the player above his feet */
+	constexpr float EyeHeight = 160;
 	constexpr float M = 100;
 	constexpr float NoticeDistance = 12;
 	/** Cosine of what somebody sees to each side: 100 degrees */
@@ -137,7 +139,7 @@ bool FPeopleSim::Begin(FLive& L, EHoamatReaction Kind, float Seconds, const FVec
 	if (Kind >= EHoamatReaction::Angry)
 	{
 		L.LookLeft = 0;
-		const FVector Eyes = Point + FVector(0, 0, 160);
+		const FVector Eyes = Point + FVector(0, 0, EyeHeight);
 		Bodies->LookAt(L.Person, &Eyes);
 	}
 	if (bNew)
@@ -222,8 +224,14 @@ void FPeopleSim::UpdateReaction(FLive& L, float Seconds)
 	switch (R.Kind)
 	{
 	case EHoamatReaction::Talk:
-		L.Yaw = FMath::FixedTurn(L.Yaw, PeopleMath::YawTo(L.Pos, View.Player), 180 * Seconds);
+	{
+		// body and head stay with the player, who may walk around or stand higher or lower
+		L.Yaw = FMath::FixedTurn(L.Yaw, PeopleMath::YawTo(L.Pos, View.Player), 240 * Seconds);
+		L.LookLeft = 0;
+		const FVector Eyes = View.Player + FVector(0, 0, EyeHeight);
+		Bodies->LookAt(L.Person, &Eyes);
 		return;
+	}
 
 	case EHoamatReaction::Angry:
 	case EHoamatReaction::CallPolice:
@@ -398,7 +406,7 @@ void FPeopleSim::Sense(FLive& L)
 	if (L.LookLeft <= 0 && Random.FRand() < 0.15f)
 	{
 		L.LookLeft = Random.FRandRange(1, 3);
-		const FVector Eyes = View.Player + FVector(0, 0, 160);
+		const FVector Eyes = View.Player + FVector(0, 0, EyeHeight);
 		Bodies->LookAt(L.Person, &Eyes);
 	}
 	if (Distance > Settings->GreetDistance * M || Now - GreetedAt[L.Person] < Settings->GreetAgainHours * 60)

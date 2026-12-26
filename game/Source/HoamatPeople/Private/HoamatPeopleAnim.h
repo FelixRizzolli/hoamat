@@ -22,6 +22,8 @@ struct FPeopleBodyInput
 	FPeopleStance Stance;
 	float LookYaw = 0;
 	float LookPitch = 0;
+	/** 0 to 1: looks at a point, so the head does not follow the clip and the bent back */
+	float LookOn = 0;
 };
 
 /** Pose of a stand-in without an animation blueprint: clips, then the stance, then the look of the head. For the engine's mannequin. */

@@ -576,7 +576,7 @@ void AHoamatStandInPeople::DrawDoll(const FFigure& F, FVector OutHands[2], FTran
 	const float Large = F.bChild ? FMath::GetMappedRangeValueClamped(FVector2f(0.5f, 0.85f), FVector2f(1.5f, 1.12f), Size) : 1;
 	const FVector Head = At(Neck + Up * 11 * Large);
 	AddLimb(At(Chest), Head, 9 * Size, C.Skin);
-	const FQuat Turned = FRotator(F.LookPitch - S.Neck, F.Yaw + F.LookYaw, 0).Quaternion();
+	const FQuat Turned = FRotator(F.LookPitch - S.Neck * (1 - 0.6f * F.LookOn), F.Yaw + F.LookYaw, 0).Quaternion();
 	const float Wide = Size * Large;
 	Add(Sphere, FTransform(Turned, Head, FVector(0.2f, 0.17f, 0.235f) * Wide), C.Skin);
 	Add(Sphere, FTransform(Turned, Head + Turned.RotateVector(FVector(10.5f, 0, -1)) * Wide, FVector(0.04f, 0.03f, 0.035f) * Wide), C.Skin);
@@ -728,6 +728,7 @@ void AHoamatStandInPeople::Update()
 		}
 		F.LookYaw = FMath::FInterpTo(F.LookYaw, Yaw, Seconds, 6);
 		F.LookPitch = FMath::FInterpTo(F.LookPitch, Pitch, Seconds, 6);
+		F.LookOn = FMath::FInterpTo(F.LookOn, F.Look ? 1.f : 0.f, Seconds, 6);
 
 		FVector Hands[2];
 		FTransform Skull;
@@ -747,6 +748,7 @@ void AHoamatStandInPeople::Update()
 				In.Stance = F.Stance;
 				In.LookYaw = F.LookYaw;
 				In.LookPitch = F.LookPitch;
+				In.LookOn = F.LookOn;
 			}
 			if (Distance < DetailDistance)
 			{
@@ -771,6 +773,7 @@ void AHoamatStandInPeople::Update()
 		}
 		if (Distance < DetailDistance)
 		{
+			F.Skull = Skull;
 			DrawHat(F, Skull);
 			DrawProp(F, Hands);
 		}
