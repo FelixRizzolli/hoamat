@@ -36,50 +36,76 @@ float3 km = WorldPos * 0.00001;
 float2 flow = km.xy - CloudsAt.xy;
 float h = saturate(Height);
 float4 map = Texture2DSampleLevel(CloudMap, CloudMapSampler, flow / 46.0, 0);
-float field = lerp(map.g, map.r, saturate(Clouds.b * 1.5));
 float2 land = float2((km.x + 40.0) / 80.0, (km.y + 20.0) / 60.0);
 float ridge = Texture2DSampleLevel(Ridges, RidgesSampler, land, 0).r * 2 - 1;
-field += ridge * Clouds.a;
+float field = lerp(map.g, map.r, saturate(Clouds.b * 1.5)) + ridge * Clouds.a;
 // the threshold gives the share of the sky; the soft edge makes clouds thin at their rim
 float soft = lerp(0.5, 0.22, Clouds.b);
-float cover = saturate((field - (1 - Clouds.r * (1 + soft))) / soft);
-Conservative = cover;
-if (cover <= 0.001) return 0;
+float over = field - (1 - Clouds.r * (1 + soft));
+// single heaps on a blue sky have a shape of their own; closed skies and storms are layers
+float single = saturate((Clouds.b - 0.7) * 4) * saturate((0.6 - Clouds.r) * 4);
+Conservative = saturate((over + 0.06 * single) / soft);
+if (Conservative <= 0.001) return 0;
 
-// heaped clouds have flat feet and narrow towards their top; wide ones rise higher. Layers are flat on both sides
-float3 lean = float3(h * 0.35, h * 0.15, 0);
-float3 p = float3(flow, km.z) + lean;
+float3 p = float3(flow, km.z) + float3(h * 0.35, h * 0.15, 0);
 float4 noise = Texture3DSampleLevel(Shape, ShapeSampler, p / lerp(6.5, 3.4, Clouds.b), 0);
-float billow = noise.g * 0.55 + noise.b * 0.3 + noise.a * 0.15;
-float wide = saturate((field - (1 - Clouds.r * (1 + soft))) / (soft * 2.6));
-float top = lerp(0.62 + 0.38 * map.a, lerp(0.2, 1, wide * (0.55 + 0.45 * map.a)), Clouds.b);
-float up = saturate(h / top);
-float feet = smoothstep(0, lerp(0.2, 0.06, Clouds.b), h);
-float flat = 1 - smoothstep(0.7, 1, up);
-// no crumbs beside the heaps, so bulges need a heap under them. They push the wall of the heap out and in, round at the top and not pointed
-float swell = (billow - 0.45) * 0.9 * saturate(up * 3);
-swell *= swell > 0 ? smoothstep(0.02, 0.3, wide) : 1;
-float heap = saturate((wide + swell - 0.3 * pow(up, 3)) * 4) * (1 - smoothstep(0.8, 1, up - swell * 0.4));
-float shape = feet * lerp(flat, heap, saturate(Clouds.b * 1.6));
-float body = cover * shape;
-Conservative = body;
-if (body <= 0.001) return 0;
-
-float base = saturate(noise.r * 0.75 + billow * 0.55);
-float d = saturate((base - (1 - body)) / max(body, 0.05));
-if (d > 0)
+float3 fine = Texture3DSampleLevel(Detail, DetailSampler, p / 0.93 + noise.r * 0.3, 0).rgb;
+float d = 0;
+[branch] if (single < 1 && over > 0)
 {
-    float3 fine = Texture3DSampleLevel(Detail, DetailSampler, p / 0.93 + noise.r * 0.3, 0).rgb;
-    float wisps = fine.r * 0.6 + fine.g * 0.28 + fine.b * 0.12;
-    // torn at the foot, cauliflower at the top
-    float eat = lerp(1 - wisps, 1 - wisps * wisps, saturate(h * 5)) * lerp(0.28, 0.38, Clouds.b);
-    d = saturate((d - eat * (1 - d)) / (1 - eat * (1 - d) + 0.001));
+    // heaped clouds have flat feet and narrow towards their top; wide ones rise higher. Layers are flat on both sides
+    float cover = saturate(over / soft);
+    float billow = noise.g * 0.55 + noise.b * 0.3 + noise.a * 0.15;
+    float wide = saturate(over / (soft * 2.6));
+    float top = lerp(0.62 + 0.38 * map.a, lerp(0.2, 1, wide * (0.55 + 0.45 * map.a)), Clouds.b);
+    float up = saturate(h / top);
+    float feet = smoothstep(0, lerp(0.2, 0.06, Clouds.b), h);
+    float flat = 1 - smoothstep(0.7, 1, up);
+    // bulges need a heap under them. They push its wall out and in, round at the top and not pointed
+    float swell = (billow - 0.45) * 0.9 * saturate(up * 3);
+    swell *= swell > 0 ? smoothstep(0.02, 0.3, wide) : 1;
+    float heap = saturate((wide + swell - 0.3 * pow(up, 3)) * 4) * (1 - smoothstep(0.8, 1, up - swell * 0.4));
+    float shape = feet * lerp(flat, heap, saturate(Clouds.b * 1.6));
+    float body = cover * shape;
+    if (body > 0.001)
+    {
+        d = saturate((saturate(noise.r * 0.75 + billow * 0.55) - (1 - body)) / max(body, 0.05));
+        float wisps = fine.r * 0.6 + fine.g * 0.28 + fine.b * 0.12;
+        // torn at the foot, cauliflower at the top
+        float eat = lerp(1 - wisps, 1 - wisps * wisps, saturate(h * 5)) * lerp(0.28, 0.38, Clouds.b);
+        d = saturate((d - eat * (1 - d)) / (1 - eat * (1 - d) + 0.001));
+        // a closed layer has no holes
+        d = max(d, saturate(Clouds.r * 2.2 - 1.3) * shape * (0.35 + 0.4 * noise.r));
+    }
+    d *= 1 - single;
 }
-// a closed layer has no holes
-d = max(d, saturate(Clouds.r * 2.2 - 1.3) * shape * (0.35 + 0.4 * noise.r));
+[branch] if (single > 0)
+{
+    // the map alone gives round discs
+    float rough = Texture2DSampleLevel(CloudMap, CloudMapSampler, flow / 9.7 + float2(0.37, 0.11), 0).a - 0.5;
+    float rim = over + rough * 0.12 - 0.05;
+    if (rim > 0.001)
+    {
+        // bulges on bulges, from 700 m down to 40 m. They push the wall out and in above the foot
+        float puff = dot(noise.gba - 0.5, float3(0.5, 0.34, 0.22)) + dot(fine - 0.5, float3(0.16, 0.1, 0.05));
+        float wide = saturate((rim + puff * lerp(0.12, 0.42, saturate(h * 5)) * saturate(rim * 9)) / (soft * 1.9));
+        // the height of the heap over this place falls to nothing at the rim, so all stands on one foot and nothing floats
+        float top = sqrt(wide * (2 - wide)) * (0.45 + 0.55 * map.a) * lerp(0.16, 1, saturate(rim * 2.6));
+        float room = top + puff * 0.55 * min(top, 0.5) - h;
+        float shape = saturate(room / 0.07) * smoothstep(0, 0.05, h + (noise.r - 0.5) * 0.05);
+        // small clouds are thin and torn, big ones only at their skin
+        float thick = saturate(rim * 6);
+        float eat = (1 - dot(fine, float3(0.5, 0.3, 0.2))) * lerp(1.1, 0.5, thick);
+        float puffy = saturate((shape - eat * (1 - shape)) / (1 - eat * (1 - shape) + 0.001));
+        d += puffy * lerp(0.25, 1, thick) * single;
+    }
+}
 Conservative = d;
 float flash = Flash.w * exp(-dot(km - Flash.xyz, km - Flash.xyz) / 2.2);
 Emissive = flash * d * Clouds.g * float3(5000, 5600, 8000);
+// the glow of the night sky is not a light, so the clouds would be black holes in it: they give a fifth of it back, and a little of the villages below
+float3 glow = Night.rgb * float3(0.2, 0.18, 0.15) + Sun.w * (1 - h) * float3(0.0008, 0.0006, 0.0004);
+Emissive += glow * saturate((-Sun.z - 0.02) * 6) * d * Clouds.g * (0.45 + 0.75 * h);
 return d * Clouds.g * (0.45 + 0.75 * h);
 '''
 
@@ -105,7 +131,8 @@ if (up > -0.02 && Night.w > 0.001)
         {
             float bv = StarTint[i];
             float3 tint = lerp(float3(0.72, 0.84, 1.15), float3(1.25, 0.95, 0.62), saturate(bv * 0.6 + 0.15));
-            light += tint * StarList[i].w * exp(-r2 / (px * px));
+            // the eye sees bright stars bigger
+            light += tint * StarList[i].w * (exp(-r2 / (px * px)) + saturate(StarList[i].w - 0.2) * 0.10 * exp(-r2 / (px * px * 5)));
         }
     }
     // faint stars: one or none in each cell of a cube map
@@ -117,16 +144,21 @@ if (up > -0.02 && Night.w > 0.001)
     float centre = saturate(dot(q, float3(-0.0549, -0.8734, -0.4838)) * 0.5 + 0.5);
     for (int k = 0; k < 2; k++)
     {
-        float cells = k == 0 ? 34 : 88;
+        float cells = k == 0 ? 27 : 80;
         float2 cell = floor((uv * 0.5 + 0.5) * cells);
         float3 s = float3(cell, face + k * 17);
         float4 rnd = frac(sin(float4(dot(s, float3(127.1, 311.7, 74.7)), dot(s, float3(269.5, 183.3, 246.1)), dot(s, float3(113.5, 271.9, 124.6)), dot(s, float3(71.7, 97.3, 201.1)))) * 43758.5453);
-        float2 at = ((cell + 0.2 + 0.6 * rnd.xy) / cells) * 2 - 1;
+        // close to the edge of its cell a star would be cut
+        float rim = k == 0 ? 0.05 : 0.13;
+        float2 at = ((cell + rim + (1 - 2 * rim) * rnd.xy) / cells) * 2 - 1;
         float3 star = normalize(side == 0 ? float3(sign(q.x), at) : side == 1 ? float3(at.x, sign(q.y), at.y) : float3(at, sign(q.z)));
         float3 off = q - star;
-        float mag = (k == 0 ? 5.4 : 6.8) - 1.6 * rnd.z * rnd.z * rnd.z;
-        float few = k == 0 ? 0.55 : lerp(0.35, 0.9, exp(-milky * milky * 14));
-        light += (rnd.w < few) * pow(10, -0.4 * mag) * lerp(float3(0.8, 0.9, 1.1), float3(1.1, 0.95, 0.75), rnd.w) * exp(-dot(off, off) / (px * px));
+        // three times as many stars with every magnitude, as in the real sky: many faint ones, few bright ones
+        float mag = k == 0 ? max(2.8, 5.3 + 2.1 * log10(rnd.z + 0.001)) : max(5.0, 6.7 + 2.1 * log10(rnd.z + 0.001));
+        // they stand in groups and gaps, not evenly
+        float group = Texture2DSampleLevel(CloudMap, CloudMapSampler, uv * 0.9 + face * 0.17, 2).a;
+        float few = (k == 0 ? 0.36 : lerp(0.22, 0.85, exp(-milky * milky * 14))) * smoothstep(0.2, 0.75, group) * 1.6;
+        light += (rnd.w < few) * pow(10, -0.4 * mag) * lerp(float3(0.8, 0.9, 1.1), float3(1.15, 0.95, 0.7), frac(rnd.w * 37.7)) * exp(-dot(off, off) / (px * px));
     }
     // a star of magnitude 0 gives 2.5 millionths of a lux
     beyond = light * 2.5e-6 / area;

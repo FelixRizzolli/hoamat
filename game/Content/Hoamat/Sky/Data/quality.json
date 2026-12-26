@@ -7,7 +7,8 @@
 				"r.VolumetricRenderTarget.Mode": "0",
 				"r.VolumetricRenderTarget.Scale": "0.5",
 				"r.VolumetricCloud.ShadowMap.MaxResolution": "512",
-				"r.SkyLight.RealTimeReflectionCapture.TimeSlice.SkyCloudCubeFacePerFrame": "1"
+				"r.SkyLight.RealTimeReflectionCapture.TimeSlice.SkyCloudCubeFacePerFrame": "1",
+				"r.VolumetricCloud.DistanceToSampleMaxCount": "10"
 			},
 			"CloudSamples": 0.35,
 			"CloudShadowSamples": 0.4,
@@ -27,7 +28,8 @@
 				"r.VolumetricRenderTarget.Mode": "0",
 				"r.VolumetricRenderTarget.Scale": "0.75",
 				"r.VolumetricCloud.ShadowMap.MaxResolution": "1024",
-				"r.SkyLight.RealTimeReflectionCapture.TimeSlice.SkyCloudCubeFacePerFrame": "1"
+				"r.SkyLight.RealTimeReflectionCapture.TimeSlice.SkyCloudCubeFacePerFrame": "1",
+				"r.VolumetricCloud.DistanceToSampleMaxCount": "7"
 			},
 			"CloudSamples": 0.55,
 			"CloudShadowSamples": 0.6,
@@ -47,7 +49,8 @@
 				"r.VolumetricRenderTarget.Mode": "0",
 				"r.VolumetricRenderTarget.Scale": "1",
 				"r.VolumetricCloud.ShadowMap.MaxResolution": "2048",
-				"r.SkyLight.RealTimeReflectionCapture.TimeSlice.SkyCloudCubeFacePerFrame": "2"
+				"r.SkyLight.RealTimeReflectionCapture.TimeSlice.SkyCloudCubeFacePerFrame": "2",
+				"r.VolumetricCloud.DistanceToSampleMaxCount": "5"
 			},
 			"CloudSamples": 0.85,
 			"CloudShadowSamples": 0.8,
@@ -67,9 +70,10 @@
 				"r.VolumetricRenderTarget.Mode": "1",
 				"r.VolumetricRenderTarget.Scale": "1",
 				"r.VolumetricCloud.ShadowMap.MaxResolution": "2048",
-				"r.SkyLight.RealTimeReflectionCapture.TimeSlice.SkyCloudCubeFacePerFrame": "2"
+				"r.SkyLight.RealTimeReflectionCapture.TimeSlice.SkyCloudCubeFacePerFrame": "2",
+				"r.VolumetricCloud.DistanceToSampleMaxCount": "6"
 			},
-			"CloudSamples": 1.4,
+			"CloudSamples": 1.2,
 			"CloudShadowSamples": 1.2,
 			"CloudReflectionSamples": 0.3,
 			"CloudShadowMap": 1.5,
