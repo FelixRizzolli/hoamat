@@ -252,7 +252,8 @@ def sides(out):
     at = on_skin('side')
     for h in (O.HANDLE_FRONT, O.HANDLE_REAR):
         cup = geo.superellipse(h[:, 0].mean() + 5, h[:, 1].mean() - 13, 78, 32, 40, 2.4)
-        add(out, 'Trim', plate(cup, at, offset=.6, depth=1))
+        # finely divided and clear of the skin, which is round here and came through
+        add(out, 'Trim', plate(cup, at, offset=1.6, depth=3, step=8, grid=10))
         base = at
 
         def surf(q, h=h):

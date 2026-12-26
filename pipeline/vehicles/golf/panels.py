@@ -142,7 +142,8 @@ def build(body, liner, materials):
     shut = [(1.90, 0.660), (1.60, 0.672), (1.20, 0.692), (0.90, 0.706), (0.855, 0.708), (0.850, 0.690),
             (0.898, 0.450), (0.924, 0.20), (0.931, 0.0), (0.931, -0.5), (1.90, -0.5)]
     shell.refine([p for p in dense(shut) if p[0] < 1.86 and p[1] > 0], top, bonnet, 0.010, 0.014)
-    shell.groove(polygon_field(shut, top), bonnet)
+    # dark down to the edge: painted walls hide the gap on a white car
+    shell.groove(polygon_field(shut, top), bonnet, half=0.0030, wall='Rubber')
 
     # Air intake in front of the windscreen.
     intake = [(0.956, 0.022, 0.003), (0.992, 0.022, 0.003), (0.988, 0.335, 0.003), (0.952, 0.335, 0.003)]
@@ -150,10 +151,10 @@ def build(body, liner, materials):
 
     shell.refine(corners(DOOR_WINDOW) + corners(QUARTER_WINDOW), side, flank)
     shell.refine(dense(rounded(DOOR)), side, flank, 0.010, 0.014)
-    shell.groove(polygon_field(rounded(DOOR), side), flank)
+    shell.groove(polygon_field(rounded(DOOR), side), flank, half=0.0028, wall='Rubber')
     shell.refine(corners(HATCH), HATCH_SLOPE, hatch)
     # Below, the black strip across the tail covers the gap.
-    shell.groove(polygon_field(mirror_outline(HATCH), HATCH_SLOPE), lambda co: hatch(co) & (co[:, 2] > 0.733))
+    shell.groove(polygon_field(mirror_outline(HATCH), HATCH_SLOPE), lambda co: hatch(co) & (co[:, 2] > 0.733), half=0.0028, wall='Rubber')
 
     # Fuel filler on the right, pressed hollows behind the door handles.
     def right(co):

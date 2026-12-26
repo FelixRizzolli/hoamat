@@ -503,14 +503,18 @@ def wipers(materials, surface, hatch_glass):
 
 
 def air_intake(materials, surface):
-    """Body-colour bars that turn the slot before the windscreen into a row of vents."""
+    """Body-colour bars that turn the slot before the windscreen into a row of vents. Thin as sheet metal: from a flat
+    angle thicker ones show only their painted sides and the vents are gone."""
     out = []
     for i in range(48):
         y = 0.0285 + (i % 24) * 0.0131
         y = y if i < 24 else -y
         x = 0.974 - 0.005 * abs(y) / 0.335
         hit = surface.nearest((x, y, surface.top(x, y).z))[0]
-        out.append(box('VentBar', hit + Vector((0, 0, -0.0033)), (0.037, 0.0055, 0.0066), materials['Paint'], 0))
+        out.append(box('VentBar', hit + Vector((0, 0, -0.0007)), (0.037, 0.0055, 0.0014), materials['Paint'], 0))
+        # dark behind the gap, where the painted wall of the recess would show
+        gap = surface.nearest((x - 0.016, y + 0.00655 * (1 if y > 0 else -1), hit.z))[0]
+        out.append(box('VentBar', gap + Vector((0, 0, -0.0068)), (0.003, 0.0125, 0.0110), materials['Rubber'], 0))
     jet = surface.top(0.985, 0.0)
     out.append(box('WasherJet', jet + Vector((0, 0, 0.002)), (0.016, 0.018, 0.010), materials['Plastic'], 0.003))
     return out
