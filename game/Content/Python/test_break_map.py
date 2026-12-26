@@ -22,6 +22,7 @@ WORST, TWICE = 30.0, 17.0
 
 class BreakTest(Test):
     failed = 0
+    lights = 0      # lamps whose light was looked at
 
     def check(self, good, text):
         if good:
@@ -112,8 +113,30 @@ class BreakTest(Test):
             for light in actor.get_components_by_class(unreal.SpotLightComponent):
                 p = light.get_world_location()
                 if math.dist((p.x / 100, p.y / 100), thing[1:3]) < 1.3:
-                    out.append(light.is_visible())
+                    out.append(light.is_visible() and not light.get_editor_property('hidden_in_game'))
         return out
+
+    def calm(self, label):
+        """Waits until the map around the car is loaded and the frames are even."""
+        times, last = [], time.perf_counter()
+        for _ in range(FPS * 60):
+            yield
+            now = time.perf_counter()
+            times.append((now - last) * 1000)
+            last = now
+            if len(times) >= FPS * 3 and max(times[-FPS * 2:]) < TWICE:
+                break
+        log(f'{label}: even frames after {sum(times) / 1000:.1f} s, the longest of the last two seconds {max(times[-FPS * 2:]):.1f} ms')
+
+    def night(self, on):
+        sky = unreal.get_world_subsystem(self.world, unreal.HoamatSkySubsystem)
+        for _ in range(24):
+            if sky.are_lamps_on() == on:
+                break
+            sky.skip_hours(1)
+            yield from frames(1)
+        self.check(sky.are_lamps_on() == on, f'the street lamps are {"on" if on else "off"}')
+        yield from frames(3)
 
     def camera(self, way):
         """Beside the way, on the side of the road, looking at the thing."""
@@ -129,16 +152,23 @@ class BreakTest(Test):
         route = Route([(p[0], p[2], p[1]) for p in way])
         car = self.car()
         car.set_handbrake(False)
-        car.place_on_ground(ground(route.p[0]), unreal.Rotator(0, 0, route.facing()))
-        yield from frames(3)
-        self.check(self.stage(thing) == 0, f'{label}: is registered and whole: {self.stage(thing)}')
+        start = ground(route.p[0]), unreal.Rotator(0, 0, route.facing())
+        car.place_on_ground(*start)
+        car.set_handbrake(True)
+        yield from self.calm(label)
+        car.set_handbrake(False)
+        car.place_on_ground(*start)
+        yield from frames(1)
+        # by its number: once it lies, a neighbour may be nearer
+        number = self.breaks.find_thing(ground(thing[1:]), 100)
+        self.check(number >= 0 and self.breaks.get_stage(number) == 0, f'{label}: is registered and whole: {number}')
         if picture:
             self.camera(way)
             yield from frames(1.5)
             yield from self.shot(f'break_{label}_1_before')
         data = self.config[key]
         wheelbase = (data['wheels']['front']['position'][0] - data['wheels']['rear']['position'][0]) / 100
-        broke, before, after, slowest, times, costs = None, 0, 0, 999, [], []
+        broke, before, after, slowest, times, costs, nearest = None, 0, 0, 999, [], [], (99, 0)
         last = time.perf_counter()
         for frame in range(FPS * 25):
             car, x, y, z, speed, _ = self.state()
@@ -148,7 +178,8 @@ class BreakTest(Test):
             times.append((now - last) * 1000)
             costs.append(self.breaks.get_counts().milliseconds)
             last = now
-            if broke is None and self.stage(thing) == 2:
+            nearest = min(nearest, (math.dist((x, y), thing[1:3]), z - thing[3]))
+            if broke is None and self.breaks.get_stage(number) == 2:
                 broke = frame
             if broke is None:
                 before = speed
@@ -169,8 +200,9 @@ class BreakTest(Test):
         car.set_driver_input(unreal.HoamatDriverInput(brake=1))
         car, x, y, z, _, _ = self.state()
         self.check(broke is not None and before > kmh * .9,
-                   f'{label}: {key} breaks it at {before:.1f} km/h, {after:.1f} km/h a quarter of a second later; stage {self.stage(thing)}, '
-                   f'the car is {math.dist((x, y), thing[1:3]):.1f} m away, up vector {car.get_actor_up_vector().z:.2f}')
+                   f'{label}: {key} breaks it at {before:.1f} km/h, {after:.1f} km/h a quarter of a second later; stage {self.breaks.get_stage(number)}, '
+                   f'the car is {math.dist((x, y), thing[1:3]):.1f} m away, up vector {car.get_actor_up_vector().z:.2f}, '
+                   f'its middle came as near as {nearest[0]:.2f} m, {nearest[1]:+.2f} m above the foot')
         if broke is not None and not picture:
             self.times(label, times, costs, broke)
         for _ in range(FPS * 6):
@@ -222,7 +254,9 @@ class BreakTest(Test):
             for t in near:
                 # a rail in the middle of a row, not at its end
                 row = sum(math.dist(t[1:3], o[1:3]) < 2.3 for o in near) == 3 if 'Rail' in name else self.wire(t, near)
-                if row and self.stage(t) == 0:
+                # some rails of the map lie below the road
+                i, j = self.roads.nearest(t[1], t[2])
+                if row and self.stage(t) == 0 and abs(t[3] - self.roads.roads[i]['points'][j][1]) < .5:
                     return t
         self.check(False, f'no {name} found')
         return None
@@ -279,13 +313,17 @@ class BreakTest(Test):
             self.car().place_on_ground(ground((p[0], p[2], p[1])), unreal.Rotator(0, 0, 0))
             yield from frames(6)
 
-    def compare(self, label, things, expected):
+    def compare(self, label, things, expected, night=False):
         for t, stage in zip(things, expected):
             yield from self.visit(t)
             self.check(self.stage(t) == stage, f'{label}: {t[0]} has stage {self.stage(t)}, expected {stage}')
             if 'Lamp' in t[0]:
                 lights = self.lit(t)
-                self.check(bool(lights) and all(on == (stage < 2) for on in lights), f'{label}: lights of the lamp at stage {stage}: {lights}')
+                if lights:
+                    self.lights += 1
+                    self.check(all(on == (night and stage < 2) for on in lights), f'{label}: lights of the lamp at stage {stage}: {lights}')
+                else:
+                    log(f'NOTE {label}: no light is loaded for the lamp at {t[1]:.1f} {t[2]:.1f}')
 
     def run(self):
         yield from frames(2)
@@ -329,7 +367,7 @@ class BreakTest(Test):
         yield from frames(1)
         self.check(bool(slot) and save.find_slot(slot) is not None, f'the game is saved: {slot}')
         yield from self.hit('lamp_2', *ways['lamp_2'], picture=True)
-        yield from self.hit('delineator', *ways['delineator'])
+        yield from self.hit('delineator', *ways['delineator'], picture=True)
         yield from self.hit('lamp_3', *ways['lamp_3'])
         yield from self.still('lamp_4', ways['lamp_4'][0])
         yield from self.visit(ways['lamp_5'][0])
@@ -339,6 +377,12 @@ class BreakTest(Test):
         self.use(list(self.config).index('Golf'))
         yield from frames(3)
         yield from self.compare('after more', used, [2, 2, 2, 2, 2, 2, 2])
+        yield from self.night(True)
+        yield from self.compare('at night', used, [2, 2, 2, 2, 2, 2, 2], True)
+        self.camera(ways['lamp_5'][1])
+        yield from frames(2)
+        yield from self.shot('break_night')
+        self.player.view_vehicle()
 
         save.load_slot(slot)
         for _ in range(FPS * 60):
@@ -346,7 +390,12 @@ class BreakTest(Test):
             if not save.is_loading():
                 break
         yield from frames(2)
+        yield from self.night(False)
         yield from self.compare('after loading', used, [2, 2, 0, 0, 0, 0, 0])
+        yield from self.night(True)
+        yield from self.compare('at night after loading', used, [2, 2, 0, 0, 0, 0, 0], True)
+        yield from self.night(False)
+        self.check(self.lights >= 15, f'the light of a lamp was looked at {self.lights} times')
 
         # far away, so that the cells of the map are taken out, and back again
         lamp, way = ways['lamp']
