@@ -344,8 +344,12 @@ namespace
 		}
 	}
 
-	void AddCard(const FFieldsCard& Card, const FFieldsPut& Put, FFieldsMerged& Out)
+	/** Colour for M_FieldCards: how high in the plant, a number for the plant, the field (0: none), row or tree. The normals make a row or a crown round, a flat card would be lit as a wall. */
+	void AddCard(const FFieldsCard& Card, const FFieldsPut& Put, const FFieldsType& Type, uint8 Field, FFieldsMerged& Out)
 	{
+		const bool bTree = Type.Role == EFieldsRole::Tree;
+		const double High = FMath::Max(0.5, double(Type.Height)) * Cm, Half = FMath::Max(0.4, double(Type.Width)) * Cm / 2;
+		const uint32 Rest = (bTree ? 0u : 0xff000000u) | (uint32(FMath::Clamp(Put.Random, 0.f, 1.f) * 255) << 8) | Field;
 		const FVector Base = (Put.At - Out.Middle) * Cm;
 		const FVector AxisX = Put.Turn.RotateVector(FVector(1, 0, 0)), AxisY = Put.Turn.RotateVector(FVector(0, 1, 0)), AxisZ = Put.Turn.RotateVector(FVector(0, 0, 1));
 		for (const FFieldsCard::FPart& Part : Card.Parts)
@@ -360,13 +364,15 @@ namespace
 				Point.X = float(Base.X + Off.X);
 				Point.Y = float(Base.Y + Off.Y);
 				Point.Z = float(Base.Z + Off.Z + Put.Along * X + Put.Across * Y);
-				const FVector Normal = AxisX * From.NX + AxisY * From.NY + AxisZ * From.NZ, Tangent = AxisX * From.TX + AxisY * From.TY + AxisZ * From.TZ;
+				const FVector Round = (bTree ? FVector(X, Y, FMath::Max(Z, 0.) * 0.35 + 180) : FVector(0, FMath::Clamp(Y / Half, -1., 1.) * 0.7, 1)).GetSafeNormal();
+				const FVector Normal = AxisX * Round.X + AxisY * Round.Y + AxisZ * Round.Z, Tangent = AxisX * From.TX + AxisY * From.TY + AxisZ * From.TZ;
 				Point.NX = float(Normal.X);
 				Point.NY = float(Normal.Y);
 				Point.NZ = float(Normal.Z);
 				Point.TX = float(Tangent.X);
 				Point.TY = float(Tangent.Y);
 				Point.TZ = float(Tangent.Z);
+				Point.Colour = Rest | (uint32(FMath::Clamp(From.Z / High, 0., 1.) * 255) << 16);
 				Out.Add(Point, To);
 			}
 			for (const uint32 Index : Part.Triangles)
@@ -406,7 +412,8 @@ namespace
 					Put.Scale.Z *= 0.25;
 				}
 			}
-			AddCard(*Card, Put, Out);
+			const FFieldsType& Is = Catalog.Types[Type];
+			AddCard(*Card, Put, Is, Is.Role == EFieldsRole::Tree ? 0 : FFieldsTone::Number(Group.Field, Is.Height > 3), Out);
 		}
 	}
 }
@@ -428,6 +435,27 @@ void FFieldsMerger::Cards(const FFieldsCatalog& Catalog, const FFieldsTile& Tile
 	{
 		AddGroup(Catalog, Tile, Pose, Known, From, Tile.Groups[Group], Out);
 	}
+}
+
+uint8 FFieldsTone::Number(uint32 Field, bool bApples)
+{
+	uint32 H = Field * 2654435761u;
+	H = (H ^ (H >> 15)) * 2246822519u;
+	uint32 Out = (H ^ (H >> 13)) % 255u;
+	// as in the materials: 0 green, 1 red
+	while (bApples && FMath::Frac((Out + 1) / 255.f * 7.13f + 0.31f) > 0.5f)
+	{
+		Out = (Out + 37u) % 255u;
+	}
+	return uint8(Out + 1);
+}
+
+uint8 FFieldsTone::Kind(uint32 Field)
+{
+	uint32 H = (Field + 77u) * 3266489917u;
+	H = (H ^ (H >> 16)) * 668265263u;
+	const uint32 Of100 = (H ^ (H >> 14)) % 100u;
+	return Of100 < 74 ? 0 : Of100 < 91 ? 1 : 2;
 }
 
 void FFieldsMerger::Strips(const FFieldsCatalog& Catalog, const FFieldsTile& Tile, const FFieldsWounds& Wounds, const FFieldsCards& From, int32 Material, FFieldsMerged& Out)
@@ -508,9 +536,9 @@ void FFieldsMerger::Strips(const FFieldsCatalog& Catalog, const FFieldsTile& Til
 			continue;
 		}
 		const FFieldsType& Type = Catalog.Types[PlantOf(Group)->Type];
-		// red: 0 vines, 0.5 pergola, 1 apples; green: different for each row; blue: free
+		// red: 0 vines, 0.5 pergola, 1 apples; green: different for each row; blue: the field
 		const uint32 Kind = Type.Height > 3 ? 255 : Type.Width > 2 ? 128 : 0;
-		const uint32 Colour = 0xff000000u | (Kind << 16) | (((Group.Row * 37u + Group.Field * 11u) & 0xffu) << 8);
+		const uint32 Colour = 0xff000000u | (Kind << 16) | (((Group.Row * 37u + Group.Field * 11u) & 0xffu) << 8) | FFieldsTone::Number(Group.Field, Type.Height > 3);
 		Cut(Group.Foot - Heading(Group.Yaw) * (Group.Length / 2), Heading(Group.Yaw), Type, Colour);
 		int32 At = i, Since = 0, Guard = Tile.Groups.Num();
 		while (Guard-- > 0)

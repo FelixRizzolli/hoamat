@@ -174,6 +174,7 @@ private:
 	void Dressed();
 	void Tint(float Season);
 	void PaintGround();
+	void StartPaint(const TArray<int32>& Here, const FIntPoint& Where);
 	const TArray<uint8>& ClassesOf(FTile& Tile);
 
 	UPROPERTY()
@@ -190,6 +191,10 @@ private:
 	TObjectPtr<UMaterialParameterCollection> GroundValues;
 	UPROPERTY()
 	TObjectPtr<UTextureRenderTarget2D> GroundPicture;
+
+	/** Far material of the plants to ours */
+	UPROPERTY()
+	TMap<TObjectPtr<UMaterialInterface>, TObjectPtr<UMaterialInterface>> CardMaterials;
 
 	UHoamatFieldsSubsystem* Owner = nullptr;
 	TShared<FFieldsCatalog> Catalog;
@@ -238,6 +243,12 @@ private:
 
 	/** Tile in each of the 4 x 4 fields of the ground picture */
 	FIntPoint Painted[16];
+	/** Colours of the next field of the picture; they come from another thread */
+	UE::Tasks::TTask<TSharedPtr<TArray<FColor>>> Paint;
+	FIntPoint PaintsAt = FIntPoint(MAX_int32, MAX_int32);
+	/** m/s, mean of about 20 s */
+	FVector2D Wind = FVector2D::ZeroVector;
+	bool bWind = false;
 	FVector LastEye = FVector::ZeroVector, Speed = FVector::ZeroVector;
 	float SincePlan = 1, SinceTint = 1, SinceThings = 0;
 	uint32 NextSerial = 1;

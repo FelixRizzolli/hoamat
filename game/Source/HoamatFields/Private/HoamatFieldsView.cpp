@@ -2,9 +2,7 @@
 
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
-#include "Engine/Canvas.h"
 #include "Engine/StaticMesh.h"
-#include "Engine/Texture2D.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -19,13 +17,17 @@
 #include "Landscape.h"
 #include "LandscapeProxy.h"
 #include "Materials/Material.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
 #include "Misc/Compression.h"
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
+#include "RenderingThread.h"
+#include "RHICommandList.h"
 #include "StaticMeshResources.h"
+#include "TextureResource.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogHoamatFields, Log, All);
 
@@ -107,7 +109,50 @@ namespace
 		return Second == INDEX_NONE ? Name : Name.Left(Second + 1);
 	}
 
-	void ReadCard(const UStaticMesh& Mesh, TArray<TObjectPtr<UMaterialInterface>>& Materials, FFieldsCard& Out, int32 Dress)
+	using FCardMaterials = TMap<TObjectPtr<UMaterialInterface>, TObjectPtr<UMaterialInterface>>;
+
+	/** The far material of the plants with our own shading: dark between the rows, every field in its own tone. Without it the plant's own one. */
+	UMaterialInterface* CardMaterial(UMaterialInterface* Of, UObject* Outer, FCardMaterials& Made)
+	{
+		if (const TObjectPtr<UMaterialInterface>* Old = Made.Find(Of))
+		{
+			return *Old;
+		}
+		UMaterialInterface* Parent = Of ? LoadIfThere<UMaterialInterface>(TEXT("/Game/Hoamat/Fields/M_FieldCards")) : nullptr;
+		if (!Parent)
+		{
+			return Of;
+		}
+		UMaterialInstanceDynamic* New = UMaterialInstanceDynamic::Create(Parent, Outer);
+		for (const TCHAR* Name : { TEXT("TexA"), TEXT("TexB"), TEXT("TexC") })
+		{
+			UTexture* Texture = nullptr;
+			if (Of->GetTextureParameterValue(FHashedMaterialParameterInfo(Name), Texture) && Texture)
+			{
+				New->SetTextureParameterValue(Name, Texture);
+			}
+		}
+		for (const TCHAR* Name : { TEXT("TintA"), TEXT("TintB"), TEXT("TintC") })
+		{
+			FLinearColor Colour;
+			if (Of->GetVectorParameterValue(FHashedMaterialParameterInfo(Name), Colour))
+			{
+				New->SetVectorParameterValue(Name, Colour);
+			}
+		}
+		for (const TCHAR* Name : { TEXT("From"), TEXT("To"), TEXT("Top"), TEXT("Cut"), TEXT("CutFar") })
+		{
+			float Value = 0;
+			if (Of->GetScalarParameterValue(FHashedMaterialParameterInfo(Name), Value))
+			{
+				New->SetScalarParameterValue(Name, Value);
+			}
+		}
+		Made.Add(Of, New);
+		return New;
+	}
+
+	void ReadCard(const UStaticMesh& Mesh, TArray<TObjectPtr<UMaterialInterface>>& Materials, FFieldsCard& Out, int32 Dress, UObject* Outer, FCardMaterials& Made)
 	{
 		const FStaticMeshRenderData* Data = Mesh.GetRenderData();
 		if (!Data || Data->LODResources.Num() == 0)
@@ -141,7 +186,7 @@ namespace
 					}
 				}
 			}
-			Part.Material = Materials.AddUnique(Material);
+			Part.Material = Materials.AddUnique(Mesh.GetName().EndsWith(TEXT("_Far")) ? CardMaterial(Material, Outer, Made) : Material);
 			TMap<uint32, uint32> Known;
 			for (uint32 i = 0; i < Section.NumTriangles * 3; ++i)
 			{
@@ -270,6 +315,11 @@ void AHoamatFieldsView::Finish()
 	for (FJob& Job : Jobs)
 	{
 		Job.Task.Wait();
+	}
+	if (Paint.IsValid())
+	{
+		Paint.Wait();
+		Paint = {};
 	}
 	Jobs.Reset();
 	Dressing.Reset();
@@ -492,11 +542,11 @@ void AHoamatFieldsView::DressType(int32 i)
 		FFieldsCard& Card = Cards.AddDefaulted_GetRef();
 		if (const UStaticMesh* Far = Get(Name.ToString() + TEXT("_Far")))
 		{
-			ReadCard(*Far, Materials, Card, DressIs);
+			ReadCard(*Far, Materials, Card, DressIs, this, CardMaterials);
 		}
 		else if (One.Mesh && One.Mesh == Cube && Swap == INDEX_NONE && (Type.Role == EFieldsRole::Plants || Type.Role == EFieldsRole::Tree))
 		{
-			ReadCard(*Cube, Materials, Card, DressIs);
+			ReadCard(*Cube, Materials, Card, DressIs, this, CardMaterials);
 		}
 		if (One.bStandIn)
 		{
@@ -563,7 +613,10 @@ void AHoamatFieldsView::Tint(float Season)
 	if (PlantValues)
 	{
 		UMaterialParameterCollectionInstance* Values = GetWorld()->GetParameterCollectionInstance(PlantValues);
-		const FVector2D Wind = Owner->Neighbour().GetWind(Viewer());
+		// asked twice a second; the plants have their own gusts and want the steady wind
+		const FVector2D Blows = Owner->Neighbour().GetWind(Viewer());
+		Wind = bWind ? FMath::Lerp(Wind, Blows, 0.025) : Blows;
+		bWind = true;
 		Values->SetScalarParameterValue(TEXT("Season"), Season);
 		Values->SetScalarParameterValue(TEXT("WindX"), float(Wind.X));
 		Values->SetScalarParameterValue(TEXT("WindY"), float(Wind.Y));
@@ -747,6 +800,8 @@ void AHoamatFieldsView::LaunchBuild(const FFieldsOrder& Order)
 			const FFieldsWound* Hurt = Broken->Find(Group.Foot);
 			const FFieldsWound Wound = Hurt ? *Hurt : FFieldsWound();
 			Out->FirstRef.Add(Index, Out->Refs.Num());
+			const FFieldsType& Leads = List->Types[Data->All[int32(Group.First)].Type];
+			const float Tone = Leads.Role == EFieldsRole::Tree ? 0.f : FFieldsTone::Number(Group.Field, Leads.Height > 3) / 255.f, Kind = FFieldsTone::Kind(Group.Field);
 			for (int32 i = 0; i < Group.Count; ++i)
 			{
 				FRef& Ref = Out->Refs.AddDefaulted_GetRef();
@@ -770,7 +825,7 @@ void AHoamatFieldsView::LaunchBuild(const FFieldsOrder& Order)
 				Batch.Key = Key;
 				Ref.Batch = Number;
 				Ref.Item = Batch.At.Add(Known->Local[Key] * FTransform(Put.Turn, Put.At * Cm, Put.Scale));
-				Batch.Data.Append({ Put.Along, Put.Across, Put.Random });
+				Batch.Data.Append({ Put.Along, Put.Across, Put.Random, Tone, Kind });
 			}
 		}
 		return Out;
@@ -928,7 +983,7 @@ UInstancedStaticMeshComponent* AHoamatFieldsView::MakeMeshes(int32 Key, const TA
 	{
 		Out->SetCullDistances(int32(Type.Far * 80), int32(Type.Far * 100));
 	}
-	Out->SetNumCustomDataFloats(3);
+	Out->SetNumCustomDataFloats(5);
 	Out->PreAllocateInstancesMemory(Where.Num());
 	// all before it is registered: the renderer gets it once
 	Out->AddInstances(Where, false, true, false);
@@ -1229,7 +1284,8 @@ bool AHoamatFieldsView::Place(FTile& Tile, int32 PartIndex, int32 GroupIndex, co
 		}
 		const FMesh* Mesh = Meshes.Find(Key);
 		const FTransform Where = Mesh ? Mesh->Local * FTransform(Put.Turn, Put.At * Cm, Put.Scale) : FTransform::Identity;
-		const float Values[] = { Put.Along, Put.Across, Put.Random };
+		const FFieldsType& Leads = Catalog->Types[Tile.Data->All[int32(Group.First)].Type];
+		const float Values[] = { Put.Along, Put.Across, Put.Random, Leads.Role == EFieldsRole::Tree ? 0.f : FFieldsTone::Number(Group.Field, Leads.Height > 3) / 255.f, float(FFieldsTone::Kind(Group.Field)) };
 		if (Put.bHidden || !Mesh || Key != Part->Keys[Ref.Batch])
 		{
 			// a scale of zero hides it, and the numbers of the others stay
@@ -1247,20 +1303,20 @@ bool AHoamatFieldsView::Place(FTile& Tile, int32 PartIndex, int32 GroupIndex, co
 			if (Ref.Batch == INDEX_NONE)
 			{
 				Ref.Batch = Part->Keys.Add(Key);
-				Part->Meshes.Add(MakeMeshes(Key, { Where }, TArray<float>(Values, 3)));
+				Part->Meshes.Add(MakeMeshes(Key, { Where }, TArray<float>(Values, UE_ARRAY_COUNT(Values))));
 				Ref.Item = 0;
 				continue;
 			}
 			if (UInstancedStaticMeshComponent* Now = Part->Meshes[Ref.Batch])
 			{
 				Ref.Item = Now->AddInstance(Where, true);
-				Now->SetCustomData(Ref.Item, MakeArrayView(Values, 3), true);
+				Now->SetCustomData(Ref.Item, MakeArrayView(Values), true);
 			}
 			continue;
 		}
 		UInstancedStaticMeshComponent* Now = Part->Meshes[Ref.Batch];
 		Now->UpdateInstanceTransform(Ref.Item, Where, true, true, false);
-		Now->SetCustomData(Ref.Item, MakeArrayView(Values, 3), true);
+		Now->SetCustomData(Ref.Item, MakeArrayView(Values), true);
 	}
 	return true;
 }
@@ -1367,6 +1423,43 @@ int32 AHoamatFieldsView::GroundAt(const FVector& Place) const
 	return Out;
 }
 
+void AHoamatFieldsView::StartPaint(const TArray<int32>& Here, const FIntPoint& Where)
+{
+	TArray<TPair<uint32, TArray<uint8>>> Packed;
+	for (const int32 Index : Here)
+	{
+		if (Tiles[Index].PackedGround.Num() > 0)
+		{
+			Packed.Emplace(Tiles[Index].Entry.Ground.Full, Tiles[Index].PackedGround);
+		}
+	}
+	PaintsAt = Where;
+	Paint = UE::Tasks::Launch(UE_SOURCE_LOCATION, [Packed = MoveTemp(Packed)]()
+	{
+		constexpr int32 Size = FFieldsTile::GroundSize;
+		// red: open soil, green: grass between the rows, blue: field without rows
+		const FColor Colours[] = { FColor(0, 0, 0, 255), FColor(255, 0, 0, 255), FColor(0, 255, 0, 255), FColor(20, 200, 35, 255), FColor(0, 0, 255, 255), FColor(120, 135, 0, 255) };
+		TSharedPtr<TArray<FColor>> Pixels = MakeShared<TArray<FColor>>();
+		Pixels->Init(Colours[0], Size * Size);
+		TArray<uint8> Classes;
+		for (const TPair<uint32, TArray<uint8>>& One : Packed)
+		{
+			if (!Unpack(One.Value, One.Key, Classes))
+			{
+				continue;
+			}
+			for (int32 k = 0; k < Classes.Num() && k < Pixels->Num(); ++k)
+			{
+				if (Classes[k] > 0 && Classes[k] < UE_ARRAY_COUNT(Colours))
+				{
+					(*Pixels)[k] = Colours[Classes[k]];
+				}
+			}
+		}
+		return Pixels;
+	}, UE::Tasks::ETaskPriority::BackgroundNormal);
+}
+
 void AHoamatFieldsView::PaintGround()
 {
 	if (!GroundPicture || !GroundValues)
@@ -1376,62 +1469,51 @@ void AHoamatFieldsView::PaintGround()
 	const FVector Here = LastEye / Cm;
 	// the 4 x 4 tiles around the viewer; each has its fixed place in the picture, so only new ones are painted
 	const FIntPoint First(FMath::RoundToInt32(Here.X / FFieldsTile::Size) - Window / 2, FMath::RoundToInt32(Here.Y / FFieldsTile::Size) - Window / 2);
-	for (int32 i = 0; i < Window * Window; ++i)
+	const auto FieldOf = [](const FIntPoint& Where) { return FIntPoint(((Where.X % Window) + Window) % Window, ((Where.Y % Window) + Window) % Window); };
+	if (Paint.IsValid() && Paint.IsCompleted())
 	{
-		const FIntPoint Where = First + FIntPoint(i % Window, i / Window);
-		const int32 X = ((Where.X % Window) + Window) % Window, Y = ((Where.Y % Window) + Window) % Window;
-		FIntPoint& Is = Painted[Y * Window + X];
-		if (Is == Where)
+		const TSharedPtr<TArray<FColor>> Pixels = Paint.GetResult();
+		const FIntPoint Where = PaintsAt;
+		Paint = {};
+		// the viewer may be somewhere else by now
+		const FIntPoint Off = Where - First;
+		FTextureRenderTargetResource* Target = GroundPicture->GameThread_GetRenderTargetResource();
+		if (Target && Off.X >= 0 && Off.Y >= 0 && Off.X < Window && Off.Y < Window)
+		{
+			const FIntPoint Field = FieldOf(Where);
+			ENQUEUE_RENDER_COMMAND(HoamatFieldsGround)([Target, Pixels, Field](FRHICommandListImmediate& List)
+			{
+				constexpr uint32 Size = FFieldsTile::GroundSize;
+				FRHITexture* Texture = Target->GetRenderTargetTexture();
+				if (!Texture || Texture->GetFormat() != PF_B8G8R8A8 || Texture->GetSizeX() < Size * Window || Texture->GetSizeY() < Size * Window)
+				{
+					return;
+				}
+				List.Transition(FRHITransitionInfo(Texture, ERHIAccess::Unknown, ERHIAccess::CopyDest));
+				List.UpdateTexture2D(Texture, 0, FUpdateTextureRegion2D(Field.X * Size, Field.Y * Size, 0, 0, Size, Size), Size * sizeof(FColor), reinterpret_cast<const uint8*>(Pixels->GetData()));
+				List.Transition(FRHITransitionInfo(Texture, ERHIAccess::CopyDest, ERHIAccess::SRVMask));
+			});
+			Painted[Field.Y * Window + Field.X] = Where;
+		}
+	}
+	for (int32 i = 0; i < Window * Window && !Paint.IsValid(); ++i)
+	{
+		const FIntPoint Where = First + FIntPoint(i % Window, i / Window), Field = FieldOf(Where);
+		if (Painted[Field.Y * Window + Field.X] == Where)
 		{
 			continue;
 		}
-		TArray<int32> Here2;
-		At.MultiFind(Where, Here2);
+		TArray<int32> Tiles2;
+		At.MultiFind(Where, Tiles2);
 		bool bWait = false;
-		for (const int32 Index : Here2)
+		for (const int32 Index : Tiles2)
 		{
 			bWait |= !Plan.IsRead(Index) && !Plan.IsBad(Index);
 		}
-		if (bWait)
+		if (!bWait)
 		{
-			continue;
+			StartPaint(Tiles2, Where);
 		}
-		constexpr int32 Size = FFieldsTile::GroundSize;
-		TArray<FColor> Pixels;
-		Pixels.Init(FColor(0, 0, 0, 255), Size * Size);
-		// red: open soil, green: grass between the rows, blue: field without rows
-		const FColor Colours[] = { FColor(0, 0, 0, 255), FColor(255, 0, 0, 255), FColor(0, 255, 0, 255), FColor(20, 200, 35, 255), FColor(0, 0, 255, 255), FColor(120, 135, 0, 255) };
-		for (const int32 Index : Here2)
-		{
-			const TArray<uint8>& Classes = ClassesOf(Tiles[Index]);
-			for (int32 k = 0; k < Classes.Num() && k < Pixels.Num(); ++k)
-			{
-				if (Classes[k] > 0 && Classes[k] < 6)
-				{
-					Pixels[k] = Colours[Classes[k]];
-				}
-			}
-		}
-		UTexture2D* Picture = UTexture2D::CreateTransient(Size, Size, PF_B8G8R8A8, NAME_None, MakeArrayView(reinterpret_cast<const uint8*>(Pixels.GetData()), Pixels.Num() * int32(sizeof(FColor))));
-		if (!Picture)
-		{
-			return;
-		}
-		Picture->SRGB = false;
-		Picture->Filter = TF_Nearest;
-		Picture->UpdateResource();
-		UCanvas* Canvas = nullptr;
-		FVector2D Full;
-		FDrawToRenderTargetContext Context;
-		UKismetRenderingLibrary::BeginDrawCanvasToRenderTarget(this, GroundPicture, Canvas, Full, Context);
-		if (Canvas)
-		{
-			Canvas->K2_DrawTexture(Picture, FVector2D(X * Size, Y * Size), FVector2D(Size, Size), FVector2D::ZeroVector, FVector2D::UnitVector, FLinearColor::White, BLEND_Opaque);
-		}
-		UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(this, Context);
-		Is = Where;
-		// one in a frame
-		break;
 	}
 	bool bAny = false;
 	for (const FIntPoint& One : Painted)

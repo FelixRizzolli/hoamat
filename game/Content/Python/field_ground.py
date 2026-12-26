@@ -20,7 +20,8 @@ F1, F3 = unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutpu
 NOISE = """
 struct FFieldNoise
 {
-    float Hash(float2 p) { p = frac(p * float2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return frac((p.x + p.y) * p.x); }
+    // whole numbers up to 1024: with the coordinates of the map themselves the digits run out and the ground gets a grid
+    float Hash(float2 p) { p -= 1024 * floor(p / 1024); p = frac(p * float2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return frac((p.x + p.y) * p.x); }
     float At(float2 p)
     {
         float2 c = floor(p), f = frac(p);
@@ -57,18 +58,48 @@ Normal = normalize(OldNormal + float3(-bump * 0.35 * all * (0.4 + 0.6 * w.r), 0)
 return lerp(OldColour, ground, all);
 """
 
-STRIPS = NOISE + """
-// red: 0 vines, 0.5 pergola, 1 apples; green: another number for each row
+# every field has its own tone: a little in summer, much in autumn, when one is still green and the next one red
+TONE = """
+struct FFieldTone
+{
+    float3 Of(float field, float late, float apples)
+    {
+        if (field < 0.002) return float3(1, 1, 1);
+        float h = frac(field * 7.13 + 0.31);
+        float3 autumn = lerp(float3(0.58, 0.80, 0.55), lerp(float3(0.98, 0.60, 0.45), float3(0.90, 0.74, 0.50), apples), smoothstep(0.15, 0.95, h));
+        return lerp(float3(1, 1, 1), autumn, late) * (0.80 + 0.30 * field) * lerp(float3(0.94, 1, 1.02), float3(1.08, 1, 0.9), h);
+    }
+};
+FFieldTone T;
+"""
+
+# far cards of the plants (vertex colour: height in the plant, number, field, 1 for rows). Without the dark foot of the rows
+# a field becomes one flat bright area as soon as the lanes are too narrow to see.
+CARDS = TONE + """
+float b = saturate((Season - 2.12) / 0.3), c = saturate((Season - 2.6) / 0.3);
+float4 k = lerp(lerp(A * TA, B * TB, b), C * TC, c);
+float up = saturate((normalize(Eye).z - 0.35) * 5.0);
+float cut = CutFar > 0.0 ? lerp(Cut, CutFar, saturate((distance(Place, Camera) - 600.0) / 2400.0)) : Cut;
+Mask = (Season >= From && Season <= To ? 1.0 : 0.0) * lerp(1.0, up, Top) * (k.a > cut ? 1.0 : 0.0);
+float high = Colour.r, row = Colour.a;
+float shade = lerp(lerp(0.55, 1.05, high), lerp(0.22, 1.06, smoothstep(0.05, 0.95, high)), row);
+float3 near = lerp(float3(0.84, 1.0, 0.80), float3(1, 1, 1), max(saturate((Season - 2.3) * 3.0), 1 - row));   // the texture of the cards is more yellow than the leaves
+return k.rgb * near * shade * (0.88 + 0.24 * Colour.g) * T.Of(Colour.b, saturate((Season - 2.45) * 2.4), 0);
+"""
+
+STRIPS = NOISE + TONE + """
+// red: 0 vines, 0.5 pergola, 1 apples; green: another number for each row; blue: the field
 float row = Colour.g, apples = Colour.r;
 float2 p = Place.xy * 0.01;
-float light = 0.72 + 0.56 * N.At(p * 0.9 + Place.z * 0.013) * (0.6 + 0.4 * Up);
+float light = (0.72 + 0.56 * N.At(p * 0.9 + Place.z * 0.013)) * lerp(0.35, 1.0, Up);
 float3 summer = lerp(float3(0.060, 0.105, 0.022), float3(0.045, 0.085, 0.024), apples) * (0.88 + 0.24 * row);
 float3 autumn = lerp(float3(0.310, 0.190, 0.030), float3(0.200, 0.160, 0.035), apples) * (0.80 + 0.40 * row);
 float3 bare = float3(0.105, 0.085, 0.065);
 float3 spring = lerp(float3(0.100, 0.140, 0.035), float3(0.300, 0.290, 0.250), apples);
 float3 c = lerp(bare, spring, saturate(Season * 1.6));
 c = lerp(c, summer, saturate((Season - 1.1) * 2.0));
-return lerp(c, autumn, saturate((Season - 2.45) * 2.4)) * light;
+float late = saturate((Season - 2.45) * 2.4);
+return lerp(c, autumn, late) * light * T.Of(Colour.b, late, apples);
 """
 
 
@@ -102,7 +133,8 @@ def custom(owner, code, inputs, extras, x, y, function=False):
         outs.append(out)
     n = node(owner, unreal.MaterialExpressionCustom, x, y, function, code=code, inputs=pins, additional_outputs=outs, output_type=F3)
     for name, source in inputs.items():
-        wire(source, n, name)
+        source, output = source if isinstance(source, tuple) else (source, '')
+        wire(source, n, name, output)
     return n
 
 
@@ -153,6 +185,38 @@ def make():
     edit.update_material_function(f)
     assets.save_loaded_asset(f, False)
     log('made MF_FieldGround')
+
+    path = f'{FOLDER}/M_FieldCards'
+    m = assets.load_asset(path) if assets.does_asset_exist(path) else new('M_FieldCards', unreal.Material, unreal.MaterialFactoryNew())
+    edit.delete_all_material_expressions(m)
+    for key, value in (('two_sided', True), ('blend_mode', unreal.BlendMode.BLEND_MASKED), ('shading_model', unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE), ('tangent_space_normal', False)):
+        m.set_editor_property(key, value)
+    white = assets.load_asset('/Engine/EngineResources/WhiteSquareTexture')
+    pins = dict(Colour=(node(m, unreal.MaterialExpressionVertexColor, -900, -200), None), Place=(node(m, unreal.MaterialExpressionWorldPosition, -900, -100), ''),
+                Eye=(node(m, unreal.MaterialExpressionCameraVectorWS, -900, 0), ''), Camera=(node(m, unreal.MaterialExpressionCameraPositionWS, -900, 100), ''),
+                Season=(node(m, unreal.MaterialExpressionCollectionParameter, -900, 200, collection=values, parameter_name='Season'), ''))
+    colour4 = node(m, unreal.MaterialExpressionAppendVector, -700, -200)
+    wire(pins['Colour'][0], colour4, 'A', '')
+    wire(pins['Colour'][0], colour4, 'B', 'A')
+    pins['Colour'] = (colour4, '')
+    for i, k in enumerate('ABC'):
+        pins[k] = (node(m, unreal.MaterialExpressionTextureSampleParameter2D, -1300, i * 250, parameter_name='Tex' + k, texture=white), 'RGBA')
+        pins['T' + k] = (node(m, unreal.MaterialExpressionVectorParameter, -1100, i * 250, parameter_name='Tint' + k, default_value=unreal.LinearColor(1, 1, 1, 1)), 'RGBA')
+    for i, (name, value) in enumerate((('From', -1.), ('To', 9.), ('Top', 0.), ('Cut', .35), ('CutFar', -1.))):
+        pins[name] = (node(m, unreal.MaterialExpressionScalarParameter, -900, 300 + i * 80, parameter_name=name, default_value=value), '')
+    colour = custom(m, CARDS, pins, (('Mask', F1),), -400, 0)
+    edit.connect_material_property(colour, 'return', Prop.MP_BASE_COLOR)
+    edit.connect_material_property(colour, 'Mask', Prop.MP_OPACITY_MASK)
+    glow, through = node(m, unreal.MaterialExpressionVectorParameter, -400, 300, parameter_name='Through', default_value=unreal.LinearColor(.34, .42, .16, 1)), node(m, unreal.MaterialExpressionMultiply, -200, 300)
+    wire(colour, through, 'A', 'return')
+    wire(glow, through, 'B')
+    edit.connect_material_property(through, '', Prop.MP_SUBSURFACE_COLOR)
+    edit.connect_material_property(node(m, unreal.MaterialExpressionVertexNormalWS, -400, 450), '', Prop.MP_NORMAL)
+    for value, prop, y in ((.85, Prop.MP_ROUGHNESS, 550), (.15, Prop.MP_SPECULAR, 600)):
+        edit.connect_material_property(node(m, unreal.MaterialExpressionConstant, -400, y, r=value), '', prop)
+    edit.recompile_material(m)
+    assets.save_loaded_asset(m, False)
+    log('made M_FieldCards')
 
     path = f'{FOLDER}/M_FieldStrips'
     m = assets.load_asset(path) if assets.does_asset_exist(path) else new('M_FieldStrips', unreal.Material, unreal.MaterialFactoryNew())

@@ -148,6 +148,15 @@ struct FFieldsGroup
 	float Trunk = 0;
 };
 
+/** What makes one field different from the next; the same field has the same everywhere and always */
+struct HOAMATFIELDS_API FFieldsTone
+{
+	/** 1 to 255. The materials make the autumn from it, from green to red; apples get only the numbers up to a brownish yellow. */
+	static uint8 Number(uint32 Field, bool bApples);
+	/** Grapes: 0 blue, 1 white, 2 pink. Most vineyards here are red ones. */
+	static uint8 Kind(uint32 Field);
+};
+
 /** One tile of 256 m, 4 x 4 cells */
 class HOAMATFIELDS_API FFieldsTile
 {
