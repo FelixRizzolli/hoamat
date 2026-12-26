@@ -92,6 +92,8 @@ German, Italian and English; no words in the code. Buttons say what happens ("De
 - Dangerous answers can be set to a long press ("hold to confirm").
 - When the gamepad is lost, the game pauses and says so.
 - Escape and Menu cannot be given to another control.
+- On foot the keys for walking win: D-pad down strolls, and the help is in the pause menu. While driving D-pad down opens the help.
+- Walking and driving may use the same key, because only one of them is active. The help shows the keys for what the player does now.
 
 ## Motion
 
@@ -118,7 +120,8 @@ gear and warnings; "off" leaves the picture free, only saving still shows.
 The systems that own the numbers write them into `UHoamatUiSubsystem::Hud` (health, money, item, damage, fire). Attention
 comes from `UHoamatStandingSubsystem`. Messages: `ShowMessage`, end of a chase or an accident: `ShowEnd` with a bill. What a key does here:
 `SetPrompt`. Something said nearby: `ShowSubtitle`. A talk: `ShowTalk` for every step, the answer comes through `OnTalkAnswer`; the world
-goes on meanwhile, and Escape or B walks away.
+goes on meanwhile, and Escape or B walks away. Where to go: `SetTarget`, a red diamond on both maps; the one
+set last also stands at the top left with direction and distance.
 
 ## Adding something
 

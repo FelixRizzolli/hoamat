@@ -14,6 +14,7 @@
 #include "HoamatHealth.h"
 #include "HoamatInteractable.h"
 #include "HoamatInteractor.h"
+#include "GameFramework/DamageType.h"
 #include "GameFramework/PlayerStart.h"
 #include "EngineUtils.h"
 #include "HoamatPerson.h"
@@ -24,6 +25,8 @@
 #include "HoamatRider.h"
 #include "HoamatVehicle.h"
 #include "HoamatVehicleData.h"
+#include "Internationalization/Culture.h"
+#include "Internationalization/Internationalization.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/CommandLine.h"
@@ -48,6 +51,32 @@ namespace
 	constexpr double UseY = 34000;
 	constexpr double FightY = 42000;
 	constexpr double CrowdY = 38000;
+
+	/** A slope of the course, 20 m long; Kind is the beginning of a mesh name that player.json knows */
+	struct FRamp
+	{
+		const TCHAR* Name;
+		const TCHAR* Kind;
+		FVector2D At;
+		double Degrees;
+		float Wetness;
+		bool bHolds;
+	};
+	const FRamp Ramps[] = {
+		{ TEXT("slope 10 road"), TEXT("SM_RoadRamp"), { 0, SlopeY }, 10, 0, true },
+		{ TEXT("slope 20 road"), TEXT("SM_RoadRamp"), { 0, SlopeY + 1000 }, 20, 0, true },
+		{ TEXT("slope 30 grass"), TEXT("SM_GrassRamp"), { 0, SlopeY + 2000 }, 30, 0, true },
+		{ TEXT("slope 45 grass"), TEXT("SM_GrassRamp"), { 0, SlopeY + 3000 }, 45, 0, false },
+		{ TEXT("slope 38 grass"), TEXT("SM_GrassRamp"), { 12000, SlopeY }, 38, 0, true },
+		{ TEXT("slope 42 grass"), TEXT("SM_GrassRamp"), { 12000, SlopeY + 1000 }, 42, 0, true },
+		{ TEXT("slope 35 wet grass"), TEXT("SM_GrassRamp"), { 12000, SlopeY + 2000 }, 35, 1, true },
+		{ TEXT("slope 38 wet grass"), TEXT("SM_GrassRamp"), { 12000, SlopeY }, 38, 1, false },
+		{ TEXT("slope 44 road"), TEXT("SM_RoadRamp"), { 12000, SlopeY + 3000 }, 44, 0, true },
+		{ TEXT("slope 40 wet road"), TEXT("SM_RoadRamp"), { 12000, SlopeY + 4000 }, 40, 1, true },
+		{ TEXT("slope 44 wet road"), TEXT("SM_RoadRamp"), { 12000, SlopeY + 3000 }, 44, 1, false },
+		{ TEXT("slope 36 gravel"), TEXT("SM_GravelRamp"), { 12000, SlopeY + 5000 }, 36, 0, true },
+		{ TEXT("slope 36 wet gravel"), TEXT("SM_GravelRamp"), { 12000, SlopeY + 5000 }, 36, 1, false },
+	};
 
 	/** Box of the ground and the ramps: top edge starts at the floor and goes up along X */
 	FVector RampMiddle(double X, double Y, double Length, double Thick, double Degrees)
@@ -272,11 +301,16 @@ void AHoamatWalkTest::BuildWorld()
 	const FLinearColor Wall(0.55f, 0.5f, 0.42f);
 	Box(TEXT("SM_RoadFloor"), FVector(0, 22000, -50), FVector(60000, 70000, 100));
 
-	// slopes: 10 and 20 degrees of road, 30 and 45 degrees of grass, all 20 m long
-	Box(TEXT("SM_RoadRamp"), RampMiddle(0, SlopeY, 2000, 60, 10), FVector(2000, 500, 60), FRotator(10, 0, 0));
-	Box(TEXT("SM_RoadRamp"), RampMiddle(0, SlopeY + 1000, 2000, 60, 20), FVector(2000, 500, 60), FRotator(20, 0, 0));
-	Box(TEXT("SM_GrassRamp"), RampMiddle(0, SlopeY + 2000, 2000, 60, 30), FVector(2000, 500, 60), FRotator(30, 0, 0), 0, Green);
-	Box(TEXT("SM_GrassRamp"), RampMiddle(0, SlopeY + 3000, 2000, 60, 45), FVector(2000, 500, 60), FRotator(45, 0, 0), 0, Green);
+	TSet<FVector2D> Built;
+	for (const FRamp& Ramp : Ramps)
+	{
+		if (!Built.Contains(Ramp.At))
+		{
+			Built.Add(Ramp.At);
+			const bool bGrass = FString(Ramp.Kind).Contains(TEXT("Grass"));
+			Box(Ramp.Kind, RampMiddle(Ramp.At.X, Ramp.At.Y, 2000, 60, Ramp.Degrees), FVector(2000, 500, 60), FRotator(Ramp.Degrees, 0, 0), 0, bGrass ? Green : FLinearColor(0.35f, 0.35f, 0.35f));
+		}
+	}
 
 	// kerb of 14 cm, then stairs with 12 steps of 17 to 29 cm
 	Box(TEXT("SM_RoadKerb"), FVector(400, StairY, 7), FVector(300, 400, 14), FRotator::ZeroRotator, 0, Wall);
@@ -365,14 +399,17 @@ void AHoamatWalkTest::AddGaitCases()
 
 void AHoamatWalkTest::AddGroundCases()
 {
-	struct FRamp { const TCHAR* Name; double Y; double Degrees; bool bHolds; };
-	for (const FRamp& Ramp : { FRamp{ TEXT("slope 10 road"), 0, 10, true }, FRamp{ TEXT("slope 20 road"), 1000, 20, true }, FRamp{ TEXT("slope 30 grass"), 2000, 30, true }, FRamp{ TEXT("slope 45 grass"), 3000, 45, false } })
+	for (const FRamp& Ramp : Ramps)
 	{
 		Cases.Add({ Ramp.Name,
 			[this, Ramp]
 			{
+				if (Ramp.Wetness > 0)
+				{
+					UHoamatPersonMovement::GroundQuery().BindLambda([Ramp](const UWorld*, const FVector&, FHoamatGround& Ground) { Ground.Wetness = Ramp.Wetness; });
+				}
 				const double Angle = FMath::DegreesToRadians(Ramp.Degrees);
-				Put(FVector(FMath::Cos(Angle) * 900, SlopeY + Ramp.Y, FMath::Sin(Angle) * 900 + 4), 0);
+				Put(FVector(Ramp.At.X + FMath::Cos(Angle) * 900, Ramp.At.Y, FMath::Sin(Angle) * 900 + 4), 0);
 			},
 			[this, Ramp](float T)
 			{
@@ -381,13 +418,13 @@ void AHoamatWalkTest::AddGroundCases()
 					Memo.Add("z", Me()->GetActorLocation().Z);
 					return false;
 				}
-				if (T < 1.7f)
+				if (Me()->GetPersonMovement()->IsSliding())
+				{
+					Memo.Add("slid", 1);
+				}
+				if (T < (Ramp.bHolds ? 3.5f : 1.7f))
 				{
 					Memo.Add("moved", Me()->GetActorLocation().Z - Memo["z"]);
-					if (Me()->GetPersonMovement()->IsSliding())
-					{
-						Memo.Add("slid", 1);
-					}
 					if (T > 1.1f && !Memo.Contains("shot"))
 					{
 						Memo.Add("shot", 1);
@@ -397,21 +434,85 @@ void AHoamatWalkTest::AddGroundCases()
 				}
 				if (!Ramp.bHolds)
 				{
+					UHoamatPersonMovement::GroundQuery().Unbind();
 					Check(TEXT("slides down"), Memo.Contains("slid") && Memo["moved"] < -60, FString::Printf(TEXT("%.0f cm in height"), Memo["moved"]));
 					return true;
 				}
-				Key("W", T < 3.7f);
-				if (T < 3.7f)
+				Key("W", T < 5.5f);
+				if (T < 5.5f)
 				{
 					Memo.Add("speed", Me()->GetVelocity().Size());
+					Memo.Add("climbed", Me()->GetActorLocation().Z - Memo["z"]);
 					return false;
 				}
-				Check(TEXT("stands still"), FMath::Abs(Memo["moved"]) < 2, FString::Printf(TEXT("%.1f cm in height"), Memo["moved"]));
-				Check(TEXT("slower uphill"), Memo["speed"] < 325 && Memo["speed"] > 50, FString::Printf(TEXT("%.0f cm/s"), Memo["speed"]));
+				UHoamatPersonMovement::GroundQuery().Unbind();
+				Check(TEXT("stands still for 3 s"), FMath::Abs(Memo["moved"]) < 2 && !Memo.Contains("slid"), FString::Printf(TEXT("%.1f cm in height, %s"), Memo["moved"], Memo.Contains("slid") ? TEXT("slid") : TEXT("never slid")));
+				// slower the steeper it is, but always upwards
+				const double Slowest = Ramp.Degrees > 31 ? 25 : 50;
+				const double Fastest = 340 * FMath::Exp(-2.2 * FMath::Tan(FMath::DegreesToRadians(Ramp.Degrees)));
+				Check(TEXT("slower uphill"), Memo["speed"] < Fastest * 1.05 && Memo["speed"] > Slowest && Memo["climbed"] > 20, FString::Printf(TEXT("%.0f cm/s, %.0f cm higher"), Memo["speed"], Memo["climbed"]));
 				return true;
 			} });
 	}
+	Cases.Add({ TEXT("foothold on a steep bump"),
+		[this]
+		{
+			// for a tenth of a second the ground is too steep for the shoes
+			UHoamatPersonMovement::GroundQuery().BindWeakLambda(this, [this](const UWorld*, const FVector&, FHoamatGround& Ground) { Ground.Wetness = Memo.Contains("bump") ? 1 : 0; });
+			const double Angle = FMath::DegreesToRadians(38.0);
+			Put(FVector(12000 + FMath::Cos(Angle) * 900, SlopeY, FMath::Sin(Angle) * 900 + 4), 0);
+		},
+		[this](float T)
+		{
+			if (T < 1)
+			{
+				Memo.Add("z", Me()->GetActorLocation().Z);
+				return false;
+			}
+			if (T < 1.1f)
+			{
+				Memo.Add("bump", 1);
+				return false;
+			}
+			Memo.Remove("bump");
+			if (T < 2.5f)
+			{
+				return false;
+			}
+			UHoamatPersonMovement::GroundQuery().Unbind();
+			const double Moved = Me()->GetActorLocation().Z - Memo["z"];
+			Check(TEXT("stands still"), FMath::Abs(Moved) < 2, FString::Printf(TEXT("%.1f cm in height"), Moved));
+			return true;
+		} });
 
+	Cases.Add({ TEXT("slide ends on a meadow"),
+		[this]
+		{
+			// wet for a moment, so the slide starts on a slope where dry shoes hold
+			UHoamatPersonMovement::GroundQuery().BindWeakLambda(this, [this](const UWorld*, const FVector&, FHoamatGround& Ground) { Ground.Wetness = Memo.Contains("dry") ? 0 : 1; });
+			const double Angle = FMath::DegreesToRadians(38.0);
+			Put(FVector(12000 + FMath::Cos(Angle) * 1500, SlopeY, FMath::Sin(Angle) * 1500 + 4), 0);
+			Memo.Add("from", Me()->GetActorLocation().Z);
+		},
+		[this](float T)
+		{
+			if (Me()->GetPersonMovement()->IsSliding())
+			{
+				Memo.Add("slid", 1);
+			}
+			if (T > 1.2f)
+			{
+				Memo.Add("dry", 1);
+			}
+			if (T < 6)
+			{
+				return false;
+			}
+			UHoamatPersonMovement::GroundQuery().Unbind();
+			const double Way = (Memo["from"] - Me()->GetActorLocation().Z) / FMath::Sin(FMath::DegreesToRadians(38.0));
+			Check(TEXT("stands again"), Memo.Contains("slid") && !Me()->GetPersonMovement()->IsSliding() && Me()->GetVelocity().Size() < 1 && Me()->GetBodyLocation().Z > 20, FString::Printf(TEXT("after %.0f cm"), Way));
+			return true;
+		} });
 	Cases.Add({ TEXT("kerb and stairs"),
 		[this] { Put(FVector(0, StairY, 0), 0); },
 		[this](float T)
@@ -694,8 +795,9 @@ void AHoamatWalkTest::AddReactionCases()
 
 void AHoamatWalkTest::AddRideCases()
 {
-	struct FRide { const TCHAR* Name; double Y; FVector Start; };
-	for (const FRide& Each : { FRide{ TEXT("Golf"), 0, FVector(40, 330, 0) }, FRide{ TEXT("CityCar"), 1500, FVector(-330, 40, 0) }, FRide{ TEXT("Fendt"), 3000, FVector(0, -330, 0) } })
+	struct FRide { const TCHAR* Name; double Y; FVector Start; double Beside = 80; };
+	for (const FRide& Each : { FRide{ TEXT("Golf"), 0, FVector(40, 330, 0) }, FRide{ TEXT("CityCar"), 1500, FVector(-330, 40, 0) }, FRide{ TEXT("Fendt"), 3000, FVector(0, -330, 0) },
+		FRide{ TEXT("Vespa"), 3700, FVector(40, -250, 0), 30 }, FRide{ TEXT("Ape"), 2200, FVector(20, -280, 0), 60 } })
 	{
 		const FString Name = Each.Name;
 		Cases.Add({ TEXT("ride ") + Name,
@@ -704,7 +806,7 @@ void AHoamatWalkTest::AddRideCases()
 				Vehicle(Each.Name, FVector(0, RideY + Each.Y, 0), 0);
 				Put(FVector(0, RideY + Each.Y, 0) + Each.Start, (-Each.Start).Rotation().Yaw);
 			},
-			[this, Name](float T)
+			[this, Name, Beside = Each.Beside](float T)
 			{
 				AHoamatVehicle* Car = Cast<AHoamatVehicle>(Spawned.Last());
 				UHoamatRide* Ride = UHoamatRide::Of(Car);
@@ -763,11 +865,138 @@ void AHoamatWalkTest::AddRideCases()
 				}
 				Check(TEXT("drove"), Memo["fast"] > 5 && Memo["gap"] < 250, FString::Printf(TEXT("%.0f km/h, person %.0f cm from the middle"), Memo["fast"], Memo["gap"]));
 				const FVector Side = Car->GetActorTransform().InverseTransformPosition(Me()->GetActorLocation());
-				Check(TEXT("stands beside it"), Keys()->GetPawn() == Me() && Me()->GetPersonState() == EHoamatPersonState::OnFoot && Side.Y < -80 && FMath::Abs(Me()->GetBodyLocation().Z) < 5, FString::Printf(TEXT("y %.0f, height %.0f"), Side.Y, Me()->GetBodyLocation().Z));
+				Check(TEXT("stands beside it"), Keys()->GetPawn() == Me() && Me()->GetPersonState() == EHoamatPersonState::OnFoot && Side.Y < -Beside && FMath::Abs(Me()->GetBodyLocation().Z) < 5, FString::Printf(TEXT("y %.0f, height %.0f"), Side.Y, Me()->GetBodyLocation().Z));
 				Check(TEXT("vehicle stays"), Car->GetSpeedKmh() < 1, FString::Printf(TEXT("%.1f km/h"), Car->GetSpeedKmh()));
 				return true;
 			}, 40 });
+
+		// the engine starts again, and the handbrake is off again
+		Cases.Add({ TEXT("ride again ") + Name,
+			[this, Each]
+			{
+				Vehicle(Each.Name, FVector(0, RideY + Each.Y, 0), 0);
+				Put(FVector(0, RideY + Each.Y, 0) + Each.Start, (-Each.Start).Rotation().Yaw);
+			},
+			[this](float T)
+			{
+				AHoamatVehicle* Car = Cast<AHoamatVehicle>(Spawned.Last());
+				const EHoamatRiding Now = Me()->GetRider()->GetRiding();
+				if (!Memo.Contains("step"))
+				{
+					Memo.Add("step", 0);
+					Memo.Add("since", 0);
+					Memo.Add("from", 0);
+				}
+				const int32 Step = FMath::RoundToInt32(Memo["step"]);
+				const double Since = Memo["since"];
+				const auto Go = [&](float Later = 0) { Memo["step"] = Step + 1; Memo["since"] = T + Later; Memo["from"] = Car->GetActorLocation().X; };
+				const int32 Part = Step % 4;
+				const double Gone = (Car->GetActorLocation().X - Memo["from"]) / 100;
+				if (Part == 0 && T - Since > 0.8f)
+				{
+					Tap("F");
+					Go();
+				}
+				else if (Part == 1 && Now == EHoamatRiding::Riding && T - Since > 1)
+				{
+					Key("W", true);
+					Go();
+				}
+				else if (Part == 2 && (Gone > 50 || T - Since > 25))
+				{
+					Key("W", false);
+					Check(Step < 4 ? TEXT("drives 50 m") : TEXT("drives 50 m again"), Gone > 50 && Car->GetTelemetry().bRunning, FString::Printf(TEXT("%.0f m in %.1f s, %.0f km/h, %.0f rpm"), Gone, T - Since, Car->GetSpeedKmh(), Car->GetTelemetry().RPM));
+					Key("S", true);
+					Go();
+				}
+				else if (Part == 3 && Car->GetSpeedKmh() < 1.5 && T - Since > 0.5f)
+				{
+					Key("S", false);
+					if (Step > 4)
+					{
+						return true;
+					}
+					Tap("F");
+					// until he stands beside it
+					Go(3);
+				}
+				return false;
+			}, 100 });
 	}
+
+	// ways to a door that is hard to reach; walls are given seen from the vehicle
+	struct FWall { FVector Middle; FVector Size; float After = 0; };
+	struct FShut { const TCHAR* Name; const TCHAR* Vehicle; FVector Start; TArray<FWall> Walls; int32 Side; };
+	const TArray<FShut> ShutCases = {
+		{ TEXT("wall at the driver's door"), TEXT("Golf"), FVector(330, -40, 0), { { FVector(0, -115, 100), FVector(800, 20, 200) } }, 1 },
+		{ TEXT("low wall on the way"), TEXT("Fendt"), FVector(170, 190, 0), { { FVector(440, 40, 20), FVector(480, 20, 40) } }, -1 },
+		{ TEXT("way shut while walking"), TEXT("Golf"), FVector(360, -128, 0), { { FVector(130, -250, 100), FVector(20, 320, 200), 0.2f } }, 1 },
+		{ TEXT("no way to the door"), TEXT("Fendt"), FVector(300, 60, 0), { { FVector(0, -115, 100), FVector(800, 20, 200) } }, 0 },
+		{ TEXT("shut in while walking"), TEXT("Fendt"), FVector(330, -112, 0), { { FVector(130, -250, 100), FVector(20, 360, 200), 0.2f }, { FVector(-215, -250, 100), FVector(20, 420, 200), 0.2f } }, 0 },
+	};
+	for (const FShut& Each : ShutCases)
+	{
+		Cases.Add({ Each.Name,
+			[this, Each]
+			{
+				Vehicle(Each.Vehicle, FVector(0, RideY + 4500, 0), 0);
+				Put(FVector(0, RideY + 4500, 0) + Each.Start, (-Each.Start).Rotation().Yaw);
+				Controls()->OnMessage.AddWeakLambda(this, [this](const FText& Text) { Log(TEXT("      message: ") + Text.ToString()); Memo.Add("message", 1); });
+			},
+			[this, Each](float T)
+			{
+				AActor* Car = Spawned[0];
+				const EHoamatRiding Now = Me()->GetRider()->GetRiding();
+				for (int32 Index = 0; Index < Each.Walls.Num(); ++Index)
+				{
+					const FWall& Wall = Each.Walls[Index];
+					const FName Part(*FString::Printf(TEXT("wall%d"), Index));
+					if (!Memo.Contains(Part) && (Wall.After <= 0 || T > 1 + Wall.After))
+					{
+						Memo.Add(Part, 1);
+						Box(TEXT("SM_RoadWall"), FVector(0, RideY + 4500, 0) + Wall.Middle, Wall.Size);
+					}
+				}
+				if (T > 1 && !Memo.Contains("enter"))
+				{
+					Memo.Add("enter", T);
+					Tap("F");
+				}
+				if (Now == EHoamatRiding::GettingIn && !Memo.Contains("side"))
+				{
+					Memo.Add("side", Car->GetActorTransform().InverseTransformPosition(Me()->GetActorLocation()).Y);
+				}
+				if (Now != EHoamatRiding::Riding && !Memo.Contains("message"))
+				{
+					return false;
+				}
+				Controls()->OnMessage.RemoveAll(this);
+				if (Each.Side == 0)
+				{
+					Check(TEXT("says why not"), Memo.Contains("message") && Now == EHoamatRiding::None && Me()->GetPersonState() == EHoamatPersonState::OnFoot, FString::Printf(TEXT("after %.1f s"), T - Memo["enter"]));
+					return true;
+				}
+				Check(TEXT("sits at the wheel"), Now == EHoamatRiding::Riding && Keys()->GetPawn() == Car, FString::Printf(TEXT("after %.1f s"), T - Memo["enter"]));
+				Check(TEXT("side"), Memo.Contains("side") && Memo["side"] * Each.Side > 0, FString::Printf(TEXT("y %.0f"), Memo.FindRef("side")));
+				return true;
+			}, 30 });
+	}
+	Cases.Add({ TEXT("texts"),
+		[this] { Put(FVector(0, GaitY, 0), 0); },
+		[this](float T)
+		{
+			FInternationalization& Texts = FInternationalization::Get();
+			const FString Before = Texts.GetCurrentLanguage()->GetName();
+			const TCHAR* Wanted[3][2] = { { TEXT("de"), TEXT("Die T\u00FCr ist versperrt.") }, { TEXT("it"), TEXT("La portiera \u00E8 bloccata.") }, { TEXT("en"), TEXT("The door is blocked.") } };
+			for (const auto& Each : Wanted)
+			{
+				Texts.SetCurrentLanguage(Each[0]);
+				const FString Text = HoamatPlayerText(TEXT("ride.blocked")).ToString();
+				Check(Each[0], Text == Each[1], Text);
+			}
+			Texts.SetCurrentLanguage(Before);
+			return true;
+		} });
 
 	Cases.Add({ TEXT("exit beside a wall"),
 		[this]
@@ -1106,6 +1335,73 @@ void AHoamatWalkTest::AddFightCases()
 			Check(TEXT("wakes up again"), T - Memo["hit"] > 7 && Him->GetHealth()->Get() > 30, FString::Printf(TEXT("after %.1f s with health %.0f"), T - Memo["hit"], Him->GetHealth()->Get()));
 			return true;
 		}, 25 });
+	// moved 500 m while lying: by the actor with and without teleport, by the feet, and by the rescue.
+	// It is somebody else who is knocked out, because for the player that ends in the hospital.
+	struct FMove { const TCHAR* Name; int32 How; float Within; };
+	for (const FMove& Each : { FMove{ TEXT("moved while lying"), 0, 5 }, FMove{ TEXT("moved without teleport while lying"), 3, 5 }, FMove{ TEXT("placed while lying"), 1, 0.5f }, FMove{ TEXT("rescued while lying"), 2, 0.5f } })
+	{
+		Cases.Add({ Each.Name,
+			[this, Each]
+			{
+				Put(FVector(Each.How == 1 ? -24000 : -25000, GaitY, 0), 0);
+				if (Each.How == 1)
+				{
+					Other(FVector(-25000, GaitY, 0), 0);
+				}
+			},
+			[this, Each](float T)
+			{
+				AHoamatPerson& Who = Each.How == 1 ? *Cast<AHoamatPerson>(Spawned.Last()) : *Me();
+				const bool bActor = Each.How == 0 || Each.How == 3;
+				if (T < 1)
+				{
+					return false;
+				}
+				if (!Memo.Contains("hit"))
+				{
+					Memo.Add("hit", T);
+					Each.How == 1 ? Who.GetHealth()->Hurt(150, nullptr) : Who.FallOver(FVector(0, 120, 60), nullptr);
+				}
+				if (T < Memo["hit"] + (bActor ? 1.2f : 0.8f))
+				{
+					return false;
+				}
+				if (!Memo.Contains("moved"))
+				{
+					Memo.Add("moved", T);
+					Memo.Add("lay", Who.GetPersonState() == EHoamatPersonState::Down);
+					if (bActor)
+					{
+						Who.SetActorLocation(Who.GetActorLocation() + FVector(50000, 0, 0), false, nullptr, Each.How == 0 ? ETeleportType::TeleportPhysics : ETeleportType::None);
+					}
+					else if (Each.How == 1)
+					{
+						Who.PlaceFeet(FVector(25000, GaitY, 0), 0);
+					}
+					else
+					{
+						// as if the ground below had gone
+						Who.SetActorLocation(FVector(25000, GaitY, -4000), false, nullptr, ETeleportType::TeleportPhysics);
+						Who.FellOutOfWorld(*GetDefault<UDamageType>());
+					}
+				}
+				// getting up takes its time, the others stand at once
+				if (T < Memo["moved"] + Each.Within && (!bActor || Who.GetPersonState() != EHoamatPersonState::OnFoot))
+				{
+					return false;
+				}
+				const FVector At = Who.GetBodyLocation();
+				const FVector Bone = Who.GetMesh()->GetBoneLocation(TEXT("pelvis"));
+				const double Wanted = Each.How == 2 ? -25000 : 25000;
+				Check(TEXT("lay before"), Memo["lay"] > 0, Memo["lay"] > 0 ? TEXT("yes") : TEXT("no"));
+				Check(TEXT("stands there"), Who.GetPersonState() == EHoamatPersonState::OnFoot && Who.GetPersonMovement()->IsMovingOnGround() && FMath::Abs(At.X - Wanted) < 300 && FMath::Abs(At.Z) < 6,
+					FString::Printf(TEXT("%.1f s later at %s, state %d"), T - Memo["moved"], *At.ToCompactString(), int32(Who.GetPersonState())));
+				Check(TEXT("body is there as well"), FVector::Dist(Bone, At) < 130 && Bone.Z > 60, FString::Printf(TEXT("hips at %s"), *Bone.ToCompactString()));
+				Check(TEXT("is awake"), !Who.GetHealth()->IsOut(), FString::Printf(TEXT("health %.0f"), Who.GetHealth()->Get()));
+				Who.GetHealth()->Set(100);
+				return true;
+			} });
+	}
 	Cases.Add({ TEXT("protected"),
 		[this]
 		{

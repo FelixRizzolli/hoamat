@@ -16,6 +16,7 @@
 #if WITH_HOAMAT_PLAYER
 #include "HoamatInteractable.h"
 #include "HoamatPerson.h"
+#include "HoamatPersonCamera.h"
 #include "HoamatPlayerWorld.h"
 #endif
 #if WITH_HOAMAT_SKY
@@ -196,7 +197,7 @@ namespace
 			TArray<FPeopleOffer> Out;
 			for (const FHoamatTaskOffer& One : Tasks.GetOffers(Person))
 			{
-				Out.Add({ One.Id, One.Title, One.Pitch });
+				Out.Add({ One.Id, FText::Format(NSLOCTEXT("HoamatTogether", "offer.ask", "You need a hand? ({0})"), One.Title), One.Pitch });
 			}
 			return Out;
 		}
@@ -434,13 +435,21 @@ namespace
 					{
 						if (People.IsValid() && !Partner.IsNone())
 						{
-							People->StartTalk(Partner);
+							if (!People->StartTalk(Partner))
+							{
+								UE_LOG(LogHoamatTogether, Warning, TEXT("%s does not talk now, although the prompt was there"), *Partner.ToString());
+							}
 						}
 					});
 					Owner->SetRootComponent(New);
 					New->RegisterComponent();
 					Talker = New;
 				}
+			}
+			if (AHoamatPerson* Body = Cast<AHoamatPerson>(Hub.PlayerPawn()))
+			{
+				const FName Other = People->GetTalk().Person;
+				Body->GetPersonCamera()->SetTalk(Other.IsNone() ? TOptional<FVector>() : People->GetPersonLocation(Other) + FVector(0, 0, 160));
 			}
 			if (!Talker.IsValid())
 			{
@@ -470,11 +479,24 @@ namespace
 				Tasks->Talked(TalksWith);
 			}
 #endif
+			[[maybe_unused]] const bool bBegins = Now.Person != TalksWith;
 			TalksWith = Now.Person;
+			FText Said = Now.Text;
+#if WITH_HOAMAT_TASKS
+			// who has work says so himself, with his first words
+			if (UHoamatTasksSubsystem* Tasks = UHoamatTasksSubsystem::Get(&Hub); Tasks && bBegins && !Now.Person.IsNone() && Tasks->GetOffers(Now.Person).Num() > 0)
+			{
+				const FText Lines[] = {
+					NSLOCTEXT("HoamatTogether", "offer.hint0", "I could use somebody with two hands."),
+					NSLOCTEXT("HoamatTogether", "offer.hint1", "You look as if you had time. I have work."),
+					NSLOCTEXT("HoamatTogether", "offer.hint2", "Good that you are here. There is something to do.") };
+				Said = FText::Format(INVTEXT("{0} {1}"), Said, Lines[GetTypeHash(Now.Person.ToString()) % UE_ARRAY_COUNT(Lines)]);
+			}
+#endif
 #if WITH_HOAMAT_UI
 			if (UHoamatUiSubsystem* Ui = UHoamatUiSubsystem::Get(&Hub))
 			{
-				Now.Person.IsNone() ? Ui->CloseTalk() : Ui->ShowTalk(Now.Name, Now.Text, Now.Answers);
+				Now.Person.IsNone() ? Ui->CloseTalk() : Ui->ShowTalk(Now.Name, Said, Now.Answers);
 			}
 #endif
 		}

@@ -78,7 +78,13 @@ private:
 
 	TArray<FVector> Path;	// seen from the vehicle
 	float Seconds = 0;
+	/** Time without coming nearer to the next point, and the least distance to it so far */
 	float StuckSeconds = 0;
+	float Nearest = UE_BIG_NUMBER;
+	/** Ends of the way in Path: Start, a corner of the vehicle, or a door from FirstDoor on */
+	TArray<int32> Stops;
+	/** Parts of the way on which the person got stuck, as pairs of stops */
+	TSet<FIntPoint> Failed;
 	float Alpha = 0;
 	float Steering = 0;
 	/** Feet at the door, seen from the vehicle */
@@ -88,7 +94,10 @@ private:
 	bool Refuse(const TCHAR* Why);
 	/** Where to stand at a point beside the vehicle. False if there is no room. */
 	bool FindRoom(const UHoamatRide& Of, const FVector& Beside, FVector& Feet, bool bFromInside) const;
-	TArray<FVector> FindPath(const UHoamatRide& To, const FVector& Door) const;
+	/** Can the person walk straight from one point to the other? Both seen from the vehicle. */
+	bool IsWayFree(const FVector& From, const FVector& To) const;
+	/** Chooses the door and the way to it, without the parts that failed. False if there is none. */
+	bool PlanWay();
 	FTransform SeatPlace(const FHoamatRideSeat& Of) const;
 	FHoamatStance SeatStance(const FHoamatRideSeat& Of) const;
 	void Attach(const FTransform& FeetInRide);

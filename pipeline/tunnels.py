@@ -72,8 +72,10 @@ def find_portals(lines, nodes, cell, style):
     return portals
 
 
-def shape_terrain(G, lines, area, style, sink):
-    """Cuts the mouths free and covers the tubes with land. Returns the terrain and the mask of the holes."""
+def shape_terrain(G, lines, area, style, sink, feet=None, kept=None):
+    """Cuts the mouths free and covers the tubes with land. Returns the terrain and the mask of the holes.
+
+    Beside a house (`feet`: x, z, y along its walls) the land stays down and the side of the tube shows; `kept` marks these points."""
     tubes = [l for l in lines if l['tunnel']]
     hole = np.zeros(G.shape, bool)
     if not tubes:
@@ -120,7 +122,15 @@ def shape_terrain(G, lines, area, style, sink):
     g = np.where(covered, np.maximum(g, roof), g)
     # beside an open road the box goes on, and the ground stays below the tube
     along = inside & ~front & ~cut & beside & (g < roof)
-    G[r, c] = np.where(along, np.minimum(g, y - sink - .2), g)
+    g = np.where(along, np.minimum(g, y - sink - .2), g)
+    if feet is not None and len(feet):
+        for k, v in enumerate(cKDTree(feet[:, :2]).query_ball_point(q, 1.42 * cell)):
+            want = feet[v, 2].min() - .05 if v else 1e9
+            if want < roof[k] and g[k] > want:
+                g[k] = min(want, y[k] - sink - .2) if inside[k] else want
+                kept[r[k], c[k]] = True
+        print('tunnel terrain: kept down for houses at', int(kept.sum()), 'points')
+    G[r, c] = g
     hole[r[cut | along], c[cut | along]] = True
     # no slope may run through the inside of a tube, from land on its roof down to an open road beside it
     around = np.stack([G[r + a, c + b] for a in (-1, 0, 1) for b in (-1, 0, 1)])
@@ -135,6 +145,8 @@ class Tubes:
         self.b, self.portals, self.style, self.land = builder, portals, style, land
         self.cell = builder.area['cell']
         self.lamps = []
+        self.ground = None  # split the walls here, metres above the road: what is below may stand in the way of a road below
+        self.patch = []     # ground over the portals: material, points, normals, triangles
         self.shapes = {l['index']: self.outline(l) for l in builder.roads if l['tunnel']}
 
     def outline(self, l):
@@ -172,6 +184,8 @@ class Tubes:
                 self.tube(l)
         for p in self.portals:
             self.face(p)
+        for material, pos, nor, tri in self.patch:
+            self.b.emit('Tunnel', material, pos, nor, [pos[:, [0, 2]] / 100], tri)
         return self.lamps
 
     def tube(self, l):
@@ -230,7 +244,11 @@ class Tubes:
         self.quad('M_Concrete', l['p'][two], edge, roof, roof, (0, 1, 0), v)
         if self.joined(l, edge.mean(0), l['y'][k]):
             return
-        self.quad('M_Concrete', edge, edge, h - 2.5, roof, (out[0], 0, out[1]), v)
+        if self.ground is None:
+            self.quad('M_Concrete', edge, edge, h - 2.5, roof, (out[0], 0, out[1]), v)
+            return
+        self.quad('M_Concrete', edge, edge, h - 2.5, h + self.ground, (out[0], 0, out[1]), v)
+        self.quad('M_Concrete', edge, edge, h + self.ground, roof, (out[0], 0, out[1]), v)
 
     def face(self, p):
         """The front wall of the box, with the opening in it."""
@@ -254,7 +272,10 @@ class Tubes:
                 if part.length > .1:
                     u = (np.asarray(part.coords) - p['at']) @ right_of
                     mouth = mouth.union(Polygon([(u.min(), -.02), (u.max(), -.02), (u.max(), b), (u.min(), b)]))
-        for depth, normal, shape in ((-.05, -p['t'], wall.difference(mouth)),
+        front = [wall.difference(mouth)]
+        if self.ground is not None:
+            front = [front[0].intersection(shapely.box(left - 1, a, right + 1, b)) for a, b in ((-9, self.ground), (self.ground, 99))]
+        for depth, normal, shape in (*((-.05, -p['t'], s) for s in front),
                                      (.35, p['t'], Polygon([(left, st['roof'] - .1), (right, st['roof'] - .1), (right, top), (left, top)]))):
             pts, tri = triangulate(shape)
             q = p['at'] + p['t'] * depth + pts[:, :1] * right_of

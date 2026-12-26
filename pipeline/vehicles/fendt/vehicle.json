@@ -7,7 +7,7 @@
    "centre": [
     1.09,
     0.532,
-    0.443
+    0.45
    ],
    "radius": 0.45,
    "width": 0.28
@@ -16,7 +16,7 @@
    "centre": [
     1.09,
     -0.532,
-    0.443
+    0.45
    ],
    "radius": 0.45,
    "width": 0.28
@@ -25,40 +25,55 @@
    "centre": [
     -1.2,
     0.5,
-    0.637
+    0.6445
    ],
-   "radius": 0.644,
+   "radius": 0.6445,
    "width": 0.34
   },
   "WheelRR": {
    "centre": [
     -1.2,
     -0.5,
-    0.637
+    0.6445
    ],
-   "radius": 0.644,
+   "radius": 0.6445,
    "width": 0.34
   }
  },
  "collision_box": {
   "min": [
-   -1.837,
-   -0.7,
+   -2.0,
+   -0.789,
    0.0
   ],
   "max": [
-   1.7,
-   0.7,
-   2.494
+   1.969,
+   0.789,
+   2.47
   ]
  },
  "triangles": {
-  "Body": 155038,
-  "Glass": 4984,
-  "Badges": 9192,
-  "WheelFL": 9744,
-  "WheelFR": 9744,
-  "WheelRL": 24352,
-  "WheelRR": 24352
+  "Body": 292797,
+  "Glass": 3572,
+  "Interior": 27920,
+  "Badges": 2644,
+  "WheelFL": 24352,
+  "WheelFR": 24352,
+  "WheelRL": 39664,
+  "WheelRR": 39664,
+  "DoorFL": 4796,
+  "DoorFLGlass": 598,
+  "DoorFR": 4796,
+  "DoorFRGlass": 598,
+  "Boot": 3752,
+  "BootGlass": 480,
+  "Bonnet": 58096,
+  "BonnetGlass": 568,
+  "BonnetBadges": 6411,
+  "BumperF": 12600,
+  "FenderFL": 4556,
+  "MirrorL": 1328,
+  "FenderFR": 4556,
+  "MirrorR": 1328
  }
 }

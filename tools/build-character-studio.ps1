@@ -4,6 +4,8 @@
 # numpy and Pillow. Close the editor first.
 param([string]$Engine = '', [string]$Python = '', [string]$Blender = "$env:ProgramFiles\Blender Foundation\Blender 5.3\blender.exe")
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\jobs\queue.ps1"
+Join-Queue 'import' $PSCommandPath $PSBoundParameters
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
     $Engine = (Get-ItemProperty 'HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds' -ErrorAction SilentlyContinue).'5.9'

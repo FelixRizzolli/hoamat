@@ -86,6 +86,42 @@ struct HOAMATUI_API FHoamatBill
 	TArray<FName> Taken;
 };
 
+/** Where the player should go, for example the next step of a job */
+struct FHoamatUiTarget
+{
+	FName Id;
+	FText Title;
+	FText Step;
+	/** Unreal units, x to the east, y to the south */
+	TArray<FVector2D> Places;
+	/** It is forgotten together with this world */
+	TWeakObjectPtr<UWorld> World;
+
+	/** The place next to a point, or null when it has none */
+	const FVector2D* Nearest(const FVector2D& From) const;
+};
+
+/** One job on the page "tasks" of the notebook */
+struct FHoamatUiTask
+{
+	FName Id;
+	FText Title;
+	FText Person;
+	FText Place;
+	FText Step;
+	int32 Done = 0;
+	int32 Needed = 1;
+	/** Below zero: no limit */
+	float SecondsLeft = -1;
+	/** Pay in euros, 0 shows none */
+	double Euros = 0;
+	/** The one the display shows */
+	bool bTracked = false;
+	/** For finished ones: how it ended and the date of the game */
+	bool bFailed = false;
+	FDateTime When;
+};
+
 UENUM(BlueprintType)
 enum class EHoamatScreen : uint8
 {
@@ -133,6 +169,7 @@ struct FHoamatMessage
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FHoamatEndClosed);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FHoamatTalkAnswer, int32, Answer);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FHoamatTaskPicked, FName, Task);
 
 /** All screens and the driving display. It opens and closes them by itself; the game only gives it data. */
 UCLASS()
@@ -180,6 +217,48 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Interface")
 	void SetPrompt(FName Control, const FText& What);
 
+	/**
+	 * Black over everything, with one line in the middle: for a jump in time or to another place. Wait for IsFullyBlack,
+	 * jump, and call HideBlack when the world is ready. Again while it is black it only changes the line. The menus get
+	 * no input meanwhile; the player in the world is not protected. It runs in real time and ends when another map opens.
+	 * bAtOnce is for a world that has just been loaded: black from the next picture on.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Interface")
+	void ShowBlack(const FText& Line, bool bAtOnce = false);
+
+	/** The picture comes back, as soon as the line could be read */
+	UFUNCTION(BlueprintCallable, Category = "Interface")
+	void HideBlack();
+
+	UFUNCTION(BlueprintPure, Category = "Interface")
+	bool IsFullyBlack() const;
+
+	/** Also while it comes and goes */
+	UFUNCTION(BlueprintPure, Category = "Interface")
+	bool IsBlackShown() const;
+
+	/** "3 hours later", or below one hour the new time */
+	UFUNCTION(BlueprintPure, Category = "Interface")
+	static FText TimeLine(int32 Minutes, const FDateTime& Now);
+
+	/**
+	 * Shows on both maps where to go. The target set last also stands in the display, with direction and distance to the
+	 * nearest of its places (Unreal units). The same Id replaces the old one. It is gone when another map opens.
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Interface")
+	void SetTarget(FName Id, const FText& Title, const FText& Step, const TArray<FVector2D>& Places);
+
+	/** None takes all away */
+	UFUNCTION(BlueprintCallable, Category = "Interface")
+	void ClearTarget(FName Id);
+
+	/** The jobs for the notebook, in the order they are shown. They are gone when another map opens. */
+	void SetTasks(const TArray<FHoamatUiTask>& Open, const TArray<FHoamatUiTask>& Finished);
+
+	/** The player wants the display to show this job */
+	UPROPERTY(BlueprintAssignable, Category = "Interface")
+	FHoamatTaskPicked OnTaskPicked;
+
 	UFUNCTION(BlueprintCallable, Category = "Interface")
 	void Open(EHoamatScreen Screen);
 
@@ -205,6 +284,10 @@ public:
 	};
 	const FTalk& GetTalk() const { return Talk; }
 	void Answer(int32 Index);
+	/** The one in the display is the last */
+	const TArray<FHoamatUiTarget>& GetTargets() const { return Targets; }
+	const TArray<FHoamatUiTask>& GetOpenTasks() const { return OpenTasks; }
+	const TArray<FHoamatUiTask>& GetFinishedTasks() const { return FinishedTasks; }
 	const UHoamatVehicleCatalog* GetCatalog();
 	void ChooseVehicle(int32 Index);
 	void ToTitle();
@@ -246,6 +329,11 @@ private:
 	TArray<FHoamatMessage> Messages;
 	FHoamatBill Bill;
 	FTalk Talk;
+	TArray<FHoamatUiTarget> Targets;
+	TArray<FHoamatUiTask> OpenTasks;
+	TArray<FHoamatUiTask> FinishedTasks;
+	TWeakObjectPtr<UWorld> TasksWorld;
+	TWeakObjectPtr<UWorld> BlackWorld;
 	TSharedPtr<SHoamatUiRoot> Root;
 	TSharedPtr<class FHoamatUiInput> Input;
 	TSharedPtr<class FHoamatUiTest> Test;

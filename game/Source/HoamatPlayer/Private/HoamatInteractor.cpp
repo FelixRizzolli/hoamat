@@ -97,7 +97,7 @@ void UHoamatInteractor::Press()
 	}
 	if (UHoamatInteractable* Thing = Target.Get())
 	{
-		if (Thing->GetKind().HoldSeconds > 0)
+		if (Thing->GetHoldSeconds() > 0)
 		{
 			HeldTime = 0;
 		}
@@ -134,7 +134,7 @@ TArray<FHoamatPrompt> UHoamatInteractor::GetPrompts() const
 	}
 	if (const UHoamatInteractable* Thing = Target.Get())
 	{
-		const float Seconds = Thing->GetKind().HoldSeconds;
+		const float Seconds = Thing->GetHoldSeconds();
 		Out.Add({ TEXT("IA_Use"), Thing->GetVerb(), Thing->Subject, Seconds > 0 ? FMath::Clamp(HeldTime / Seconds, 0.f, 1.f) : -1, Thing->GetPoint() });
 	}
 	if (const UHoamatRide* Near = Ride.Get())
@@ -219,7 +219,7 @@ void UHoamatInteractor::Update(float DeltaSeconds)
 	if (Thing && HeldTime >= 0)
 	{
 		HeldTime += DeltaSeconds;
-		if (HeldTime >= Thing->GetKind().HoldSeconds)
+		if (HeldTime >= Thing->GetHoldSeconds())
 		{
 			HeldTime = -1;
 			Thing->Use(*Person());

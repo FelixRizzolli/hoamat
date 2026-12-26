@@ -852,14 +852,29 @@ bool UHoamatSettingsSubsystem::CanUseKey(FName Control, FKey Key) const
 TArray<FName> UHoamatSettingsSubsystem::GetConflicts(FName Control, FKey Key) const
 {
 	TArray<FName> Out;
+	const FHoamatControl* This = Controls.FindByPredicate([Control](const FHoamatControl& C) { return C.Id == Control; });
+	const auto Together = [This, &Key](const FHoamatControl& Other)
+	{
+		if (!This || This->IsOnFoot() == Other.IsOnFoot())
+		{
+			return true;
+		}
+		const FHoamatControl& Rest = This->IsOnFoot() ? Other : *This;
+		return Rest.Group == TEXT("general") && !Key.IsGamepadKey();
+	};
 	for (const FHoamatControl& Other : Controls)
 	{
-		if (Key.IsValid() && Other.Id != Control && GetKey(Other.Id) == Key)
+		if (Key.IsValid() && Other.Id != Control && GetKey(Other.Id) == Key && Together(Other))
 		{
 			Out.Add(Other.Id);
 		}
 	}
 	return Out;
+}
+
+bool UHoamatSettingsSubsystem::IsUsedOnFoot(FKey Key) const
+{
+	return Key.IsValid() && Controls.ContainsByPredicate([this, &Key](const FHoamatControl& C) { return C.IsOnFoot() && GetKey(C.Id) == Key; });
 }
 
 bool UHoamatSettingsSubsystem::SetKey(FName Control, FKey Key, bool bTakeOver)
@@ -915,7 +930,8 @@ void UHoamatSettingsSubsystem::UseContext(UInputMappingContext* Context)
 		{
 			return Mapping.Action && C.Action == Mapping.Action->GetFName() && C.Default == Mapping.Key;
 		});
-		if (Index < 0)
+		// whole sticks and the whole mouse cannot be given to anything else
+		if (Index < 0 && !Mapping.Key.IsAxis2D())
 		{
 			UE_LOG(LogHoamatSave, Warning, TEXT("controls.json does not have %s for %s"), *Mapping.Key.ToString(), *GetNameSafe(Mapping.Action));
 		}
@@ -960,13 +976,7 @@ void UHoamatSettingsSubsystem::ApplyKeys(FMapped& Mapped)
 	UInputMappingContext* Context = Mapped.Context.Get();
 	for (int32 i = 0; i < Mapped.Indices.Num(); ++i)
 	{
-		if (Mapped.Indices[i] < 0)
-		{
-			continue;
-		}
-		const FHoamatControl& Control = Controls[Mapped.Indices[i]];
 		FEnhancedActionKeyMapping& Mapping = Context->GetMapping(i);
-		Mapping.Key = GetKey(Control.Id);
 		for (UInputModifier* Modifier : Mapping.Modifiers)
 		{
 			if (UInputModifierDeadZone* DeadZone = Cast<UInputModifierDeadZone>(Modifier))
@@ -974,6 +984,12 @@ void UHoamatSettingsSubsystem::ApplyKeys(FMapped& Mapped)
 				DeadZone->LowerThreshold = GetNumber(TEXT("stick_dead_zone"));
 			}
 		}
+		if (Mapped.Indices[i] < 0)
+		{
+			continue;
+		}
+		const FHoamatControl& Control = Controls[Mapped.Indices[i]];
+		Mapping.Key = GetKey(Control.Id);
 		if (Control.What == TEXT("look"))
 		{
 			TWeakObjectPtr<UInputModifierScalar>& Scale = Mapped.Scales.FindOrAdd(i);

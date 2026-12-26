@@ -92,7 +92,7 @@ struct HOAMATSAVE_API FHoamatControl
 	UPROPERTY(BlueprintReadOnly, Category = "Controls")
 	FName What;
 
-	/** driving, camera, general. Text: "controls.<group>". */
+	/** driving, camera, foot, foot_view, general. Text: "controls.<group>". */
 	UPROPERTY(BlueprintReadOnly, Category = "Controls")
 	FName Group;
 
@@ -113,6 +113,9 @@ struct HOAMATSAVE_API FHoamatControl
 	/** Name of the input action in the game */
 	UPROPERTY(BlueprintReadOnly, Category = "Controls")
 	FName Action;
+
+	/** Works only while the player walks */
+	bool IsOnFoot() const { return Group == TEXT("foot") || Group == TEXT("foot_view"); }
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FHoamatSettingChanged, FName, Id);
@@ -215,13 +218,19 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Controls")
 	bool CanUseKey(FName Control, FKey Key) const;
 
-	/** Other controls with the same key */
+	/**
+	 * Other controls with the same key. On foot and driving are two worlds. The buttons on foot may also be those of the
+	 * menus, because a gamepad has too few of them; then walking comes first.
+	 */
 	UFUNCTION(BlueprintPure, Category = "Controls")
 	TArray<FName> GetConflicts(FName Control, FKey Key) const;
 
 	/** bTakeOver clears the key from the others that use it. EKeys::Invalid clears the control. */
 	UFUNCTION(BlueprintCallable, Category = "Controls")
 	bool SetKey(FName Control, FKey Key, bool bTakeOver = true);
+
+	/** Whether the key does something while the player walks */
+	bool IsUsedOnFoot(FKey Key) const;
 
 	UFUNCTION(BlueprintCallable, Category = "Controls")
 	void ResetKeys();

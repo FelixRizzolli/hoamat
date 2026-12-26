@@ -25,6 +25,8 @@ struct HOAMATPLAYER_API FHoamatPlayerSave
 	UPROPERTY() FName Seat;
 };
 
+DECLARE_MULTICAST_DELEGATE_OneParam(FHoamatPlayerMessage, const FText& /*Text*/);
+
 /**
  * Keys and gamepad on foot, and getting out of vehicles. Added to every local player controller by
  * UHoamatPlayerWorld. Lies above the driving controls of the controller, which stay as they are: on foot
@@ -46,13 +48,16 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Player")
 	AHoamatPerson* StartOnFoot(FVector Feet, float Yaw);
 
-	const UInputMappingContext* GetFootContext() const { return Foot; }
-	const UInputMappingContext* GetRideContext() const { return Ride; }
+	UInputMappingContext* GetFootContext() const { return Foot; }
+	UInputMappingContext* GetRideContext() const { return Ride; }
 	/** First key of an action, for prompts */
 	FKey GetKey(FName Action, bool bGamepad) const;
 
 	/** Hides the simple prompts when a better screen shows them */
 	static bool bDrawPrompts;
+
+	/** Something the player should read, for example why he cannot get in */
+	FHoamatPlayerMessage OnMessage;
 
 	/** The block for saved games */
 	TArray<uint8> GetSaveData() const;
@@ -61,6 +66,9 @@ public:
 	/** Degrees per count of the mouse and seconds of the stick are multiplied with this */
 	UPROPERTY(BlueprintReadWrite, Category = "Player")
 	float LookSpeed = 1;
+	/** The stick is multiplied with this as well */
+	UPROPERTY(BlueprintReadWrite, Category = "Player")
+	float StickLookSpeed = 1;
 	UPROPERTY(BlueprintReadWrite, Category = "Player")
 	bool bInvertLook = false;
 

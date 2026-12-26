@@ -12,6 +12,7 @@ namespace
 {
 	constexpr float ProbeAhead = 25;
 	constexpr float SafeSlope = 0.85f;
+	constexpr float LoseGrip = 0.2f;	// seconds on too steep ground until the feet slip
 	const FName MeasuredBed(TEXT("MeasuredBed"));
 
 	/** 0 before From, 1 after To, smooth between */
@@ -188,19 +189,34 @@ void UHoamatPersonMovement::ReadGround(float DeltaSeconds)
 	}
 }
 
-void UHoamatPersonMovement::UpdateSlide()
+float UHoamatPersonMovement::HoldOf(const FHoamatGroundKind& Kind) const
+{
+	return FMath::Lerp(Kind.HoldDry, Kind.HoldWet, FMath::Clamp(Ground.Wetness, 0.f, 1.f));
+}
+
+void UHoamatPersonMovement::StopMovementImmediately()
+{
+	Super::StopMovementImmediately();
+	bSliding = false;
+	SteepTime = 0;
+}
+
+void UHoamatPersonMovement::UpdateSlide(float DeltaSeconds)
 {
 	const FHoamatGroundKind* Kind = Settings->FindGround(Ground.Kind);
 	if (!Kind || !IsMovingOnGround() || !CurrentFloor.IsWalkableFloor())
 	{
 		bSliding = false;
+		SteepTime = 0;
 		return;
 	}
 	// the middle of the capsule can touch an edge; only a real slope counts
 	const FVector Normal = CurrentFloor.HitResult.ImpactNormal;
 	const float Angle = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp<float>(Normal.Z, 0, 1)));
-	const float Hold = FMath::Lerp(Kind->HoldDry, Kind->HoldWet, FMath::Clamp(Ground.Wetness, 0.f, 1.f));
-	bSliding = bSliding ? Angle > Hold - 6 || (Velocity.Size() > 150 && Angle > 12) : Angle > Hold;
+	const float Hold = HoldOf(*Kind);
+	// one steep bump in a meadow is a foothold, not a slide
+	SteepTime = Angle > Hold ? SteepTime + DeltaSeconds : 0;
+	bSliding = bSliding ? Angle > Hold || (Velocity.Size() > 60 && Angle > 12) : SteepTime > LoseGrip;
 }
 
 void UHoamatPersonMovement::UpdateCharacterStateBeforeMovement(float DeltaSeconds)
@@ -210,7 +226,7 @@ void UHoamatPersonMovement::UpdateCharacterStateBeforeMovement(float DeltaSecond
 	if (MovementMode != MOVE_None && !IsClimbing())
 	{
 		ReadGround(DeltaSeconds);
-		UpdateSlide();
+		UpdateSlide(DeltaSeconds);
 		if (bSliding)
 		{
 			bWantsToCrouch = false;
@@ -223,6 +239,7 @@ void UHoamatPersonMovement::UpdateCharacterStateBeforeMovement(float DeltaSecond
 	else
 	{
 		bSliding = false;
+		SteepTime = 0;
 	}
 
 	const float Fast = FMath::Clamp<float>(Velocity.Size2D() / Settings->Move.Sprint, 0, 1);
@@ -306,7 +323,14 @@ void UHoamatPersonMovement::Slide(float DeltaTime)
 	const float Sin = FMath::Sqrt(FMath::Max(0.f, 1 - FMath::Square<float>(Normal.Z)));
 	const FVector Down = Normal.GetSafeNormal2D();
 	const float Weight = FMath::Abs(GetGravityZ());
-	const float Friction = (Kind ? Kind->SlideFriction : 0.5f) * (1 - 0.35f * Ground.Wetness);
+	float Friction = (Kind ? Kind->SlideFriction : 0.5f) * (1 - 0.35f * Ground.Wetness);
+	if (Kind)
+	{
+		// where shoes would hold, the heels dig in and end the slide after some metres
+		const float Hold = FMath::Tan(FMath::DegreesToRadians(HoldOf(*Kind)));
+		const float Steep = Sin / FMath::Max<float>(Normal.Z, 0.1f);
+		Friction = Steep < Hold ? FMath::Max(Friction, Hold * 1.05f) : Friction;
+	}
 
 	// gravity pulls down the slope, friction works against the movement
 	Velocity += Down * Weight * Sin * DeltaTime;

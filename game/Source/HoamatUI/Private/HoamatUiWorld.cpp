@@ -133,6 +133,7 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildMap()
 	}
 	Map.Anchor = FVector2f((RailWidth + Virtual.X) / 2 / Virtual.X, 0.5f);
 	Map.Player = FHoamatMap::FromWorld(Owner->GetDrive().Location);
+	Map.Targets = TargetPoints();
 	Map.PlayerYaw = FMath::DegreesToRadians(Owner->GetDrive().Yaw + 90);
 	KeepMapInside();
 	if (Map.Marker && !Route)

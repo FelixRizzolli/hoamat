@@ -71,7 +71,12 @@ struct HOAMATTASKS_API FTaskPlace
 {
 	FName Id, Kind, Town;
 	FTaskText Name;
+	/** In front of the door when the place is a house */
 	FVector2D At = FVector2D::ZeroVector;
+	/** Middle of the house, or At without one. The order of a round goes by it, so that a saved round goes on with the same homes. */
+	FVector2D Middle = FVector2D::ZeroVector;
+	/** From the house to the street, zero for a place without a house */
+	FVector2D Out = FVector2D::ZeroVector;
 	float Radius = 15;
 };
 
@@ -109,6 +114,8 @@ struct HOAMATTASKS_API FTaskStepKind
 	ETaskGoal Goal = ETaskGoal::Reach;
 	/** With {what} {place} {count} {person} {time} */
 	FTaskText Text;
+	/** The same when the thing is the vehicle itself, which has to stand at the goal */
+	FTaskText VehicleText;
 	/** Of the world, for the prompt and the gesture: load, dig, photograph ... */
 	FName Verb;
 	/** Seconds that one use takes */

@@ -9,6 +9,7 @@
 #include "HoamatSettings.h"
 #include "HoamatUiConfig.h"
 #include "HoamatUiKeys.h"
+#include "HoamatUiLog.h"
 #include "HoamatUiPictures.h"
 #include "HoamatUiSound.h"
 #include "HoamatUiText.h"
@@ -29,6 +30,14 @@ namespace
 	constexpr float DesignHeight = 1080;
 	constexpr float NarrowestWidth = 1440;
 	constexpr float FadeSeconds = 0.14f;
+	constexpr float BlackOutSeconds = 0.4f;
+	constexpr float BlackInSeconds = 0.6f;
+	/** A line on the black can be read for at least so long */
+	constexpr float BlackReadSeconds = 1.5f;
+	/** Whoever asked for the black has forgotten it */
+	constexpr float BlackLongestSeconds = 60;
+	/** Over the questions too */
+	constexpr int32 BlackOrder = 1000;
 	/** The light on the peaks of the title */
 	constexpr float DuskDelay = 0.4f;
 	constexpr float DuskSeconds = 7;
@@ -95,6 +104,58 @@ void SHoamatUiRoot::Construct(const FArguments& Args, UHoamatUiSubsystem* InOwne
 	[
 		SAssignNew(Content, SBox)
 	];
+	AddBlack();
+}
+
+// --- black
+
+void SHoamatUiRoot::AddBlack()
+{
+	Layers->AddSlot(BlackOrder)
+	[
+		SNew(SOverlay).Visibility_Lambda([this] { return Black > 0 ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+		+ SOverlay::Slot()
+		[
+			SNew(SHoamatPaint).Live(true).OnDraw_Lambda([this](FHoamatPainter& P) { P.Box(FVector2f(0), P.Size, FLinearColor(0, 0, 0, Black), false); })
+		]
+		+ SOverlay::Slot().VAlign(VAlign_Center).Padding(160, 0)
+		[
+			SNew(STextBlock).Text_Lambda([this] { return BlackLine; }).Font(HoamatUi::Font(HoamatUi::Size::Heading, "Light")).AutoWrapText(true).Justification(ETextJustify::Center)
+			.ColorAndOpacity_Lambda([this] { return FSlateColor(C().Text.CopyWithNewOpacity(Black)); })
+		]
+	];
+}
+
+void SHoamatUiRoot::ShowBlack(const FText& Line, bool bAtOnce)
+{
+	BlackLine = Line;
+	bBlackWanted = true;
+	bBlackUnread = !Line.IsEmpty();
+	BlackSeconds = 0;
+	Black = bAtOnce ? 1 : Black;
+}
+
+void SHoamatUiRoot::DropBlack()
+{
+	bBlackWanted = bBlackUnread = false;
+	Black = 0;
+}
+
+void SHoamatUiRoot::MoveBlack(float Delta)
+{
+	if (!bBlackWanted && !bBlackUnread)
+	{
+		Black = FMath::Max(0.f, Black - Delta / BlackInSeconds);
+		return;
+	}
+	Black = FMath::Min(1.f, Black + Delta / BlackOutSeconds);
+	BlackSeconds += Black >= 1 ? Delta : 0;
+	bBlackUnread &= BlackSeconds < BlackReadSeconds;
+	if (BlackSeconds > BlackLongestSeconds)
+	{
+		UE_LOG(LogHoamatUi, Warning, TEXT("The picture was black for %.0f s and nobody called HideBlack"), BlackSeconds);
+		bBlackWanted = false;
+	}
 }
 
 // --- the frame
@@ -112,6 +173,11 @@ UHoamatSaveSubsystem* SHoamatUiRoot::Saves() const
 UHoamatProgressSubsystem* SHoamatUiRoot::Progress() const
 {
 	return UHoamatProgressSubsystem::Get(Owner);
+}
+
+bool SHoamatUiRoot::IsWalking() const
+{
+	return InGame() && Owner->GetDrive().bPlaying && !Owner->GetDrive().Vehicle;
 }
 
 bool SHoamatUiRoot::InGame() const
@@ -148,6 +214,7 @@ void SHoamatUiRoot::Tick(const FGeometry& Geometry, const double InNow, const fl
 	Content->SetRenderOpacity(bPhotoHidden ? 0 : Fade);
 	Dusk = bStill ? 1 : FMath::Clamp(float(Now - DuskDelay) / DuskSeconds, Dusk, 1.f);
 	Flash = FMath::Max(0.f, Flash - Step * 2.5f);
+	MoveBlack(Step);
 	WatchDrive(Step);
 	if (Screen == EHoamatScreen::Map && !Question)
 	{
@@ -232,6 +299,10 @@ void SHoamatUiRoot::Open(EHoamatScreen To, bool bReplace)
 			UGameplayStatics::SetGamePaused(Player, bMenu && To != EHoamatScreen::Talk);
 		}
 	}
+	if (To == EHoamatScreen::Help && Old != To)
+	{
+		bHelpFoot = IsWalking();
+	}
 	if (To == EHoamatScreen::Photo)
 	{
 		StartPhoto();
@@ -291,7 +362,7 @@ void SHoamatUiRoot::Back()
 void SHoamatUiRoot::Rebuild()
 {
 	bRefresh = false;
-	const FString Wanted = !FocusId.IsEmpty() ? FocusId : Remembered.FindRef(Screen);
+	FString Wanted = !FocusId.IsEmpty() ? FocusId : Remembered.FindRef(Screen);
 	Items.Reset();
 	AboutBox.Reset();
 	SlotBox.Reset();
@@ -315,6 +386,11 @@ void SHoamatUiRoot::Rebuild()
 	case EHoamatScreen::Loading: Built = BuildLoading(); break;
 	case EHoamatScreen::End: Built = BuildEnd(); break;
 	case EHoamatScreen::Talk: Built = BuildTalk(); break;
+	}
+	if (Wanted.IsEmpty())
+	{
+		// a page may ask for another item than its first one
+		Wanted = FocusId;
 	}
 	Content->SetContent(Built ? Built.ToSharedRef() : SNullWidget::NullWidget);
 	// a screen takes all clicks, the driving display none
@@ -403,6 +479,29 @@ void SHoamatUiRoot::ScrollTo(const TSharedRef<SHoamatUiItem>& Item)
 	}
 }
 
+TArray<FString> SHoamatUiRoot::CutItems() const
+{
+	TArray<FString> Out;
+	for (const TWeakPtr<SHoamatUiItem>& Weak : Items)
+	{
+		const TSharedPtr<SHoamatUiItem> Item = Weak.Pin();
+		for (TSharedPtr<SWidget> Around = Item ? Item->GetParentWidget() : nullptr; Around; Around = Around->GetParentWidget())
+		{
+			if (Around->GetType() == TEXT("SScrollBox"))
+			{
+				const FSlateRect Own = Item->GetTickSpaceGeometry().GetLayoutBoundingRect();
+				const FSlateRect Space = Around->GetTickSpaceGeometry().GetLayoutBoundingRect();
+				if (Own.Top < Space.Top - 1 || Own.Bottom > Space.Bottom + 1)
+				{
+					Out.Add(Item->GetId());
+				}
+				break;
+			}
+		}
+	}
+	return Out;
+}
+
 TSharedPtr<SWidget> SHoamatUiRoot::Neighbour(const FHoamatNav& From, EUINavigation Direction)
 {
 	const bool bVertical = Direction == EUINavigation::Up || Direction == EUINavigation::Down;
@@ -449,12 +548,17 @@ TSharedPtr<SWidget> SHoamatUiRoot::Neighbour(const FHoamatNav& From, EUINavigati
 
 bool SHoamatUiRoot::KeyDown(const FKeyEvent& Event)
 {
+	if (IsBlackShown() && !Event.IsAltDown())
+	{
+		return true;
+	}
 	const FKey Key = Event.GetKey();
 	bMouse = false;
 	if (bPad != Key.IsGamepadKey())
 	{
 		bPad = Key.IsGamepadKey();
 		SetPrompt(PromptControl, PromptText);
+	ShowTargets();
 		if (Screen != EHoamatScreen::None)
 		{
 			Refresh();
@@ -485,6 +589,11 @@ bool SHoamatUiRoot::KeyDown(const FKeyEvent& Event)
 		Open(EHoamatScreen::Pause);
 		return true;
 	}
+	// on foot a gamepad has no button to spare; the menus stay in the pause menu then
+	if (Key.IsGamepadKey() && IsWalking() && Settings() && Settings()->IsUsedOnFoot(Key))
+	{
+		return false;
+	}
 	static const TPair<const TCHAR*, EHoamatScreen> Doors[] = { { TEXT("map"), EHoamatScreen::Map }, { TEXT("notebook"), EHoamatScreen::Notebook },
 		{ TEXT("help"), EHoamatScreen::Help }, { TEXT("photo"), EHoamatScreen::Photo } };
 	for (const TPair<const TCHAR*, EHoamatScreen>& Door : Doors)
@@ -511,6 +620,10 @@ bool SHoamatUiRoot::Analog(const FAnalogInputEvent& Event)
 {
 	const FKey Key = Event.GetKey();
 	const float Value = Event.GetAnalogValue();
+	if (IsBlackShown() && Value != 0)
+	{
+		return true;
+	}
 	if (FMath::Abs(Value) > StickUsed && Key.IsGamepadKey())
 	{
 		if (!bPad)
@@ -542,7 +655,7 @@ bool SHoamatUiRoot::Analog(const FAnalogInputEvent& Event)
 
 bool SHoamatUiRoot::MouseDown(const FPointerEvent& Event)
 {
-	return IsListening() && Hear(Event.GetEffectingButton());
+	return IsBlackShown() || (IsListening() && Hear(Event.GetEffectingButton()));
 }
 
 void SHoamatUiRoot::MouseMoved(const FPointerEvent& Event)
@@ -958,6 +1071,7 @@ FHoamatMapView SHoamatUiRoot::AroundPlayer(double MetresPerUnit) const
 	// the world counts from east to south, the map from north to east
 	Out.PlayerYaw = FMath::DegreesToRadians(Drive.Yaw + 90);
 	Out.Route = Route.GetPtrOrNull();
+	Out.Targets = TargetPoints();
 	return Out;
 }
 

@@ -115,9 +115,13 @@ def needed(up, low, style):
     return style['clearance'] + (style['deck'] if up['bridge'] else .8)
 
 
-def solve(lines, nodes, chains, ground, style):
-    """Sets l['y'] for every line. Returns the crossings."""
-    limits, lengths = style['maxGrade'], style['verticalSmoothing']
+def solve(lines, nodes, chains, ground, style, land=None):
+    """Sets l['y'] for every line. Returns the crossings.
+
+    ground may hold measured road heights, land is then the terrain itself, for the rivers. A line can bring its own limit
+    (maxGrade) and its own smoothing (swing)."""
+    limit_of = lambda l: l.get('maxGrade', style['maxGrade'][l['name_cls']])
+    swing_of = lambda l: l.get('swing', style['verticalSmoothing'][l['name_cls']])
     first, total = [], len(nodes)
     for l in lines:
         first.append(total)
@@ -151,7 +155,18 @@ def solve(lines, nodes, chains, ground, style):
         free = l['bridge'] or l['tunnel']
         data.append(add(index[i][:, None], np.ones((len(g), 1)), g, share * (1e-7 if free else 1)))
         ix = np.c_[index[i][:-1], index[i][1:]]
-        grade.append((add(ix, np.c_[-1 / ds, 1 / ds], 0., 0.), limits[l['name_cls']], ds))
+        grade.append((add(ix, np.c_[-1 / ds, 1 / ds], 0., 0.), limit_of(l), ds))
+    for i in solid:      # measured heights of single roads, rows of x, z, y, also for the road before and after them
+        if not lines[i].get('fixed'):
+            continue
+        same, used = [j for j in solid if lines[j]['chain'] == lines[i]['chain']], 0
+        for x, z, y in lines[i]['fixed']:
+            far, j = min((np.hypot(*(lines[j]['p'] - [x, z]).T).min(), j) for j in same)
+            if far < 3:
+                k = np.hypot(*(lines[j]['p'] - [x, z]).T).argmin()
+                add(index[j][[k]][:, None], np.ones((1, 1)), y - style['lift'], 1e3)
+                used += 1
+        print('measured heights of', lines[i]['name'], used, 'of', len(lines[i]['fixed']))
     for chain in chains:
         if lines[chain[0][0]]['cls'] == RIVER:
             continue
@@ -159,7 +174,7 @@ def solve(lines, nodes, chains, ground, style):
         h = np.concatenate([np.diff(lines[i]['s'])[::d] for i, d in chain])
         h = np.maximum(h, .3)
         # bridges have no land to follow, so they swing wider
-        length = np.concatenate([np.full(len(lines[i]['s']) - 1, lengths[lines[i]['name_cls']] * (1.6 if lines[i]['bridge'] else 1))
+        length = np.concatenate([np.full(len(lines[i]['s']) - 1, swing_of(lines[i]) * (1.6 if lines[i]['bridge'] else 1))
                                  for i, _ in chain])
         if len(ix) < 3:
             continue
@@ -179,7 +194,7 @@ def solve(lines, nodes, chains, ground, style):
                 u, v = (int(np.abs(np.abs(l['s'] - l['s'][-g]) - 6).argmin()) for l, g in ((a, e), (b, f)))
                 hu, hv = max(abs(a['s'][u] - a['s'][-e]), .5), max(abs(b['s'][v] - b['s'][-f]), .5)
                 mean = (hu + hv) / 2
-                length = min(lengths[a['name_cls']], lengths[b['name_cls']])
+                length = min(swing_of(a), swing_of(b))
                 add(np.array([[index[i][u], a['node'][e], index[j][v]]]),
                     np.array([[1 / hu, -1 / hu - 1 / hv, 1 / hv]]) / mean, 0., length ** 4 * mean)
     found, tied = crossings(lines), 0
@@ -205,7 +220,7 @@ def solve(lines, nodes, chains, ground, style):
     print('points where roads run side by side:', tied)
     for l in lines:
         if l['cls'] == RIVER:
-            l['y'] = river_heights(l, ground)
+            l['y'] = river_heights(l, land or ground)
     keep = []
     for c in found:
         up, low = lines[c['up']], lines[c['low']]

@@ -13,6 +13,7 @@
 #include "HoamatSettings.h"
 #endif
 #if WITH_HOAMAT_DRIVING
+#include "HoamatVehicleData.h"
 #include "HoamatVehicleTypes.h"
 #endif
 #if WITH_HOAMAT_SKY
@@ -222,15 +223,20 @@ namespace
 			State.Rpm = Now.RPM;
 			State.Load = Now.Load;
 			State.Gear = Now.Gear;
-			State.bEngineOn = Now.bRunning;
+			// a parked car is silent; without a driver only a pedal that somebody holds down makes it run
+			State.bEngineOn = Now.bRunning && (Vehicle.HasDriver() || Now.Throttle > 0);
 			State.bHandbrake = Now.bHandbrake;
 			State.bHorn = Vehicle.ActorHasTag(TogetherHornTag);
+			State.bIndicator = Vehicle.GetBlinker() != 0;
+			State.Siren = Vehicle.IsBlueLightOn() ? FName(TEXT("RescueSiren")) : NAME_None;
 			State.Velocity = Vehicle.GetVelocity();
 			State.Slip = State.FlatTyre = State.SuspensionHit = 0;
 			int32 Touching = 0;
+			float Turning = 0;
 			for (const FHoamatWheelTelemetry& Wheel : Now.Wheels)
 			{
 				State.Slip = FMath::Max(State.Slip, Wheel.SlideSpeed * 100);
+				Turning = FMath::Max(Turning, FMath::Abs(Wheel.RollSpeed));
 				State.FlatTyre = FMath::Max(State.FlatTyre, 1 - Wheel.Air);
 				State.SuspensionHit = FMath::Max(State.SuspensionHit, FMath::Clamp((FMath::Abs(Wheel.TravelSpeed) - 60) / 200, 0.f, 1.f));
 				if (Wheel.bContact)
@@ -241,7 +247,22 @@ namespace
 			}
 			State.Contact = Now.Wheels.IsEmpty() ? 1 : float(Touching) / Now.Wheels.Num();
 			State.Damage = 1 - Vehicle.GetDamage().Engine;
-			State.Fire = Vehicle.GetDamage().Fire > 0 ? 1 : 0;
+			const FHoamatVehicleDamage& Damage = Vehicle.GetDamage();
+			State.Fire = Damage.Fire > 0 && !Damage.bBurntOut ? FMath::Clamp(Damage.Fire / 6, 0.2f, 1.f) : 0;
+			if (!Vehicle.Data)
+			{
+				return;
+			}
+			const float Radius = Vehicle.Data->Axles.IsEmpty() ? 0.3f : FMath::Max(Vehicle.Data->Axles[0].Radius / 100, 0.1f);
+			State.ShaftRpm = Turning / Radius * 60 / (2 * UE_PI) * Vehicle.Data->FinalRatio;
+			State.Inside = 0;
+			if (const UHoamatSoundSubsystem* Sounds = Vehicle.GetWorld()->GetSubsystem<UHoamatSoundSubsystem>(); Sounds && Vehicle.Data->InteriorMesh)
+			{
+				// a camera in the middle of the body looks out of the cabin
+				const FVector Ear = Vehicle.GetActorTransform().InverseTransformPositionNoScale(Sounds->GetListener());
+				const FVector Half = Vehicle.Data->BoxSize / 2;
+				State.Inside = FMath::Abs(Ear.X) < Half.X * 0.7 && FMath::Abs(Ear.Y) < Half.Y && Ear.Z > -Half.Z && Ear.Z < Half.Z + 40 ? 1 : 0;
+			}
 		}
 #endif
 

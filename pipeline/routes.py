@@ -1,8 +1,10 @@
 """Test routes along the finished roads: the quickest way between places, in the right hand lane.
 
-    python pipeline/routes.py        after build_area.py, writes build/<area>/routes.json
+    python pipeline/routes.py [area ...]        after build_area.py, writes build/<area>/routes.json
+
+An area can bring its own routes: "routes": {name: [start, goal, classes to avoid]}.
 """
-import collections, heapq, json
+import collections, heapq, json, os, sys
 import numpy as np
 from build_area import BUILD, HERE
 
@@ -59,13 +61,15 @@ def find(roads, start, goal, avoid):
 
 
 def lane(roads, way):
-    pts, shift = [], []
+    pts, shift, lean = [], [], []
     for i, d in way:
         r = roads[i]
         p = r['points'][::d]
-        off = 0 if r['oneway'] and r['width'] < 7 else r['width'] / 4
-        pts += p[1 if pts else 0:]
-        shift += [off] * (len(p) - (1 if len(shift) else 0))
+        first = 1 if pts else 0
+        off = [0 if r['oneway'] and r['width'] < 7 else w / 4 for w in r.get('widths', [r['width']] * len(p))]
+        pts += p[first:]
+        shift += off[::d][first:]
+        lean += [v * d for v in r.get('tilt', [0] * len(p))][::d][first:]
     p = np.array(pts)
     s = np.r_[0, np.cumsum(np.maximum(np.hypot(*np.diff(p[:, [0, 2]], axis=0).T), 1e-3))]
     u = np.arange(0, s[-1], 2.)
@@ -75,17 +79,24 @@ def lane(roads, way):
     t = np.gradient(q[:, [0, 2]], axis=0)
     t = np.column_stack([np.convolve(np.pad(t[:, k], 2, mode='edge'), np.ones(5) / 5, 'valid') for k in (0, 1)])
     t /= np.maximum(np.hypot(*t.T), 1e-6)[:, None]
+    q[:, 1] += np.interp(u, s, lean) * off
     q[:, 0] -= t[:, 1] * off
     q[:, 2] += t[:, 0] * off
     return np.round(q, 2).tolist(), s[-1]
 
 
 if __name__ == '__main__':
-    for area in json.load(open(HERE + '/areas.json')):
+    areas = json.load(open(HERE + '/areas.json'))
+    names = sys.argv[1:] or [a['id'] for a in areas]
+    if os.path.exists(HERE + '/measured/areas.json'):
+        areas += json.load(open(HERE + '/measured/areas.json'))
+    for area in areas:
+        if area['id'] not in names:
+            continue
         folder = f"{BUILD}/{area['id']}"
         roads = json.load(open(folder + '/roads.json', encoding='utf-8'))
         out = {}
-        for name, (start, goal, avoid) in ROUTES.items():
+        for name, (start, goal, avoid) in area.get('routes', ROUTES).items():
             way = find(roads, start, goal, avoid)
             out[name], length = lane(roads, way)
             tunnel = sum(len(roads[i]['points']) for i, _ in way if roads[i]['tunnel'])

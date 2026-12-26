@@ -4,6 +4,8 @@
 [CmdletBinding(PositionalBinding = $false)]
 param([string]$Only = '', [switch]$Look, [string]$Engine = '')
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\jobs\queue.ps1"
+Join-Queue $(if ($Look) { 'render' } else { 'test' }) $PSCommandPath $PSBoundParameters
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
     $Engine = (Get-ItemProperty 'HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds' -ErrorAction SilentlyContinue).'5.9'

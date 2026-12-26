@@ -100,6 +100,7 @@ public:
 	virtual float GetMaxSpeed() const override;
 	virtual float GetMaxAcceleration() const override;
 	virtual float GetMaxBrakingDeceleration() const override;
+	virtual void StopMovementImmediately() override;
 	virtual void CalcVelocity(float DeltaTime, float Friction, bool bFluid, float BrakingDeceleration) override;
 	virtual void UpdateCharacterStateBeforeMovement(float DeltaSeconds) override;
 	virtual void PhysCustom(float DeltaTime, int32 Iterations) override;
@@ -116,6 +117,8 @@ private:
 	float WaterDepth = 0;
 	float StaggerTime = 0;
 	float DryTime = 0;
+	/** How long the ground has been too steep */
+	float SteepTime = 0;
 	bool bSliding = false;
 	bool bStoppedByWater = false;
 
@@ -125,7 +128,9 @@ private:
 	float ClimbLength = 0;
 
 	void ReadGround(float DeltaSeconds);
-	void UpdateSlide();
+	/** Steepest slope for shoes on this ground, as wet as it is now */
+	float HoldOf(const FHoamatGroundKind& Kind) const;
+	void UpdateSlide(float DeltaSeconds);
 	void Slide(float DeltaTime);
 	/** Takes the part of a velocity away that leads into deep water */
 	FVector KeepDry(const FVector& Wanted) const;

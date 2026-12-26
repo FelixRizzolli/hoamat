@@ -19,6 +19,7 @@ public:
 	AHoamatPlayerController();
 
 	virtual void SetupInputComponent() override;
+	virtual void PlayerTick(float DeltaTime) override;
 
 	/** Presses or releases a key as the player would, for automated tests */
 	UFUNCTION(BlueprintCallable, Category = "Test")
@@ -60,7 +61,15 @@ private:
 	UPROPERTY()
 	TObjectPtr<UInputAction> QuickLoad;
 
+	UPROPERTY()
+	TObjectPtr<UInputAction> FourWheelDrive;
+
 	void CreateControls();
+	/** The walking controls come later than those for driving, and with every player */
+	void JoinFootControls();
+	TWeakObjectPtr<UInputMappingContext> JoinedFoot;
+	UFUNCTION()
+	void OnSettingChanged(FName Id);
 	AHoamatVehicle* Vehicle() const;
 
 	void OnThrottle(const FInputActionValue& Value);
@@ -75,4 +84,5 @@ private:
 	bool HandbrakeToggles() const;
 	void OnQuickSave();
 	void OnQuickLoad();
+	void OnFourWheelDrive();
 };

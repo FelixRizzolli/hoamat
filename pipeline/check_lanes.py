@@ -11,7 +11,11 @@ import shapely
 from scipy.spatial import cKDTree
 
 LOW, HIGH, EDGE, STEP = .12, 2.0, .45, .4
+TALL = 4.            # lorries and buses: for the check, and for clear() where a survey is used
 SKIP = {'Border', 'Far', 'River'}
+# what a car may stand on: only its upright faces are in the way. Everything else counts with every face, also cables and nets
+GROUND = {'M_Asphalt', 'M_Shoulder', 'M_Pavement', 'M_Kerb', 'M_Concrete', 'M_Terrain', 'M_Markings', 'M_Gravel', 'M_Ballast',
+          'M_Pitch', 'M_Paint', 'M_Water'}
 
 
 def triangles(path):
@@ -45,7 +49,9 @@ def samples(tri):
 class Lanes:
     """The free space above all roads. roads: (points x y z, half width) of each."""
 
-    def __init__(self, roads):
+    def __init__(self, roads, thin=False, high=HIGH):
+        self.thin = thin        # look at thin and level parts too (cables, nets, beams)
+        self.high = TALL if thin else high
         out = []
         for i, (p, half) in enumerate(roads):
             s = np.r_[0, np.cumsum(np.hypot(*np.diff(p[:, ::2], axis=0).T))]
@@ -66,6 +72,8 @@ class Lanes:
         keep = (np.ptp(tri[:, :, 1], axis=1) > LOW) & (np.abs(face[:, 1]) < .8 * np.linalg.norm(face, axis=1))
         if kind == 'Tunnel' and material in ('M_Concrete', 'M_Kerb'):      # the walkways too, but never the asphalt
             keep |= True
+        if self.thin and material not in GROUND:
+            keep |= True
         index = np.flatnonzero(keep)
         if not len(index):
             return
@@ -78,7 +86,7 @@ class Lanes:
                 along = d[:, 0] * t[:, 0] + d[:, 2] * t[:, 2]
                 side = np.abs(d[:, 2] * t[:, 0] - d[:, 0] * t[:, 2])
                 up = d[:, 1] - along * t[:, 1]
-                bad = np.flatnonzero((np.abs(along) < .8) & (side < self.half[k] - EDGE) & (up > LOW) & (up < HIGH))
+                bad = np.flatnonzero((np.abs(along) < .8) & (side < self.half[k] - EDGE) & (up > LOW) & (up < self.high))
                 if len(bad):
                     yield index[which[ok[bad]]], q[ok[bad]], self.road[k[bad]], up[bad]
 
@@ -105,6 +113,11 @@ def load(name):
     root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'build', name)
     area = json.load(open(root + '/area.json', encoding='utf-8'))
     return root, area, [l for l in json.load(open(root + '/roads.json', encoding='utf-8')) if l['cls'] not in ('rail', 'river')]
+
+
+def half_widths(l):
+    """Half the width at every point: roads with a survey have their own list."""
+    return np.array(l.get('widths') or [l['width']] * len(l['points']), float) / 2
 
 
 def surface(tri, q):
@@ -174,7 +187,7 @@ def floor(job):
 def look(job):
     name, part = job
     root, area, lines = load(name)
-    lanes = Lanes([(np.array(l['points'], float), np.full(len(l['points']), l['width'] / 2)) for l in lines])
+    lanes = Lanes([(np.array(l['points'], float), half_widths(l)) for l in lines], thin=True)
     found = []
     for m in part:
         for material, tri in triangles(f"{root}/meshes/{m['name']}.glb"):

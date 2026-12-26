@@ -2,7 +2,7 @@
 
 Ways are cut wherever they meet, so that every junction is a common end point.
 """
-import collections, json
+import collections, json, os
 import numpy as np
 from pyproj import Transformer
 
@@ -60,8 +60,15 @@ def in_circles(p, circles):
 
 
 def load(area, raw):
-    """Lines with cls, name, width, p (metres, x east and z south), bridge, tunnel, layer, link and oneway."""
-    data = json.load(open(f"{raw}/osm_{area['id']}.json", encoding='utf-8'))['elements']
+    """Lines with cls, name, width, p (metres, x east and z south), bridge, tunnel, layer, link and oneway.
+
+    "railway": false in the area leaves the railway out. "crossings" names a file in measured/ with single ways of the map:
+    openRoads are open although the map says tunnel, noPiers are bridges whose piers come from elsewhere, heights are measured."""
+    special = dict(openRoads={}, noPiers={}, heights={})
+    if area.get('crossings'):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'measured', area['crossings']), encoding='utf-8') as f:
+            special.update(json.load(f))
+    data = json.load(open(f"{raw}/osm_{area.get('data', area['id'])}.json", encoding='utf-8'))['elements']
     to_local = Transformer.from_crs('EPSG:4326', CRS, always_xy=True)
     x0, z0 = area['x0'] + 15, area['z0'] + 15
     x1, z1 = (a + c * area['quads'] * area['cell'] - 30 for a, c in zip((x0, z0), area['components']))
@@ -76,7 +83,7 @@ def load(area, raw):
             width = next((w for key, w in RIVERS.items() if key in o['name']), 12.)
             o.update(cls=RIVER, width=width, tunnel=False, bridge=False)
         elif 'railway' in t and 'highway' not in t:
-            if t.get('service') or tunnel:
+            if t.get('service') or tunnel or not area.get('railway', True):
                 continue
             o.update(cls=RAIL, width=3.6)
         else:
@@ -92,6 +99,9 @@ def load(area, raw):
             continue
         layer = number(t.get('layer', ''))
         o['layer'] = int(layer) if layer is not None else 1 if o['bridge'] else -1 if o['tunnel'] else 0
+        way = str(e['id'])
+        o.update({k: v for k, v in dict(open=way in special['openRoads'], bare=way in special['noPiers'],
+                                        fixed=special['heights'].get(way)).items() if v})
         if t.get('oneway') == '-1':
             p, e['nodes'] = p[::-1], e['nodes'][::-1]
         group = min(o['cls'], RAIL) if o['cls'] >= RAIL else 0
@@ -132,7 +142,7 @@ def connected(lines):
 
 def polygon(area, raw, way):
     """Corner points of one mapped area, for example a car park."""
-    data = json.load(open(f"{raw}/osm_{area['id']}.json", encoding='utf-8'))['elements']
+    data = json.load(open(f"{raw}/osm_{area.get('data', area['id'])}.json", encoding='utf-8'))['elements']
     e = next(e for e in data if e['type'] == 'way' and e['id'] == way)
     x, y = Transformer.from_crs('EPSG:4326', CRS, always_xy=True).transform(
         [g['lon'] for g in e['geometry']], [g['lat'] for g in e['geometry']])

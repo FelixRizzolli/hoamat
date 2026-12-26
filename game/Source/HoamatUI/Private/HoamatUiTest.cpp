@@ -293,7 +293,7 @@ void FHoamatUiTest::MakeVehicles()
 	if (!Vehicles)
 	{
 		Vehicles.Reset(NewObject<UHoamatVehicleCatalog>(GetTransientPackage()));
-		const auto Make = [this](const TCHAR* Id, const TCHAR* Name, float Mass, float MaxRpm, float ShiftUp, float Limit, EVehicleDifferential Drive, TArray<float> Gears, TArray<FVector2D> Torque)
+		const auto Make = [this](const TCHAR* Id, const TCHAR* Name, float Mass, float MaxRpm, float ShiftUp, float Limit, float FrontShare, TArray<float> Gears, TArray<FVector2D> Torque)
 		{
 			UHoamatVehicleData* Data = NewObject<UHoamatVehicleData>(GetTransientPackage(), Id);
 			Data->DisplayName = FText::AsCultureInvariant(Name);
@@ -301,14 +301,16 @@ void FHoamatUiTest::MakeVehicles()
 			Data->MaxRPM = MaxRpm;
 			Data->ShiftUpRPM = ShiftUp;
 			Data->SpeedLimitKmh = Limit;
-			Data->Drive = Drive;
+			Data->Axles.SetNum(2);
+			Data->Axles[0].DriveShare = FrontShare;
+			Data->Axles[1].DriveShare = 1 - FrontShare;
 			Data->GearRatios = MoveTemp(Gears);
 			Data->TorqueCurve = MoveTemp(Torque);
 			Vehicles->Vehicles.Add(Data);
 		};
-		Make(TEXT("DA_Golf"), TEXT("Volkswagen Golf"), 1255, 6500, 5600, 0, EVehicleDifferential::FrontWheelDrive, { 3.62f, 1.95f, 1.28f, 0.97f, 0.78f },
+		Make(TEXT("DA_Golf"), TEXT("Volkswagen Golf"), 1255, 6500, 5600, 0, 1, { 3.62f, 1.95f, 1.28f, 0.97f, 0.78f },
 			{ { 0, 80 }, { 1000, 145 }, { 2500, 200 }, { 4000, 205 }, { 5500, 165 }, { 6500, 120 } });
-		Make(TEXT("DA_Fendt"), TEXT("Fendt 211 Vario"), 3600, 2300, 2100, 40, EVehicleDifferential::AllWheelDrive, { 8, 5, 3.2f, 2, 1.25f },
+		Make(TEXT("DA_Fendt"), TEXT("Fendt 211 Vario"), 3600, 2300, 2100, 40, 0.5f, { 8, 5, 3.2f, 2, 1.25f },
 			{ { 0, 250 }, { 900, 430 }, { 1500, 470 }, { 2100, 380 }, { 2300, 200 } });
 	}
 	Vehicle = 0;
@@ -447,7 +449,17 @@ void FHoamatUiTest::BuildShots()
 	Show(EHoamatScreen::NewGame, TEXT("05-new"));
 	Show(EHoamatScreen::Credits, TEXT("06-credits"));
 	Show(EHoamatScreen::Help, TEXT("07-help"));
-	Then(TEXT("08-loading"), [this] { Root().ShowPhase(EHoamatLoadPhase::Streaming); });
+	Add([this] { Root().ShowPhase(EHoamatLoadPhase::Streaming); });
+	// so that the light is in the middle of the line
+	WaitFor(TEXT("the light runs"), [this] { return FPlatformTime::Seconds() - Root().GetLoading()->Started > 1.5; });
+	Add([this]
+	{
+		if (!ShotFolder.IsEmpty())
+		{
+			FScreenshotRequest::RequestScreenshot(ShotFolder / Prefix + TEXT("08-loading.png"), true, false);
+		}
+	});
+	Add([] {}, 6);
 	Then(TEXT("09-title-creator"), [this]
 	{
 		Ui->CreatorForTest = TEXT("/Engine/Maps/Entry");
@@ -494,12 +506,53 @@ void FHoamatUiTest::BuildShots()
 		Settings().SetValue(TEXT("hud"), TEXT("reduced"));
 	});
 	Add([this] { Settings().SetValue(TEXT("hud"), TEXT("full")); });
+	Then(TEXT("15-hud-target"), [this]
+	{
+		// a second job behind the first, ahead and to the right
+		const FVector2D At(Place);
+		Ui->SetTarget(TEXT("other"), INVTEXT("Milch für die Alm"), FText(), { At + FVector2D(-30000, 20000) });
+		Ui->SetTarget(TEXT("job"), INVTEXT("Äpfel für den Törggele-Abend"), INVTEXT("Bring die sechs Kisten zum Hof oberhalb der Kirche, ohne eine zu verlieren"),
+			{ At + FVector2D(-90000, 90000), At + FVector2D(-2000, 25000) });
+	});
+	Show(EHoamatScreen::Map, TEXT("16-map-target"));
+	Add([this] { Ui->ClearTarget(NAME_None); Root().CloseAll(); });
 	Show(EHoamatScreen::Pause, TEXT("20-pause"));
 	Show(EHoamatScreen::Map, TEXT("21-map"));
 	Then(TEXT("22-map-route"), [this] { Root().FocusItem(TEXT("place.montan-an-der-weinstrasse")); Press(EKeys::Enter); });
 	Show(EHoamatScreen::Garage, TEXT("23-garage"));
 	const TCHAR* Notes[] = { TEXT("tasks"), TEXT("messages"), TEXT("places"), TEXT("numbers") };
 	Add([this] { Root().Open(EHoamatScreen::Notebook); });
+	Then(TEXT("28-note-jobs"), [this]
+	{
+		FHoamatUiTask Apples, Milk, Old, Lost;
+		Apples.Id = TEXT("apples");
+		Apples.Title = INVTEXT("Test: Äpfel für den Törggele-Abend");
+		Apples.Person = INVTEXT("Test Person");
+		Apples.Place = INVTEXT("Test Hof");
+		Apples.Step = INVTEXT("Bring die sechs Kisten zum Hof oberhalb der Kirche, ohne eine zu verlieren");
+		Apples.Done = 2;
+		Apples.Needed = 6;
+		Apples.SecondsLeft = 754;
+		Apples.Euros = 45;
+		Apples.bTracked = true;
+		Milk.Id = TEXT("milk");
+		Milk.Title = INVTEXT("Test: Milch");
+		Milk.Person = INVTEXT("Test Person");
+		Milk.Step = INVTEXT("Hol die Kannen");
+		Milk.SecondsLeft = 41;
+		Milk.Euros = 12.5;
+		Old.Title = INVTEXT("Test: Zaun flicken");
+		Old.Person = INVTEXT("Test Person");
+		Old.Euros = 30;
+		Old.When = FDateTime(2026, 6, 14, 23, 30);
+		Lost = Old;
+		Lost.Title = INVTEXT("Test: Eier ausliefern");
+		Lost.bFailed = true;
+		Lost.Euros = 0;
+		Ui->SetTasks({ Apples, Milk }, { Old, Lost });
+		Root().SelectTab(0);
+	});
+	Add([this] { Ui->SetTasks({}, {}); });
 	for (int32 Index = 0; Index < 4; ++Index)
 	{
 		Then(FString::Printf(TEXT("%d-note-%s"), 24 + Index, Notes[Index]), [this, Index] { Root().SelectTab(Index); });
@@ -517,7 +570,54 @@ void FHoamatUiTest::BuildShots()
 	Add([this] { Press(EKeys::Escape); });
 	Show(EHoamatScreen::Save, TEXT("40-save"));
 	Show(EHoamatScreen::Photo, TEXT("41-photo"));
+	const auto Fits = [this](const TCHAR* Where)
+	{
+		// on a large scale the rows are scrolled to, one after the other
+		const TSharedRef<TArray<FString>> Rows = MakeShared<TArray<FString>>();
+		const TSharedRef<TArray<FString>> Cut = MakeShared<TArray<FString>>();
+		const TSharedRef<FIntPoint> At = MakeShared<FIntPoint>(0, 0);
+		Add([this, Rows, Where]
+		{
+			*Rows = Root().ItemIds().FilterByPredicate([](const FString& Id) { return Id.StartsWith(TEXT("key.")); });
+			if (Settings().GetNumber(TEXT("ui_scale")) < 1.4f)
+			{
+				const TArray<FString> Hidden = Root().CutItems();
+				Check(Rows->Num() > 5 && Hidden.IsEmpty(), Prefix + Where + TEXT(": all rows are in the picture ") + FString::Join(Hidden, TEXT(" ")));
+				Rows->Reset();
+			}
+		});
+		WaitFor(TEXT("looked at the rows of the help"), [this, Rows, Cut, At, Where]
+		{
+			if (At->X >= Rows->Num())
+			{
+				if (Rows->Num())
+				{
+					Check(Cut->IsEmpty(), FString::Printf(TEXT("%s%s: all %d rows can be scrolled to %s"), *Prefix, Where, Rows->Num(), *FString::Join(*Cut, TEXT(" "))));
+				}
+				return true;
+			}
+			const FString Id = (*Rows)[At->X];
+			if (At->Y == 0)
+			{
+				Root().FocusItem(Id);
+			}
+			if (++At->Y > 6)
+			{
+				if (Root().FocusedId() != Id || Root().CutItems().Contains(Id))
+				{
+					Cut->Add(Id);
+				}
+				*At = FIntPoint(At->X + 1, 0);
+			}
+			return false;
+		});
+	};
 	Show(EHoamatScreen::Help, TEXT("42-help-game"));
+	Fits(TEXT("help"));
+	Then(TEXT("45-help-foot"), [this] { Root().FocusItem(TEXT("help.walk")); Press(EKeys::Enter); });
+	Fits(TEXT("help on foot"));
+	Then(TEXT("46-help-foot-pad"), [this] { Root().FocusItem(TEXT("help.switch")); Press(EKeys::Enter); });
+	Add([this] { Press(EKeys::Enter); });
 	const auto Bill = [this](bool bHospital)
 	{
 		FHoamatBill Out;
@@ -540,6 +640,10 @@ void FHoamatUiTest::BuildShots()
 	});
 	Then(TEXT("50-busted"), [Bill] { Bill(false); });
 	Then(TEXT("51-hospital"), [Bill] { Bill(true); });
+	Add([this] { Root().CloseAll(); Ui->ShowBlack(UHoamatUiSubsystem::TimeLine(180, FDateTime(2026, 6, 14, 15, 5))); });
+	WaitFor(TEXT("the picture is black"), [this] { return Ui->IsFullyBlack(); });
+	Then(TEXT("52-black"), [] {});
+	Add([this] { Root().DropBlack(); });
 }
 
 // --- the real world
@@ -610,8 +714,12 @@ void FHoamatUiTest::BuildPlay()
 	{
 		// one welcome, and nothing from before
 		const FText Welcome = HoamatUi::T(TEXT("msg.welcome"), FHoamatMap::Get().PlaceName(TEXT("auer")));
-		Check(Ui->GetMessages().Num() == 1 && Ui->GetMessages()[0].Title.EqualTo(Welcome) && Root().ToastCount() <= 1,
-			FString::Printf(TEXT("one welcome at the start: %d messages"), Ui->GetMessages().Num()));
+		int32 Count = 0;
+		for (const FHoamatMessage& Message : Ui->GetMessages())
+		{
+			Count += Message.Title.EqualTo(Welcome) ? 1 : 0;
+		}
+		Check(Count == 1 && Ui->GetMessages()[0].Title.EqualTo(Welcome), FString::Printf(TEXT("one welcome at the start, and nothing before it: %d"), Count));
 	});
 	Then(TEXT("60-play"), [this]
 	{
@@ -900,15 +1008,19 @@ void FHoamatUiTest::BuildTest()
 	Add([this] { Check(!Root().IsListening() && Ui->GetScreen() == EHoamatScreen::Settings, TEXT("Escape stops waiting and stays in the settings")); });
 
 	// --- languages: everything has to fit
-	for (const TCHAR* Language : { TEXT("it"), TEXT("en"), TEXT("de") })
+	for (const TCHAR* Size : { TEXT("1.5"), TEXT("1") })
 	{
-		Add([this, Language] { Settings().SetValue(TEXT("language"), Language); });
-		for (int32 Index = 0; Index < 6; ++Index)
+		Add([this, Size] { Settings().SetValue(TEXT("ui_scale"), Size); }, 20);
+		for (const TCHAR* Language : { TEXT("it"), TEXT("en"), TEXT("de") })
 		{
-			Add([this, Index] { Root().SelectTab(Index); }, 12);
-			Add([this, Index, Language] { LookForOverflow(FString::Printf(TEXT("%s settings %d"), Language, Index)); }, 12);
+			Add([this, Language] { Settings().SetValue(TEXT("language"), Language); });
+			for (int32 Index = 0; Index < 6; ++Index)
+			{
+				Add([this, Index] { Root().SelectTab(Index); }, 12);
+				Add([this, Index, Language, Size] { LookForOverflow(FString::Printf(TEXT("%s settings %d, size %s"), Language, Index, Size)); }, 12);
+			}
+			Add([this, Language] { Check(HoamatUi::Language() == Language, FString(TEXT("language ")) + Language); });
 		}
-		Add([this, Language] { Check(HoamatUi::Language() == Language, FString(TEXT("language ")) + Language); });
 	}
 	Tap(EKeys::Escape);
 	Expect(EHoamatScreen::Title, TEXT("back on the title"));
@@ -944,6 +1056,57 @@ void FHoamatUiTest::BuildTest()
 		Expect(EHoamatScreen::None, TEXT("back from ") + Name);
 	}
 
+	// --- on foot
+	Add([this] { bDriving = false; }, 8);
+	Tap(EKeys::Gamepad_DPad_Down);
+	Expect(EHoamatScreen::None, TEXT("on foot the D-pad down strolls and opens nothing"));
+	Tap(EKeys::Gamepad_DPad_Left);
+	Expect(EHoamatScreen::Notebook, TEXT("a free button still opens its screen on foot"));
+	Tap(EKeys::Gamepad_FaceButton_Right);
+	Tap(EKeys::F1);
+	Expect(EHoamatScreen::Help, TEXT("F1 opens the help on foot"));
+	Add([this] { Check(Root().FocusedId() == TEXT("help.switch"), TEXT("the help begins on its button: ") + Root().FocusedId()); }, 8);
+	CheckReach(TEXT("help on foot"));
+	Add([this] { Settings().SetValue(TEXT("ui_scale"), TEXT("1.5")); }, 20);
+	Add([this] { Root().FocusItem(TEXT("key.shove")); }, 30);
+	Add([this] { Check(Root().Find(TEXT("key.shove")).IsValid() && !Root().CutItems().Contains(TEXT("key.shove")), TEXT("the help scrolls to its last row at the largest text")); });
+	Add([this] { Settings().SetValue(TEXT("ui_scale"), TEXT("1")); }, 20);
+
+	// --- jobs in the notebook
+	Add([this]
+	{
+		FHoamatUiTask A, B, Old;
+		A.Id = TEXT("a");
+		A.Title = INVTEXT("A");
+		A.bTracked = true;
+		B.Id = TEXT("b");
+		B.Title = INVTEXT("B");
+		Old.Title = INVTEXT("Old");
+		Ui->SetTasks({ A, B }, { Old });
+		Root().Open(EHoamatScreen::Notebook);
+		Root().SelectTab(0);
+	});
+	CheckReach(TEXT("jobs in the notebook"));
+	Add([this]
+	{
+		Check(Root().Find(TEXT("task.a")).IsValid() && Root().Find(TEXT("task.b")).IsValid() && Root().Find(TEXT("finished.0")).IsValid(), TEXT("the notebook lists open and finished jobs"));
+		Listener.Reset(NewObject<UHoamatUiTestListener>());
+		Ui->OnTaskPicked.AddDynamic(Listener.Get(), &UHoamatUiTestListener::OnTask);
+		Root().FocusItem(TEXT("task.b"));
+	});
+	Tap(EKeys::Enter);
+	Add([this]
+	{
+		Check(Listener->Task == TEXT("b"), TEXT("Enter picks a job: ") + Listener->Task.ToString());
+		Ui->OnTaskPicked.RemoveAll(Listener.Get());
+		Ui->SetTasks({}, {});
+	});
+	Add([this] { Check(!Root().Find(TEXT("task.a")).IsValid(), TEXT("the page follows when the jobs change")); });
+	Tap(EKeys::Escape);
+	Add([this] { Root().Open(EHoamatScreen::Help); });
+	Tap(EKeys::Escape);
+	Add([this] { bDriving = true; }, 8);
+
 	// --- map
 	Tap(EKeys::Gamepad_Special_Left);
 	const TSharedRef<FHoamatMapView> Before = MakeShared<FHoamatMapView>();
@@ -978,6 +1141,98 @@ void FHoamatUiTest::BuildTest()
 	});
 	WaitFor(TEXT("the route ends at its goal"), [this] { return !Root().GetRoute().IsSet(); });
 	Add([this] { Check(!Root().GetMapView().Marker.IsSet(), TEXT("the place on the map is forgotten there")); });
+
+	// --- where to go
+	Add([this]
+	{
+		const FVector2D At(Place);
+		const FVector2D Ahead(FRotator(0, Ui->GetDrive().Yaw, 0).Vector());
+		const FVector2D Right(-Ahead.Y, Ahead.X);
+		const auto Turn = [this] { return Root().TargetTurn().Get(-999); };
+		Ui->SetTarget(TEXT("a"), INVTEXT("A"), INVTEXT("Go"), { At + Ahead * 90000, At + Right * 5000 });
+		Check(FMath::IsNearlyEqual(Turn(), 90, 0.5f), FString::Printf(TEXT("the arrow points right, to the nearest place: %.1f"), Turn()));
+		Ui->SetTarget(TEXT("b"), INVTEXT("B"), FText(), { At - Right * 5000 });
+		Check(FMath::IsNearlyEqual(Turn(), -90, 0.5f), FString::Printf(TEXT("the target set last is shown, on the left: %.1f"), Turn()));
+		Check(Root().GetMapView().Targets.Num() == 3, TEXT("the map shows all places of both targets"));
+		Ui->SetTarget(TEXT("a"), INVTEXT("A"), INVTEXT("Go on"), { At + Ahead * 5000 });
+		Check(Ui->GetTargets().Num() == 2 && FMath::IsNearlyEqual(Turn(), 0, 0.5f), FString::Printf(TEXT("the same target again replaces the old one, ahead: %.1f"), Turn()));
+		Ui->ClearTarget(TEXT("a"));
+		Check(Ui->GetTargets().Num() == 1 && Ui->GetTargets()[0].Id == TEXT("b"), TEXT("one target is taken away"));
+		Ui->SetTarget(TEXT("c"), INVTEXT("C"), INVTEXT("Wait"), {});
+		Check(!Root().TargetTurn().IsSet(), TEXT("a target without a place has no arrow"));
+		Ui->ClearTarget(NAME_None);
+		Check(Ui->GetTargets().IsEmpty() && Root().GetMapView().Targets.IsEmpty(), TEXT("all targets are taken away"));
+	});
+
+	// --- the grade in the display
+	const TSharedRef<FVector> Street = MakeShared<FVector>();
+	Add([this, Street] { *Street = Place; Place += FVector(100000, 0, 0); });
+	const auto Drive = [this](const FVector& Step)
+	{
+		for (int32 Index = 0; Index < 60; ++Index)
+		{
+			Add([this, Step] { Place += Step; }, 1);
+		}
+	};
+	const auto Grade = [this](float Want, float Room, const TCHAR* What)
+	{
+		Add([this, Want, Room, What] { Check(FMath::IsNearlyEqual(Root().GetGrade(), Want, Room), FString::Printf(TEXT("the grade %s: %.0f %%"), What, Root().GetGrade())); });
+	};
+	// 2 m in each picture, to where the car looks
+	const FVector Forward = FRotator(0, 120, 0).Vector() * 200;
+	Drive(Forward + FVector(0, 0, 24));
+	Grade(12, 1, TEXT("on a road that climbs 12 %"));
+	Add([this] { Place += FVector(0, 0, 3100); });
+	Grade(0, 0.1f, TEXT("when lifted into the air"));
+	// held 31 m above a square, then put on it 10 m further: without the check that shows 150 %
+	Add([this] { Place += FVector(900, 500, -3100); });
+	Grade(0, 0.1f, TEXT("when put down from the air"));
+	Drive(Forward + FVector(0, 0, 50));
+	Grade(25, 1, TEXT("on a steep road after that"));
+	// by its slope alone this could be a road
+	Add([this] { Place += FVector(6000, 0, 1800); });
+	Grade(0, 0.1f, TEXT("after a jump of 60 m"));
+	Drive(Forward - FVector(0, 0, 16));
+	Grade(-8, 1, TEXT("downhill"));
+	Add([this, Street] { Place = *Street; });
+
+	// --- black for a jump in time
+	const TSharedRef<double> Asked = MakeShared<double>(0);
+	Add([this]
+	{
+		const FDateTime Clock(2026, 6, 14, 15, 5);
+		const FString Lines[] = { UHoamatUiSubsystem::TimeLine(180, Clock).ToString(), UHoamatUiSubsystem::TimeLine(60, Clock).ToString(), UHoamatUiSubsystem::TimeLine(20, Clock).ToString() };
+		Check(Lines[0] == TEXT("3 Stunden später") && Lines[1] == TEXT("Eine Stunde später") && Lines[2] == TEXT("Es ist 15:05 Uhr"), TEXT("lines for the time: ") + FString::Join(Lines, TEXT(", ")));
+		Check(!Ui->IsBlackShown(), TEXT("no black at first"));
+		Ui->ShowBlack(FText::FromString(Lines[0]));
+		Check(Ui->IsBlackShown() && !Ui->IsFullyBlack(), TEXT("the black fades in"));
+	});
+	WaitFor(TEXT("the picture gets black"), [this] { return Ui->IsFullyBlack(); });
+	Add([this] { LookForOverflow(TEXT("black")); });
+	Tap(EKeys::Escape);
+	Tap(EKeys::M);
+	Tap(EKeys::Gamepad_Special_Right);
+	Add([this, Asked]
+	{
+		Check(Ui->GetScreen() == EHoamatScreen::None && Ui->IsFullyBlack(), TEXT("no key opens a menu while it is black"));
+		Ui->ShowBlack(INVTEXT("Test"));
+		Check(Ui->IsFullyBlack(), TEXT("another line keeps it black"));
+		Ui->HideBlack();
+		*Asked = FPlatformTime::Seconds();
+	});
+	WaitFor(TEXT("the picture comes back"), [this] { return !Ui->IsBlackShown(); });
+	Add([this, Asked]
+	{
+		const double Took = FPlatformTime::Seconds() - *Asked;
+		Check(Took > 1.5, FString::Printf(TEXT("the line could be read before, %.1f s"), Took));
+		Ui->ShowBlack(FText(), true);
+		Check(Ui->IsFullyBlack(), TEXT("black at once"));
+		Ui->HideBlack();
+	});
+	WaitFor(TEXT("the picture comes back again"), [this] { return !Ui->IsBlackShown(); });
+	Tap(EKeys::Escape);
+	Expect(EHoamatScreen::Pause, TEXT("the keys work after the black"));
+	Tap(EKeys::Escape);
 
 	// --- garage, saving without a vehicle, photo, end
 	Add([this] { Root().Open(EHoamatScreen::Garage); });

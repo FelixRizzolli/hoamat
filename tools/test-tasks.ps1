@@ -3,6 +3,8 @@
 #   tools\test-tasks.ps1 [-Only Played] [-People <folder with places.json, hooks.json and dialogues_stories.json>] [-Roads distances.json]
 param([string]$Engine = '', [string]$Only = '', [string]$People = '', [string]$Roads = '')
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\jobs\queue.ps1"
+Join-Queue 'test' $PSCommandPath $PSBoundParameters
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
     $Engine = (Get-ItemProperty 'HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds' -ErrorAction SilentlyContinue).'5.9'

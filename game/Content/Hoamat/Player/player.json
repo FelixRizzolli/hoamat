@@ -99,8 +99,8 @@
     "PM_Concrete"
    ],
    "speed": 1,
-   "holdDry": 42,
-   "holdWet": 36,
+   "holdDry": 45,
+   "holdWet": 41,
    "slideFriction": 0.6
   },
   {
@@ -111,8 +111,8 @@
     "SM_Grass"
    ],
    "speed": 0.93,
-   "holdDry": 36,
-   "holdWet": 27,
+   "holdDry": 43,
+   "holdWet": 36,
    "slideFriction": 0.42
   },
   {
@@ -123,8 +123,8 @@
     "SM_Gravel"
    ],
    "speed": 0.88,
-   "holdDry": 32,
-   "holdWet": 31,
+   "holdDry": 37,
+   "holdWet": 34,
    "slideFriction": 0.5
   },
   {

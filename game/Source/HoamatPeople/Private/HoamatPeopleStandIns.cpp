@@ -520,7 +520,7 @@ void AHoamatStandInPeople::Say(int32 Person, const FPeopleLine& Line)
 		F->Bubble = Bubble;
 	}
 	F->Bubble->SetText(InLines(Line.Text));
-	F->BubbleLeft = Line.Seconds;
+	F->BubbleLeft = Line.bInTalk ? 0 : Line.Seconds;
 }
 
 void AHoamatStandInPeople::AddLimb(const FVector& From, const FVector& To, float Width, const FLinearColor& Colour, float Depth, const FVector& Front)

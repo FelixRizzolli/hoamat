@@ -15,10 +15,6 @@ public:
 	virtual void StartupModule() override
 	{
 		const FString Path = FPaths::ProjectContentDir() / TEXT("Hoamat/Together/text.json");
-		if (!FPaths::FileExists(Path))
-		{
-			return;	// no module with English texts only yet
-		}
 		FString Text;
 		TSharedPtr<FJsonObject> File;
 		if (!FFileHelper::LoadFileToString(Text, *Path) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), File) || !File.IsValid())

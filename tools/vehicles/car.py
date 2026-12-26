@@ -199,7 +199,9 @@ class Body:
                         model.add('Chrome', walls[:, ::-1])
                         model.add('Interior', (lens - [end * 5, 0, 0])[:, ::-1])
             elif slot != 'Glass':
-                model.add('Interior', t[:, ::-1])
+                # the inside of the skin, 4 mm further in: at the same place it would shine through the paint
+                n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+                model.add('Interior', (t - .4 * (n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9))[:, None])[:, ::-1])
 
 
 def rim_walls(front, back):

@@ -74,6 +74,13 @@
    "holdSeconds": 0,
    "reach": 230
   },
+  "job": {
+   "use": "Event",
+   "verb": "use.press",
+   "verbBack": "",
+   "holdSeconds": 0,
+   "reach": 230
+  },
   "button": {
    "use": "Event",
    "verb": "use.press",

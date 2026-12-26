@@ -2,12 +2,14 @@
 
 #if WITH_HOAMAT_TASKS
 
+#include "Algo/AnyOf.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/PawnMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "HoamatTasksSubsystem.h"
 #include "HoamatTogetherSubsystem.h"
@@ -23,13 +25,33 @@
 #include "HoamatStanding.h"
 #endif
 #if WITH_HOAMAT_DRIVING
+#include "HoamatParking.h"
 #include "HoamatVehicleTypes.h"
+#endif
+#if WITH_HOAMAT_PLAYER
+#include "HoamatInteractable.h"
+#include "HoamatPerson.h"
+#include "Internationalization/Culture.h"
+#include "Internationalization/Internationalization.h"
 #endif
 
 namespace
 {
-	/** Near enough to use a thing while there are no hands for it, metres */
+	/** Goods are moved so far at most to stand beside the road, m */
+	constexpr float FarthestVerge = 16;
+	/** So that a person fits between two stacks, m */
+	constexpr float RoomBetween = 2.2f;
+	/** A stranded car is put on the road; so far away from its place, m, and so far from the next one */
+	constexpr float FarthestRoad = 40;
+	constexpr float CarBetween = 7;
+	/** Rise per metre: up to here one stands well, and from here on one slides on grass */
+	constexpr float SteepStand = 0.4f;
+	constexpr float SteepSlide = 0.7f;
+
+	/** Near enough to use a thing from a vehicle, or while there are no hands for it, metres */
 	constexpr float UseReach = 4;
+	/** The same for unloading from a vehicle: doors often lie a few metres off the road or below it */
+	constexpr float UnloadReach = 8;
 	/** Standing still for that, m/s */
 	constexpr float UseSpeed = 1;
 	/** What is pushed, towed or herded moves along when the player is this near, metres */
@@ -50,7 +72,7 @@ namespace
 			const FString File = FPaths::ProjectContentDir() / TEXT("Hoamat/Together/names.json");
 			if (!FFileHelper::LoadFileToString(Text, *File) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Json) || !Json)
 			{
-				UE_LOG(LogHoamatTogether, Warning, TEXT("%s cannot be read"), *File);
+				UE_LOG(LogHoamatTogether, Error, TEXT("%s cannot be read"), *File);
 				return;
 			}
 			Read(*Json, TEXT("vehicles"), ToTask);
@@ -100,6 +122,62 @@ namespace
 		}
 	};
 
+	/** The model of a thing, things.json; null if it has none yet */
+	UStaticMesh* ThingMesh(FName What)
+	{
+		static const TSharedPtr<FJsonObject> Meshes = []
+		{
+			FString Text;
+			TSharedPtr<FJsonObject> Json;
+			const TSharedPtr<FJsonObject>* Found = nullptr;
+			const FString File = FPaths::ProjectContentDir() / TEXT("Hoamat/Together/things.json");
+			if (!FFileHelper::LoadFileToString(Text, *File) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Json) || !Json || !Json->TryGetObjectField(TEXT("meshes"), Found))
+			{
+				UE_LOG(LogHoamatTogether, Error, TEXT("%s cannot be read"), *File);
+				return TSharedPtr<FJsonObject>();
+			}
+			return *Found;
+		}();
+		FString Name;
+		if (!Meshes || !Meshes->TryGetStringField(What.ToString(), Name))
+		{
+			return nullptr;
+		}
+		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Hoamat/World/JobThings/SM_Job_%s.SM_Job_%s"), *Name, *Name));
+		if (!Mesh)
+		{
+			UE_LOG(LogHoamatTogether, Error, TEXT("The model SM_Job_%s of %s is missing"), *Name, *What.ToString());
+		}
+		return Mesh;
+	}
+
+#if WITH_HOAMAT_PLAYER
+	/** What the key does, verbs.json */
+	FText VerbText(FName Verb)
+	{
+		static const TSharedPtr<FJsonObject> Verbs = []
+		{
+			FString Text;
+			TSharedPtr<FJsonObject> Json;
+			const TSharedPtr<FJsonObject>* Found = nullptr;
+			const FString File = FPaths::ProjectContentDir() / TEXT("Hoamat/Together/verbs.json");
+			if (!FFileHelper::LoadFileToString(Text, *File) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Json) || !Json || !Json->TryGetObjectField(TEXT("verbs"), Found))
+			{
+				UE_LOG(LogHoamatTogether, Error, TEXT("%s cannot be read"), *File);
+				return TSharedPtr<FJsonObject>();
+			}
+			return *Found;
+		}();
+		const TSharedPtr<FJsonObject>* Words = nullptr;
+		FString Out;
+		if (Verbs && Verbs->TryGetObjectField(Verb.ToString(), Words) && !(*Words)->TryGetStringField(FInternationalization::Get().GetCurrentLanguage()->GetTwoLetterISOLanguageName(), Out))
+		{
+			(*Words)->TryGetStringField(TEXT("en"), Out);
+		}
+		return FText::FromString(Out);
+	}
+#endif
+
 	class FTasksLink final : public FTogetherLink, public ITaskWorld, public IHoamatTasksGame
 	{
 	public:
@@ -131,7 +209,6 @@ namespace
 				return;
 			}
 			MoveThings(DeltaTime);
-			FinishMove();
 		}
 
 		virtual void TickSlow() override
@@ -140,7 +217,12 @@ namespace
 			if (UHoamatStandingSubsystem* Standing = UHoamatStandingSubsystem::Get(&Hub); Standing && Tasks.IsValid() && Tasks->IsReady())
 			{
 				const FHoamatPolice& Police = Tasks->GetPolice();
-				Standing->SetAttention(Police.GetAttention());
+				// only changes: the attention may come from a saved game or from somebody else
+				if (Police.GetAttention() != Attention)
+				{
+					Attention = Police.GetAttention();
+					Standing->SetAttention(Attention);
+				}
 				if (Police.SeesPlayer())
 				{
 					const APawn* Pawn = Hub.PlayerPawn();
@@ -210,7 +292,7 @@ namespace
 			FThing& Thing = Things.Add(++LastThing);
 			Thing.Prop = Prop;
 			Thing.At = Prop.At;
-			Show(Thing);
+			Show(Thing, LastThing);
 			return LastThing;
 		}
 
@@ -250,10 +332,18 @@ namespace
 			FVector Ground;
 			FRotator Facing;
 			UHoamatVehicleData* Data = Names.Find(Wanted);
-			if (!Data || !FindParking(Near * 100, Data->BoxSize.Size2D() / 2 + 60, Ground, Facing))
+			FHoamatParkingWish Wish;
+			Wish.Near = FVector(Near * 100, 0);
+			const EHoamatParking Found = Data ? FHoamatParking::Find(*Hub.GetWorld(), *Data, Wish, Ground, Facing) : EHoamatParking::None;
+			if (Found == EHoamatParking::None)
 			{
 				UE_LOG(LogHoamatTogether, Warning, TEXT("No %s for %s: %s"), *Wanted.ToString(), *Task.ToString(), Data ? TEXT("no free place") : TEXT("no such vehicle"));
 				return;
+			}
+			if (Found != EHoamatParking::Good)
+			{
+				UE_LOG(LogHoamatTogether, Warning, TEXT("%s for %s stands %.0f m away%s"), *Wanted.ToString(), *Task.ToString(), FVector2D::Distance(FVector2D(Ground), Near * 100) / 100,
+					Found == EHoamatParking::Road ? TEXT(", on the road, its door or its way may be blocked") : TEXT(""));
 			}
 			const FTransform At(Facing, Ground + FVector(0, 0, Data->BoxCentre.Z + 10));
 			AHoamatVehicle* New = Hub.GetWorld()->SpawnActorDeferred<AHoamatVehicle>(AHoamatVehicle::StaticClass(), At, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
@@ -284,7 +374,7 @@ namespace
 
 		// --- IHoamatTasksGame
 
-		virtual void MovePlayer(const FVector2D& To) override { MoveTo = To; }
+		virtual void MovePlayer(const FVector2D& To) override { Hub.JumpTo(To * 100); }
 		virtual void SkipMinutes(int32 Minutes) override { Hub.SkipMinutes(Minutes); }
 
 		virtual void HoldPlayer(bool bHeld) override
@@ -352,6 +442,8 @@ namespace
 		}
 
 	private:
+		/** Of the police, as it was passed on last */
+		float Attention = 0;
 		struct FThing
 		{
 			FTaskProp Prop;
@@ -361,6 +453,8 @@ namespace
 			int32 CoursePoint = 0;
 			float Used = 0;
 			bool bOnGround = false;
+			/** A good place near the given one has been looked for */
+			bool bPlaced = false;
 		};
 		struct FLent
 		{
@@ -375,7 +469,6 @@ namespace
 		TMap<FName, FLent> Lent;
 		/** To be taken away when nobody looks */
 		TArray<TWeakObjectPtr<AHoamatVehicle>> Return;
-		TOptional<FVector2D> MoveTo;
 		bool bHolding = false;
 
 		void Watch(AHoamatVehicle& Vehicle)
@@ -392,8 +485,8 @@ namespace
 #endif
 		}
 
-		/** A plain shape until there are models for the things of the tasks */
-		void Show(FThing& Thing) const
+		/** Its model, or a plain shape while there is none */
+		void Show(FThing& Thing, int32 Handle) const
 		{
 			if (Hub.GetWorld()->bIsTearingDown)
 			{
@@ -401,15 +494,174 @@ namespace
 			}
 			const bool bAlive = Thing.Prop.Behaviour == TEXT("visitor") || Thing.Prop.Behaviour == TEXT("lead") || Thing.Prop.Behaviour == TEXT("flee");
 			AActor* New = Hub.GetWorld()->SpawnActor<AActor>();
+			New->Tags.Add(TogetherThingTag(Handle));
 			UStaticMeshComponent* Mesh = NewObject<UStaticMeshComponent>(New, TEXT("Thing"));
 			Mesh->SetMobility(EComponentMobility::Movable);
-			Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, bAlive ? TEXT("/Engine/BasicShapes/Cylinder.Cylinder") : TEXT("/Engine/BasicShapes/Cube.Cube")));
-			Mesh->SetRelativeScale3D(bAlive ? FVector(0.4, 0.4, 1.6) : FVector(0.5));
+			if (UStaticMesh* Model = ThingMesh(Thing.Prop.What))
+			{
+				Mesh->SetStaticMesh(Model);
+				Mesh->SetRelativeRotation(FRotator(0, (Handle * 67) % 360, 0));
+			}
+			else
+			{
+				Mesh->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, bAlive ? TEXT("/Engine/BasicShapes/Cylinder.Cylinder") : TEXT("/Engine/BasicShapes/Cube.Cube")));
+				Mesh->SetRelativeScale3D(bAlive ? FVector(0.4, 0.4, 1.6) : FVector(0.5));
+			}
 			Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			New->SetRootComponent(Mesh);
 			Mesh->RegisterComponent();
+#if WITH_HOAMAT_PLAYER
+			if (IsUsed(Thing))
+			{
+				UHoamatInteractable* Use = NewObject<UHoamatInteractable>(New, TEXT("Use"));
+				Use->Kind = TEXT("job");
+				Use->Verb = VerbText(Thing.Prop.Verb);
+				Use->Subject = FText::FromString(Tasks->GetData().Thing(Thing.Prop.What).Name.In(*FInternationalization::Get().GetCurrentLanguage()->GetTwoLetterISOLanguageName()));
+				Use->HoldSeconds = Thing.Prop.Seconds;
+				Use->bMoves = true;	// it is only put on the ground when that is loaded
+				Use->SetupAttachment(Mesh);
+				Use->SetRelativeLocation(FVector(0, 0, Mesh->GetStaticMesh()->GetBoundingBox().GetCenter().Z));
+				Use->RegisterComponent();
+				Use->OnUsed.AddWeakLambda(Tasks.Get(), [Jobs = Tasks.Get(), Handle](UHoamatInteractable&, AHoamatPerson&) { Jobs->UseThing(Handle); });
+			}
+#endif
 			Thing.Actor = New;
 			Put(Thing);
+		}
+
+		/** What is pushed, towed or herded has to be brought there instead */
+		static bool IsUsed(const FThing& Thing)
+		{
+			const FName How = Thing.Prop.Behaviour;
+			return How != TEXT("push") && How != TEXT("tow") && How != TEXT("herd");
+		}
+
+		/**
+		 * Goods to load or unload stand on the verge or in the yard, not where the cars drive. And everything that is
+		 * used stands where a person can stand beside it: on a steep meadow he would slide away.
+		 */
+		void FindStand(FThing& Thing) const
+		{
+			if (Thing.bPlaced || !Hub.IsGroundLoaded(Thing.At * 100))
+			{
+				return;
+			}
+			Thing.bPlaced = true;
+			const FName Verb = Thing.Prop.Verb;
+			if (Thing.Prop.Behaviour == TEXT("tow"))
+			{
+				FindRoad(Thing);
+				return;
+			}
+			if (Thing.Prop.Behaviour != TEXT("spot"))
+			{
+				return;
+			}
+			const bool bGoods = Verb == TEXT("load") || Verb == TEXT("unload") || Verb == TEXT("take");
+			const bool bOnRoad = bGoods && IsRoad(Thing, Thing.At);
+			const float Here = Steepness(Thing, Thing.At);
+			if (!bOnRoad && Here <= SteepStand)
+			{
+				return;
+			}
+			// the nearest good place, or else the least steep one
+			FVector2D Best = Thing.At;
+			float Least = bOnRoad ? UE_BIG_NUMBER : Here;
+			for (float Away = 1; Away <= FarthestVerge && Least > SteepStand; Away += Away < 4 ? 1 : 3)
+			{
+				for (int32 Angle = 0; Angle < 360; Angle += 30)
+				{
+					const FVector2D Side(FRotator(0, Angle, 0).Vector());
+					const FVector2D Spot = Thing.At + Side * Away;
+					// also the metre behind it is no road, so that it does not stand on the kerb
+					if (bGoods && (IsRoad(Thing, Spot) || IsRoad(Thing, Spot + Side)))
+					{
+						continue;
+					}
+					const bool bTaken = Algo::AnyOf(Things, [&](const TPair<int32, FThing>& Other) { return &Other.Value != &Thing && FVector2D::Distance(Other.Value.At, Spot) < RoomBetween; });
+					const float Steep = bTaken ? UE_BIG_NUMBER : Steepness(Thing, Spot);
+					if (Steep < Least)
+					{
+						Least = Steep;
+						Best = Spot;
+						if (Steep <= SteepStand)
+						{
+							break;
+						}
+					}
+				}
+			}
+			Thing.At = Best;
+			if (Least > SteepSlide)
+			{
+				UE_LOG(LogHoamatTogether, Warning, TEXT("%s of %s at (%.0f, %.0f): no place beside the road where one can stand"), *Thing.Prop.What.ToString(), *Thing.Prop.Task.ToString(), Thing.At.X, Thing.At.Y);
+			}
+		}
+
+		/** One side of a car ends at the edge of the road, and on the other side there is room for a car */
+		bool IsEdge(const FThing& Thing, const FVector2D& Spot) const
+		{
+			for (int32 Angle = 0; Angle < 360; Angle += 45)
+			{
+				const FVector2D Side(FRotator(0, Angle, 0).Vector());
+				if (!IsRoad(Thing, Spot + Side * 1.6) && IsRoad(Thing, Spot - Side * 1.6) && IsRoad(Thing, Spot - Side * 3.2))
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/** What is towed has broken down on the road, not in a garden or below a wall */
+		void FindRoad(FThing& Thing) const
+		{
+			// at the edge, so that others get past; in the middle only if there is no such place
+			for (const bool bEdge : { true, false })
+			{
+				for (float Away = 0; Away <= FarthestRoad; Away += 1)
+				{
+					for (int32 Angle = 0; Angle < 360; Angle += Away > 0 ? 20 : 360)
+					{
+						const FVector2D Spot = Thing.At + FVector2D(FRotator(0, Angle, 0).Vector()) * Away;
+						const bool bTaken = Algo::AnyOf(Things, [&](const TPair<int32, FThing>& Other) { return &Other.Value != &Thing && FVector2D::Distance(Other.Value.At, Spot) < CarBetween; });
+						if (!bTaken && IsRoad(Thing, Spot) && (!bEdge || IsEdge(Thing, Spot)) && Steepness(Thing, Spot) <= SteepStand)
+						{
+							Thing.At = Spot;
+							return;
+						}
+					}
+				}
+			}
+			UE_LOG(LogHoamatTogether, Warning, TEXT("%s of %s at (%.0f, %.0f): no road near for it"), *Thing.Prop.What.ToString(), *Thing.Prop.Task.ToString(), Thing.At.X, Thing.At.Y);
+		}
+
+		/** Rise per metre in the steepest direction around a place */
+		float Steepness(const FThing& Thing, const FVector2D& Metres) const
+		{
+			FVector Middle;
+			if (!Hub.FindGround(Metres * 100, Middle, Thing.Actor.Get()))
+			{
+				return UE_BIG_NUMBER;
+			}
+			FVector2D Rise = FVector2D::ZeroVector;
+			for (const FVector2D& Side : { FVector2D(1, 0), FVector2D(-1, 0), FVector2D(0, 1), FVector2D(0, -1) })
+			{
+				FVector Edge;
+				if (!Hub.FindGround(Metres * 100 + Side * 110, Edge, Thing.Actor.Get()))
+				{
+					return UE_BIG_NUMBER;
+				}
+				double& Along = Side.X != 0 ? Rise.X : Rise.Y;
+				Along = FMath::Max(Along, FMath::Abs(Edge.Z - Middle.Z) / 110);
+			}
+			return Rise.Size();
+		}
+
+		bool IsRoad(const FThing& Thing, const FVector2D& Metres) const
+		{
+			FVector Ground;
+			FString Surface;
+			return Hub.FindGround(Metres * 100, Ground, Thing.Actor.Get(), &Surface) && (Surface.StartsWith(TEXT("SM_Road")) || Surface.StartsWith(TEXT("SM_Bridge")));
 		}
 
 		void Put(FThing& Thing) const
@@ -420,10 +672,37 @@ namespace
 			{
 				return;
 			}
+			FindStand(Thing);
 			Thing.bOnGround = Hub.FindGround(Thing.At * 100, Ground, Actor);
-			const float Half = Actor->GetActorScale3D().Z * 50;
+			const UStaticMeshComponent* Shape = Actor->FindComponentByClass<UStaticMeshComponent>();
+			const float Half = Shape && Shape->GetStaticMesh() ? -Shape->GetStaticMesh()->GetBoundingBox().Min.Z * Actor->GetActorScale3D().Z : 0;
 			Actor->SetActorLocation(Thing.bOnGround ? Ground + FVector(0, 0, Half) : FVector(Thing.At * 100, Actor->GetActorLocation().Z));
 			Actor->SetActorHiddenInGame(!Thing.bOnGround);
+#if WITH_HOAMAT_PLAYER
+			if (UHoamatInteractable* Use = Actor->FindComponentByClass<UHoamatInteractable>())
+			{
+				Use->bEnabled = Thing.bOnGround;
+			}
+#endif
+		}
+
+		/** Nobody unloads through a house */
+		bool IsHouseBetween(const APawn& Pawn, const FThing& Thing) const
+		{
+			const AActor* Actor = Thing.Actor.Get();
+			if (!Actor)
+			{
+				return false;
+			}
+			TArray<FHitResult> Hits;
+			FCollisionQueryParams Query(NAME_None, false, &Pawn);
+			Query.AddIgnoredActor(Actor);
+			Hub.GetWorld()->LineTraceMultiByObjectType(Hits, Pawn.GetActorLocation() + FVector(0, 0, 100), Actor->GetActorLocation() + FVector(0, 0, 100), FCollisionObjectQueryParams(ECC_WorldStatic), Query);
+			return Hits.ContainsByPredicate([](const FHitResult& Hit)
+			{
+				const UStaticMeshComponent* Part = Cast<UStaticMeshComponent>(Hit.GetComponent());
+				return Part && GetNameSafe(Part->GetStaticMesh()).StartsWith(TEXT("SM_World_b_"));
+			});
 		}
 
 		void MoveThings(float Seconds)
@@ -432,6 +711,11 @@ namespace
 			const APawn* Pawn = Hub.PlayerPawn();
 			const FVector2D Speed = Pawn ? FVector2D(Pawn->GetVelocity()) / 100 : FVector2D::ZeroVector;
 			int32 Used = 0;
+#if WITH_HOAMAT_PLAYER
+			const bool bHands = Cast<AHoamatPerson>(Pawn) != nullptr;	// then it is used with the key
+#else
+			const bool bHands = false;
+#endif
 			for (TPair<int32, FThing>& Pair : Things)
 			{
 				FThing& Thing = Pair.Value;
@@ -467,21 +751,19 @@ namespace
 					Thing.At += (To - Thing.At) * FMath::Min(1.0, Pace * Seconds / Way);
 					Put(Thing);
 				}
-				else if (!Thing.bOnGround && Far < 400)
+				else if ((!Thing.bOnGround || !Thing.bPlaced) && Far < 400)
 				{
 					// the place has been loaded in the meantime
 					Put(Thing);
 				}
-#if !WITH_HOAMAT_PLAYER
-				// no hands yet: standing beside it for as long as the use takes
-				const bool bUses = Far < UseReach && Speed.Size() < UseSpeed;
+				// in a vehicle: standing beside it for as long as the use takes
+				const bool bUses = Pawn && !bHands && IsUsed(Thing) && Far < (Thing.Prop.Verb == TEXT("unload") ? UnloadReach : UseReach) && Speed.Size() < UseSpeed && !IsHouseBetween(*Pawn, Thing);
 				Thing.Used = bUses ? Thing.Used + Seconds : 0;
 				if (Thing.Used > FMath::Max(0.5f, Thing.Prop.Seconds))
 				{
 					Thing.Used = 0;
 					Used = Pair.Key;
 				}
-#endif
 			}
 			if (Used)
 			{
@@ -489,74 +771,6 @@ namespace
 			}
 		}
 
-		/** After an arrest or in hospital the player is put somewhere that may not be loaded yet */
-		void FinishMove()
-		{
-			APawn* Pawn = Hub.PlayerPawn();
-			if (!MoveTo || !Pawn)
-			{
-				return;
-			}
-			FVector Ground;
-			const FRotator Facing(0, Pawn->GetActorRotation().Yaw, 0);
-			const bool bThere = FVector2D::Distance(Hub.PlayerPlace(), *MoveTo) < 30;
-			if (!bThere)
-			{
-				Pawn->SetActorLocation(FVector(*MoveTo * 100, Pawn->GetActorLocation().Z), false, nullptr, ETeleportType::ResetPhysics);
-				return;
-			}
-			if (!Hub.FindGround(*MoveTo * 100, Ground, Pawn))
-			{
-				// it must not fall while it waits for the ground
-				if (UPrimitiveComponent* Root = Cast<UPrimitiveComponent>(Pawn->GetRootComponent()); Root && Root->IsSimulatingPhysics())
-				{
-					Root->SetPhysicsLinearVelocity(FVector::ZeroVector);
-				}
-				return;
-			}
-			if (AHoamatVehicle* Driven = Cast<AHoamatVehicle>(Pawn))
-			{
-				Driven->PlaceOnGround(Ground, Facing);
-			}
-			else
-			{
-				Pawn->SetActorLocation(Ground + FVector(0, 0, 100), false, nullptr, ETeleportType::ResetPhysics);
-			}
-			MoveTo.Reset();
-		}
-
-		/** A free and level place near the point, best on a road */
-		bool FindParking(const FVector2D& Near, float Radius, FVector& Out, FRotator& Facing) const
-		{
-			for (const float Away : { 600.f, 900.f, 1300.f, 1800.f, 2500.f })
-			{
-				for (int32 Angle = 0; Angle < 360; Angle += 30)
-				{
-					FVector Ground;
-					const FVector Side = FRotator(0, Angle, 0).Vector();
-					if (!Hub.FindGround(Near + FVector2D(Side) * Away, Ground))
-					{
-						continue;
-					}
-					// the same height all around, and nothing above it
-					bool bLevel = true;
-					for (int32 Edge = 0; Edge < 360 && bLevel; Edge += 90)
-					{
-						FVector At;
-						bLevel = Hub.FindGround(FVector2D(Ground + FRotator(0, Edge, 0).Vector() * Radius), At) && FMath::Abs(At.Z - Ground.Z) < Radius * 0.2f;
-					}
-					const FVector Middle = Ground + FVector(0, 0, Radius * 0.2f + 110);
-					const FCollisionObjectQueryParams Solid(FCollisionObjectQueryParams::AllObjects);
-					if (bLevel && !Hub.GetWorld()->OverlapAnyTestByObjectType(Middle, FQuat::Identity, Solid, FCollisionShape::MakeBox(FVector(Radius * 0.7f, Radius * 0.7f, 80))))
-					{
-						Out = Ground;
-						Facing = FRotator(0, Angle + 90, 0);
-						return true;
-					}
-				}
-			}
-			return false;
-		}
 	};
 }
 

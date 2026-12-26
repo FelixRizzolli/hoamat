@@ -1,0 +1,265 @@
+{
+	"width": 2560,
+	"height": 1440,
+	"views": {
+		"valley": {
+			"eye": [
+				-3750,
+				18500,
+				30
+			],
+			"target": [
+				-9000,
+				15500,
+				300
+			],
+			"fov": 70
+		},
+		"south": {
+			"eye": [
+				-3750,
+				18450,
+				45
+			],
+			"target": [
+				-6500,
+				25000,
+				100
+			],
+			"fov": 65
+		},
+		"village": {
+			"eye": [
+				-3560,
+				18560,
+				2.5
+			],
+			"target": [
+				-3521,
+				18750,
+				8
+			],
+			"fov": 65
+		},
+		"road": {
+			"eye": [
+				-4060,
+				16956,
+				1.7
+			],
+			"target": [
+				-3900,
+				17120,
+				2
+			],
+			"fov": 65
+		},
+		"high": {
+			"eye": [
+				-1800,
+				18200,
+				60
+			],
+			"target": [
+				-9000,
+				16500,
+				100
+			],
+			"fov": 70
+		},
+		"roof": {
+			"eye": [
+				-4060,
+				16975,
+				1.7
+			],
+			"target": [
+				-4056,
+				16956,
+				1.2
+			],
+			"fov": 70
+		}
+	},
+	"shots": [
+		{
+			"name": "low_SummerNoon",
+			"view": "valley",
+			"quality": 0,
+			"measure": 200,
+			"settle": 80,
+			"nopicture": true,
+			"preset": "SummerNoon"
+		},
+		{
+			"name": "low_Overcast",
+			"view": "valley",
+			"quality": 0,
+			"measure": 200,
+			"settle": 80,
+			"nopicture": true,
+			"time": "2026-10-20T12:00",
+			"weather": "Overcast"
+		},
+		{
+			"name": "low_SummerStorm",
+			"view": "valley",
+			"quality": 0,
+			"measure": 200,
+			"settle": 80,
+			"nopicture": true,
+			"preset": "SummerStorm"
+		},
+		{
+			"name": "low_SeaOfFog",
+			"view": "high",
+			"quality": 0,
+			"measure": 200,
+			"settle": 80,
+			"nopicture": true,
+			"preset": "SeaOfFog"
+		},
+		{
+			"name": "low_SteadyRain",
+			"view": "road",
+			"quality": 0,
+			"measure": 200,
+			"settle": 80,
+			"nopicture": true,
+			"preset": "SteadyRain"
+		},
+		{
+			"name": "medium_SummerNoon",
+			"view": "valley",
+			"quality": 1,
+			"measure": 200,
+			"settle": 80,
+			"nopicture": true,
+			"preset": "SummerNoon"
+		},
+		{
+			"name": "medium_Overcast",
+			"view": "valley",
+			"quality": 1,
+			"measure": 200,
+			"settle": 80,
+			"nopicture": true,
+			"time": "2026-10-20T12:00",
+			"weather": "Overcast"
+		},
+		{
+			"name": "medium_SummerStorm",
+			"view": "valley",
+			"quality": 1,
+			"measure": 200,
+			"settle": 80,
+			"nopicture": true,
+			"preset": "SummerStorm"
+		},
+		{
+			"name": "medium_SeaOfFog",
+			"view": "high",
+			"quality": 1,
+			"measure": 200,
+			"settle": 80,
+			"nopicture": true,
+			"preset": "SeaOfFog"
+		},
+		{
+			"name": "medium_SteadyRain",
+			"view": "road",
+			"quality": 1,
+			"measure": 200,
+			"settle": 80,
+			"nopicture": true,
+			"preset": "SteadyRain"
+		},
+		{
+			"name": "high_SummerNoon",
+			"view": "valley",
+			"quality": 2,
+			"measure": 200,
+			"settle": 80,
+			"preset": "SummerNoon"
+		},
+		{
+			"name": "high_Overcast",
+			"view": "valley",
+			"quality": 2,
+			"measure": 200,
+			"settle": 80,
+			"time": "2026-10-20T12:00",
+			"weather": "Overcast"
+		},
+		{
+			"name": "high_SummerStorm",
+			"view": "valley",
+			"quality": 2,
+			"measure": 200,
+			"settle": 80,
+			"preset": "SummerStorm"
+		},
+		{
+			"name": "high_SeaOfFog",
+			"view": "high",
+			"quality": 2,
+			"measure": 200,
+			"settle": 80,
+			"preset": "SeaOfFog"
+		},
+		{
+			"name": "high_SteadyRain",
+			"view": "road",
+			"quality": 2,
+			"measure": 200,
+			"settle": 80,
+			"preset": "SteadyRain"
+		},
+		{
+			"name": "epic_SummerNoon",
+			"view": "valley",
+			"quality": 3,
+			"measure": 200,
+			"settle": 80,
+			"nopicture": true,
+			"preset": "SummerNoon"
+		},
+		{
+			"name": "epic_Overcast",
+			"view": "valley",
+			"quality": 3,
+			"measure": 200,
+			"settle": 80,
+			"nopicture": true,
+			"time": "2026-10-20T12:00",
+			"weather": "Overcast"
+		},
+		{
+			"name": "epic_SummerStorm",
+			"view": "valley",
+			"quality": 3,
+			"measure": 200,
+			"settle": 80,
+			"nopicture": true,
+			"preset": "SummerStorm"
+		},
+		{
+			"name": "epic_SeaOfFog",
+			"view": "high",
+			"quality": 3,
+			"measure": 200,
+			"settle": 80,
+			"nopicture": true,
+			"preset": "SeaOfFog"
+		},
+		{
+			"name": "epic_SteadyRain",
+			"view": "road",
+			"quality": 3,
+			"measure": 200,
+			"settle": 80,
+			"nopicture": true,
+			"preset": "SteadyRain"
+		}
+	]
+}

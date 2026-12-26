@@ -21,6 +21,7 @@ Every asset follows these rules, so that work done in parallel fits together.
 | `HoamatUI` | All screens, driving display, map, photo mode | `HoamatVehicles`, `HoamatSave` |
 | `HoamatTogether` | Links between the modules, one file per link; compiled only for modules that are there | `HoamatVehicles` |
 | `Hoamat` | Game rules, player | `HoamatWorld`, `HoamatVehicles`, `HoamatPlayer`, `HoamatSave`, `HoamatUI` |
+| `HoamatSky` | Time, light, weather, wet and snowy surfaces | Engine only |
 | `HoamatEditor` | Import tools, never shipped | `HoamatWorld` |
 
 ## Folders
@@ -74,9 +75,48 @@ A model made outside the pipeline replaces a generated one through `"model": "pa
   Each wheel is modelled as it is mounted, outer face outwards.
 - Glass and lamp lenses belong in `Glass`. These models are imported without Nanite, in full detail.
 - Material slots named like the game's materials (`Paint`, `Glass`, `Lens`, `Chrome`, `Rubber`, ...)
-  get those; all others keep what the file brings.
+  get those; all others keep what the file brings. A vehicle can override them:
+  `"materials"` (colour, roughness, metallic) and `"clear"` for see-through ones (colour, roughness, opacity).
+  Plain colours of the file become game materials too, so that they can show dents and soot; slots with
+  textures or own light stay as they are.
+  `"reslot"` gives triangles of the file another slot at the import, for example rear windows as privacy glass
+  or a darker back of a seat: `{"mesh": "Glass", "from": "Glass", "to": "GlassDark", "behind": -24}` (cm) or
+  `{"mesh": "Interior", "from": "Leather", "to": "Interior", "facing": [-1, 0, 0]}`.
+- `camera.eye` is the eye of the driver: about 65 cm above the seat cushion, 10 to 15 cm in front of the headrest.
 - Set wheel positions, radius and width, and the collision box (`chassis.box` and `centre`) in
   `vehicles.json` to match the model, then run `tools/import-vehicles.ps1`.
+- A single wheel in the middle (scooter, three-wheeler) is `WheelF` or `WheelR`, with `"single": true` at its axle.
+  Fork, handlebar and front mudguard are `Steer`; `"steer": {"pivot": [x, y, z], "rake": degrees}` names a point
+  on the steering axis and how far it leans back.
+- Every other mesh is a part of its own that can open or break off, for example `DoorFL`, `DoorRR`, `Bonnet`, `Boot`,
+  `BootL`, `BumperF`, `MirrorL`, `FenderFL`, `BoardL`, `Handlebar`; its panes and lettering are `DoorFLGlass` and
+  `DoorFLBadges`. The origin lies on the hinge, for bumpers in the middle. Close the part and the body behind it.
+- For the names above the importer finds hinge axis and angle from the shape. Everything can be given in
+  `"parts": {"DoorRR": {"slide": [-90, 6, 0], "mass": 25}}` of the vehicle, or in `parts.json` in the folder
+  of the model scripts (`pipeline/vehicles/<model>/`): `axis` and `open` (degrees), `slide` (cm), `mass` (kg),
+  `on` (`Steer` or `WheelFL`: moves with it), `hangs`, `loose` and `lost` (hits in km/h that open it and tear it off).
+  A part nobody described is fixed and only breaks off, and the import log warns about it.
+
+## Driving values
+
+`tools/import-vehicles.ps1 -DataOnly` writes changed numbers without importing models again, and
+`tools/test-physics.ps1` measures them without an import. Lengths in cm, torque in Nm. Mass includes the driver.
+Needed: everything the Golf has. Optional, `vehicle_spec.py` has the defaults:
+
+Lamps and instruments light up by the name of the material slot, only in the last 45 cm at the front and the rear (indicators anywhere), and in the mesh `Interior` only instruments: `Dial`, `DialRed`, `DialYellow`, `ClockGreen`, `Screen` (engine on and somebody on the driver's seat); `LampClear`, `LampLight`, `Bulb`, `LensWhite`, `Lens` (headlamp, at the back the reversing lamp); `LampRed`, `LampRedBright`, `LampRedLight`, `LensRed`, `LensRear` (tail and brake lamp); `LampAmber`, `LampAmberRear`, `LensAmber`, `LensAmberFront`, `LampPrism` (indicator, left or right by its place). Reflectors that must stay dark need another name, for example `LampRedDark`. `Mirror` is a clean mirror.
+
+| Where | Fields |
+|---|---|
+| `chassis` | `area` (m2), `gyration` (cm around X, Y, Z), `inertia` (factors on the default) |
+| `wheels.<axle>` | `tyre` (classic, road, sport, winter, offroad, agri, moped, scooter), or `grip`, `peakSlip`, `peakAngle`, `loose`, `rolling`; `single`, `rollCentre`, `inertia`, `lsd` and `preload` (limited slip), `lock` (can be locked), `steer` at the rear for rear axle steering (negative) |
+| `drive` | `layout` (front, rear, all, none), `gearbox` (manual, automatic, stepless), `shiftTime`, `launch` (rpm), `clutch`, `turbo` (seconds), `engineInertia`, `engineBrake` [idle, max rpm], `efficiency`, `split` (front part of four-wheel drive, or [front, rear]), `centreLsd`, `centrePreload`, `centreLock`, `frontAxle` ("switchable": part-time four-wheel drive, starts with the rear wheels only, no differential between the axles; `layout` is then "rear"), `rearAxle` ("switchable": the same for a front-driven car, `layout` "front"), `maxPull`, `reverseLimit`, `abs`, `tc`, `at` (place of the engine) |
+| vehicle | `seats` (`at`, `exit`, `door`, `yaw`, `saddle`; the first one drives), `hitch`, `drawbar`, `lean` (`max`, `stand`) |
+
+`friction`, `cornering` and `steering` of older entries are not used any more. Grip on each kind of ground is in
+`surfaces.json`. A ground is found by the SurfaceType of its physical material (number in `EHoamatSurface` plus 1),
+otherwise by a word in the name of its material, so call a gravel material `M_Gravel...`.
+- A wheel feels the ground with three rays, in its middle and 0.6 radius before and behind it. Kerbs up to 20 cm are checked, higher ones are not realistic: they push at the same angle as low ones and can throw a car up.
+- Displays: a number instead of a use under `lamps` makes a display weaker than others, and `cabinLight` (cd, 0.35 by default) is the light in the cabin with lamps on. Large light displays need less of both, or they are white at night.
 
 ## Brands and licences
 

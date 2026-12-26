@@ -20,6 +20,7 @@
 #include "HoamatSynthComponent.h"
 #include "HoamatVehicleSound.h"
 #include "HoamatVoice.h"
+#include "Internationalization/Regex.h"
 #include "Misc/App.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -143,6 +144,19 @@ bool FHoamatSoundDataTest::RunTest(const FString&)
 	TestTrue(TEXT("11 grounds"), Data.Surfaces.Num() >= 11);
 	TestTrue(TEXT("churches"), Data.Churches.Num() >= 3);
 	for (const TCHAR* Name : { TEXT("Golf"), TEXT("Audi"), TEXT("Fendt"), TEXT("CityCar") }) { TestTrue(Name, Data.Vehicles.Contains(Name)); }
+	// what the animals ask for, if they are there
+	FString Animals;
+	if (FFileHelper::LoadFileToString(Animals, *(FPaths::ProjectContentDir() / TEXT("Hoamat/Animals/animals.json"))))
+	{
+		FRegexMatcher Asked(FRegexPattern(TEXT("\"(?:call|alarm|bump)\": \"([A-Za-z]+)\"")), Animals);
+		int32 Names = 0;
+		while (Asked.FindNext())
+		{
+			++Names;
+			TestTrue(TEXT("shots.json has the animal sound ") + Asked.GetCaptureGroup(1), Data.Shots.Contains(FName(*Asked.GetCaptureGroup(1))));
+		}
+		TestTrue(TEXT("the animals ask for sounds"), Names > 10);
+	}
 	AddInfo(FString::Printf(TEXT("%d vehicles, %d grounds, %d shots, %d tones, %d calls, %d beds, %d zones, %d streams, %d churches"),
 		Data.Vehicles.Num(), Data.Surfaces.Num(), Data.Shots.Num(), Data.Tones.Num(), Data.Calls.Num(), Data.Beds.Num(), Data.Zones.Num(), Data.Lines.Num(), Data.Churches.Num()));
 	return true;
