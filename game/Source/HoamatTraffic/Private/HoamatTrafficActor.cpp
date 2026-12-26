@@ -198,7 +198,7 @@ bool AHoamatTrafficActor::ReadModel(const FJsonObject& Json, bool bSimple, FHoam
 			Part.Batch = AddBatch(Mesh, nullptr, FLinearColor::White, false);
 		}
 		// what is inside or as small as a badge is not seen from far away
-		Part.bNearOnly = Meshes[i].EndsWith(TEXT("Interior")) || Meshes[i].EndsWith(TEXT("Badges"));
+		Part.bNearOnly = Meshes[i].EndsWith(TEXT("Interior")) || Meshes[i].EndsWith(TEXT("Badges")) || Meshes[i].EndsWith(TEXT("Plates"));
 		Model.Parts.Add(Part);
 	}
 

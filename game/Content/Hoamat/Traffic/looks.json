@@ -10,7 +10,20 @@
     "/Game/Hoamat/Vehicles/Golf/Model/SM_GolfBody",
     "/Game/Hoamat/Vehicles/Golf/Model/SM_GolfGlass",
     "/Game/Hoamat/Vehicles/Golf/Model/SM_GolfInterior",
-    "/Game/Hoamat/Vehicles/Golf/Model/SM_GolfBadges"
+    "/Game/Hoamat/Vehicles/Golf/Model/SM_GolfBadges",
+    "/Game/Hoamat/Vehicles/Golf/Model/SM_GolfPlates",
+    "/Game/Hoamat/Vehicles/Golf/Model/SM_GolfBonnet",
+    "/Game/Hoamat/Vehicles/Golf/Model/SM_GolfBoot",
+    "/Game/Hoamat/Vehicles/Golf/Model/SM_GolfBootBadges",
+    "/Game/Hoamat/Vehicles/Golf/Model/SM_GolfBootGlass",
+    "/Game/Hoamat/Vehicles/Golf/Model/SM_GolfBumperF",
+    "/Game/Hoamat/Vehicles/Golf/Model/SM_GolfBumperFGlass",
+    "/Game/Hoamat/Vehicles/Golf/Model/SM_GolfBumperFPlates",
+    "/Game/Hoamat/Vehicles/Golf/Model/SM_GolfBumperR",
+    "/Game/Hoamat/Vehicles/Golf/Model/SM_GolfDoorFL",
+    "/Game/Hoamat/Vehicles/Golf/Model/SM_GolfDoorFLGlass",
+    "/Game/Hoamat/Vehicles/Golf/Model/SM_GolfDoorFR",
+    "/Game/Hoamat/Vehicles/Golf/Model/SM_GolfDoorFRGlass"
    ],
    "wheels": [
     {"mesh": "/Game/Hoamat/Vehicles/Golf/Model/SM_GolfWheelFL", "at": [113.6, -70.2, 28.7], "radius": 28.7, "steer": true},
@@ -48,7 +61,22 @@
    "meshes": [
     "/Game/Hoamat/Vehicles/Fendt/Model/SM_FendtBody",
     "/Game/Hoamat/Vehicles/Fendt/Model/SM_FendtGlass",
-    "/Game/Hoamat/Vehicles/Fendt/Model/SM_FendtBadges"
+    "/Game/Hoamat/Vehicles/Fendt/Model/SM_FendtBadges",
+    "/Game/Hoamat/Vehicles/Fendt/Model/SM_FendtInterior",
+    "/Game/Hoamat/Vehicles/Fendt/Model/SM_FendtBonnet",
+    "/Game/Hoamat/Vehicles/Fendt/Model/SM_FendtBonnetBadges",
+    "/Game/Hoamat/Vehicles/Fendt/Model/SM_FendtBonnetGlass",
+    "/Game/Hoamat/Vehicles/Fendt/Model/SM_FendtBoot",
+    "/Game/Hoamat/Vehicles/Fendt/Model/SM_FendtBootGlass",
+    "/Game/Hoamat/Vehicles/Fendt/Model/SM_FendtBumperF",
+    "/Game/Hoamat/Vehicles/Fendt/Model/SM_FendtDoorFL",
+    "/Game/Hoamat/Vehicles/Fendt/Model/SM_FendtDoorFLGlass",
+    "/Game/Hoamat/Vehicles/Fendt/Model/SM_FendtDoorFR",
+    "/Game/Hoamat/Vehicles/Fendt/Model/SM_FendtDoorFRGlass",
+    "/Game/Hoamat/Vehicles/Fendt/Model/SM_FendtFenderFL",
+    "/Game/Hoamat/Vehicles/Fendt/Model/SM_FendtFenderFR",
+    "/Game/Hoamat/Vehicles/Fendt/Model/SM_FendtMirrorL",
+    "/Game/Hoamat/Vehicles/Fendt/Model/SM_FendtMirrorR"
    ],
    "wheels": [
     {"mesh": "/Game/Hoamat/Vehicles/Fendt/Model/SM_FendtWheelFL", "at": [109, -53.2, 45], "radius": 45, "steer": true},
