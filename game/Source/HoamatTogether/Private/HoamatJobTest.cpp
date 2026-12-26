@@ -8,6 +8,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/PawnMovementComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/FileManager.h"
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformTime.h"
 #include "HoamatParking.h"
@@ -25,14 +26,27 @@
 #include "TogetherLink.h"
 #include "WorldPartition/WorldPartitionSubsystem.h"
 #include "UnrealClient.h"
+#if WITH_HOAMAT_ANIMALS
+#include "HoamatAnimalsSubsystem.h"
+#endif
+#if WITH_HOAMAT_DESTRUCTION
+#include "HoamatDestructionSubsystem.h"
+#endif
+#if WITH_HOAMAT_SAVE
+#include "HoamatSaveSubsystem.h"
+#endif
 #if WITH_HOAMAT_TASKS
 #include "HoamatTasksSubsystem.h"
+#endif
+#if WITH_HOAMAT_TRAFFIC
+#include "HoamatTrafficSubsystem.h"
 #endif
 #if WITH_HOAMAT_UI
 #include "HoamatUiSubsystem.h"
 #endif
 #include "Framework/Application/SlateApplication.h"
 #if WITH_HOAMAT_PEOPLE
+#include "HoamatPeopleData.h"
 #include "HoamatPeopleSubsystem.h"
 #endif
 #if WITH_HOAMAT_PLAYER
@@ -604,57 +618,9 @@ bool UHoamatJobTest::LendNext()
 #endif
 }
 
-void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
+/** The marks on the maps and in the notebook, then all crates */
+void UHoamatJobTest::LoadAll()
 {
-	Super::Initialize(Collection);
-	FParse::Value(FCommandLine::Get(), TEXT("HoamatJobTest="), ReportFile);
-	StepStart = FPlatformTime::Seconds();
-
-	Until(TEXT("the player has a body and the jobs are there"), 180, [this] { return Pawn() && Tasks() && Tasks()->IsReady() && UHoamatTogetherSubsystem::Get(this); });
-	Wait(5);
-	Do([this]
-	{
-		// an autumn morning
-		UHoamatTogetherSubsystem* Hub = UHoamatTogetherSubsystem::Get(this);
-		const FDateTime Now = Hub->Now();
-		FDateTime To(Now.GetYear(), 10, 5, 10, 0, 0);
-		To = To < Now ? FDateTime(Now.GetYear() + 1, 10, 5, 10, 0, 0) : To;
-		Hub->SkipMinutes(FMath::RoundToInt32((To - Now).GetTotalMinutes()));
-		if (Car())
-		{
-			Key(TEXT("F"), true);
-		}
-	});
-	Wait(0.1f);
-	Do([this] { Key(TEXT("F"), false); });
-	Until(TEXT("the player is on foot"), 15, [this] { return Cast<AHoamatPerson>(Pawn()) != nullptr; });
-	Wait(1.5f);
-	if (FParse::Param(FCommandLine::Get(), TEXT("HoamatLending")))
-	{
-		Until(TEXT("all jobs were looked at"), 900, [this] { return LendNext(); });
-		return;
-	}
-	Do([this] { Money = Tasks()->GetMoney(); });
-#if WITH_HOAMAT_PEOPLE
-	Talk();
-#else
-	Do([this]
-	{
-		// a talk with the giver does this as soon as HoamatPeople is there
-		Check(Tasks()->StartJob(Job), FString::Printf(TEXT("the job begins at %s %s"), *UHoamatTogetherSubsystem::Get(this)->Now().ToString(), *Tasks()->WhyNot(Job).ToString()));
-	});
-#endif
-	Wait(1);
-	Do([this] { Check(Tractor() != nullptr, TEXT("the tractor is lent")); });
-	Do([this]
-	{
-		if (const AHoamatVehicle* Now = Tractor())
-		{
-			Lent = Now->GetActorTransform();
-			const FTransform Middle(Lent.Rotator(), Lent.GetLocation() - FVector(0, 0, Now->Data->BoxCentre.Z));
-			Check(!TogetherIsOnLane(*GetGameInstance()->GetWorld(), *Now->Data, Middle), FString::Printf(TEXT("it is not in the way of the traffic, at %s"), *Lent.GetLocation().ToCompactString()));
-		}
-	});
 #if WITH_HOAMAT_UI
 	Do([this]
 	{
@@ -709,6 +675,267 @@ void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
 		Wait(0.5f);
 	}
 #endif
+}
+
+/** Drives along the road with W held, for so long, or until it is so many metres from its start */
+void UHoamatJobTest::Steer(float Seconds, float Metres)
+{
+	// a driver keeps to the road
+	Do([this] { Origin = Pawn() ? Pawn()->GetActorLocation() : FVector::ZeroVector; });
+	Until(TEXT("finds the road and steers along it"), Seconds + 16, [this, Seconds, Metres, Down = MakeShared<FName>(), OnRoad = MakeShared<int32>(0), All = MakeShared<int32>(0)]
+	{
+		const AHoamatVehicle* Now = Car();
+		const UHoamatTogetherSubsystem* Hub = UHoamatTogetherSubsystem::Get(this);
+		const auto IsRoad = [&](const FVector2D& At)
+		{
+			FVector Ground;
+			FString On;
+			return Hub->FindGround(At, Ground, Now, &On) && (On.StartsWith(TEXT("SM_Road")) || On.StartsWith(TEXT("SM_Bridge")));
+		};
+		const bool bOver = StepTime >= Seconds || (Metres > 0 && Now && FVector::Dist2D(Now->GetActorLocation(), Origin) > Metres * 100);
+		FName Wanted;
+		if (Now && !bOver)
+		{
+			const FVector2D At(Now->GetActorLocation());
+			// once he is on it he should stay there
+			*OnRoad += IsRoad(At) ? 1 : 0;
+			*All += *OnRoad > 0 ? 1 : 0;
+			bool bAhead = false;
+			for (const int32 Angle : { 0, 8, -8, 16, -16, 28, -28, 42, -42, 60, -60, 80, -80 })
+			{
+				const FVector2D Way(FRotator(0, Now->GetActorRotation().Yaw + Angle, 0).Vector());
+				const FVector2D Side(-Way.Y, Way.X);
+				if (IsRoad(At + Way * 900 + Side * 130) && IsRoad(At + Way * 900 - Side * 130))
+				{
+					Wanted = Angle > 4 ? FName(TEXT("D")) : Angle < -4 ? FName(TEXT("A")) : NAME_None;
+					bAhead = true;
+					break;
+				}
+			}
+			for (float Away = 2; Away < 60 && !bAhead; Away += 2)
+			{
+				for (int32 Angle = 0; Angle < 360 && !bAhead; Angle += 15)
+				{
+					const FVector2D Way(FRotator(0, Angle, 0).Vector());
+					if (IsRoad(At + Way * Away * 100))
+					{
+						bAhead = true;
+						const float Turn = FRotator::NormalizeAxis(Angle - Now->GetActorRotation().Yaw);
+						Wanted = Turn > 8 ? FName(TEXT("D")) : Turn < -8 ? FName(TEXT("A")) : NAME_None;
+					}
+				}
+			}
+		}
+		if (Wanted != *Down)
+		{
+			if (!Down->IsNone())
+			{
+				Key(*Down, false);
+			}
+			if (!Wanted.IsNone())
+			{
+				Key(Wanted, true);
+			}
+			*Down = Wanted;
+		}
+		if (!bOver)
+		{
+			return false;
+		}
+		const int32 Part = *All ? *OnRoad * 100 / *All : 0;
+		Check(Part > 60, FString::Printf(TEXT("since it was on the road for the first time it was there for %d %% of the time"), Part));
+		return true;
+	});
+}
+
+/** The end of the short test: stops, gets out, saves, breaks a lamp, loads, and all is as it was saved */
+void UHoamatJobTest::EndShort()
+{
+	Do([this]
+	{
+		Key(TEXT("W"), false);
+		Key(TEXT("SpaceBar"), true);
+		const double Far = Car() ? FVector::Dist2D(Car()->GetActorLocation(), Origin) / 100 : 0;
+		Check(Far > 190, FString::Printf(TEXT("it came %.0f m far"), Far));
+	});
+	Until(TEXT("it stops"), 20, [this] { return Car() && Car()->GetVelocity().Size() < 20; });
+	Do([this] { Key(TEXT("SpaceBar"), false); });
+	Wait(0.5f);
+	Tap(TEXT("F"));
+	Until(TEXT("the player gets out"), 15, [this] { return Cast<AHoamatPerson>(Pawn()) != nullptr; });
+#if WITH_HOAMAT_SAVE && WITH_HOAMAT_DESTRUCTION
+	const auto Save = [this] { return UHoamatSaveSubsystem::Get(this); };
+	const auto Break = [this] { return UHoamatDestructionSubsystem::Get(GetGameInstance()->GetWorld()); };
+	Wait(1);
+	Until(TEXT("it is safe to save"), 30, [Save] { return Save()->IsSafe() && Save()->CanSave(); });
+	Do([this, Save]
+	{
+		Origin = Pawn()->GetActorLocation();
+		Stood = Tractor() ? Tractor()->GetActorTransform() : FTransform::Identity;
+		Slot = Save()->SaveNew(TEXT("short"));
+	});
+	Wait(0.5f);
+	Do([Save] { Save()->Flush(); });
+	Wait(0.5f);
+	Do([this, Save, Break]
+	{
+		FHoamatSlotInfo Info;
+		Check(Save()->FindSlot(Slot, Info), TEXT("the game is saved"));
+		// the nearest lamp of the map that stands
+		const FBreakCore& Core = Break()->GetCore();
+		const FVector Here = Pawn()->GetActorLocation() / 100;
+		int32 Lamp = INDEX_NONE;
+		for (int32 i = 0; i < Core.NumSlots(); ++i)
+		{
+			if (Core.IsLive(i) && Core.KindOf(i).bLamp && Core.Get(i).Stage == 0 && (Lamp == INDEX_NONE || FVector::DistSquared(Core.Get(i).At, Here) < FVector::DistSquared(Core.Get(Lamp).At, Here)))
+			{
+				Lamp = i;
+			}
+		}
+		if (Lamp == INDEX_NONE)
+		{
+			Check(false, TEXT("there is no lamp on the loaded map"));
+			return;
+		}
+		LampId = Core.Get(Lamp).Id;
+		const FVector Foot = Core.Get(Lamp).At * 100;
+		Break()->HitAt(Foot + FVector(0, 0, 60), FVector(1, 0, 0), 500, 60, Pawn());
+		Note(FString::Printf(TEXT("     hits %s, %.0f m away"), *Core.KindOf(Lamp).Id.ToString(), FVector::Dist(Core.Get(Lamp).At, Here)));
+	});
+	Wait(1);
+	const auto Stage = [this, Break]
+	{
+		const int32 Thing = Break()->GetCore().FindById(LampId);
+		return Thing == INDEX_NONE ? -1 : int32(Break()->GetCore().Get(Thing).Stage);
+	};
+	// away from there, so that loading has to bring him back
+	Do([this] { Key(TEXT("W"), true); });
+	Wait(3);
+	Do([this] { Key(TEXT("W"), false); });
+	Wait(0.5f);
+	Do([this, Save, Stage]
+	{
+		const double Off = FVector::Dist2D(Pawn()->GetActorLocation(), Origin) / 100;
+		Check(Off > 3, FString::Printf(TEXT("the player walks away, %.1f m"), Off));
+		Check(Stage() == 2, FString::Printf(TEXT("the lamp is broken: stage %d"), Stage()));
+		Save()->LoadSlot(Slot);
+	});
+	Wait(0.5f);
+	Until(TEXT("the game is loaded"), 60, [this, Save] { return !Save()->IsLoading() && Pawn(); });
+	Wait(2);
+	Do([this, Stage]
+	{
+		Check(Stage() == 0, FString::Printf(TEXT("the lamp stands again: stage %d"), Stage()));
+		const double Off = Pawn() ? FVector::Dist2D(Pawn()->GetActorLocation(), Origin) / 100 : -1;
+		Check(Cast<AHoamatPerson>(Pawn()) && Off < 3, FString::Printf(TEXT("the player is on foot where he saved, %.1f m away"), Off));
+		const double CarOff = Tractor() ? FVector::Dist2D(Tractor()->GetActorLocation(), Stood.GetLocation()) / 100 : -1;
+		Check(Tractor() && CarOff < 3, FString::Printf(TEXT("the lent tractor is there, %.1f m away from where it was"), CarOff));
+		FHoamatTaskView View;
+		Check(FindJob(View), TEXT("the job goes on"));
+		Alive(TEXT("after loading"));
+	});
+#else
+	Do([this] { Check(false, TEXT("needs HoamatSave and HoamatDestruction")); });
+#endif
+}
+
+/** Traffic, people and animals have to be there, so that a test without them is not green */
+void UHoamatJobTest::Alive(const TCHAR* When)
+{
+	UWorld* World = GetGameInstance()->GetWorld();
+	int32 Cars = 0, Animals = 0, Awake = 0;
+#if WITH_HOAMAT_TRAFFIC
+	if (const UHoamatTrafficSubsystem* Traffic = UHoamatTrafficSubsystem::Get(World); Traffic && Pawn())
+	{
+		TArray<FHoamatTrafficVehicle> Near;
+		Traffic->GetVehicles(Pawn()->GetActorLocation(), 100000, Near);
+		Cars = Near.Num();
+	}
+#endif
+#if WITH_HOAMAT_ANIMALS
+	const UHoamatAnimalsSubsystem* Fauna = UHoamatAnimalsSubsystem::Get(World);
+	Animals = Fauna ? Fauna->GetCore().Count() : 0;
+#endif
+#if WITH_HOAMAT_PEOPLE
+	const UHoamatPeopleSubsystem* People = UHoamatPeopleSubsystem::Get(World);
+	for (int32 i = 0; People && People->GetData() && i < People->GetData()->Persons.Num(); ++i)
+	{
+		Awake += People->CanMeet(People->GetData()->Persons[i].Id) ? 1 : 0;
+	}
+#endif
+	Check(Cars > 0 && Animals > 0 && Awake > 0, FString::Printf(TEXT("%s: %d vehicles of the traffic, %d animals, %d persons who can be met"), When, Cars, Animals, Awake));
+}
+
+void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	FParse::Value(FCommandLine::Get(), TEXT("HoamatJobTest="), ReportFile);
+	bShort = FParse::Param(FCommandLine::Get(), TEXT("HoamatShort"));
+#if WITH_HOAMAT_SAVE
+	if (bShort)
+	{
+		// the saves of the player are not touched
+		Collection.InitializeDependency<UHoamatSaveSubsystem>();
+		const FString Folder = FPaths::ConvertRelativePathToFull(FPaths::GetPath(ReportFile) / TEXT("saves"));
+		IFileManager::Get().DeleteDirectory(*Folder, false, true);
+		GetGameInstance()->GetSubsystem<UHoamatSaveSubsystem>()->UseForTest(Folder, FHoamatSaveFormat());
+	}
+#endif
+	StepStart = FPlatformTime::Seconds();
+
+	Until(TEXT("the player has a body and the jobs are there"), 180, [this] { return Pawn() && Tasks() && Tasks()->IsReady() && UHoamatTogetherSubsystem::Get(this); });
+	Wait(5);
+	Do([this]
+	{
+		// an autumn morning
+		UHoamatTogetherSubsystem* Hub = UHoamatTogetherSubsystem::Get(this);
+		const FDateTime Now = Hub->Now();
+		FDateTime To(Now.GetYear(), 10, 5, 10, 0, 0);
+		To = To < Now ? FDateTime(Now.GetYear() + 1, 10, 5, 10, 0, 0) : To;
+		Hub->SkipMinutes(FMath::RoundToInt32((To - Now).GetTotalMinutes()));
+		if (Car())
+		{
+			Key(TEXT("F"), true);
+		}
+	});
+	Wait(0.1f);
+	Do([this] { Key(TEXT("F"), false); });
+	Until(TEXT("the player is on foot"), 15, [this] { return Cast<AHoamatPerson>(Pawn()) != nullptr; });
+	Wait(1.5f);
+	if (FParse::Param(FCommandLine::Get(), TEXT("HoamatLending")))
+	{
+		Until(TEXT("all jobs were looked at"), 900, [this] { return LendNext(); });
+		return;
+	}
+	Do([this] { Money = Tasks()->GetMoney(); });
+#if WITH_HOAMAT_PEOPLE
+	Talk();
+#else
+	Do([this]
+	{
+		// a talk with the giver does this as soon as HoamatPeople is there
+		Check(Tasks()->StartJob(Job), FString::Printf(TEXT("the job begins at %s %s"), *UHoamatTogetherSubsystem::Get(this)->Now().ToString(), *Tasks()->WhyNot(Job).ToString()));
+	});
+#endif
+	Wait(1);
+	Do([this] { Check(Tractor() != nullptr, TEXT("the tractor is lent")); });
+	Do([this]
+	{
+		if (const AHoamatVehicle* Now = Tractor())
+		{
+			Lent = Now->GetActorTransform();
+			const FTransform Middle(Lent.Rotator(), Lent.GetLocation() - FVector(0, 0, Now->Data->BoxCentre.Z));
+			Check(!TogetherIsOnLane(*GetGameInstance()->GetWorld(), *Now->Data, Middle), FString::Printf(TEXT("it is not in the way of the traffic, at %s"), *Lent.GetLocation().ToCompactString()));
+		}
+	});
+	if (bShort)
+	{
+		Do([this] { Alive(TEXT("at the start")); });
+	}
+	else
+	{
+		LoadAll();
+	}
 	Do([this] { bPlaced = false; });
 	Until(TEXT("stands beside the tractor"), 60, [this] { return Tractor() && Put(FVector2D(Tractor()->GetActorLocation()), 230); });
 	Wait(1);
@@ -754,71 +981,7 @@ void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
 		}
 	});
 	Do([this] { Key(TEXT("W"), true); });
-	// a driver keeps to the road
-	Until(TEXT("finds the road and steers along it"), 30, [this, Down = MakeShared<FName>(), OnRoad = MakeShared<int32>(0), All = MakeShared<int32>(0)]
-	{
-		constexpr float Seconds = 14;
-		const AHoamatVehicle* Now = Car();
-		const UHoamatTogetherSubsystem* Hub = UHoamatTogetherSubsystem::Get(this);
-		const auto IsRoad = [&](const FVector2D& At)
-		{
-			FVector Ground;
-			FString On;
-			return Hub->FindGround(At, Ground, Now, &On) && (On.StartsWith(TEXT("SM_Road")) || On.StartsWith(TEXT("SM_Bridge")));
-		};
-		FName Wanted;
-		if (Now && StepTime < Seconds)
-		{
-			const FVector2D At(Now->GetActorLocation());
-			// once he is on it he should stay there
-			*OnRoad += IsRoad(At) ? 1 : 0;
-			*All += *OnRoad > 0 ? 1 : 0;
-			bool bAhead = false;
-			for (const int32 Angle : { 0, 8, -8, 16, -16, 28, -28, 42, -42, 60, -60, 80, -80 })
-			{
-				const FVector2D Way(FRotator(0, Now->GetActorRotation().Yaw + Angle, 0).Vector());
-				const FVector2D Side(-Way.Y, Way.X);
-				if (IsRoad(At + Way * 900 + Side * 130) && IsRoad(At + Way * 900 - Side * 130))
-				{
-					Wanted = Angle > 4 ? FName(TEXT("D")) : Angle < -4 ? FName(TEXT("A")) : NAME_None;
-					bAhead = true;
-					break;
-				}
-			}
-			for (float Away = 2; Away < 60 && !bAhead; Away += 2)
-			{
-				for (int32 Angle = 0; Angle < 360 && !bAhead; Angle += 15)
-				{
-					const FVector2D Way(FRotator(0, Angle, 0).Vector());
-					if (IsRoad(At + Way * Away * 100))
-					{
-						bAhead = true;
-						const float Turn = FRotator::NormalizeAxis(Angle - Now->GetActorRotation().Yaw);
-						Wanted = Turn > 8 ? FName(TEXT("D")) : Turn < -8 ? FName(TEXT("A")) : NAME_None;
-					}
-				}
-			}
-		}
-		if (Wanted != *Down)
-		{
-			if (!Down->IsNone())
-			{
-				Key(*Down, false);
-			}
-			if (!Wanted.IsNone())
-			{
-				Key(Wanted, true);
-			}
-			*Down = Wanted;
-		}
-		if (StepTime < Seconds)
-		{
-			return false;
-		}
-		const int32 Part = *All ? *OnRoad * 100 / *All : 0;
-		Check(Part > 60, FString::Printf(TEXT("since it was on the road for the first time it was there for %d %% of the time"), Part));
-		return true;
-	});
+	Steer(bShort ? 60 : 14, bShort ? 200 : 0);
 	for (int32 i = 0; i < 2; ++i)
 	{
 		Wait(0.5f);
@@ -834,6 +997,11 @@ void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
 	}
 	Do([this] { Check(Car() && Car()->GetVelocity().Size() > 100, FString::Printf(TEXT("it drives, %.0f km/h"), Car() ? Car()->GetVelocity().Size() * 0.036 : 0.)); });
 	Picture(TEXT("4_drives"));
+	if (bShort)
+	{
+		EndShort();
+		return;
+	}
 	Do([this]
 	{
 		Key(TEXT("W"), false);
