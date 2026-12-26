@@ -204,7 +204,7 @@ def rear(out, pieces):
     pipe = geo.superellipse(ex, ez, a + 13, b + 13, 64, 2.2)
     cells = [c for c in honeycomb(bay, 74, 34, 5) if geo.sdf(pipe, c, 300).min() > 7]
     add(out, 'Trim', plate(geo.inset(bay, -5), at, [pipe] + cells, offset=-24, depth=20, bevel=1.5, grid=60, step=30))
-    add(out, 'LampRed', plate(O.REFLECTOR, at, offset=-8, depth=18, bevel=2, step=30))
+    add(out, 'Reflector', plate(O.REFLECTOR, at, offset=-8, depth=18, bevel=2, step=30))
     out.well(pieces['diffuser'], 'Liner', 95)
     # oval tail pipes
     x0 = float(geo.drop('rear', [(ex, 345.)], f=f)[0, 0])
