@@ -3,6 +3,8 @@
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/SpotLightComponent.h"
+#include "HAL/IConsoleManager.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -19,6 +21,9 @@ namespace
 	constexpr int32 GrowBy = 32;
 	constexpr int32 MostBoxes = 40, MostCapsules = 32;
 	constexpr float CollisionReach = 7000;
+	TAutoConsoleVariable<int32> BeamsVariable(TEXT("Hoamat.Traffic.Beams"), 8,
+		TEXT("How many of the nearest vehicles throw light on the road at night"));
+	constexpr float BeamReach = 8000, BeamCandela = 14000;
 	constexpr float DetailReach = 9000;
 	const FTransform Nowhere(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector);
 
@@ -717,6 +722,7 @@ void AHoamatTrafficActor::Finish()
 	PlaceCollision();
 	const double T2 = FPlatformTime::Seconds();
 	TraceGround();
+	PlaceBeams();
 	Seconds += FVector(T1 - T0, T2 - T1, FPlatformTime::Seconds() - T2);
 }
 
@@ -805,6 +811,82 @@ void AHoamatTrafficActor::PlaceCollision()
 		Capsule->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 		Capsule->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	}, [&](int32 i) -> UPrimitiveComponent* { return Capsules[i]; });
+}
+
+void AHoamatTrafficActor::PlaceBeams()
+{
+	const auto Lit = [this](int32 Index) { return Vehicles.IsValidIndex(Index) && Vehicles[Index].bShown && (Vehicles[Index].Lit & 16); };
+	if (Now >= NextBeams || Now < NextBeams - 1)
+	{
+		// the nearest ones; who has a light keeps it as long as it is among them
+		NextBeams = Now + .25;
+		TArray<TPair<double, int32>> Near;
+		for (int32 i = 0; i < Vehicles.Num(); ++i)
+		{
+			const double Away = Lit(i) ? FVector::DistSquared(Vehicles[i].At.GetLocation(), Eye) : MAX_dbl;
+			if (Away < FMath::Square(BeamReach))
+			{
+				Near.Emplace(Away, i);
+			}
+		}
+		Near.Sort();
+		Near.SetNum(FMath::Min(Near.Num(), FMath::Clamp(BeamsVariable.GetValueOnGameThread(), 0, 32)));
+		for (int32& Lamp : BeamOwner)
+		{
+			const int32 Kept = Near.IndexOfByPredicate([Lamp](const TPair<double, int32>& One) { return One.Value == Lamp; });
+			if (Kept == INDEX_NONE)
+			{
+				Lamp = INDEX_NONE;
+			}
+			else
+			{
+				Near.RemoveAt(Kept);
+			}
+		}
+		for (const TPair<double, int32>& One : Near)
+		{
+			int32 Free = BeamOwner.Find(INDEX_NONE);
+			if (Free == INDEX_NONE)
+			{
+				USpotLightComponent* Beam = NewObject<USpotLightComponent>(this);
+				Beam->SetMobility(EComponentMobility::Movable);
+				Beam->IntensityUnits = ELightUnits::Candelas;
+				Beam->Intensity = 0;
+				Beam->AttenuationRadius = 4000;
+				Beam->InnerConeAngle = 8;
+				Beam->OuterConeAngle = 36;
+				Beam->bUseTemperature = true;
+				Beam->Temperature = 4300;
+				Beam->CastShadows = false;
+				Beam->IndirectLightingIntensity = 0;
+				Beam->VolumetricScatteringIntensity = 0;
+				Beam->SetupAttachment(GetRootComponent());
+				Beam->RegisterComponent();
+				Beams.Add(Beam);
+				Free = BeamOwner.Add(INDEX_NONE);
+			}
+			BeamOwner[Free] = One.Value;
+		}
+	}
+	for (int32 i = 0; i < Beams.Num(); ++i)
+	{
+		const bool bOn = Lit(BeamOwner[i]);
+		if (Beams[i]->IsVisible() != bOn)
+		{
+			Beams[i]->SetVisibility(bOn);
+		}
+		if (!bOn)
+		{
+			BeamOwner[i] = INDEX_NONE;
+			continue;
+		}
+		const FDrawn& Drawn = Vehicles[BeamOwner[i]];
+		const FTransform& At = Drawn.At;
+		Beams[i]->SetWorldLocationAndRotation(At.TransformPosition(FVector(Drawn.Size.X / 2 + 12, 0, 70)), At.GetRotation() * FRotator(-5, 0, 0).Quaternion());
+		// comes and goes softly at the end of its reach
+		const float Away = FVector::Dist(At.GetLocation(), Eye);
+		Beams[i]->SetIntensity(BeamCandela * FMath::Clamp((BeamReach - Away) / 2000, 0.f, 1.f) * (Models[Drawn.Model].bLean ? .5f : 1.f));
+	}
 }
 
 void AHoamatTrafficActor::TraceGround()

@@ -7,6 +7,7 @@
 class UBoxComponent;
 class UCapsuleComponent;
 class UInstancedStaticMeshComponent;
+class USpotLightComponent;
 class UMaterialInterface;
 class UStaticMesh;
 
@@ -142,6 +143,12 @@ private:
 	UPROPERTY()
 	TObjectPtr<UMaterialInterface> Plain;
 
+	/** The light that the nearest vehicles throw on the road at night, made when it is first needed */
+	UPROPERTY()
+	TArray<TObjectPtr<USpotLightComponent>> Beams;
+	TArray<int32> BeamOwner;
+	double NextBeams = 0;
+
 	TArray<FBatch> Batches;
 	TArray<FTransform> SendNow, SendBefore;
 	TArray<FHoamatTrafficModel> Models;		// the last one is the person
@@ -170,5 +177,6 @@ private:
 	int32 BatchOf(const FHoamatTrafficPart& Part, const FDrawn& Drawn) const;
 	void PlaceCollision();
 	void TraceGround();
+	void PlaceBeams();
 	TMap<FString, int32> PlainBatches;
 };
