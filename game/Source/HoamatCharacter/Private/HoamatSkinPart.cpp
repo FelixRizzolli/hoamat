@@ -1251,6 +1251,12 @@ void UHoamatSkinPart::Layers(AHoamatCharacter& Character, const FHoamatLook& Loo
 		Mark.Ink = FMath::Lerp(Character.GetColour(*(Id + TEXT("colour"))), FLinearColor(0.035f, 0.085f, 0.085f), Age * 0.6f);
 		Mark.Strength = FMath::Lerp(0.93f, 0.42f, Age);
 		Mark.Blur = Age * 2.2f;
+		// on dark skin ink has little to stand against: it is taken deeper and cooler, and the thin lines
+		// and dots of a picture, which would sink in, are drawn fuller
+		const float Dark = FMath::Clamp((Value(TEXT("skin_tone")) - 0.35f) / 0.45f, 0.f, 1.f);
+		Mark.Ink *= FMath::Lerp(FLinearColor::White, FLinearColor(0.3f, 0.45f, 0.7f), Dark);
+		Mark.Strength = FMath::Min(Mark.Strength * (1 + 0.06f * Dark), 1.f);
+		Mark.Boost = 1.6f + 1.8f * Dark * (1 - 0.5f * Age);
 		Mark.bBody = true;
 		Marks.Add(Mark);
 	}
