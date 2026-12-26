@@ -245,8 +245,8 @@
     {"like": "shirt_checked", "slot": "shirt", "id": "checked_long", "shape": {"sleeve": 0.97, "cuff": 5.5, "bunch": 0.45}},
     {
       "slot": "shirt", "id": "summer", "layer": 6, "kind": "dress", "for": ["Woman"],
-      "shape": {"bodice": {"sleeve": 0.14, "hem": 10, "neck": [8.6, 9.0, 6.6], "loose": 0.0, "hang": 0.1, "gap": 0.35, "hug": 0.3, "creases": 0.5, "edge": 0.2},
-                "skirt": {"rise": 12.5, "hem": 1, "flare": 0.26, "pleats": 13, "depth": 1.5, "gap": 1.5, "waist": 1.1, "band": 3.0}},
+      "shape": {"bodice": {"sleeve": 0.14, "hem": 10, "neck": [8.6, 9.0, 6.6], "loose": 0.35, "hang": 0.35, "gap": 0.8, "hug": 0.6, "creases": 1.3, "edge": 0.3},
+                "skirt": {"rise": 12.5, "hem": 1, "flare": 0.3, "pleats": 15, "depth": 2.0, "gap": 2.1, "waist": 1.3, "band": 3.0}},
       "stitch": {"seam": [0.25], "hem": [0.7], "patch": [0.2]},
       "materials": {"main": {"fabric": "poplin", "colour": [0.45, 0.14, 0.1], "pattern_colour": [0.75, 0.66, 0.52], "rough": 0.82, "cloth": 0.6, "stitch": [0.55, 0.25, 0.18], "wear": 0.05, "pattern_size": 4}}
     }
