@@ -26,6 +26,9 @@
 #if WITH_HOAMAT_TASKS
 #include "HoamatTasksSubsystem.h"
 #endif
+#if WITH_HOAMAT_UI
+#include "HoamatUiSubsystem.h"
+#endif
 #include "Framework/Application/SlateApplication.h"
 #if WITH_HOAMAT_PEOPLE
 #include "HoamatPeopleSubsystem.h"
@@ -274,9 +277,15 @@ void UHoamatJobTest::Load()
 			Before = View.Done;
 		}
 	});
-	Until(TEXT("stands 3 m from the crates"), 90, [this] { return Put(Goal, 300); });
+	// the marker is what a player follows; it moves when the crates get their place
+	const auto Follow = [this]
+	{
+		FHoamatTaskView View;
+		Goal = FindJob(View) && View.Locations.Num() > 0 ? View.Locations[0] : Goal;
+	};
+	Until(TEXT("stands 3 m from the crates"), 90, [this, Follow] { Follow(); return Put(Goal, 300); });
 	Wait(1);
-	Do([this] { Tries = 1; bKey = false; });
+	Do([this, Follow] { Follow(); Tries = 1; bKey = false; });
 	// walks up to them, from the next side if he does not get there
 	Until(TEXT("walked up to the crates, and the key offers to load them"), 45, [this, Since = MakeShared<double>(0), Began = MakeShared<int32>(0)]
 	{
@@ -302,6 +311,10 @@ void UHoamatJobTest::Load()
 		}
 		const bool bThere = !Can.IsEmpty() && Far < 2;
 		const bool bGiveUp = Now - *Since > 7;
+		if (Tries > 4)
+		{
+			return false;
+		}
 		if (!bThere && !bGiveUp)
 		{
 			Look(Ground);
@@ -319,10 +332,13 @@ void UHoamatJobTest::Load()
 		Hub->FindGround(FVector2D(Person->GetBodyLocation()), Feet, Person, &On);
 		Note(FString::Printf(TEXT("     %s from side %d after %.1f s: %.1f m away and %.1f m higher, standing on %s"), bThere ? *Can : TEXT("NO OFFER"), Tries, Now - *Since, Far, (Person->GetBodyLocation().Z - Ground.Z) / 100, *On));
 		static const FVector2D Sides[] = { { 0, 0 }, { -600, 0 }, { -300, 300 }, { -300, -300 } };
-		if (!bThere && Tries < UE_ARRAY_COUNT(Sides))
+		if (!bThere)
 		{
-			bPlaced = false;
-			Put(Goal + Sides[Tries], 300);
+			if (Tries < UE_ARRAY_COUNT(Sides))
+			{
+				bPlaced = false;
+				Put(Goal + Sides[Tries], 300);
+			}
 			++Tries;
 		}
 		return bThere;
@@ -631,6 +647,42 @@ void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
 #endif
 	Wait(1);
 	Do([this] { Check(Tractor() != nullptr, TEXT("the tractor is lent")); });
+#if WITH_HOAMAT_UI
+	Do([this]
+	{
+		// the job on the maps and in the notebook, and picked there
+		UHoamatUiSubsystem* Ui = UHoamatUiSubsystem::Get(this);
+		FHoamatTaskView View;
+		const FHoamatUiTarget* Target = Ui && FindJob(View) ? Ui->GetTargets().FindByPredicate([](const FHoamatUiTarget& One) { return One.Id == Job; }) : nullptr;
+		Check(Target && Target->Places.Num() > 0 && Target->Places == View.Locations && !Target->Step.IsEmpty(),
+			FString::Printf(TEXT("the maps show where to go: %d places, \"%s\""), Target ? Target->Places.Num() : 0, Target ? *Target->Step.ToString() : TEXT("")));
+		const FHoamatUiTask* Row = Ui ? Ui->GetOpenTasks().FindByPredicate([](const FHoamatUiTask& One) { return One.Id == Job; }) : nullptr;
+		Check(Row && !Row->Title.IsEmpty() && !Row->Person.IsEmpty() && !Row->Place.IsEmpty() && Row->Euros > 0,
+			FString::Printf(TEXT("the notebook has it: %s, %s, %s, %.0f euro, %d of %d"), Row ? *Row->Title.ToString() : TEXT("-"), Row ? *Row->Person.ToString() : TEXT("-"), Row ? *Row->Place.ToString() : TEXT("-"), Row ? Row->Euros : 0, Row ? Row->Done : 0, Row ? Row->Needed : 0));
+		if (Ui)
+		{
+			Ui->OnTaskPicked.Broadcast(Job);
+		}
+	});
+	Wait(0.3f);
+	Do([this]
+	{
+		UHoamatUiSubsystem* Ui = UHoamatUiSubsystem::Get(this);
+		const FHoamatUiTask* Row = Ui ? Ui->GetOpenTasks().FindByPredicate([](const FHoamatUiTask& One) { return One.Id == Job; }) : nullptr;
+		Check(Row && Row->bTracked && !Ui->GetTargets().IsEmpty() && Ui->GetTargets().Last().Id == Job, TEXT("picked in the notebook, the display points to it"));
+	});
+	if (FApp::CanEverRender())
+	{
+		for (const TPair<const TCHAR*, EHoamatScreen>& One : { MakeTuple(TEXT("1_map"), EHoamatScreen::Map), MakeTuple(TEXT("1_notebook"), EHoamatScreen::Notebook) })
+		{
+			Do([this, Screen = One.Value] { UHoamatUiSubsystem::Get(this)->Open(Screen); });
+			Wait(1.5f);
+			Picture(One.Key);
+			Do([this] { UHoamatUiSubsystem::Get(this)->CloseAll(); });
+			Wait(0.5f);
+		}
+	}
+#endif
 	Picture(TEXT("1_start"));
 	// 40 crates, five at once
 	for (int32 i = 0; i < 8; ++i)
@@ -713,6 +765,17 @@ void UHoamatJobTest::Initialize(FSubsystemCollectionBase& Collection)
 		Key(TEXT("SpaceBar"), false);
 		Check(Tasks()->GetMoney() > Money, FString::Printf(TEXT("it is paid, %.2f euro"), (Tasks()->GetMoney() - Money) / 100.));
 	});
+#if WITH_HOAMAT_UI
+	Wait(0.3f);
+	Do([this]
+	{
+		UHoamatUiSubsystem* Ui = UHoamatUiSubsystem::Get(this);
+		const FHoamatUiTask* Row = Ui ? Ui->GetFinishedTasks().FindByPredicate([](const FHoamatUiTask& One) { return One.Id == Job; }) : nullptr;
+		Check(Row && !Row->Title.IsEmpty() && !Row->bFailed && Row->When > FDateTime(2000, 1, 2),
+			FString::Printf(TEXT("the notebook has it among the finished ones: %s, %s"), Row ? *Row->Title.ToString() : TEXT("-"), Row ? *Row->When.ToString() : TEXT("-")));
+		Check(Ui && !Ui->GetTargets().ContainsByPredicate([](const FHoamatUiTarget& One) { return One.Id == Job; }), TEXT("its place is gone from the maps"));
+	});
+#endif
 	Picture(TEXT("6_paid"));
 }
 
