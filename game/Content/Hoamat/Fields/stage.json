@@ -2,6 +2,20 @@
  "note": "Places for look-fields.ps1; metres, height above the ground",
  "scenes": [
   {
+   "name": "vine_village",
+   "eye": [
+    -3402.0,
+    18572.0,
+    3.4
+   ],
+   "look": [
+    -3480.0,
+    18740.0,
+    5
+   ],
+   "season": 2.5
+  },
+  {
    "name": "vine_lane",
    "eye": [
     -5399.88,
