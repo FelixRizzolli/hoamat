@@ -2,10 +2,13 @@
 
 // -HoamatFieldsBreakTest=<report file> drives a tractor through a vineyard of the real map, saves, changes what is broken,
 // loads, looks whether the rows are as in the saved game, and quits. Without the option nothing happens.
+// -HoamatFieldsAt=<x/z in metres> takes another vineyard, -HoamatFieldsKmh=<speed> the speed at which the tractor meets the rows.
 #if WITH_HOAMAT_FIELDS && WITH_HOAMAT_DESTRUCTION && WITH_HOAMAT_SAVE && !UE_BUILD_SHIPPING
 
 #include "Camera/CameraActor.h"
+#include "Components/PrimitiveComponent.h"
 #include "Containers/Ticker.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
@@ -30,12 +33,22 @@ namespace
 	/** Real seconds for one step */
 	constexpr double MostSeconds = 90;
 	/** Edge of a flat vineyard with open grass beside it, cm */
-	const FVector2D Vineyard(-361033, 1710387);
+	FVector2D Vineyard(-361033, 1710387);
+	/** The tractor starts so many metres before the first row */
+	constexpr int32 RunUp = 26;
 
 	class FFieldsBreakTest
 	{
 	public:
-		explicit FFieldsBreakTest(const FString& InFile) : File(InFile), Since(FPlatformTime::Seconds()) {}
+		explicit FFieldsBreakTest(const FString& InFile) : File(InFile), Since(FPlatformTime::Seconds())
+		{
+			FString Place, X, Z;
+			if (FParse::Value(FCommandLine::Get(), TEXT("HoamatFieldsAt="), Place) && Place.Split(TEXT("/"), &X, &Z))
+			{
+				Vineyard = FVector2D(FCString::Atod(*X), FCString::Atod(*Z)) * 100;
+			}
+			FParse::Value(FCommandLine::Get(), TEXT("HoamatFieldsKmh="), Kmh);
+		}
 
 		void MapLoaded(UWorld* In)
 		{
@@ -110,30 +123,55 @@ namespace
 			{
 				Check(List->Count() == 0, FString::Printf(TEXT("nothing is broken by standing there: %d"), List->Count()));
 				Start = Tractor->GetActorLocation();
+				UE_LOG(LogHoamatTogether, Display, TEXT("HOAMAT stands: %s; at %s; around it: %s"), *HowItStands(), *(Start / 100).ToCompactString(), *InTheWay(Start, FVector(330, 180, 150), Tractor->GetActorRotation(), Tractor.Get()));
+				Tractor->SetEngineOn(true);
 				Tractor->SetHandbrake(false);
-				Tractor->SetThrottle(1);
 				Go(3);
 			}
 			else if (Step == 3)
 			{
-				Fastest = FMath::Max(Fastest, Tractor->GetSpeedKmh());
+				const float Speed = Tractor->GetSpeedKmh(), Metres = float(FVector::Dist2D(Tractor->GetActorLocation(), Start) / 100);
+				Tractor->SetThrottle(FMath::Clamp((Kmh - Speed) / 3, 0.f, 1.f));
+				Fastest = FMath::Max(Fastest, Speed);
+				if (Metres < RunUp - 4)
+				{
+					AtRow = Speed;
+				}
 				if (World->GetTimeSeconds() > Told + 1)
 				{
 					Told = World->GetTimeSeconds();
 					UE_LOG(LogHoamatTogether, Display, TEXT("HOAMAT drives: %s"), *HowItStands());
 				}
-				if (FVector::Dist2D(Tractor->GetActorLocation(), Start) > 2200 || Waited(20))
+				Stands = Metres > 3 && FMath::Abs(Speed) < 1 ? Stands + World->GetDeltaSeconds() : 0;
+				if (Stands > 2)
+				{
+					Stands = 0;
+					Stuck += 1;
+					UE_LOG(LogHoamatTogether, Display, TEXT("HOAMAT stuck (%d): %s; solid around it: %s; things: %s"), Stuck, *HowItStands(),
+						*InTheWay(Tractor->GetActorLocation() + FVector(0, 0, 20), FVector(330, 180, 150), Tractor->GetActorRotation(), Tractor.Get()), *ThingsAhead(*Break));
+					// only to learn whether the pieces hold it, the run has failed already
+					if (Stuck == 1)
+					{
+						Break->Sweep();
+					}
+				}
+				if (Metres > RunUp + 9 || Waited(30))
 				{
 					UE_LOG(LogHoamatTogether, Display, TEXT("HOAMAT brakes: %s"), *HowItStands());
 					Tractor->SetThrottle(0);
+					Tractor->SetHandbrake(true);
 					Tractor->SetBrake(1);
 					Go(4);
 				}
 			}
+			else if (Step == 4 && Tractor->GetSpeedKmh() < 3 && !bPedalUp)
+			{
+				// the pedal of a standing vehicle means backwards
+				Tractor->SetBrake(0);
+				bPedalUp = true;
+			}
 			else if (Step == 4 && Waited(4) && FMath::Abs(Tractor->GetSpeedKmh()) < 1)
 			{
-				Tractor->SetBrake(0);
-				Tractor->SetHandbrake(true);
 				Go(5);
 			}
 			else if (Step == 5 && Waited(3) && (Save->IsSafe() || Waited(15)))
@@ -142,7 +180,9 @@ namespace
 				const float Went = float(FVector::Dist2D(Tractor->GetActorLocation(), Start) / 100);
 				Broken = Sections(*List);
 				const int32 Flat = Lying(*List);
-				Check(Went > 13, FString::Printf(TEXT("the tractor went %.1f m through the rows, up to %.0f km/h"), Went, Fastest));
+				Check(Stuck == 0, FString::Printf(TEXT("nothing holds the tractor: stuck %d times"), Stuck));
+				Check(Went > RunUp + 2 && Went < RunUp + 25, FString::Printf(TEXT("the tractor went %.1f m, the first row stood at %d m; up to %.0f km/h"), Went, RunUp, Fastest));
+				Check(FMath::Abs(AtRow - Kmh) < 4, FString::Printf(TEXT("it met the row at %.1f km/h, wanted %.0f"), AtRow, Kmh));
 				Check(Flat >= 2, FString::Printf(TEXT("%d sections are broken, %d damaged"), Flat, Broken.Num() - Flat));
 				Check(Break->GetStage(Break->GetCore().FindById(First)) == 2, TEXT("the first row is broken in the destruction"));
 				Same(*Fields, *Break, *List, TEXT("after driving"));
@@ -210,9 +250,9 @@ namespace
 		FVector Start = FVector::ZeroVector, Before = FVector::ZeroVector, Way = FVector::ForwardVector;
 		double Since, Began = 0, Told = 0;
 		int64 First = 0, OtherId = 0;
-		float Fastest = 0;
-		int32 Failed = 0, Maps = 0, Step = 0, Other = INDEX_NONE;
-		bool bDone = false;
+		float Fastest = 0, Kmh = 15, AtRow = 0, Stands = 0;
+		int32 Stuck = 0, Failed = 0, Maps = 0, Step = 0, Other = INDEX_NONE;
+		bool bDone = false, bPedalUp = false;
 
 		UHoamatTogetherSubsystem* Hub() const { return UHoamatTogetherSubsystem::Get(World.Get()); }
 
@@ -223,38 +263,91 @@ namespace
 			return Kind.StartsWith(TEXT("field_vine_")) && Kind != TEXT("field_vine_end");
 		}
 
-		/** The outermost row somewhere: 15 m of free, nearly flat ground in front of it and more rows behind */
+		/** The outermost row next to the place: free ground without steps in front of it and more rows behind */
 		bool FindRow(UHoamatDestructionSubsystem& Break)
 		{
 			const FBreakCore& Core = Break.GetCore();
+			const auto Away = [&Core](int32 i) { return FVector2D::Distance(FVector2D(Core.Get(i).At) * 100, Vineyard); };
+			TArray<int32> Rows;
 			for (int32 i = 0; i < Core.NumSlots(); ++i)
 			{
-				if (!IsRow(Break, i) || Core.Get(i).Prev == INDEX_NONE || Core.Get(i).Next == INDEX_NONE || FVector2D::Distance(FVector2D(Core.Get(i).At) * 100, Vineyard) > 7000)
+				if (IsRow(Break, i) && Core.Get(i).Prev != INDEX_NONE && Core.Get(i).Next != INDEX_NONE && Away(i) < 7000)
 				{
-					continue;
+					Rows.Add(i);
 				}
+			}
+			Rows.Sort([&Away](int32 A, int32 B) { return Away(A) < Away(B); });
+			for (const int32 i : Rows)
+			{
 				const FBreakThing Thing = Core.Get(i);
 				for (const float Turn : { 90.f, -90.f })
 				{
 					const FVector To = FRotator(0, Thing.Yaw + Turn, 0).Vector(), Foot = Thing.At * 100;
 					bool bFree = true;
 					FVector Ground;
-					for (int32 Metre = 4; Metre <= 15 && bFree; ++Metre)
+					double Last = Foot.Z;
+					for (int32 Metre = 4; Metre <= RunUp + 4 && bFree; ++Metre)
 					{
 						const FVector At = Foot - To * (Metre * 100);
-						bFree = Hub()->FindGround(FVector2D(At), Ground) && FMath::Abs(Ground.Z - Foot.Z) < 8 * Metre + 20 && Break.FindThing(Ground, 150) == INDEX_NONE;
+						bFree = Hub()->FindGround(FVector2D(At), Ground) && FMath::Abs(Ground.Z - Last) < (Metre == 4 ? 110 : 30) && Break.FindThing(Ground, 150) == INDEX_NONE;
+						Last = Ground.Z;
+						// walls, rock and trees are not in the destruction
+						const FString Solid = bFree ? InTheWay(Ground + FVector(0, 0, 140), FVector(120, 160, 90), To.Rotation()) : FString();
+						if (!Solid.IsEmpty())
+						{
+							UE_LOG(LogHoamatTogether, Display, TEXT("HOAMAT not free %d m before %s: %s"), Metre, *Thing.At.ToCompactString(), *Solid);
+							bFree = false;
+						}
 					}
 					if (bFree && IsRow(Break, Break.FindThing(Foot + To * 220, 150)))
 					{
 						First = Thing.Id;
 						Way = To;
-						Before = Foot - To * 1100;
+						Before = Foot - To * (RunUp * 100);
 						UE_LOG(LogHoamatTogether, Display, TEXT("HOAMAT row at %s, kind %s"), *Thing.At.ToCompactString(), *Core.KindOf(i).Id.ToString());
 						return true;
 					}
 				}
 			}
 			return false;
+		}
+
+		/** Everything solid in the box, by name */
+		FString InTheWay(const FVector& Middle, const FVector& Half, const FRotator& Turn, const AActor* Not = nullptr) const
+		{
+			TArray<FOverlapResult> Hits;
+			FCollisionObjectQueryParams Kinds(ECC_WorldStatic);
+			Kinds.AddObjectTypesToQuery(ECC_WorldDynamic);
+			Kinds.AddObjectTypesToQuery(ECC_PhysicsBody);
+			Kinds.AddObjectTypesToQuery(ECC_Vehicle);
+			Kinds.AddObjectTypesToQuery(ECC_Pawn);
+			World->OverlapMultiByObjectType(Hits, Middle, Turn.Quaternion(), Kinds, FCollisionShape::MakeBox(Half), FCollisionQueryParams(NAME_None, false, Not));
+			TArray<FString> Names;
+			for (const FOverlapResult& Hit : Hits)
+			{
+				const UPrimitiveComponent* One = Hit.GetComponent();
+				if (One && One->GetCollisionResponseToChannel(ECC_Vehicle) == ECR_Block)
+				{
+					Names.AddUnique(GetNameSafe(One->GetOwner()) + TEXT(".") + One->GetName());
+				}
+			}
+			return FString::Join(Names, TEXT(", "));
+		}
+
+		/** Breakable things within 5 m: kind, stage, metres ahead and to the side */
+		FString ThingsAhead(UHoamatDestructionSubsystem& Break) const
+		{
+			const FBreakCore& Core = Break.GetCore();
+			TArray<FString> Out;
+			for (int32 i = 0; i < Core.NumSlots(); ++i)
+			{
+				const FVector Off = Core.IsLive(i) ? Core.Get(i).At * 100 - Tractor->GetActorLocation() : FVector(100000, 0, 0);
+				if (Off.Size2D() < 500)
+				{
+					Out.Add(FString::Printf(TEXT("%s stage %d %.1f/%.1f"), *Core.KindOf(i).Id.ToString(), Core.Get(i).Stage, (Off | Way) / 100, (Off | FVector(-Way.Y, Way.X, 0)) / 100));
+				}
+			}
+			return FString::Join(Out, TEXT(", "));
 		}
 
 		bool PutTractor(APlayerController& Player)

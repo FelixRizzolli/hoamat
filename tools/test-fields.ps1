@@ -4,6 +4,8 @@
 #   tools\test-fields.ps1 [-Only Stream|Break|Season]
 param([string]$Engine = '', [string]$Only = '', [string]$Root = '')
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\jobs\queue.ps1"
+Join-Queue 'test' $PSCommandPath $PSBoundParameters
 if (-not $Root) { $Root = Split-Path $PSScriptRoot }
 if (-not $Engine) {
     $Engine = (Get-ItemProperty 'HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds' -ErrorAction SilentlyContinue).'5.9'

@@ -1,7 +1,9 @@
 # Goes to the places of Content/Hoamat/Fields/stage.json in the real map, takes pictures and measures. Pictures: build\fields\look
-#   tools\look-fields.ps1 [-Scenes vine_lane,apple_lane,slope_montan] [-NaniteFoliage]     full crowns, if the project has it off
-param([string]$Engine = '', [int]$Seconds = 540, [string[]]$Scenes = @(), [switch]$NaniteFoliage)
+#   tools\look-fields.ps1 [-Scenes vine_lane,apple_lane,slope_montan] [-NaniteFoliage] [-Into look2]     full crowns, if the project has it off; another folder
+param([string]$Engine = '', [int]$Seconds = 540, [string]$Scenes = '', [switch]$NaniteFoliage, [string]$Into = 'look')
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\jobs\queue.ps1"
+Join-Queue 'render' $PSCommandPath $PSBoundParameters
 $root = Split-Path $PSScriptRoot
 if (-not $Engine) {
     $Engine = (Get-ItemProperty 'HKCU:\SOFTWARE\Epic Games\Unreal Engine\Builds' -ErrorAction SilentlyContinue).'5.9'
@@ -10,11 +12,11 @@ if (-not $Engine) {
 }
 $out = "$root\build\fields"
 New-Item -ItemType Directory -Force $out | Out-Null
-$look = "$out\look"
+$look = "$out\$Into"
 New-Item -ItemType Directory -Force $look | Out-Null
-$log = "$out\look.log"
+$log = "$out\$Into.log"
 $more = @()
-if ($Scenes) { $more += "-HoamatFieldsScenes=`"$($Scenes -join ',')`"" }
+if ($Scenes) { $more += "-HoamatFieldsScenes=`"$Scenes`"" }
 if ($NaniteFoliage) { $more += '-ini:Engine:[/Script/Engine.RendererSettings]:r.Nanite.Foliage=True' }
 $run = Start-Process "$Engine\Engine\Binaries\Win64\UnrealEditor.exe" -PassThru -ArgumentList (@("`"$root\game\Hoamat.uproject`"", '/Game/Hoamat/Maps/L_AuerMontan?game=/Script/Engine.GameModeBase', '-game',
     "-HoamatFieldsStage=`"$($look -replace '\\', '/')`"", '-RenderOffscreen', '-ResX=1600', '-ResY=900', '-unattended', '-nosplash', '-nosound', '-multiprocess', "-abslog=`"$log`"") + $more)
