@@ -64,7 +64,11 @@ def make_braids(data, folder, person):
             raise RuntimeError(f'cannot import {file}')
         groom.set_editor_property('hair_groups_materials', model.get_editor_property('hair_groups_materials'))
         # fewer hairs are drawn when the head is small on screen; our grooms have no levels of detail of their own
-        groom.set_editor_property('lod_mode', unreal.GroomLODMode.AUTO)
+        try:
+            groom.set_editor_property('lod_mode', unreal.GroomLODMode.AUTO)
+        except Exception as error:
+            # only a saving: the hair must still be built if the engine names this differently
+            unreal.log_warning(f'CHARACTER no automatic level of detail for {file.stem}: {error}')
         unreal.EditorAssetLibrary.save_loaded_asset(groom)
 
 
