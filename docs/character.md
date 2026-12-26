@@ -44,6 +44,9 @@ come from `tools\make-face-thumbs.ps1`, after a bake.
 
 ## The two sides
 
+All sliders come from one table in `tools/make_character_shapes.py`. It writes `shape.json` and the catalog pages
+`body.json` and `face.json`, so change them there.
+
 Sliders with `"sides": true` (in `shape.json` and in the catalog) are baked as two morph targets per end,
 `<end>_l` and `<end>_r`, with a soft middle of 3 cm, and the joint offsets are shared out the same way. Both
 at the same weight give the whole, so memory is almost the same. The look keeps a right side that differs
