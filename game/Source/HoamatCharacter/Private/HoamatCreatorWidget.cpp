@@ -193,7 +193,7 @@ void SHoamatCreatorWidget::Construct(const FArguments& Args, TSharedRef<FHoamatC
 					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 					[
 						SNew(STextBlock).Font(HoamatTheme::Spaced(28, "Bold", 200)).ColorAndOpacity(HoamatTheme::Accent())
-						.Text_Lambda([this] { return FText::FromString(Model->T(TEXT("before")).ToUpper()); })
+						.Text_Lambda([this] { return FText::FromString(Model->T(TEXT("before"))).ToUpper(); })
 					]
 					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, 4, 0, 0)
 					[
@@ -463,7 +463,7 @@ void SHoamatCreatorWidget::BuildHeader()
 	HeaderBox->ClearChildren();
 	HeaderBox->AddSlot().AutoHeight().Padding(0, 0, 0, 2)
 	[
-		SNew(STextBlock).Text(FText::FromString(Model->T(TEXT("title")).ToUpper()))
+		SNew(STextBlock).Text(FText::FromString(Model->T(TEXT("title"))).ToUpper())
 		.Font(HoamatTheme::Spaced(13, "Bold", 260)).ColorAndOpacity(HoamatTheme::Accent())
 	];
 	HeaderBox->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(0, 0, 0, 10)
@@ -533,7 +533,7 @@ void SHoamatCreatorWidget::BuildContent()
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight()
 			[
-				SNew(STextBlock).Text(FText::FromString(Model->Label(TEXT("groups"), Group).ToUpper()))
+				SNew(STextBlock).Text(FText::FromString(Model->Label(TEXT("groups"), Group)).ToUpper())
 				.Font(HoamatTheme::Spaced(13)).ColorAndOpacity(HoamatTheme::Accent())
 			]
 			+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)
