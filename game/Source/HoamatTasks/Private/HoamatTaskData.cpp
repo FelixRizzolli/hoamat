@@ -206,8 +206,15 @@ bool FTaskData::AddFile(const FString& FileName, const FString& Json)
 		Place.Kind = Name(From, TEXT("kind"));
 		Place.Town = Name(From, TEXT("town"));
 		Place.Name = Text(From, TEXT("name"));
-		Place.At = Point(Array(From, TEXT("pos")));
+		Place.At = Place.Middle = Point(Array(From, TEXT("pos")));
 		Place.Radius = Number(From, TEXT("radius"), 15);
+		// the middle of a house is no place for goods or goats; the way of the people ends at its door
+		if (const TArray<TSharedPtr<FJsonValue>>& Way = Array(From, TEXT("path")); Way.Num() > 0 && !Name(From, TEXT("building")).IsNone())
+		{
+			const FVector2D Door = Point(Way.Last()->AsArray());
+			Place.Out = (Door - Place.At).GetSafeNormal();
+			Place.At = Door;
+		}
 		Places.Add(Place.Id, Place);
 	}
 	for (const TSharedPtr<FJsonValue>& Entry : Array(*Root, TEXT("hooks")))
@@ -252,6 +259,7 @@ bool FTaskData::AddFile(const FString& FileName, const FString& Json)
 				Problems.Add(FileName + TEXT(": unknown goal of ") + Kind.Id.ToString());
 			}
 			Kind.Text = Text(From, TEXT("text"));
+			Kind.VehicleText = Text(From, TEXT("text_vehicle"));
 			Kind.Verb = Name(From, TEXT("verb"));
 			Kind.Seconds = Number(From, TEXT("seconds"), 2);
 			Kind.Spread = Number(From, TEXT("spread"));

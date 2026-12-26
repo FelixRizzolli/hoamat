@@ -12,6 +12,9 @@ namespace
 
 	constexpr float HookSeconds = 1;
 
+	/** Slower than this the player stands, m/s */
+	constexpr float StandSpeed = 1;
+
 	/** So many happenings are kept */
 	constexpr int32 MostHappenings = 64;
 
@@ -454,6 +457,8 @@ void FTaskRunner::Begin(FTaskRun& Run, const FTaskStep& Step, FTaskStepRun& On)
 	FDice Dice(Run.Seed + Run.Index * 31 + (Run.bSecond ? 1000 : 0));
 	const FTaskThing& Thing = Data->Thing(Step.What);
 	const FVector2D At = PlaceAt(Step.At);
+	const FTaskPlace* Place = Data->Place(Step.At);
+	const FVector2D Out = Place ? Place->Out : FVector2D::ZeroVector;
 	const ETaskGoal Goal = Step.Kind->Goal;
 
 	const auto Around = [&](int32 Many)
@@ -462,11 +467,15 @@ void FTaskRunner::Begin(FTaskRun& Run, const FTaskStep& Step, FTaskStepRun& On)
 		{
 			const float Angle = 2 * UE_PI * (float(i) + 0.6f * Dice.Part()) / float(FMath::Max(1, Many));
 			const float Far = Step.Kind->Spread * (0.4f + 0.6f * Dice.Part());
-			On.Spots.Add(At + FVector2D(FMath::Cos(Angle), FMath::Sin(Angle)) * Far);
+			FVector2D Off = FVector2D(FMath::Cos(Angle), FMath::Sin(Angle)) * Far;
+			// before the house, never inside or behind it
+			Off += Out * FMath::Max(0., -2 * (Off | Out));
+			On.Spots.Add(At + Off);
 		}
 	};
 	if (Step.bHomes)
 	{
+		const auto Middle = [this](FName Home) { return Data->Place(Home)->Middle; };
 		// one home by chance, then always the nearest one, as a round
 		TArray<FName> Homes = Data->Homes(Step.HomesTown);
 		FVector2D Last = FVector2D::ZeroVector;
@@ -477,14 +486,14 @@ void FTaskRunner::Begin(FTaskRun& Run, const FTaskStep& Step, FTaskStepRun& On)
 			{
 				for (int32 h = 0; h < Homes.Num(); ++h)
 				{
-					if (FVector2D::Distance(PlaceAt(Homes[h]), Last) < FVector2D::Distance(PlaceAt(Homes[Best]), Last))
+					if (FVector2D::Distance(Middle(Homes[h]), Last) < FVector2D::Distance(Middle(Homes[Best]), Last))
 					{
 						Best = h;
 					}
 				}
 			}
-			Last = PlaceAt(Homes[Best]);
-			On.Spots.Add(Last);
+			Last = Middle(Homes[Best]);
+			On.Spots.Add(PlaceAt(Homes[Best]));
 			Homes.RemoveAt(Best);
 		}
 		On.Needed = On.Spots.Num();
@@ -634,7 +643,9 @@ FTaskRunner::EResult FTaskRunner::Advance(FTaskRun& Run, const FTaskStep& Step, 
 	case ETaskGoal::Carry:
 		if (!Thing.Vehicle.IsNone() && !Step.bHomes)
 		{
-			return bNear && World->Vehicle() == Thing.Vehicle ? EResult::Done : EResult::Goes;
+			// who only drives past has not delivered it
+			On.Held = bNear && World->Vehicle() == Thing.Vehicle && PlayerSpeed < StandSpeed ? On.Held + Seconds : 0;
+			return On.Held >= Step.Kind->Seconds && On.Held > 0 ? EResult::Done : EResult::Goes;
 		}
 		return On.Done >= On.Needed ? EResult::Done : EResult::Goes;
 
@@ -871,6 +882,9 @@ bool FTaskRunner::Wrong(FTaskRun& Run, FName Reason)
 
 void FTaskRunner::Tick(float Seconds)
 {
+	const FVector2D Player = World->Player();
+	PlayerSpeed = Seconds > 0 ? float(FVector2D::Distance(Player, LastPlayer)) / Seconds : PlayerSpeed;
+	LastPlayer = Player;
 	UntilHooks -= Seconds;
 	if (UntilHooks <= 0)
 	{
@@ -1114,7 +1128,9 @@ TArray<FTaskShown> FTaskRunner::Show(FName Language) const
 		}
 		const FTaskStep& Step = *CurrentStep(Run);
 		const ETaskGoal Goal = Step.Kind->Goal;
-		One.Step = Fill(Step.Text.IsEmpty() ? Step.Kind->Text : Step.Text, Step, Language)
+		const bool bVehicle = Goal == ETaskGoal::Carry && !Step.bHomes && !Data->Thing(Step.What).Vehicle.IsNone();
+		const FTaskText& Usual = bVehicle && !Step.Kind->VehicleText.IsEmpty() ? Step.Kind->VehicleText : Step.Kind->Text;
+		One.Step = Fill(Step.Text.IsEmpty() ? Usual : Step.Text, Step, Language)
 			.Replace(TEXT("{person}"), *(TEXT("{person:") + Step.Person.ToString() + TEXT("}")));
 		One.Side = Run.bSideOpen ? Fill(Run.Def->SideText, Run.Def->Side, Language) : FString();
 		One.Done = Run.Main.Done;

@@ -220,6 +220,9 @@ private:
 	TArray<FTaskHappening> Happenings;
 	FName Tracked;
 	float UntilHooks = 0;
+	/** The player in the last tick, and how fast he goes, m/s */
+	FVector2D LastPlayer = FVector2D::ZeroVector;
+	float PlayerSpeed = 0;
 
 	enum class EResult : uint8 { Goes, Done, Failed };
 
