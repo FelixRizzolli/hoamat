@@ -3,7 +3,7 @@
 // -HoamatFieldsBreakTest=<report file> drives a tractor through a vineyard of the real map, saves, changes what is broken,
 // loads, looks whether the rows are as in the saved game, and quits. Without the option nothing happens.
 // -HoamatFieldsAt=<x/z in metres> takes another vineyard, -HoamatFieldsKmh=<speed> the speed at which the tractor meets the rows.
-#if WITH_HOAMAT_FIELDS && WITH_HOAMAT_DESTRUCTION && WITH_HOAMAT_SAVE && !UE_BUILD_SHIPPING
+#if WITH_HOAMAT_FIELDS && WITH_HOAMAT_DESTRUCTION && WITH_HOAMAT_SAVE && WITH_HOAMAT_SKY && !UE_BUILD_SHIPPING
 
 #include "Camera/CameraActor.h"
 #include "Components/PrimitiveComponent.h"
@@ -17,6 +17,7 @@
 #include "HoamatDestructionSubsystem.h"
 #include "HoamatFieldsSubsystem.h"
 #include "HoamatSaveSubsystem.h"
+#include "HoamatSkySubsystem.h"
 #include "HoamatTogetherSubsystem.h"
 #include "HoamatVehicle.h"
 #include "HoamatVehicleData.h"
@@ -104,6 +105,11 @@ namespace
 					Finish();
 					return false;
 				}
+				if (const UHoamatSkySubsystem* Sky = World->GetSubsystem<UHoamatSkySubsystem>())
+				{
+					const double Wind = Sky->GetMeanWind(Ground).Size2D() / 100;
+					Check(Wind >= 0 && Wind < 15, FString::Printf(TEXT("the plants get a wind of %.1f m/s"), Wind));
+				}
 				ACameraActor* Camera = World->SpawnActor<ACameraActor>(Ground + FVector(0, 0, 1000), FRotator::ZeroRotator);
 				Player->SetViewTarget(Camera);
 				Go(1);
@@ -141,6 +147,11 @@ namespace
 				{
 					Told = World->GetTimeSeconds();
 					UE_LOG(LogHoamatTogether, Display, TEXT("HOAMAT drives: %s"), *HowItStands());
+				}
+				if (Metres > RunUp - 4 && Frames < 150)
+				{
+					Frames += 1;
+					UE_LOG(LogHoamatTogether, Display, TEXT("HOAMAT frame %d: %s"), Frames, *Closely(*Break));
 				}
 				Stands = Metres > 3 && FMath::Abs(Speed) < 1 ? Stands + World->GetDeltaSeconds() : 0;
 				if (Stands > 2)
@@ -199,7 +210,12 @@ namespace
 			{
 				FHoamatSlotInfo Info;
 				Check(Save->FindSlot(Slot, Info), TEXT("the game is saved"));
-				// the opposite: what lies stands again, another one falls
+				// the opposite: what lies stands again, another one falls. The tractor would break it again where it stands.
+				FVector Aside;
+				if (Hub()->FindGround(FVector2D(Before), Aside))
+				{
+					Tractor->PlaceOnGround(Aside, Way.Rotation());
+				}
 				for (const TPair<int64, uint8>& One : Broken)
 				{
 					List->Repair(One.Key);
@@ -251,7 +267,7 @@ namespace
 		double Since, Began = 0, Told = 0;
 		int64 First = 0, OtherId = 0;
 		float Fastest = 0, Kmh = 15, AtRow = 0, Stands = 0;
-		int32 Stuck = 0, Failed = 0, Maps = 0, Step = 0, Other = INDEX_NONE;
+		int32 Frames = 0, Stuck = 0, Failed = 0, Maps = 0, Step = 0, Other = INDEX_NONE;
 		bool bDone = false, bPedalUp = false;
 
 		UHoamatTogetherSubsystem* Hub() const { return UHoamatTogetherSubsystem::Get(World.Get()); }
@@ -332,6 +348,29 @@ namespace
 				}
 			}
 			return FString::Join(Names, TEXT(", "));
+		}
+
+		/** The vehicle as the destruction sees it, and each standing thing it could touch; the last number changes when that thing holds */
+		FString Closely(UHoamatDestructionSubsystem& Break) const
+		{
+			const FBreakCore& Core = Break.GetCore();
+			const UPrimitiveComponent* Body = Cast<UPrimitiveComponent>(Tractor->GetRootComponent());
+			const FBox Box = Body ? Body->CalcLocalBounds().GetBox() : FBox(ForceInit);
+			const FVector Middle = Tractor->GetActorTransform().TransformPosition(Box.GetCenter());
+			const FHoamatVehicleTelemetry& Now = Tractor->GetTelemetry();
+			FString Out = FString::Printf(TEXT("%.1f km/h, throttle %.2f, gear %d, engine %d, %.0f kg, half %s, middle %.2f m up, feels %.1f km/h |"), Tractor->GetSpeedKmh(), Now.Throttle, Now.Gear, Now.bRunning ? 1 : 0, Body ? Body->GetMass() : 0.f,
+				*(Box.GetExtent() / 100).ToCompactString(), (Middle.Z - Start.Z) / 100, Body ? Body->GetPhysicsLinearVelocity().Size2D() * 0.036 : 0);
+			for (int32 i = 0; i < Core.NumSlots(); ++i)
+			{
+				if (Core.IsLive(i) && Core.Get(i).Stage < 2 && FVector::Dist2D(Core.Get(i).At * 100, Middle) < 450)
+				{
+					const FBreakThing& One = Core.Get(i);
+					const FVector Off = One.At * 100 - Middle;
+					Out += FString::Printf(TEXT(" #%d %s stage %d wear %.2f ahead %.2f side %.2f up %.2f turned %.0f knock %.2f;"), i, *Core.KindOf(i).Id.ToString().Replace(TEXT("field_vine_"), TEXT("")), One.Stage, One.Wear, (Off | Way) / 100,
+						(Off | FVector(-Way.Y, Way.X, 0)) / 100, Off.Z / 100, One.Yaw - Way.Rotation().Yaw, One.NextKnock);
+				}
+			}
+			return Out;
 		}
 
 		/** Breakable things within 5 m: kind, stage, metres ahead and to the side */
