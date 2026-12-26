@@ -357,7 +357,8 @@ def parent_material(name, clear_coat, grain=False, needle=False, digital=False):
     dust = code(m, 'float A = sin(P.x * 0.19 + 2.1 * sin(P.z * 0.11 + P.y * 0.07)) * sin(P.z * 0.23 + 1.7 * sin(P.x * 0.13)) * sin(P.y * 0.29 + 1.3);'
                    'float B = sin(P.x * 0.83 + 1.9 * sin(P.y * 0.61)) * sin(P.z * 0.97 + 1.4 * sin(P.x * 0.57));'
                    'float3 Q = floor(P * 2.5); float C = frac(sin(dot(Q, float3(12.9898, 78.233, 37.719))) * 43758.5453);'
-                   'return Dirt * saturate(0.62 + 0.14 * A + 0.16 * B + 0.4 * (C - 0.5));', ONE, -700, 1150, P=dents.place, Dirt=parameter(m, scalar, 'Dirt', 0., 1250))
+                   'return saturate(Dirt * (0.4 + 1.1 * saturate(Up.z)) * saturate(0.62 + 0.14 * A + 0.16 * B + 0.4 * (C - 0.5)));', ONE, -700, 1150, P=dents.place, Dirt=parameter(m, scalar, 'Dirt', 0., 1250),
+                Up=node(m, unreal.MaterialExpressionVertexNormalWS, -900, 1350))    # it settles on what faces up
     base = code(m, 'float3 C = lerp(Colour.rgb, float3(0.16, 0.155, 0.15), Scratch * 0.8); C *= 1 - 0.25 * Hurt; C = lerp(C, float3(0.105, 0.088, 0.066), Dust);'
                    'return lerp(C, lerp(float3(0.012, 0.011, 0.01), float3(0.09, 0.045, 0.025), Noise * Noise), Burnt);', THREE, -250, 0,
                 Colour=colour, Scratch=scratch, Hurt=hurt, Burnt=burnt, Noise=noise, Dust=dust)
@@ -734,6 +735,17 @@ def write_numbers(data, key, v):
     put(data, dict(values, DisplayName=unreal.Text(v['name']), Key=key))
 
 
+def dust(key, v):
+    """How dusty the slots of this vehicle are, 0 to 1. Only for slots with an own material, after the model has made its own."""
+    for slot, amount in v.get('dirt', {}).items():
+        own = assets.load_asset(f'{MATERIALS}/MI_{key}{slot}')
+        if not own:
+            raise RuntimeError(f'{key}: dust on {slot}, but this slot has no material of its own')
+        edit.set_material_instance_scalar_parameter_value(own, 'Dirt', amount)
+        edit.update_material_instance(own)
+        assets.save_loaded_asset(own, False)
+
+
 def vehicle(key, v, source, materials):
     folder = f'{ROOT}/{key}'
     light_kind.tint = bulb(v.get('headlamps', {}).get('kelvin', 4300))
@@ -758,14 +770,11 @@ def vehicle(key, v, source, materials):
         now = assets.load_asset(name).get_editor_property('parent') if not source and assets.does_asset_exist(name) else None
         parent = now if now and now.get_name() in ('M_VehicleGrain', 'M_VehicleNeedle', 'M_VehicleDisplay') else assets.load_asset(MATERIALS + '/M_Vehicle')        # keep the normal map
         materials[slot] = instance(f'MI_{key}{slot}', parent, *values, own=v.get('lamps'))
-    # how dusty a slot with an own colour is, 0 to 1
-    for slot, amount in v.get('dirt', {}).items():
-        edit.set_material_instance_scalar_parameter_value(materials[slot], 'Dirt', amount)
-        edit.update_material_instance(materials[slot])
-        assets.save_loaded_asset(materials[slot], False)
     # the same for see-through slots: colour, roughness, opacity, how much it mirrors (0.5 = plain glass)
     for slot, values in {'Lens': CLEAR['Lens'], **v.get('clear', {})}.items():
         materials[slot] = clear_instance(f'MI_{key}{slot}', assets.load_asset(MATERIALS + '/M_VehicleGlass'), *values, own=v.get('lamps'))
+    if not source:
+        dust(key, v)
     if source:
         # meshes of the other kind from an earlier import are not used any more
         stale = folder + ('/Generated' if v.get('model') else '/Model')
@@ -775,6 +784,7 @@ def vehicle(key, v, source, materials):
             meshes, pivots = external_meshes(key, v, folder, materials)
         else:
             meshes, pivots = generated_meshes(key, v, source, folder, materials)
+        dust(key, v)
         fixed, own = vehicle_spec.sort_parts(v, meshes)
         described = vehicle_spec.described_parts(v, REPOSITORY)
         parts = []
