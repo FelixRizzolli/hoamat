@@ -43,6 +43,7 @@ private:
 	FVector Followed = FVector::ZeroVector;
 	float FollowedYaw = 0;
 	float Steered = 0;
+	int32 Animal = INDEX_NONE;
 	TWeakObjectPtr<ACameraActor> Camera;
 	TArray<FString> Times;
 
@@ -52,6 +53,7 @@ private:
 	bool PlaceCar();
 	void Drive(float DeltaSeconds);
 	void Aim(float Part, float DeltaSeconds, bool bCut);
+	FVector FindAnimal(FName Species, const TArray<FVector>& Eyes);
 	void HidePeople() const;
 	AHoamatVehicle* Car() const;
 	bool Ground(const FVector& Metres, FVector& To) const;

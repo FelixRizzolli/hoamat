@@ -22,6 +22,9 @@
 #include "Serialization/JsonSerializer.h"
 #include "TogetherLink.h"
 #include "UnrealClient.h"
+#if WITH_HOAMAT_ANIMALS
+#include "HoamatAnimalsSubsystem.h"
+#endif
 #if WITH_HOAMAT_FIELDS
 #include "HoamatFieldsSubsystem.h"
 #endif
@@ -162,6 +165,7 @@ void UHoamatFilm::Next()
 	Shot = Shots[Index]->AsObject();
 	Frame = 0;
 	Steered = 0;
+	Animal = INDEX_NONE;
 	Times.Reset();
 	Go(EPhase::Ground);
 }
@@ -173,7 +177,7 @@ bool UHoamatFilm::PlaceCar()
 	UWorld* World = GetGameInstance()->GetWorld();
 	const TArray<TSharedPtr<FJsonValue>>* At = nullptr;
 	const bool bSeen = Shot->TryGetArrayField(TEXT("car"), At) && At->Num() >= 2;
-	const TArray<FVector> Eyes = Points(TEXT("eyes"));
+	const TArray<FVector> Eyes = Points(Shot->HasField(TEXT("near")) ? TEXT("near") : TEXT("eyes"));
 	const FVector2D Place = (bSeen ? FVector2D((*At)[0]->AsNumber(), (*At)[1]->AsNumber()) : Eyes.Num() ? FVector2D(Eyes[0]) : FVector2D::ZeroVector) * 100;
 	FString Vehicle;
 	Shot->TryGetStringField(TEXT("vehicle"), Vehicle);
@@ -315,6 +319,20 @@ void UHoamatFilm::Aim(float Part, float DeltaSeconds, bool bCut)
 		Eye = From.TransformPosition(Along(Eyes, Part) * 100);
 		Look = From.TransformPosition(Along(Looks, Part) * 100);
 	}
+	else if (FString Species; Shot->TryGetStringField(TEXT("animal"), Species))
+	{
+		// metres east, south and above the ground, as seen from the animal
+		const FVector Beast = FindAnimal(FName(*Species), Eyes);
+		for (FVector& Point : Eyes)
+		{
+			FVector To;
+			const FVector At = Beast / 100 + FVector(Point.X, Point.Y, 0);
+			Ground(FVector(At.X, At.Y, Point.Z), To);
+			Point = To;
+		}
+		Eye = Along(Eyes, Part);
+		Look = Beast + Along(Looks, Part) * 100;
+	}
 	else
 	{
 		for (TArray<FVector>* List : { &Eyes, &Looks })
@@ -371,6 +389,53 @@ void UHoamatFilm::Aim(float Part, float DeltaSeconds, bool bCut)
 	Player->SetViewTarget(Own);
 }
 
+/** Stays with one animal near "near" that nothing hides */
+FVector UHoamatFilm::FindAnimal(FName Species, const TArray<FVector>& Eyes)
+{
+	FVector Place = FVector::ZeroVector;
+#if WITH_HOAMAT_ANIMALS
+	UWorld* World = GetGameInstance()->GetWorld();
+	const TArray<FVector> Near = Points(TEXT("near"));
+	Ground(Near.Num() ? FVector(Near[0].X, Near[0].Y, 0) : FVector::ZeroVector, Place);
+	const UHoamatAnimalsSubsystem* Animals = UHoamatAnimalsSubsystem::Get(World);
+	const TArray<FHoamatAnimalInfo> All = Animals ? Animals->FindNear(Place, 20000, Species) : TArray<FHoamatAnimalInfo>();
+	const FHoamatAnimalInfo* Kept = All.FindByPredicate([this](const FHoamatAnimalInfo& One) { return One.Animal == Animal; });
+	// while it settles there may still come a better one
+	if (!Kept || Phase == EPhase::Settle)
+	{
+		Kept = nullptr;
+		for (const FHoamatAnimalInfo& One : All)
+		{
+			bool bFree = true;
+			for (const FVector& Point : Eyes)
+			{
+				FVector Eye;
+				FHitResult Hit;
+				const FVector At = One.Location / 100 + FVector(Point.X, Point.Y, 0);
+				bFree = bFree && Ground(FVector(At.X, At.Y, Point.Z), Eye)
+					&& !World->LineTraceSingleByObjectType(Hit, Eye, One.Location + FVector(0, 0, 80), FCollisionObjectQueryParams(ECC_WorldStatic));
+			}
+			if (bFree)
+			{
+				Kept = &One;
+				break;
+			}
+		}
+		Kept = !Kept && All.Num() ? &All[0] : Kept;
+	}
+	if (Kept)
+	{
+		if (Animal != Kept->Animal)
+		{
+			UE_LOG(LogHoamatTogether, Display, TEXT("FILM watches %s %d of %d"), *Species.ToString(), Kept->Animal, All.Num());
+		}
+		Animal = Kept->Animal;
+		return Kept->Location;
+	}
+#endif
+	return Place;
+}
+
 void UHoamatFilm::HidePeople() const
 {
 #if WITH_HOAMAT_TRAFFIC
@@ -420,7 +485,8 @@ void UHoamatFilm::Tick(float DeltaSeconds)
 		// with a follow camera the points belong to the car
 		const TArray<TSharedPtr<FJsonValue>>* At = nullptr;
 		const bool bCar = Shot->TryGetArrayField(TEXT("car"), At) && At->Num() >= 2;
-		const FVector First = Points(TEXT("eyes"))[0];
+		const TArray<FVector> Eyes = Points(Shot->HasField(TEXT("near")) ? TEXT("near") : TEXT("eyes"));
+		const FVector First = Eyes.Num() ? Eyes[0] : FVector::ZeroVector;
 		const FVector2D Place = (bCar ? FVector2D((*At)[0]->AsNumber(), (*At)[1]->AsNumber()) : FVector2D(First)) * 100;
 		const UHoamatTogetherSubsystem* Hub = UHoamatTogetherSubsystem::Get(World);
 		FVector Foot;

@@ -17,5 +17,6 @@ with a fixed step, so the film is smooth however long a picture takes.
   `beside`: metres right of the middle, `lamps`.
 - `follow`: the points are metres ahead of the car, to its right and up. `rigid`: the same, fixed to the body. `watch`: a camera in
   the world turns after the car.
+- `animal` (`cow`) with `near` `[[x, y, 0]]`: the points are metres east, south and up from an animal near there.
 - `season` as in `Hoamat.Fields.Season`; `people`: show passers-by; `every`: only each n-th picture.
 - `screen` (`Title`, `Map`, `Garage`, `Loading` ...) with `ui`: a screen of the game instead of `eyes`. Use `-RealTime`, and `-Title` for the title.
