@@ -100,7 +100,7 @@ void UHoamatPersonCamera::GetCameraView(float DeltaTime, FMinimalViewInfo& Out)
 		const FVector Across(-Way.Y, Way.X, 0);
 		const auto Place = [&](float Sign)
 		{
-			const FVector Wanted = Mine - Way * 75 + Across * Sign * 62 + FVector(0, 0, 8);
+			const FVector Wanted = Mine - Way * 75 + Across * Sign * 82 + FVector(0, 0, 8);
 			return Mine + (Wanted - Mine) * Sweep(Mine, Wanted);
 		};
 		FVector Shot = Place(Shoulder < 0 ? -1 : 1);
