@@ -32,7 +32,7 @@ public:
 	virtual TStatId GetStatId() const override;
 
 private:
-	enum class EPhase : uint8 { WaitForGame, Fall, Stand, Begin, Play, Rest };
+	enum class EPhase : uint8 { WaitForGame, Fall, Stand, Lie, Begin, Play, Rest };
 
 	FString ReportFile;
 	TArray<FString> Report;
@@ -52,6 +52,7 @@ private:
 	FVector2D At = FVector2D::ZeroVector;
 	float SincePut = 0;
 	bool bGround = false;
+	bool bJumped = false;
 	bool bKeyTried = false;
 	bool bHeld = false;
 	int32 Side = 0;
@@ -66,6 +67,14 @@ private:
 	/** Things whose place has been looked at, and how many of them are not where the marker says or cannot be reached */
 	TSet<int32> Looked;
 	int32 WrongPlaces = 0;
+	/** Markers that were looked at, those on a road, and those inside a wall or with goods on a road */
+	TSet<FString> Markers;
+	/** Where moving things have to go; the same keys as in Markers */
+	TSet<FString> Goals;
+	int32 OnRoad = 0;
+	int32 BadMarkers = 0;
+	/** Before the first job: the two wanted falls */
+	int32 RescuesBefore = 0;
 	void LookAtThings(const FTaskRun& Run, const FTaskStepRun& On, const FString& Where);
 	/** Whether a person gets there on foot from any side, over the last metres */
 	bool CanWalkTo(const FVector& Thing) const;
@@ -73,6 +82,11 @@ private:
 	/** Places on a meadow, and their slope in degrees as Z */
 	TArray<FVector> Slopes;
 	bool StandOnSlopes(float DeltaSeconds);
+	/** Knocked down and sent away while he lies, as after a fight on the way to the hospital. True when it is over. */
+	bool JumpWhileLying(float DeltaSeconds);
+	bool bLay = false;
+	/** The same once more while a vehicle holds him */
+	bool bHeldNext = false;
 	/** True when it is over */
 	bool IsBack(const TCHAR* Who);
 	int32 Slips = 0;

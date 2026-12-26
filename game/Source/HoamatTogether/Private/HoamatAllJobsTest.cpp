@@ -2,6 +2,7 @@
 
 #include "Components/StaticMeshComponent.h"
 #include "Engine/GameInstance.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -73,9 +74,15 @@ void UHoamatAllJobsTest::Remark(const FString& What)
 
 void UHoamatAllJobsTest::Finish()
 {
+	const UHoamatTogetherSubsystem* Hub = UHoamatTogetherSubsystem::Get(GetGameInstance()->GetWorld());
+	const int32 Falls = Hub ? Hub->Rescues - RescuesBefore : 0;
+	Note(FString::Printf(TEXT("%s the player fell through the ground %d times during the jobs"), Falls == 0 ? TEXT("ok    ") : TEXT("BROKEN"), Falls));
 	Note(FString::Printf(TEXT("%s %d things were looked at, %d are not where the marker says or cannot be reached on foot"), WrongPlaces == 0 ? TEXT("ok    ") : TEXT("BROKEN"), Looked.Num(), WrongPlaces));
+	Note(FString::Printf(TEXT("%s %d markers were looked at, %d are inside a wall or are goods on a road; %d of all are on a road"), BadMarkers == 0 && Markers.Num() > 0 ? TEXT("ok    ") : TEXT("BROKEN"), Markers.Num(), BadMarkers, OnRoad));
+	const TSet<FString> Unseen = Goals.Difference(Markers);
+	Note(FString::Printf(TEXT("       %d goals of moving things, %d of them looked at. Not: %s"), Goals.Num(), Goals.Num() - Unseen.Num(), *FString::Join(Unseen, TEXT(", "))));
 	Note(FString::Printf(TEXT("%d jobs and stories: %d can be finished, %d of these with remarks; %d cannot"), Jobs.Num(), Good, WithRemarks, Jobs.Num() - Good));
-	FPlatformMisc::RequestExitWithStatus(false, Jobs.Num() > 0 && Good == Jobs.Num() && !bFallFault && WrongPlaces == 0 ? 0 : 1);
+	FPlatformMisc::RequestExitWithStatus(false, Jobs.Num() > 0 && Good == Jobs.Num() && !bFallFault && WrongPlaces == 0 && BadMarkers == 0 && Markers.Num() > 0 && Falls == 0 ? 0 : 1);
 	ReportFile.Reset();
 }
 
@@ -157,6 +164,7 @@ bool UHoamatAllJobsTest::Go(const FVector2D& To, const FString& Where, float Del
 		At = To;
 		SincePut = 0;
 		bGround = false;
+		bJumped = false;
 		HoldKey(false);	// a new press is needed at the new place
 	}
 	SincePut += DeltaSeconds;
@@ -172,47 +180,33 @@ bool UHoamatAllJobsTest::Go(const FVector2D& To, const FString& Where, float Del
 		}
 		return SincePut > 0.4f;
 	}
-	FVector Ground = FVector::ZeroVector;
-	const bool bLoaded = Hub->IsGroundLoaded(To * 100);
-	const bool bFound = (bLoaded || SincePut > 25) && Hub->FindGround(To * 100, Ground, Body, &Surface);
-	if (bFound && !bLoaded)
+	if (!bJumped)
 	{
-		Fault(FString::Printf(TEXT("%s: the map is not loaded after 25 s"), *Where));
+		Hub->JumpTo(To * 100);
+		bJumped = true;
+		return false;
 	}
-	if (bFound && !Surface.StartsWith(TEXT("SM_Road")) && !Surface.StartsWith(TEXT("Landscape")) && !Surface.StartsWith(TEXT("SM_Place")))
+	if (Hub->IsJumping())
+	{
+		if (SincePut > 40)
+		{
+			Fault(FString::Printf(TEXT("no ground at %s (%.0f, %.0f)"), *Where, To.X, To.Y));
+		}
+		return false;
+	}
+	bJumped = false;
+	if (SincePut > 25)
+	{
+		Fault(FString::Printf(TEXT("%s: the map needs %.0f s"), *Where, SincePut));
+	}
+	Hub->FindGround(To * 100, Put, Body, &Surface);
+	if (!Surface.StartsWith(TEXT("SM_Road")) && !Surface.StartsWith(TEXT("Landscape")) && !Surface.StartsWith(TEXT("SM_Place")))
 	{
 		Remark(FString::Printf(TEXT("%s: stands on %s"), *Where, *Surface));
 	}
-	Put = Ground;
 	bSlid = false;
-	if (AHoamatVehicle* Car = Cast<AHoamatVehicle>(Body))
-	{
-		if (bFound)
-		{
-			Car->PlaceOnGround(Ground, FRotator(0, Car->GetActorRotation().Yaw, 0));
-		}
-		else
-		{
-			Car->SetActorLocation(FVector(To * 100, 60000), false, nullptr, ETeleportType::ResetPhysics);
-		}
-	}
-	else
-	{
-		if (UPawnMovementComponent* Movement = Body->GetMovementComponent())
-		{
-			Movement->StopMovementImmediately();
-		}
-		Body->SetActorLocation(bFound ? Ground + FVector(0, 0, 100) : FVector(To * 100, 60000), false, nullptr, ETeleportType::ResetPhysics);
-	}
-	if (bFound)
-	{
-		bGround = true;
-		SincePut = 0;
-	}
-	else if (SincePut > 25)
-	{
-		Fault(FString::Printf(TEXT("no ground at %s (%.0f, %.0f)"), *Where, To.X, To.Y));
-	}
+	bGround = true;
+	SincePut = 0;
 	return false;
 }
 
@@ -347,6 +341,56 @@ void UHoamatAllJobsTest::LookAtThings(const FTaskRun& Run, const FTaskStepRun& O
 	const TArray<FHoamatTaskView> Views = Tasks()->GetTasks();
 	const FHoamatTaskView* View = Views.FindByPredicate([&Run](const FHoamatTaskView& One) { return One.Id == Run.Def->Id; });
 	const UHoamatTogetherSubsystem* Hub = UHoamatTogetherSubsystem::Get(this);
+	const FTaskStep* Step = Tasks()->GetRunner().CurrentStep(Run);
+	// what walks or is pushed takes its marker along: the place where it starts counts, and where it has to go
+	const bool bMoves = Step && (Step->Kind->Goal == ETaskGoal::Bring || Step->Kind->Goal == ETaskGoal::Follow || Step->Kind->Goal == ETaskGoal::Catch);
+	TArray<FVector2D> Marks = View ? View->Locations : TArray<FVector2D>();
+	const int32 Shown = Marks.Num();
+	const FTaskPlace* Goal = bMoves && Shown > 0 ? Tasks()->GetData().Place(Step->To) : nullptr;
+	if (Goal)
+	{
+		Marks.Add(Goal->At * 100);
+		Goals.Add(FString::Printf(TEXT("%s step %d goal"), *Run.Def->Id.ToString(), Run.Index));
+	}
+	for (int32 i = 0; i < Marks.Num(); ++i)
+	{
+		const FVector2D& Marker = Marks[i];
+		const FString Key = i == Shown ? FString::Printf(TEXT("%s step %d goal"), *Run.Def->Id.ToString(), Run.Index)
+			: bMoves ? FString::Printf(TEXT("%s step %d number %d"), *Run.Def->Id.ToString(), Run.Index, i)
+			: FString::Printf(TEXT("%s %.0f %.0f"), *Run.Def->Id.ToString(), Marker.X / 100, Marker.Y / 100);
+		FVector Floor;
+		FString On1;
+		if (!Step || Markers.Contains(Key) || !Hub->IsGroundLoaded(Marker) || !Hub->FindGround(Marker, Floor, Me.Get(), &On1))
+		{
+			continue;
+		}
+		Markers.Add(Key);
+		// goods beside the road; what is repaired or cleaned may lie on it, and who drives stops there
+		static const TSet<FName> Goods = { TEXT("load"), TEXT("unload"), TEXT("take") };
+		if (On1.StartsWith(TEXT("SM_Road")) || On1.StartsWith(TEXT("SM_Bridge")))
+		{
+			++OnRoad;
+			// a vehicle that is itself delivered may stand on the road
+			if (Goods.Contains(Step->Kind->Verb) && Tasks()->GetData().Thing(Step->What).Vehicle.IsNone())
+			{
+				++BadMarkers;
+				Note(FString::Printf(TEXT("BROKEN %s, %s: the marker of goods at (%.0f, %.0f) is on the road, %s"), *Run.Def->Id.ToString(), *Where, Marker.X / 100, Marker.Y / 100, *On1));
+			}
+		}
+		TArray<FOverlapResult> Hits;
+		Me->GetWorld()->OverlapMultiByObjectType(Hits, Floor + FVector(0, 0, 130), FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeCapsule(30, 80), FCollisionQueryParams(NAME_None, false, Me.Get()));
+		for (const FOverlapResult& Hit : Hits)
+		{
+			const UPrimitiveComponent* Wall = Hit.GetComponent();
+			if (Wall && Wall->GetCollisionResponseToChannel(ECC_Pawn) == ECR_Block && !Wall->GetName().StartsWith(TEXT("Landscape")))
+			{
+				++BadMarkers;
+				Note(FString::Printf(TEXT("BROKEN %s, %s: the marker at (%.0f, %.0f) is inside %s, %s"), *Run.Def->Id.ToString(), *Where, Marker.X / 100, Marker.Y / 100, *GetNameSafe(Hit.GetActor()),
+					Cast<UStaticMeshComponent>(Wall) ? *GetNameSafe(Cast<UStaticMeshComponent>(Wall)->GetStaticMesh()) : TEXT("no mesh")));
+				break;
+			}
+		}
+	}
 	for (const int32 Handle : On.Handles)
 	{
 		if (Handle <= 0 || Looked.Contains(Handle) || !View)
@@ -521,22 +565,20 @@ void UHoamatAllJobsTest::Act(const FTaskRun& Run, const FTaskStep& Step, const F
 		}
 		Walk();
 		const FVector2D Way = (To - Spot).GetSafeNormal();
+		UHoamatTogetherSubsystem* Hub = UHoamatTogetherSubsystem::Get(this);
+		const FVector2D Behind = (Spot - Way * 1.5) * 100;
 		FVector Ground;
-		if (UHoamatTogetherSubsystem::Get(this)->FindGround((Spot - Way * 1.5) * 100, Ground, Me.Get()))
-		{
-			Me->SetActorLocation(Ground + FVector(0, 0, 100), false, nullptr, ETeleportType::None);
-			SincePut = 0;
-		}
-		else
-		{
-			SincePut += DeltaSeconds;
-			Me->SetActorLocation(FVector((Spot - Way * 1.5) * 100, FMath::Max(Me->GetActorLocation().Z, 30000.)), false, nullptr, ETeleportType::ResetPhysics);
-			if (SincePut > 25)
-			{
-				Fault(FString::Printf(TEXT("%s: no ground on the way (%.0f, %.0f)"), *Where, Spot.X, Spot.Y));
-			}
-		}
 		At = FVector2D::ZeroVector;
+		if (Hub->IsJumping())
+		{
+			return;
+		}
+		if (!Hub->IsGroundLoaded(Behind) || !Hub->FindGround(Behind, Ground, Me.Get()))
+		{
+			Hub->JumpTo(Behind);
+			return;
+		}
+		Me->SetActorLocation(Ground + FVector(0, 0, 100), false, nullptr, ETeleportType::None);
 		Me->GetCharacterMovement()->Velocity = FVector(Way * (Step.Kind->Verb == TEXT("tow") ? 1400 : 300), 0);
 		return;
 	}
@@ -725,6 +767,63 @@ bool UHoamatAllJobsTest::StandOnSlopes(float DeltaSeconds)
 	return false;
 }
 
+bool UHoamatAllJobsTest::JumpWhileLying(float DeltaSeconds)
+{
+	UHoamatTogetherSubsystem* Hub = UHoamatTogetherSubsystem::Get(this);
+	const FTaskPlace* Away = Tasks()->GetData().Place(TEXT("a_bocce"));
+	if (!Away)
+	{
+		return true;
+	}
+	SincePut += DeltaSeconds;
+	switch (Side)
+	{
+	case 0:
+		if (bHeldNext)
+		{
+			Me->Hold();	// as a vehicle does while he gets out
+		}
+		else
+		{
+			Me->FallOver(FVector(200, 0, 200), nullptr);
+		}
+		break;
+	case 1:
+		if (SincePut < 0.5f)
+		{
+			return false;
+		}
+		bLay = Me->IsDown() || Me->GetPersonState() == EHoamatPersonState::Held;
+		Hub->JumpTo(Away->At * 100);
+		break;
+	case 2:
+		if (Hub->IsJumping() && SincePut < 60)
+		{
+			return false;
+		}
+		break;
+	default:
+		if (SincePut < 3)
+		{
+			return false;
+		}
+		FVector Ground;
+		const double Off = FVector2D::Distance(FVector2D(Me->GetActorLocation()) / 100, Away->At);
+		const double Above = Hub->FindGround(FVector2D(Me->GetActorLocation()), Ground, Me.Get()) ? (Me->GetBodyLocation().Z - Ground.Z) / 100 : -1000;
+		const bool bOk = bLay && Off < 5 && FMath::Abs(Above) < 0.5 && !Hub->IsJumping();
+		bFallFault |= !bOk;
+		Note(FString::Printf(TEXT("%s sent away while he %s: %s, 3 s later %.1f m from the place and %.1f m above the ground"), bOk ? TEXT("ok    ") : TEXT("BROKEN"), bHeldNext ? TEXT("gets out of a vehicle") : TEXT("lies"), bLay ? TEXT("so it was") : TEXT("BUT he stood"), Off, Above));
+		Side = 0;
+		SincePut = 0;
+		At = FVector2D::ZeroVector;
+		bHeldNext = !bHeldNext;
+		return !bHeldNext;
+	}
+	++Side;
+	SincePut = 0;
+	return false;
+}
+
 void UHoamatAllJobsTest::Tick(float DeltaSeconds)
 {
 	Seconds += DeltaSeconds;
@@ -787,6 +886,15 @@ void UHoamatAllJobsTest::Tick(float DeltaSeconds)
 
 	case EPhase::Stand:
 		if (StandOnSlopes(DeltaSeconds))
+		{
+			RescuesBefore = UHoamatTogetherSubsystem::Get(this)->Rescues;
+			Phase = EPhase::Lie;
+			SincePut = 0;
+		}
+		return;
+
+	case EPhase::Lie:
+		if (JumpWhileLying(DeltaSeconds))
 		{
 			Phase = EPhase::Begin;
 		}
@@ -863,7 +971,20 @@ void UHoamatAllJobsTest::Tick(float DeltaSeconds)
 	const float Most = 60 * FMath::Max3(Step->MaxMinutes, Step->Kind->Minutes, 0.f) + 90 + (Step->Kind->Goal == ETaskGoal::Bring ? 400 : 0);
 	if (Still > Most)
 	{
-		Over(Id, false, TEXT("stuck at: ") + State);
+		FString Around = FString::Printf(TEXT(". The player is at (%.0f, %.0f), %.1f m high"), Me->GetActorLocation().X / 100, Me->GetActorLocation().Y / 100, Me->GetActorLocation().Z / 100);
+		for (const int32 Handle : Run->Main.Handles)
+		{
+			FVector2D Here;
+			if (Handle > 0 && Tasks()->GetRunnerWorld().Where(Handle, Here))
+			{
+				Around += FString::Printf(TEXT(", a thing at (%.0f, %.0f)"), Here.X, Here.Y);
+			}
+		}
+		if (const FHitResult& Wall = Me->GetCharacterMovement()->CurrentFloor.HitResult; Wall.GetActor())
+		{
+			Around += TEXT(", stands on ") + GetNameSafe(Wall.GetComponent());
+		}
+		Over(Id, false, TEXT("stuck at: ") + State + Around);
 		return;
 	}
 	Act(*Run, *Step, Run->Main, DeltaSeconds);

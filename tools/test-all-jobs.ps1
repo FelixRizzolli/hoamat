@@ -29,4 +29,4 @@ Get-Content $report -Encoding UTF8
 Select-String $log -Pattern ': Error: |LogHoamat\w*: Warning|Fatal error|Assertion failed|Ensure condition' | Where-Object Line -NotLike '*LogAutomationTest: Error: Condition failed' | ForEach-Object Line | Select-Object -First 30
 $unread = Select-String $log -Pattern ': Error: .*(Cannot read|cannot be read)'
 if ($unread) { $unread | ForEach-Object Line }
-if ($unread -or $game.ExitCode -ne 0 -or (Select-String $report -Pattern '^FAIL' -Quiet)) { exit 1 }
+if ($unread -or $game.ExitCode -ne 0 -or (Select-String $report -Pattern '^(FAIL|BROKEN)' -Quiet)) { exit 1 }
