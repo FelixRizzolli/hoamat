@@ -69,7 +69,7 @@ def backpack(body, spec):
     # the back of the bag lies against the furthest point of the back
     back = min(hit[1] for z in np.linspace(top - high * 0.8, top, 12) for x in (-9, -4, 4, 9)
                for hit in [cast((x, -100, z), (0, 1, 0))] if hit is not None)
-    face = back - spec.get('room', 1.3)
+    face = back - spec.get('room', 0.7)
     centre = np.array([0, face - deep / 2, top - high / 2])
     held = near_anchor(body, np.array([0, back, top - 10]))
     same = lambda p: held

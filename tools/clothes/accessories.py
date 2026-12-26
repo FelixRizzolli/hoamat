@@ -202,7 +202,7 @@ def scarf(body, spec):
     """A knitted scarf twice around the neck, one end hanging in front and one shorter"""
     g = Garment(body)
     neck = body.bone['neck_01']
-    for k, (drop, lift, thick) in enumerate(((3.0, 1.7, 2.7), (7.0, 1.9, 2.5))):
+    for k, (drop, lift, thick) in enumerate(((3.0, 1.8, 2.7), (7.0, 2.5, 2.5))):
         path = neck_path(body, drop, lift, 72)
         turn = np.linspace(0, 2 * np.pi, len(path), endpoint=False)
         # one side of each wrap rides higher, as cloth slung around does
@@ -213,7 +213,7 @@ def scarf(body, spec):
         # soft rolls of cloth that run around the neck and cross each other, and a little sagging
         around = np.arctan2(p[:, 0], p[:, 1] - neck[1])
         rolls = np.sin(2 * np.pi * (p[:, 2] + 1.3 * np.sin(2 * around + 2 * k) + 1.5 * noise(p, 5, 76)) / 2.4)
-        p += (0.35 * rolls + noise(p, 3.5, 71 + k) * 0.55 + noise(p, 1.2, 75) * 0.08)[:, None] * unit(p - (0, neck[1], neck[2]))
+        p += (0.25 * rolls + noise(p, 3.5, 71 + k) * 0.3)[:, None] * unit(p - (0, neck[1], neck[2]))
     start = neck[2] - 4
     for k, (x, to, length) in enumerate(((4.5, 7.5, 31.0), (-1.5, -7.0, 21.0))):
         path = []
