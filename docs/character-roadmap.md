@@ -32,6 +32,27 @@ Four lights and ten views in a real room, undo/redo and before/after, tattoos th
 - Outfits for occasions, colour and material for each part of a garment
 - Barber, tailor and tattooist in the game open the same pages
 
+## Notes for the next round
+From the shared build of 26 December 2026, 315 pictures and both creator tests.
+
+**Better than before, keep:** teeth and gold tooth, tattoos on dark skin, soft seams and collars, closed sneakers,
+warm blond hair without the wig look, flat hair and curls under every hat, natural partings, the ten women,
+ears, brows, jaw and mouth corners on one side only.
+
+**Skin:** body hair cannot be seen on dark skin. Stubble at its default is hardly visible from normal distance.
+Age shows on the face but not on neck, chest and hands.
+
+**Body and faces:** the women differ in age and nose, but jaw and mouth are still related; more spread in lips, eye
+shape and width of the face, and friendlier resting faces. Heavy people keep thin forearms, lower legs and hands.
+The ends of all face sliders together give a pinched mouth.
+
+**Hair:** the fringe of the short styles ends in hard tips. The hair at the back of a blond man is paler than on
+top. The ponytail is one closed shape and needs loose strands.
+
+**Clothes:** the backpack straps lie on top of a T-shirt and press into the thick jackets of the man; their thin
+ends start with a hard corner. A small jagged stitch line at the armpit of T-shirt and shirts. T-shirts have too even
+diagonal folds. The edge of the knuckle patch on the work gloves is ragged.
+
 ## Measured every round
 - 60 pictures per second at 1920x1080 in the creator, under 8 ms for every slider step
 - Every garment and hair style at all-min and all-max without holes
