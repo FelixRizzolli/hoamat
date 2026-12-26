@@ -136,7 +136,10 @@ void FBreakData::ReadMeshes(const FJsonObject& Root)
 		Mesh.Yaw = Number(From, TEXT("yaw"));
 		Mesh.bWith = Bool(From, TEXT("with"));
 		Mesh.bAlong = Bool(From, TEXT("along"));
-		if (Mesh.Name.IsEmpty() || (!Mesh.bWith && FindKind(Mesh.Kind) == INDEX_NONE))
+		Mesh.bMiddle = Bool(From, TEXT("middle"));
+		Mesh.Up = Number(From, TEXT("up"));
+		Mesh.Reach = Number(From, TEXT("reach"));
+		if (Mesh.Name.IsEmpty() || ((!Mesh.bWith || Mesh.Reach > 0) && FindKind(Mesh.Kind) == INDEX_NONE))
 		{
 			Problems.Add(TEXT("mesh ") + Mesh.Name + TEXT(": no kind ") + Mesh.Kind.ToString());
 			continue;

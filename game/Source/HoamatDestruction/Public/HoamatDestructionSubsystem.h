@@ -7,6 +7,7 @@
 #include "HoamatDestructionSubsystem.generated.h"
 
 class AHoamatDestructionView;
+class USpotLightComponent;
 class UInstancedStaticMeshComponent;
 class ULevel;
 class UPrimitiveComponent;
@@ -182,6 +183,9 @@ private:
 	void TieSpans();
 	/** What stands on a table or a bar falls with it */
 	void StackUp(const TArray<int32>& Things);
+	/** The lights of the map at lamps that are out */
+	void SwitchLights();
+	void SwitchLight(int32 Thing);
 	void AdoptWith(const TArray<TPair<UStaticMeshComponent*, int32>>& With);
 	FVector Viewer() const;
 	bool IsPlayer(const AActor* Actor) const;
@@ -214,6 +218,7 @@ private:
 	TArray<FLater> Later;
 	TArray<FMoverKnown> Movers;
 	TMap<TObjectKey<ULevel>, TArray<int32>> OfLevel;
+	TMap<TObjectKey<ULevel>, TArray<TWeakObjectPtr<USpotLightComponent>>> LightsOf;
 	/** Who broke it last, for people and traffic */
 	TWeakObjectPtr<AActor> Culprit;
 	float SinceMovers = 0, SinceSolid = 0;

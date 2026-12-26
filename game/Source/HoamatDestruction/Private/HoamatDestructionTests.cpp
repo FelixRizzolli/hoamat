@@ -294,27 +294,50 @@ bool FHoamatBreakAdoptTest::RunTest(const FString& Parameters)
 	Many->RegisterComponent();
 	for (int32 i = 0; i < 6; ++i)
 	{
-		Many->AddInstance(FTransform(FRotator(0, 0, 0), FVector(0, i * 400, 0), FVector(0.1, 4, 1.2)), true);
+		Many->AddInstance(FTransform(FRotator(0, 0, 0), FVector(0, i * 200, 0), FVector(0.1, 2, 1.2)), true);
 	}
-	TestEqual(TEXT("Six rails"), Test.Break->Adopt(Props), 6);
-	const int32 Third = Test.Break->FindThing(FVector(0, 800, 50), 50);
+	// a post at a joint goes with a beam; a wire hangs between two poles and tears with one of them
+	const auto Single = [&](const TCHAR* Name, const FVector& At, const FVector& Scale)
+	{
+		UInstancedStaticMeshComponent* One = NewObject<UInstancedStaticMeshComponent>(Props);
+		One->SetStaticMesh(DuplicateObject<UStaticMesh>(Mesh, GetTransientPackage(), Name));
+		One->RegisterComponent();
+		One->AddInstance(FTransform(FQuat::Identity, At, Scale), true);
+		return One;
+	};
+	UInstancedStaticMeshComponent* Post = Single(TEXT("SM_Prop_RailPostTest"), FVector(0, 320, 0), FVector(0.1, 0.1, 1));
+	Single(TEXT("SM_Prop_PoleTestA"), FVector(3000, 0, 0), FVector(0.2, 0.2, 8));
+	Single(TEXT("SM_Prop_PoleTestB"), FVector(3000, 3900, 0), FVector(0.2, 0.2, 8));
+	Single(TEXT("SM_Prop_WiresTest"), FVector(3000, 1950, 0), FVector(1, 39, 1));
+	TestEqual(TEXT("Six rails, two poles and a wire"), Test.Break->Adopt(Props), 9);
+	const int32 Third = Test.Break->FindThing(FVector(0, 400, 50), 50);
 	TestTrue(TEXT("They are a row"), Third != INDEX_NONE && Test.Break->GetCore().Get(Third).Prev != INDEX_NONE && Test.Break->GetCore().Get(Third).Next != INDEX_NONE);
-	const auto Solid = [&] { FHitResult Hit; return Test.World->LineTraceSingleByChannel(Hit, FVector(-300, 800, 30), FVector(300, 800, 30), ECC_Visibility); };
+	const auto Solid = [&] { FHitResult Hit; return Test.World->LineTraceSingleByChannel(Hit, FVector(-300, 400, 30), FVector(300, 400, 30), ECC_Visibility); };
 	Test.Run(0.1f);
 	FHitResult Ground;
 	TestTrue(TEXT("The ground is solid"), Test.World->LineTraceSingleByChannel(Ground, FVector(-3000, 0, 500), FVector(-3000, 0, -500), ECC_Visibility));
 	UE_LOG(LogTemp, Display, TEXT("HOAMAT rail: physics state %d, %d simple shapes"), Many->IsPhysicsStateCreated(), Rail->GetBodySetup() ? Rail->GetBodySetup()->AggGeom.GetElementCount() : -1);
 	TestTrue(TEXT("The mesh is solid"), Solid());
-	Test.Break->HitAt(FVector(0, 800, 50), FVector(1, 0, 0), 200, 100, nullptr);
+	Test.Break->HitAt(FVector(0, 400, 50), FVector(1, 0, 0), 200, 100, nullptr);
 	Test.Run(0.8f);
 	FTransform Now;
 	Many->GetInstanceTransform(2, Now, true);
 	TestTrue(TEXT("The mesh is gone"), Now.GetScale3D().IsNearlyZero() && !Solid());
 	TestEqual(TEXT("Broken"), Test.Break->GetStage(Third), 2);
+	Post->GetInstanceTransform(0, Now, true);
+	TestTrue(TEXT("Its post is gone too"), Now.GetScale3D().IsNearlyZero());
 	Test.Break->RepairThing(Test.Break->GetCore().Get(Third).Id);
 	Test.Run(0.1f);
 	Many->GetInstanceTransform(2, Now, true);
-	TestTrue(TEXT("The mesh is back"), Now.GetScale3D().Equals(FVector(0.1, 4, 1.2), 0.001) && Solid());
+	TestTrue(TEXT("The mesh is back"), Now.GetScale3D().Equals(FVector(0.1, 2, 1.2), 0.001) && Solid());
+	Post->GetInstanceTransform(0, Now, true);
+	TestFalse(TEXT("The post is back"), Now.GetScale3D().IsNearlyZero());
+	const int32 Pole = Test.Break->FindThing(FVector(3000, 3900, 50), 50), Wire = Test.Break->FindThing(FVector(3000, 1950, 740), 100);
+	TestTrue(TEXT("Pole and wire are there"), Pole != INDEX_NONE && Wire != INDEX_NONE && Pole != Wire);
+	Test.Break->HitAt(FVector(3000, 3900, 50), FVector(1, 0, 0), 900, 900, nullptr);
+	Test.Run(0.3f);
+	TestEqual(TEXT("The pole is broken"), Test.Break->GetStage(Pole), 2);
+	TestEqual(TEXT("The wire tore with it"), Test.Break->GetStage(Wire), 2);
 	return true;
 }
 

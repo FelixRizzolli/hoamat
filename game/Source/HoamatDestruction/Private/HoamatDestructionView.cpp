@@ -323,7 +323,9 @@ void AHoamatDestructionView::Show(int32 Thing)
 		for (const FOutside& Built : Look.Outside)
 		{
 			UStaticMesh* Mesh = Torn ? Torn->Get() : Built.Mesh.IsValid() ? Built.Mesh->GetStaticMesh().Get() : nullptr;
-			if (Mesh && (Torn || Kind.bKeepMesh))
+			// the glass is in pieces
+			const bool bGone = !Torn && One.Stage == 2 && Mesh && Mesh->GetName().EndsWith(TEXT("Glass"));
+			if (Mesh && !bGone)
 			{
 				const FTransform Own = Built.Built.GetRelativeTransform(Before);
 				FPlace Place = Draw(BucketFor(One.At, 64 + int32(GetTypeHash(Mesh->GetPathName()) & 0x3fffffff), Mesh, nullptr), Own * After, FVector::OneVector);
@@ -433,11 +435,15 @@ void AHoamatDestructionView::SetOutside(int32 Thing, UStaticMeshComponent* Mesh,
 	FOutside One;
 	One.Mesh = Mesh;
 	One.Instance = Instance;
+	One.Built = Mesh->GetComponentTransform();
 	if (Instance != INDEX_NONE)
 	{
 		CastChecked<UInstancedStaticMeshComponent>(Mesh)->GetInstanceTransform(Instance, One.Built, true);
 	}
-	Seen.FindOrAdd(Thing).Outside.Add(One);
+	FSeen& Look = Seen.FindOrAdd(Thing);
+	// broken already: the new one has to go as well
+	HideOutside(Look, false);
+	Look.Outside.Add(One);
 	OutsideOf.FindOrAdd(Mesh).Add(Instance, Thing);
 }
 
@@ -681,6 +687,11 @@ void AHoamatDestructionView::SpawnPieces(int32 Thing, const FBreakNews& News, fl
 	}
 	TArray<FBreakPiece> Pieces;
 	Break->GetCore().Shatter(Thing, News.Old, News.Stage, News.Dir, News.Speed, Most, Pieces);
+	if (const FSeen* Look = Seen.Find(Thing); Look && Look->Outside.Num() > 0 && Break->GetCore().KindOf(Thing).bKeepMesh)
+	{
+		// the mesh of the map lies there in one piece
+		Pieces.RemoveAll([](const FBreakPiece& Piece) { return Piece.Look != EBreakLook::Glass; });
+	}
 	if (Break->GetCore().Get(Thing).bBurnt)
 	{
 		for (FBreakPiece& Piece : Pieces)

@@ -2,6 +2,7 @@
 
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Engine/Level.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/StaticMesh.h"
@@ -336,15 +337,14 @@ void UHoamatDestructionSubsystem::StackUp(const TArray<int32>& Things)
 
 void UHoamatDestructionSubsystem::TieSpans()
 {
-	const int32 Mast = Data.FindKind(TEXT("rail_mast"));
-	if (Mast == INDEX_NONE || Spans.Num() == 0)
+	if (Spans.Num() == 0)
 	{
 		return;
 	}
 	TMap<FIntPoint, int32> Masts;
 	for (int32 i = 0; i < Core.NumSlots(); ++i)
 	{
-		if (Core.IsLive(i) && Core.Get(i).Kind == Mast)
+		if (Core.IsLive(i) && Core.KindOf(i).CarriesWires())
 		{
 			Masts.Add(FIntPoint(FMath::FloorToInt32(Core.Get(i).At.X / 2), FMath::FloorToInt32(Core.Get(i).At.Y / 2)), i);
 		}
@@ -354,7 +354,7 @@ void UHoamatDestructionSubsystem::TieSpans()
 		for (const bool bEnd : { false, true })
 		{
 			int32& Tied = bEnd ? Span.Value.End : Span.Value.Start;
-			if (Tied != INDEX_NONE && Core.IsLive(Tied) && Core.Get(Tied).Kind == Mast)
+			if (Tied != INDEX_NONE && Core.IsLive(Tied) && Core.KindOf(Tied).CarriesWires())
 			{
 				continue;
 			}
@@ -404,17 +404,19 @@ int32 UHoamatDestructionSubsystem::AdoptMesh(UStaticMeshComponent* Mesh, TArray<
 		{
 			Many->GetInstanceTransform(i, At, true);
 		}
-		FVector Foot = At.GetLocation();
+		const FVector Origin = At.GetLocation() + FVector(0, 0, Entry->Up * Cm);
+		FVector Foot = Origin, Half = FVector::ZeroVector;
 		float Stretch = 1;
 		if (Entry->bAlong)
 		{
-			Stretch = float(At.GetScale3D().X);
-			Foot += At.GetUnitAxis(EAxis::X) * (Data.Kinds[Data.FindKind(Entry->Kind)].Size.X * 0.5 * Stretch * Cm);
+			const bool bAlongY = FMath::IsNearlyEqual(FMath::Abs(Entry->Yaw), 90.f, 1.f);
+			Stretch = float(bAlongY ? At.GetScale3D().Y : At.GetScale3D().X);
+			Half = At.GetUnitAxis(bAlongY ? EAxis::Y : EAxis::X) * (Data.Kinds[Data.FindKind(Entry->Kind)].Size.X * 0.5 * Stretch * Cm);
+			Foot = Entry->bMiddle ? Origin : Origin + Half;
 		}
 		const int32 Thing = Register(Entry->Kind, Foot, float(At.Rotator().Yaw) + Entry->Yaw, Stretch);
 		if (Thing != INDEX_NONE && Entry->bAlong)
 		{
-			const FVector Half = At.GetUnitAxis(EAxis::X) * (Foot - At.GetLocation()).Size();
 			Spans.Add(Thing, { Foot - Half, Foot + Half });
 		}
 		if (Thing != INDEX_NONE)
@@ -439,16 +441,25 @@ void UHoamatDestructionSubsystem::AdoptWith(const TArray<TPair<UStaticMeshCompon
 		{
 			CastChecked<UInstancedStaticMeshComponent>(One.Key)->GetInstanceTransform(One.Value, At, true);
 		}
+		const FBreakMesh* Entry = Data.FindMesh(One.Key->GetStaticMesh()->GetName());
+		const float Reach = Entry && Entry->Reach > 0 ? Entry->Reach : 0.1f;
 		Near.Reset();
-		Core.Near(At.GetLocation() / Cm, 0.1f, Near);
+		Core.Near(At.GetLocation() / Cm, Reach, Near);
+		int32 Best = INDEX_NONE;
+		double Closest = Reach;
 		for (const int32 Thing : Near)
 		{
-			if (FVector::Dist(Core.Get(Thing).At * Cm, At.GetLocation()) < 10)
+			const double Away = FVector::Dist(Core.Get(Thing).At, At.GetLocation() / Cm);
+			if (Away < Closest && (!Entry || Entry->Reach == 0 || Core.KindOf(Thing).Id == Entry->Kind))
 			{
-				View->SetOutside(Thing, One.Key, One.Value);
-				View->Show(Thing);
-				break;
+				Closest = Away;
+				Best = Thing;
 			}
+		}
+		if (Best != INDEX_NONE)
+		{
+			View->SetOutside(Best, One.Key, One.Value);
+			View->Show(Best);
 		}
 	}
 }
@@ -480,11 +491,20 @@ void UHoamatDestructionSubsystem::OnLevelAdded(ULevel* Level, UWorld* InWorld)
 	const double Begin = FPlatformTime::Seconds();
 	TArray<TPair<UStaticMeshComponent*, int32>> With;
 	int32 Sum = 0;
+	TArray<TWeakObjectPtr<USpotLightComponent>> Found;
 	for (AActor* Actor : Level->Actors)
 	{
 		if (!Actor || Actor == View)
 		{
 			continue;
+		}
+		if (Actor->ActorHasTag(TEXT("HoamatProps")))
+		{
+			TInlineComponentArray<USpotLightComponent*> Lights(Actor);
+			for (USpotLightComponent* Light : Lights)
+			{
+				Found.Add(Light);
+			}
 		}
 		TInlineComponentArray<UStaticMeshComponent*> Meshes(Actor);
 		for (UStaticMeshComponent* Mesh : Meshes)
@@ -494,6 +514,15 @@ void UHoamatDestructionSubsystem::OnLevelAdded(ULevel* Level, UWorld* InWorld)
 	}
 	AdoptWith(With);
 	TieSpans();
+	if (Found.Num() > 0)
+	{
+		LightsOf.Add(Level, MoveTemp(Found));
+	}
+	// the light of a lamp may be in another level than its post
+	if (Sum > 0 || LightsOf.Contains(Level))
+	{
+		SwitchLights();
+	}
 	if (Sum > 0)
 	{
 		StackUp(OfLevel.FindOrAdd(Level));
@@ -503,12 +532,45 @@ void UHoamatDestructionSubsystem::OnLevelAdded(ULevel* Level, UWorld* InWorld)
 
 void UHoamatDestructionSubsystem::OnLevelRemoved(ULevel* Level, UWorld* InWorld)
 {
+	if (InWorld == GetWorld())
+	{
+		LightsOf.Remove(Level);
+	}
 	TArray<int32> Own;
 	if (InWorld == GetWorld() && OfLevel.RemoveAndCopyValue(Level, Own))
 	{
 		for (const int32 Thing : Own)
 		{
 			RemoveThing(Thing);
+		}
+	}
+}
+
+void UHoamatDestructionSubsystem::SwitchLights()
+{
+	for (int32 i = 0; i < Core.NumSlots(); ++i)
+	{
+		if (Core.IsLive(i) && Core.KindOf(i).bLamp && !Core.IsLit(i))
+		{
+			SwitchLight(i);
+		}
+	}
+}
+
+void UHoamatDestructionSubsystem::SwitchLight(int32 Thing)
+{
+	// at the head of the lamp, and on an arm not far beside the post
+	const FVector Foot = Core.Get(Thing).At * Cm;
+	const bool bLit = Core.IsLit(Thing);
+	for (const TPair<TObjectKey<ULevel>, TArray<TWeakObjectPtr<USpotLightComponent>>>& Level : LightsOf)
+	{
+		for (const TWeakObjectPtr<USpotLightComponent>& One : Level.Value)
+		{
+			USpotLightComponent* Light = One.Get();
+			if (Light && FVector::DistSquared2D(Light->GetComponentLocation(), Foot) < FMath::Square(130.0) && FMath::Abs(Light->GetComponentLocation().Z - Foot.Z - 550) < 350)
+			{
+				Light->SetVisibility(bLit);
+			}
 		}
 	}
 }
@@ -768,7 +830,7 @@ void UHoamatDestructionSubsystem::PassNews()
 			{
 				Later.Add({ Place + FVector(0, 0, 30), 0.8f, false });
 			}
-			if (One.Stage == 2 && Spans.Num() > 0 && Kind.Id == TEXT("rail_mast"))
+			if (One.Stage == 2 && Spans.Num() > 0 && Kind.CarriesWires())
 			{
 				for (const TPair<int32, FSpan>& Span : Spans)
 				{
@@ -833,6 +895,7 @@ void UHoamatDestructionSubsystem::PassNews()
 			break;
 		case EBreakNews::Dark:
 		case EBreakNews::Light:
+			SwitchLight(One.Thing);
 			Neighbour().LampChanged(Thing.Id, Place, One.What == EBreakNews::Light);
 			break;
 		case EBreakNews::WaterOn:
@@ -962,6 +1025,10 @@ void UHoamatDestructionSubsystem::CompareAll()
 				View->NoLongerSolid(i);
 				View->SetWater(i, false);
 				View->Show(i);
+			}
+			if (Core.KindOf(i).bLamp)
+			{
+				SwitchLight(i);
 			}
 		}
 	}

@@ -73,19 +73,23 @@ kind('plaster', 'A', 'Stone', 25, 6, .6, [1.5, .05, 1.2], [P([.7, .03, .55], [-.
 # ---- guard rails: four metres each
 rail = lambda c: [P([4, .08, .31], [0, -.1, .6], c, 0), P([.1, .1, .8], [-1.95, .03, .4], STEEL, 0)]
 kind('guard_rail', 'S', 'Metal', 88, 60, 40, [4, .3, .8], rail(STEEL), 'guard_rail', lean=tilt(22), broken=tilt(78), lean_at=.3, slack=1, small=dict(Sparks=30, Dust=6), danger=20, seconds=.35)
+# one beam of the map, two metres
+kind('guard_rail_beam', 'S', 'Metal', 44, 60, 20, [2, .3, .8], [P([2, .08, .31], [0, -.1, .6], STEEL, 0), P([.1, .1, .8], [-.95, .03, .4], STEEL, 0)], 'guard_rail', lean=tilt(22), broken=tilt(78), lean_at=.3, slack=1, small=dict(Sparks=20, Dust=4), danger=20, seconds=.35, keep_mesh=True)
 kind('guard_rail_wood', 'S', 'Wood', 112, 50, 35, [4, .35, .85], [Bar(.2, 4, [0, -.12, .62], LARCH, 2, split=4), P([.1, .1, .8], [-1.95, .03, .4], STEEL, 0)], 'guard_rail', lean=tilt(18), broken=tilt(70), lean_at=.3, slack=1, small=dict(Chips=34, Dust=6), danger=20)
 
 # ---- street furniture
 sign = lambda h, plate: [Cyl(.06, h, [0, 0, h / 2], STEEL, 0), plate]
-kind('sign', 'S', 'Metal', 16.4, 4.6, 2.75, [.6, .1, 2.8], sign(2.8, P([.6, .02, .6], [0, -.05, 2.45], WHITE, 2)) + [P([.62, .015, .62], [0, -.035, 2.45], RED, 2)], 'sign', lean=tilt(22), broken=tilt(82), small=dict(Dust=2, Sparks=6), danger=10)
-kind('sign_town', 'S', 'Metal', 46.4, 9.2, 5.5, [2, .12, 2.2], [Cyl(.06, 2.2, [x, 0, 1.1], STEEL, 0) for x in (-.8, .8)] + [P([2, .03, .9], [0, -.05, 1.7], WHITE, 2)], 'sign', lean=tilt(20), broken=tilt(84), small=dict(Dust=3, Sparks=8), danger=10)
+kind('sign', 'S', 'Metal', 16.4, 4.6, 2.75, [.6, .1, 2.8], sign(2.8, P([.6, .02, .6], [0, -.05, 2.45], WHITE, 2)) + [P([.62, .015, .62], [0, -.035, 2.45], RED, 2)], 'sign', lean=tilt(22), broken=tilt(82), small=dict(Dust=2, Sparks=6), danger=10, keep_mesh=True)
+kind('sign_town', 'S', 'Metal', 46.4, 9.2, 5.5, [2, .12, 2.2], [Cyl(.06, 2.2, [x, 0, 1.1], STEEL, 0) for x in (-.8, .8)] + [P([2, .03, .9], [0, -.05, 1.7], WHITE, 2)], 'sign', lean=tilt(20), broken=tilt(84), small=dict(Dust=3, Sparks=8), danger=10, keep_mesh=True)
 kind('hiking_post', 'S', 'Wood', 15.6, 7.7, .3, [.7, .12, 2.4], [P([.08, .08, 2.3], [0, 0, 1.25], LARCH, 2, split=3), Stay(P([.08, .08, .15], [0, 0, .07], LARCH, 0, fixed=True))] + [P([.65, .022, .13], [.2, -.05, z], [.85,.80,.62], 1 if z > 2 else 2) for z in (1.75, 1.95, 2.15)], 'sign', lean=tilt(18), small=dict(Chips=18), danger=8)
-kind('delineator', 'S', 'Crates', 1.5, .5, .05, [.12, .12, 1.0], [P([.12, .1, 1.0], [0, 0, .5], WHITE, 2), Stay(P([.12, .1, .06], [0, 0, .03], DARK, 0, fixed=True))], 'sign', lean=tilt(30), small=dict(Chips=3))
+kind('delineator', 'S', 'Crates', 1.5, .5, .05, [.12, .12, 1.0], [P([.12, .1, 1.0], [0, 0, .5], WHITE, 2), Stay(P([.12, .1, .06], [0, 0, .03], DARK, 0, fixed=True))], 'sign', lean=tilt(30), broken=tilt(86), small=dict(Chips=3), keep_mesh=True)
 kind('mirror', 'S', 'Glass', 19.5, 4.6, 2.75, [.65, .12, 2.7], [Cyl(.06, 2.6, [0, 0, 1.3], STEEL, 0), Pane([.6, .04, .6], [0, -.06, 2.4], 1), P([.66, .03, .66], [0, -.03, 2.4], RED, 2)], 'sign', lean=tilt(15), broken=tilt(80), small=dict(Glass=24), danger=8)
 def lamp(name, h, mass, force, energy, seconds):
-    kind(name, 'S', 'Metal', mass, force, energy, [.3, .3, h], [Cyl(.1 if h < 6 else .14, h, [0, 0, h / 2], DARK, 0), P([.5, .22, .14], [.2, 0, h - .02], DARK, 0), Pane([.36, .16, .08], [.2, 0, h - .12], 2)], 'lamp', lamp=True, lean=tilt(10), broken=tilt(86), fall=h, seconds=seconds, small=dict(Glass=16, Sparks=22, Dust=3), danger=15, lean_at=.35)
+    kind(name, 'S', 'Metal', mass, force, energy, [.3, .3, h], [Cyl(.1 if h < 6 else .14, h, [0, 0, h / 2], DARK, 0), P([.5, .22, .14], [.2, 0, h - .02], DARK, 0), Pane([.36, .16, .08], [.2, 0, h - .12], 2)], 'lamp', lamp=True, lean=tilt(10), broken=tilt(86), fall=h, seconds=seconds, small=dict(Glass=16, Sparks=22, Dust=3), danger=15, lean_at=.35, keep_mesh=True)
 lamp('lamp', 4.5, 44.9, 11.1, 6.65, .8); lamp('lamp_tall', 8, 127.2, 34.3, 20.56, 1.1)
-kind('power_pole', 'S', 'Wood', 221.6, 240, 8, [.3, .3, 9], [Cyl(.24, 8.4, [0, 0, 4.8], OLDWOOD, 0), P([1.4, .1, .12], [0, 0, 8.4], OLDWOOD, 2, split=2), Stay(Cyl(.24, .6, [0, 0, .3], OLDWOOD, 0, fixed=True))], 'lamp', power=True, pivot=.6, lean=tilt(8), broken=tilt(80), fall=9, seconds=1.3, slack=1, small=dict(Chips=40, Sparks=40, Dust=5), danger=30)
+kind('power_pole', 'S', 'Wood', 221.6, 240, 8, [.3, .3, 9], [Cyl(.24, 8.4, [0, 0, 4.8], OLDWOOD, 0), P([1.4, .1, .12], [0, 0, 8.4], OLDWOOD, 2, split=2), Stay(Cyl(.24, .6, [0, 0, .3], OLDWOOD, 0, fixed=True))], 'lamp', power=True, pivot=.6, lean=tilt(8), broken=tilt(80), fall=9, seconds=1.3, slack=1, small=dict(Chips=40, Sparks=40, Dust=5), danger=30, keep_mesh=True)
+# one metre long, stretched from pole to pole; its foot is at the height of the wires
+kind('power_wire', 'E', 'Metal', 12, 8, .5, [1, .2, .4], [P([1, .025, .025], [0, y, .2], DARK, 2, split=8) for y in (-.08, .08)], 'lamp', small=dict(Sparks=40), danger=20)
 kind('power_box', 'S', 'Metal', 70, 15, 1.5, [1.2, .35, 1.0], [P([1.2, .35, 1.0], [0, 0, .5], [.55,.57,.52], 0), P([.58, .02, .9], [-.3, -.19, .5], [.6,.62,.57], 2), P([.58, .02, .9], [.3, -.19, .5], [.6,.62,.57], 1)], 'lamp', power=True, lean=tilt(6), broken=tilt(24), small=dict(Sparks=50, Dust=4), danger=15)
 kind('bollard', 'S', 'Metal', 15.2, 25.3, 13.65, [.12, .12, .9], [Cyl(.114, .9, [0, 0, .45], STEEL, 0)], 'sign', lean=tilt(18), broken=tilt(46), small=dict(Dust=2, Sparks=4))
 kind('bollard_stone', 'S', 'Stone', 230, 12, 2.5, [.3, .3, .7], [P([.3, .3, .7], [0, 0, .35], PORPH, 2)], 'sign', lean=tilt(14), small=dict(Dust=5, Chips=6))
@@ -134,9 +138,13 @@ for n, m, s, t in (('wayside_cross', 52, [.3, .3, 3], [P([.14, .14, 3], [0, 0, 1
     kind(n, 'S', 'Stone' if m > 100 else 'Wood', m, 400, 300, s, t, protected=True, hard=True)
 
 K['power_pole']['note'] = 'force raised from 122 kN: a car shall stop there, a lorry breaks it (gives_way)'
-meshes = [dict(mesh='SM_Prop_Sign', kind='sign'), dict(mesh='SM_Prop_SignTown', kind='sign_town'), dict(mesh='SM_Prop_SignDir', kind='sign_town'), dict(mesh='SM_Prop_Delineator', kind='delineator'), dict(mesh='SM_Prop_Lamp', kind='lamp'),
+meshes = [dict(mesh='SM_Prop_Sign', kind='sign', yaw=90), dict(mesh='SM_Prop_SignTown', kind='sign_town', yaw=90), dict(mesh='SM_Prop_SignDir', kind='sign_town', yaw=90), dict(mesh='SM_Prop_Delineator', kind='delineator'), dict(mesh='SM_Prop_Lamp', kind='lamp'),
           dict(mesh='SM_Prop_LampMainRoad', kind='lamp_tall'), dict(mesh='SM_Prop_LampResidentialGlass', **{'with': True}), dict(mesh='SM_Prop_LampMainRoadGlass', **{'with': True}), dict(mesh='SM_Prop_LampMainRoadDoubleGlass', **{'with': True}), dict(mesh='SM_Prop_Pole', kind='power_pole'),
-          dict(mesh='SM_Prop_RailBeam', kind='guard_rail', yaw=90)]
+          dict(mesh='SM_Prop_RailBeam', kind='guard_rail_beam', yaw=90),
+          # posts stand at the joints, an end begins at the last joint: they fall with the nearest beam
+          dict(mesh='SM_Prop_RailPost', kind='guard_rail_beam', reach=1.3, **{'with': True}), dict(mesh='SM_Prop_RailEnd', kind='guard_rail_beam', reach=1.3, **{'with': True}),
+          dict(mesh='SM_Prop_Wires', kind='power_wire', yaw=90, along=True, middle=True, up=7.3)]
+# SM_Prop_Wall* must not be here: they hold the slope, behind them is a hole
 for name, k in K.items():
     k['parts'] = [{a: ([round(x, 4) for x in b] if isinstance(b, list) else b) for a, b in p.items()} for p in k['parts']]
     for a in [a for a, b in k.items() if b == '' or b is False]: del k[a]

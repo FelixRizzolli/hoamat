@@ -124,6 +124,7 @@ struct HOAMATDESTRUCTION_API FBreakKind
 	bool bDrawn = true;
 
 	/** Longer than deep: falls to the front or the back only */
+	bool CarriesWires() const { return bPower && Fall > 0; }
 	bool IsFlat() const { return Size.X > 2.5 * Size.Y; }
 };
 
@@ -139,6 +140,12 @@ struct HOAMATDESTRUCTION_API FBreakMesh
 	bool bWith = false;
 	/** Its origin is at one end and its scale along x is its length: wires between masts */
 	bool bAlong = false;
+	/** With bAlong: the origin is in the middle */
+	bool bMiddle = false;
+	/** Metres from the origin up to the foot of the kind */
+	float Up = 0;
+	/** With bWith: goes with the nearest thing of the kind within so many metres, 0 for the same place */
+	float Reach = 0;
 };
 
 struct HOAMATDESTRUCTION_API FBreakSafePlace
