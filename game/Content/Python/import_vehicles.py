@@ -127,8 +127,10 @@ class Dents:
             edit.connect_material_expressions(source, '', node, name)
         return node
 
-    def bend(self):
+    def bend(self, needle=False):
         push = self.custom('return Sum;', unreal.CustomMaterialOutputType.CMOT_FLOAT3, 0)
+        if needle:
+            push = turned(self.m, self.place, push)
         world = edit.create_material_expression(self.m, unreal.MaterialExpressionTransform, -900, 0)
         world.set_editor_property('transform_source_type', unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL)
         world.set_editor_property('transform_type', unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
@@ -216,7 +218,118 @@ def bulb(kelvin):
     return 1, 1 - .28 * warm, 1 - .54 * warm
 
 
-def parent_material(name, clear_coat, grain=False):
+def turned(m, place, push):
+    """The needle of a gauge turns about its pivot, as far as AHoamatVehicle::UpdateGauges says. Clockwise for who looks against the axis."""
+    vector = unreal.MaterialExpressionVectorParameter
+    zero = unreal.LinearColor(0, 0, 0, 0)
+    values = parameter(m, vector, 'Gauges', zero, 1700)        # km/h, 1/min, fuel, temperature
+    values.set_editor_property('use_custom_primitive_data', True)
+    values.set_editor_property('primitive_data_index', 12)
+    return code(m, 'float A = radians((clamp(dot(Reads, Values), Scale.x, Scale.y) - Scale.w) * Scale.z);'
+                   'float3 K = normalize(Axis + float3(0, 0, 1e-6)), R = P - Pivot;'
+                   'return Push + (R - K * dot(K, R)) * (cos(A) - 1) + cross(K, R) * sin(A);', THREE, -1100, -300, P=place, Push=push, Values=(values, 'RGBA'),
+                Reads=(parameter(m, vector, 'Reads', zero, 1800), 'RGBA'), Scale=(parameter(m, vector, 'Scale', zero, 1900), 'RGBA'),
+                Pivot=parameter(m, vector, 'Pivot', zero, 2000), Axis=parameter(m, vector, 'Axis', zero, 2100))
+
+
+GAUGES = ('speed', 'rpm', 'fuel', 'temperature', 'gear')
+KINDS = ('number', 'sign', 'bar', 'arc')
+FIGURES = MATERIALS + '/T_VehicleDigits'
+
+
+def shown(m, colour, place):
+    """The colour of a digital instrument and where it is seen: figures of a number, a sign, or the part of a bar or arc up to the value"""
+    vector = unreal.MaterialExpressionVectorParameter
+    zero = unreal.LinearColor(0, 0, 0, 0)
+    values, more = parameter(m, vector, 'Gauges', zero, 1700), parameter(m, vector, 'MoreGauges', zero, 1750)
+    for i, one in enumerate((values, more)):
+        one.set_editor_property('use_custom_primitive_data', True)
+        one.set_editor_property('primitive_data_index', 12 + 4 * i)
+    figures = node(m, unreal.MaterialExpressionTextureObjectParameter, -1500, 2300, parameter_name='Figures', texture=assets.load_asset(FIGURES),
+                   sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+    lit = code(m, """
+float V = dot(Reads, Values) + dot(ReadsMore, More);
+float Part = saturate((V - Scale.x) / max(Scale.y - Scale.x, 1e-3));
+float3 K = normalize(Axis.xyz + float3(0, 0, 1e-6)), R = P - Pivot.xyz;
+if (Kind > 2.5) { return degrees(atan2(dot(R, cross(K, Up.xyz)), dot(R, Up.xyz))) <= lerp(Scale.z, Scale.w, Part) ? 1 : 0; }
+if (Kind > 1.5) { return dot(R, Up.xyz) <= Part * Scale.z ? 1 : 0; }
+V = clamp(V, Scale.x, Scale.y);
+float Tens = Scale.w, Whole = floor(V * pow(10.0, Tens) + 0.5);
+float Count = Kind > 0.5 ? 1 : max(Tens + 1, floor(log10(max(Whole, 1)) + 1.0001));
+float Point = Tens > 0 ? 0.5 : 0;
+float X = (UV.x - 0.5) * Scale.z + (Count + Point) / 2;
+if (X < 0 || X >= Count + Point) { return 0; }
+float Sign, In, Before = Count - Tens;
+if (Point > 0 && X >= Before && X < Before + Point) { Sign = 10; In = X - Before + 0.25; }
+else
+{
+    if (Point > 0 && X >= Before) { X -= Point; }
+    In = frac(X);
+    Sign = Kind > 0.5 ? V : fmod(floor(Whole / pow(10.0, Count - 1 - floor(X)) + 0.001), 10);
+}
+float2 Cells = float2(Scale.z / 16, 1);
+return Figures.SampleGrad(FiguresSampler, float2((Sign + In) / 16, UV.y), ddx(UV) * Cells, ddy(UV) * Cells).r;""", ONE, -1100, 1800,
+               UV=node(m, unreal.MaterialExpressionTextureCoordinate, -1500, 2200), P=place, Values=(values, 'RGBA'), More=(more, 'RGBA'), Figures=figures,
+               Kind=parameter(m, unreal.MaterialExpressionScalarParameter, 'Kind', 0., 2350),
+               **{name: (parameter(m, vector, name, zero, 1800 + 100 * i), 'RGBA') for i, name in enumerate(('Reads', 'ReadsMore', 'Scale', 'Pivot', 'Axis', 'Up'))})
+    rest = parameter(m, vector, 'Rest', zero, 2450)       # colour of the part that is not lit, alpha 0: nothing is drawn there
+    mask = code(m, 'return max(Lit, Rest.a);', ONE, -700, 1800, Lit=lit, Rest=(rest, 'RGBA'))
+    return code(m, 'return lerp(Colour.rgb, Rest.rgb, step(Lit, 0.5) * step(0.5, Rest.a));', THREE, -700, 1900, Colour=colour, Rest=(rest, 'RGBA'), Lit=lit), mask
+
+
+def display(mi, spec, shift):
+    """spec: value, kind and what vehicle_spec.gauge_faces describes; min, max; "tens" (figures after the comma), "rest" (colour of the unlit part)
+    and for a bar in a slot of the model "pivot" (where it begins), "up" (its direction) and "length" """
+    colour, kind = unreal.LinearColor, spec['kind']
+    up = spec['up']
+    size = sum(value * value for value in up) ** .5
+    up = [value / size for value in up]
+    third, fourth = {'number': (spec.get('cells'), spec.get('tens', 0)), 'sign': (1, 0), 'bar': (spec.get('length'), 0), 'arc': (spec.get('from'), spec.get('to'))}[kind]
+    reads = [float(spec['value'] == one) for one in GAUGES] + [0.] * 3
+    for name, value in dict(Reads=reads[:4], ReadsMore=reads[4:8], Scale=[spec.get('min', 0), spec['max'], third, fourth],
+                            Pivot=[a + b for a, b in zip(spec.get('pivot', (0, 0, 0)), shift)] + [0], Axis=[-up[2], 0, up[0], 0], Up=[*up, 0],
+                            Rest=[*spec['rest'], 1] if 'rest' in spec else [0, 0, 0, 0]).items():
+        edit.set_material_instance_vector_parameter_value(mi, name, colour(*value))
+    edit.set_material_instance_scalar_parameter_value(mi, 'Kind', float(KINDS.index(kind)))
+    edit.update_material_instance(mi)
+    assets.save_loaded_asset(mi, False)
+
+
+def figures_picture(source):
+    """The figures of tools/vehicles/digits.py as a texture"""
+    task = unreal.AssetImportTask()
+    task.filename = f'{source}/T_VehicleDigits.png'
+    task.destination_path = MATERIALS
+    task.automated = task.replace_existing = True
+    task.save = False
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    picture = assets.load_asset(FIGURES)
+    if not picture:
+        raise RuntimeError('the picture of the figures was not imported')
+    picture.set_editor_property('srgb', False)
+    picture.set_editor_property('never_stream', True)       # small, and unreadable while only its small versions are there
+    picture.set_editor_property('compression_settings', unreal.TextureCompressionSettings.TC_MASKS)
+    assets.save_loaded_asset(picture, False)
+
+
+def moving_materials(source):
+    parent_material('M_VehicleNeedle', False, needle=True)
+    figures_picture(source)
+    parent_material('M_VehicleDisplay', False, digital=True)
+
+
+def gauge(mi, spec, shift):
+    """spec: value, pivot and axis (cm, the axis points to the driver), per (degrees for 1), min, max, drawn (what the needle of the model shows)"""
+    colour = unreal.LinearColor
+    for name, value in dict(Reads=[float(spec['value'] == one) for one in GAUGES[:4]],
+                            Scale=[spec.get('min', 0), spec['max'], spec['per'], spec.get('drawn', 0)],
+                            Pivot=[a + b for a, b in zip(spec['pivot'], shift)] + [0], Axis=[*spec['axis'], 0]).items():
+        edit.set_material_instance_vector_parameter_value(mi, name, colour(*value))
+    edit.update_material_instance(mi)
+    assets.save_loaded_asset(mi, False)
+
+
+def parent_material(name, clear_coat, grain=False, needle=False, digital=False):
     m = fresh_material(name)
     m.set_editor_property('two_sided', True)        # thin strips may face either way, and single skins need a shadow and an inside
     m.set_editor_property('tangent_space_normal', False)
@@ -227,7 +340,11 @@ def parent_material(name, clear_coat, grain=False):
     rough, metal = parameter(m, scalar, 'Roughness', .5, 250), parameter(m, scalar, 'Metallic', 0., 370)
     glow, burnt = parameter(m, scalar, 'Glow', 0., 560), parameter(m, scalar, 'Burnt', 0., 680)
     dents = Dents(m)
-    dents.bend()
+    dents.bend(needle)
+    if digital:
+        m.set_editor_property('blend_mode', unreal.BlendMode.BLEND_MASKED)
+        colour, mask = shown(m, colour, dents.place)
+        edit.connect_material_property(mask, '', unreal.MaterialProperty.MP_OPACITY_MASK)
     hurt = dents.custom('return saturate(Amount / 9);', ONE, 500)
     whole = code(m, 'return saturate(1 - 2 * Hurt) * (1 - Burnt);', ONE, -700, 900, Hurt=hurt, Burnt=burnt)
     # scratches: bare metal and dirt on the folds. Soot when burnt.
@@ -362,7 +479,10 @@ return smoothstep(1, 0.15, R + (N - 0.45) * 0.9);""", ONE, -600, 500, UV=place, 
 
 def beam_material():
     """Low beam: dark above the cut-off, which rises to the right, brightest just below it, weak in front of the bumper.
-    A spot light passes places across its cone of 42 degrees, the first number upwards, the second to the right."""
+    A spot light passes places across its cone of 42 degrees, the first number upwards, the second to the right.
+    The engine keeps the square root of the result in 8 bits. In the dark these steps were seen as terraces on the road, so a noise of one step
+    is laid over them, new in every frame. It must be in screen pixels: a material that knows places in the world is not drawn into the small
+    picture that the engine otherwise makes of it."""
     m = fresh_material('M_VehicleBeam')
     m.set_editor_property('material_domain', unreal.MaterialDomain.MD_LIGHT_FUNCTION)
     place = node(m, unreal.MaterialExpressionTextureCoordinate, -900, 0)
@@ -371,7 +491,11 @@ float2 A = (UV - 0.5) * 2 * 0.9004 * 57.3;
 float Cut = -0.6 + clamp(A.y * 0.27, 0, 2.5);
 float Down = max(Cut - A.x, 0);
 float Below = 0.93 * exp(-Down / 2.4) + 0.07 * exp(-Down / 8) * smoothstep(18, 9, Down);
-return lerp(Below, 0.012, smoothstep(-0.25, 0.45, A.x - Cut)) * exp(-A.y * A.y / 560);""", ONE, -500, 0, UV=place), '',
+float Light = lerp(Below, 0.012, smoothstep(-0.25, 0.45, A.x - Cut)) * exp(-A.y * A.y / 560);
+float2 Pixel = Parameters.SvPosition.xy + 5.588238 * View.StateFrameIndexMod8;
+float Noise = frac(52.9829189 * frac(dot(Pixel, float2(0.06711056, 0.00583715)))) - 0.5;
+float Root = max(sqrt(Light) + Noise / 255, 0);
+return Root * Root + 0 * World.x;""", ONE, -500, 0, UV=place, World=node(m, unreal.MaterialExpressionWorldPosition, -900, 200)), '',
                                    unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     edit.recompile_material(m)
     assets.save_loaded_asset(m, False)
@@ -522,7 +646,7 @@ def external_meshes(key, v, folder, materials):
     if not os.path.exists(path):
         path = os.path.join(REPOSITORY, v['model']).replace('\\', '/')
     if v.get('reslot'):
-        path = vehicle_spec.reslot(path, v['reslot'], f'{REPOSITORY}/build/vehicles/reslot/{os.path.basename(path)}')
+        path = vehicle_spec.reslot(path, v['reslot'], f'{REPOSITORY}/build/vehicles/reslot/{os.path.basename(path)}', vehicle_spec.gauge_faces(v))
     folder += '/Model'
     if assets.does_directory_exist(folder):
         assets.delete_directory(folder)
@@ -553,6 +677,10 @@ def external_meshes(key, v, folder, materials):
             raise RuntimeError(f'{key}: the normal map {image} of {slot} was not imported, found {[p.get_name() for p in pictures]}')
         colour, roughness, metallic = v.get('materials', {}).get(slot, (first.get(slot, colour), roughness, metallic))[:3]
         materials[slot] = grained(f'MI_{key}{slot}', colour, roughness, metallic, picture, strength, v.get('lamps'))
+    for slot, spec in v.get('gauges', {}).items():
+        colour, roughness, metallic, *glow = v.get('materials', {}).get(slot) or outline.colours[slot][:3]
+        parent = assets.load_asset(f'{MATERIALS}/' + ('M_VehicleDisplay' if 'kind' in spec else 'M_VehicleNeedle'))
+        materials[slot] = instance(f'MI_{key}{slot}', parent, colour, roughness, metallic, *glow, own=v.get('lamps'))
     meshes, pivots, drawn = {}, {}, 0
     expected = vehicle_spec.slot_triangles(path)
     start = vehicle_spec.name_start(found)
@@ -566,6 +694,10 @@ def external_meshes(key, v, folder, materials):
         assets.save_loaded_asset(mesh, False)
         meshes[name[len(start):]] = mesh
         pivots[name[len(start):]] = pivot_of(outline, mesh, name.lower())
+    for slot, spec in v.get('gauges', {}).items():
+        # the pivot is given in the vehicle, the material works in the mesh
+        origin, inside = pivots[spec['mesh']] if 'mesh' in spec else ((0, 0, 0), (0, 0, 0))
+        (display if 'kind' in spec else gauge)(materials[slot], spec, [i - o for o, i in zip(origin, inside)])
     log(f'{key}: {drawn} triangles drawn, {sum(sum(s.values()) for s in expected.values())} in the file')
     # materials of the file that a game material replaced stay unsaved, so they never reach the disk
     used = {slot.material_interface.get_path_name().split('.')[0] for mesh in meshes.values() for slot in mesh.static_materials
@@ -613,7 +745,7 @@ def vehicle(key, v, source, materials):
     for slot, values in {**own, **v.get('materials', {})}.items():
         name = f'{MATERIALS}/MI_{key}{slot}'
         now = assets.load_asset(name).get_editor_property('parent') if not source and assets.does_asset_exist(name) else None
-        parent = now if now and now.get_name() == 'M_VehicleGrain' else assets.load_asset(MATERIALS + '/M_Vehicle')        # keep the normal map
+        parent = now if now and now.get_name() in ('M_VehicleGrain', 'M_VehicleNeedle', 'M_VehicleDisplay') else assets.load_asset(MATERIALS + '/M_Vehicle')        # keep the normal map
         materials[slot] = instance(f'MI_{key}{slot}', parent, *values, own=v.get('lamps'))
     # the same for see-through slots: colour, roughness, opacity
     for slot, values in {'Lens': CLEAR['Lens'], **v.get('clear', {})}.items():
@@ -693,6 +825,8 @@ def run(source):
     materials = {}
     if source and only and not os.environ.get('HOAMAT_MATERIALS') and assets.does_asset_exist(MATERIALS + '/M_VehicleGrain'):
         materials = {name: assets.load_asset(f'{MATERIALS}/MI_Vehicle{name}') for name in (*SURFACES, *CLEAR)}
+        if not assets.does_asset_exist(MATERIALS + '/M_VehicleDisplay'):
+            moving_materials(source)
     elif source:
         if unreal.find_object(None, ROOT + '/DA_VehicleCatalog.DA_VehicleCatalog'):
             raise RuntimeError('The shared materials cannot be made again while the list of vehicles is loaded, the editor would crash. '
@@ -700,6 +834,7 @@ def run(source):
         parent = parent_material('M_Vehicle', False)
         parent_material('M_VehiclePaint', True)
         parent_material('M_VehicleGrain', False, True)
+        moving_materials(source)
         materials = {name: instance('MI_Vehicle' + name, parent, *values) for name, values in SURFACES.items()}
         glass = glass_material()
         materials.update({name: clear_instance('MI_Vehicle' + name, glass, *values) for name, values in CLEAR.items()})

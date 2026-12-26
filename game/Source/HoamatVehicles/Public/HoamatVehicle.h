@@ -336,6 +336,8 @@ private:
 
 	void UpdateWheelMeshes();
 	void UpdateLights();
+	/** Needles of the dials, see turned() of the importer */
+	void UpdateGauges();
 	void PlaceWheelMesh(int32 Index, const FVector& Hub, const FQuat& Turn);
 	/** From the ground under the middle of the vehicle to the chassis box */
 	FVector ToChassis(const FVector& Point) const;

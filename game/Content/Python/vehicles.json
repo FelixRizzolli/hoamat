@@ -77,10 +77,17 @@
   },
   "bulb": [58, 65, 8.5],
   "model": "assets/vehicles/golf/golf.glb",
-  "reslot": [{"mesh": "BumperFGlass", "from": "Lens", "to": "LensOff"}, {"mesh": "Body", "from": "LensRed", "to": "LensRedOff", "below": 45}],
+  "reslot": [{"mesh": "Interior", "from": "Dial", "to": "SpeedNeedle", "touches": [50.3, -42.7, 87.6, 1.1]}, {"mesh": "Interior", "from": "Dial", "to": "RevNeedle", "touches": [50.3, -28.9, 87.6, 1.1]},
+   {"mesh": "BumperFGlass", "from": "Lens", "to": "LensOff"}, {"mesh": "Body", "from": "LensRed", "to": "LensRedOff", "below": 45}],
+  "gauges": {
+   "SpeedNeedle": {"value": "speed", "pivot": [50.29, -42.7, 87.6], "axis": [-1, 0, 0.0625], "min": 20, "max": 220, "per": 1.22, "drawn": 20},
+   "RevNeedle": {"value": "rpm", "pivot": [50.29, -28.9, 87.6], "axis": [-1, 0, 0.0625], "max": 7000, "per": 0.033714}
+  },
   "lamps": {"LensRedOff": "none", "LensOff": "none", "Screen": "none"},
   "nanite": true,
   "materials": {
+   "SpeedNeedle": [[0.8, 0.78, 0.7], 0.5, 0, 0.3],
+   "RevNeedle": [[0.8, 0.78, 0.7], 0.5, 0, 0.3],
    "Plastic": [[0.018, 0.018, 0.019], 0.45, 0],
    "Chrome": [[0.82, 0.83, 0.85], 0.16, 1],
    "Interior": [[0.03, 0.03, 0.031], 0.46, 0],
@@ -176,6 +183,19 @@
    "eye": [-82, 0, 205]
   },
   "nanite": true, "model": "assets/vehicles/fendt/fendt.glb",
+  "reslot": [
+   {"mesh": "Interior", "from": "DialBlack", "to": "", "inside": [[-30.2, -7.2, 161.6], [-29.2, -4, 163.2]]},
+   {"mesh": "Interior", "from": "DialBlack", "to": "", "inside": [[-30.2, 4.3, 161.7], [-29.2, 6.9, 163.2]]},
+   {"mesh": "Interior", "from": "DialBlack", "to": "", "inside": [[-29.5, -0.6, 162.8], [-28.8, 0.6, 163.9]]},
+   {"mesh": "Interior", "from": "DialGreen", "to": "", "inside": [[-31.5, -10.3, 159.5], [-28.4, -8.5, 164.5]]},
+   {"mesh": "Interior", "from": "DialGrey", "to": "SpeedDialGreen", "island": [-27.42, 5.6, 166.32, 0.4]}],
+  "gauges": {
+   "RevDialBlack": {"kind": "number", "value": "rpm", "at": [-29.665, -5.6, 162.525], "up": [0.51, 0, 0.86], "height": 1.31, "cells": 4, "max": 9999},
+   "SpeedDialBlack": {"kind": "number", "value": "speed", "at": [-29.665, 5.6, 162.525], "up": [0.51, 0, 0.86], "height": 1.31, "cells": 4, "tens": 1, "max": 999},
+   "GearDialBlack": {"kind": "sign", "value": "gear", "at": [-29.165, 0, 163.37], "up": [0.51, 0, 0.86], "height": 1.07, "cells": 1, "min": 11, "max": 14},
+   "RevDialGreen": {"kind": "arc", "value": "rpm", "pivot": [-29.76, -5.6, 162.37], "up": [0.51, 0, 0.86], "radius": [4.27, 4.6], "from": -135, "to": 90, "max": 2500},
+   "SpeedDialGreen": {"kind": "arc", "value": "speed", "pivot": [-29.76, 5.6, 162.37], "up": [0.51, 0, 0.86], "from": -135, "to": 135, "max": 40, "rest": [0.17, 0.19, 0.21]}
+  },
   "lamps": {"ScreenLit": 0.015, "DialGrey": 0.015, "DialBlack": "none", "Dial": "screen", "DialRed": "screen", "DialGreen": "screen", "DialAmber": "screen", "DialBlue": "screen"},
   "cabinLight": 0.03,
   "materials": {
@@ -184,6 +204,11 @@
    "ScreenTile": [[0.02, 0.026, 0.036], 0.12, 0, 0.018],
    "Dial": [[0.62, 0.69, 0.76], 0.4, 0, 0.3],
    "DialBlack": [[0.012, 0.014, 0.017], 0.4, 0, 0],
+   "RevDialBlack": [[0.012, 0.014, 0.017], 0.4, 0, 0],
+   "SpeedDialBlack": [[0.012, 0.014, 0.017], 0.4, 0, 0],
+   "GearDialBlack": [[0.012, 0.014, 0.017], 0.4, 0, 0],
+   "RevDialGreen": [[0.05, 0.33, 0.03], 0.4, 0, 0.3],
+   "SpeedDialGreen": [[0.05, 0.33, 0.03], 0.4, 0, 0.3],
    "DialGrey": [[0.17, 0.19, 0.21], 0.4, 0, 0.05],
    "DialGreen": [[0.05, 0.33, 0.03], 0.4, 0, 0.3],
    "DialRed": [[0.62, 0.015, 0.012], 0.4, 0, 0.3],
@@ -286,10 +311,18 @@
    "Boot": {"axis": [0.0, 1.0, 0.0], "open": 72, "mass": 34}
   },
   "nanite": true,
+  "gauges": {
+   "SpeedDial": {"kind": "number", "value": "speed", "at": [55.31, -37, 90.81], "up": [0.1836, 0, 1], "height": 2.1, "cells": 3, "max": 999},
+   "GearDial": {"kind": "sign", "value": "gear", "at": [54.73, -37, 87.77], "up": [0.1836, 0, 1], "height": 1.0, "cells": 1, "min": 11, "max": 14},
+   "RevDial": {"kind": "bar", "value": "rpm", "pivot": [55.13, -42.2, 89.83], "up": [0, 1, 0], "length": 8.3, "max": 8000, "rest": [0.06, 0.068, 0.076]}
+  },
   "lamps": {"Lens": "none", "LensRear": "none"},
   "model": "assets/vehicles/audi/audi.glb",
   "reslot": [
-   {"mesh": "Glass", "from": "Glass", "to": "GlassDark", "behind": -24}
+   {"mesh": "Glass", "from": "Glass", "to": "GlassDark", "behind": -24},
+   {"mesh": "Interior", "from": "Dial", "to": "", "inside": [[55, -37.7, 89.7], [55.6, -36.3, 91.9]]},
+   {"mesh": "Interior", "from": "Dial", "to": "", "inside": [[54.6, -37.4, 87.2], [54.9, -36.6, 88.3]]},
+   {"mesh": "Interior", "from": "Dial", "to": "RevDial", "island": [55.72, -32.4, 93.08, 0.15]}
   ],
   "materials": {
    "ScreenTile": [[0.02, 0.026, 0.036], 0.12, 0, 0.018],
@@ -301,6 +334,9 @@
    "Interior": [[0.018, 0.018, 0.019], 0.75, 0],
    "DialRed": [[0.72, 0.012, 0.02], 0.4, 0, 0.3],
    "Dial": [[0.62, 0.69, 0.76], 0.4, 0, 0.3],
+   "SpeedDial": [[0.62, 0.69, 0.76], 0.4, 0, 0.3],
+   "GearDial": [[0.62, 0.69, 0.76], 0.4, 0, 0.3],
+   "RevDial": [[0.62, 0.69, 0.76], 0.4, 0, 0.3],
    "Rim": [
     [0.2, 0.202, 0.208],
     0.34,
@@ -597,8 +633,8 @@
   "paint": [0.68, 0.0035, 0.005],
   "paintMetallic": 0.0,
   "chassis": {
-   "box": [266, 126, 134],
-   "centre": [0, 0, 87],
+   "box": [266, 126, 122],
+   "centre": [0, 0, 93],
    "mass": 330,
    "centreOfMass": [5, 0, 52],
    "drag": 0.5,
@@ -661,10 +697,16 @@
    "eye": [35, 0, 128]
   },
   "reslot": [{"mesh": "Glass", "from": "Lens", "to": "LensDial", "behind": 100}],
+  "gauges": {
+   "SpeedNeedle": {"value": "speed", "pivot": [92.08, -7.7, 104.33], "axis": [-0.86, 0, 0.51], "max": 80, "per": 2.25},
+   "FuelNeedle": {"value": "fuel", "pivot": [91.98, -0.7, 104.15], "axis": [-0.86, 0, 0.51], "max": 1, "per": 91, "drawn": 0.11}
+  },
   "lamps": {"LensDial": "none", "DialFace": "none"},
   "bulb": [51, 41.5, 6],
   "nanite": true, "model": "assets/vehicles/ape/ape.glb",
   "materials": {
+   "SpeedNeedle": [[0.85, 0.1, 0.01], 0.5, 0, 0.3],
+   "FuelNeedle": [[0.85, 0.1, 0.01], 0.5, 0, 0.3],
    "Trim": [[0.008, 0.008, 0.009], 0.5, 0],
    "RubberSeal": [[0.016, 0.016, 0.016], 0.8, 0],
    "Plastic": [[0.03, 0.031, 0.032], 0.56, 0],
@@ -760,11 +802,15 @@
    "height": 150,
    "eye": [-12, 0, 140]
   },
-  "reslot": [{"mesh": "Body", "from": "LampClear", "to": "LampClearOff"}],
+  "reslot": [{"mesh": "Steer", "from": "LampAmber", "to": "SpeedNeedle"}, {"mesh": "Body", "from": "LampClear", "to": "LampClearOff"}],
+  "gauges": {
+   "SpeedNeedle": {"value": "speed", "mesh": "Steer", "pivot": [28.03, 0, 101.75], "axis": [-0.413, 0, 0.91], "max": 120, "per": 1.917}
+  },
   "lamps": {"LampClearOff": "none"},
   "bulb": [0, 59.5, 8],
   "nanite": true, "model": "assets/vehicles/vespa/vespa.glb",
   "materials": {
+   "SpeedNeedle": [[0.75, 0.2, 0.01], 0.5, 0, 0.3],
    "LampAmber": [[0.55, 0.13, 0.003], 0.14, 0.2],
    "LampClear": [[0.8, 0.82, 0.84], 0.05, 0.95],
    "LampRed": [[0.22, 0.003, 0.003], 0.12, 0.2, 0.2],

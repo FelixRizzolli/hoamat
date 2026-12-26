@@ -81,7 +81,13 @@ A model made outside the pipeline replaces a generated one through `"model": "pa
   textures or own light stay as they are.
   `"reslot"` gives triangles of the file another slot at the import, for example rear windows as privacy glass
   or a darker back of a seat: `{"mesh": "Glass", "from": "Glass", "to": "GlassDark", "behind": -24}` (cm) or
-  `{"mesh": "Interior", "from": "Leather", "to": "Interior", "facing": [-1, 0, 0]}`.
+  `{"mesh": "Interior", "from": "Leather", "to": "Interior", "facing": [-1, 0, 0]}`. `"inside"` (two corners of a
+  box) and `"island"` (a point and a reach: everything that hangs together there) pick single needles and figures;
+  an empty `"to"` removes them. All rules are described at `reslot` in `vehicle_spec.py`.
+- `"gauges"` makes instruments move. The key is a slot of its own with an entry in `materials`, `value` is `speed`, `rpm`,
+  `fuel`, `temperature` or `gear`. A needle of the model needs `pivot`, `axis` (to the driver), `per` (degrees for 1)
+  and `drawn` (what it shows in the model). On a screen `kind` is `number`, `sign`, `arc` or `bar`: remove the
+  figures of the model with `reslot`, the importer draws new faces for them (see `gauge_faces`).
 - `camera.eye` is the eye of the driver: about 65 cm above the seat cushion, 10 to 15 cm in front of the headrest.
 - Set wheel positions, radius and width, and the collision box (`chassis.box` and `centre`) in
   `vehicles.json` to match the model, then run `tools/import-vehicles.ps1`.
@@ -115,7 +121,11 @@ Lamps and instruments light up by the name of the material slot, only in the las
 `friction`, `cornering` and `steering` of older entries are not used any more. Grip on each kind of ground is in
 `surfaces.json`. A ground is found by the SurfaceType of its physical material (number in `EHoamatSurface` plus 1),
 otherwise by a word in the name of its material, so call a gravel material `M_Gravel...`.
-- A wheel feels the ground with three rays, in its middle and 0.6 radius before and behind it. Kerbs up to 20 cm are checked, higher ones are not realistic: they push at the same angle as low ones and can throw a car up.
+- A wheel feels the ground with five rays, in its middle, 0.5 and 0.95 radius before and behind it, and looks for
+  the exact place of an edge between two of them. An edge above the hub is a wall. Kerbs of 8 to 30 cm are checked:
+  every vehicle must get up 15 cm at walking speed (scooter and three-wheeler 12 cm, and 15 cm with a run-up of
+  15 km/h) and must come free again from all others. Keep the bottom of the collision box above 30 cm where the
+  real vehicle does not touch, or it hangs on kerbs. `Hoamat.WheelRays 3` is the old, cheap way.
 - Displays: a number instead of a use under `lamps` makes a display weaker than others, and `cabinLight` (cd, 0.35 by default) is the light in the cabin with lamps on. Large light displays need less of both, or they are white at night.
 
 ## Brands and licences
