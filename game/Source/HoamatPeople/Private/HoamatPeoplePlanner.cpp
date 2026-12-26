@@ -1253,7 +1253,7 @@ int32 FPeoplePlanner::FindSpot(int32 Person, int32 Place, int32 Activity, int32 
 			for (int32 s = Target.FirstSpot; s < Target.FirstSpot + Target.NumSpots; ++s)
 			{
 				const FPeopleSpot& Spot = Data->Spots[s];
-				if (Spot.Kind != Kind || Spot.bHidden != bHidden || !IsFree(s, From, To, Person))
+				if (Spot.Kind != Kind || (Spot.bHidden && !Target.bClosed) != bHidden || !IsFree(s, From, To, Person))
 				{
 					continue;
 				}

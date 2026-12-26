@@ -91,15 +91,18 @@ public:
 	/** Full simulation with senses */
 	UPROPERTY(Config, EditAnywhere, Category = "Detail")
 	float NearDistance = 60;
-	/** Bodies appear outside this distance if the player could see it */
+	/** Further away nobody notices that somebody appears or vanishes */
 	UPROPERTY(Config, EditAnywhere, Category = "Detail")
-	float AppearDistance = 170;
+	float SeenDistance = 170;
+	/** Bodies outdoors are made from here on. The way from here to SeenDistance is the time that a fast player leaves for it. */
 	UPROPERTY(Config, EditAnywhere, Category = "Detail")
-	float VanishDistance = 220;
+	float AppearDistance = 200;
+	UPROPERTY(Config, EditAnywhere, Category = "Detail")
+	float VanishDistance = 240;
 	/** Out of sight persons may appear from here on */
 	UPROPERTY(Config, EditAnywhere, Category = "Detail")
 	float HiddenAppearDistance = 25;
-	/** Persons indoors only have a body when the player is this near */
+	/** Persons in a room only have a body when the player is this near */
 	UPROPERTY(Config, EditAnywhere, Category = "Detail")
 	float IndoorDistance = 35;
 	/** Tomorrow is planned in the evening in small steps; every person needs three. A number and not a time, so that the result is the same on every PC. */

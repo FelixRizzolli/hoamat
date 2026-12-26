@@ -117,6 +117,15 @@ bool UHoamatPeopleSubsystem::StartPeople(const FString& Folder)
 		Bodies ? *Bodies : *StandInBodies, Settings->Seed);
 
 	Sim->FrameLimit = FrameLimit;
+	Sim->IsBlocked = [this](const FVector& From, const FVector& To)
+	{
+		FCollisionQueryParams Query(NAME_None, false);
+		if (Figures)
+		{
+			Query.AddIgnoredActor(Figures);
+		}
+		return GetWorld()->LineTraceTestByObjectType(From, To, FCollisionObjectQueryParams(ECC_WorldStatic), Query);
+	};
 	Sim->ConnectOffers(Offers);
 	Sim->bOnlyAwaited = !Bodies && !ShowsStandIns();
 
@@ -460,8 +469,8 @@ namespace
 			if (const FPeopleSim* Sim = People ? People->GetSim() : nullptr)
 			{
 				const FPeopleStats& S = Sim->Stats;
-				UE_LOG(LogHoamatPeople, Display, TEXT("%d known, %d bodies, %d near, %d appeared, %d held back, %d seen, %d reactions, %d stuck, %.3f ms, longest %.3f ms"),
-					S.Known, S.Bodies, S.Near, S.Appeared, S.HeldBack, S.SeenPops, S.Reactions, S.Stuck, S.Milliseconds, S.LongestMilliseconds);
+				UE_LOG(LogHoamatPeople, Display, TEXT("%d known, %d bodies, %d near, %d appeared, %d held back, %d seen, %d reactions, %d stuck, %.3f ms, longest %.3f ms, longest sight %.3f ms"),
+					S.Known, S.Bodies, S.Near, S.Appeared, S.HeldBack, S.SeenPops, S.Reactions, S.Stuck, S.Milliseconds, S.LongestMilliseconds, S.LongestSightMilliseconds);
 			}
 		}));
 

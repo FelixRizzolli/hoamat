@@ -130,7 +130,7 @@ struct FPeopleSpot
 	TArray<FVector2D> Via;
 	/** Height of the seat above the floor in cm, 0 = not measured */
 	float Seat = 0;
-	/** Behind a closed door of a room that can be entered: who goes there is not drawn */
+	/** Behind a closed door, in a house without a room or in one that has more of them: who goes there is not drawn */
 	bool bHidden = false;
 };
 
@@ -156,6 +156,8 @@ struct FPeoplePlace
 	/** The last steps on foot in cm: from the way that everybody uses to the door. Empty if there is nothing in between. */
 	TArray<FVector> Path;
 	bool bIndoor = false;
+	/** A house of the map without a room that can be entered: who goes in is gone at the door */
+	bool bClosed = false;
 	bool bShelter = false;
 	TArray<FPeopleOpen> Open;
 	int32 FirstSpot = 0;
@@ -429,6 +431,8 @@ public:
 	FVector2D EntranceOf(int32 Place, int32 Spot = INDEX_NONE) const;
 	/** The door, or the middle of an open place. In cm; the height is 0 if the map gave none. */
 	FVector DoorOf(int32 Place) const;
+	/** Nobody is seen inside this house from now on. It needs a path to its door. */
+	void CloseHouse(int32 Place);
 
 	int32 FindPerson(FName Id) const { return Find(PersonById, Id); }
 	int32 FindPlace(FName Id) const { return Find(PlaceById, Id); }

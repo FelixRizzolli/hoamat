@@ -199,7 +199,7 @@ void FPeopleSim::End(FLive& L)
 	L.Saw.Reset();
 	if (L.Doing == EDoing::AtSpot)
 	{
-		L.Yaw = Data->Spots[L.Spot].Yaw;
+		L.Yaw = L.bAtDoor ? PeopleMath::YawTo(BehindDoor(L.Place), L.Pos) : Data->Spots[L.Spot].Yaw;
 	}
 	else
 	{
@@ -407,8 +407,8 @@ void FPeopleSim::Sense(FLive& L)
 		if (L.SilentFor <= 0 && Random.FRand() < 0.01f)
 		{
 			const FPeopleWeather Weather = World->WeatherAt(int32(Now));
-			const bool bOutside = L.Doing != EDoing::AtSpot || !Data->Spots[L.Spot].bIndoor;
-			const bool bWork = L.Activity >= 0 && L.Doing == EDoing::AtSpot && Data->Activities[L.Activity].Tags.Contains(TEXT("work"));
+			const bool bOutside = !IsInside(L);
+			const bool bWork = L.Activity >= 0 && L.Doing == EDoing::AtSpot && !L.bAtDoor && Data->Activities[L.Activity].Tags.Contains(TEXT("work"));
 			Remark(L.Person, L.Activity == Data->Shelter && Weather.IsBad() ? TEXT("shelter") : bOutside && Weather.IsBad() ? TEXT("rain")
 				: bOutside && Weather.Temperature < 2 ? TEXT("cold") : bOutside && Weather.Temperature > 30 ? TEXT("hot") : bWork ? TEXT("work") : TEXT("pass"));
 		}
@@ -453,7 +453,7 @@ void FPeopleSim::Sense(FLive& L)
 
 void FPeopleSim::SenseVehicles(FLive& L)
 {
-	if (L.bInVehicle || (L.Doing == EDoing::AtSpot && Data->Spots[L.Spot].bIndoor))
+	if (L.bInVehicle || IsInside(L))
 	{
 		return;
 	}
@@ -527,7 +527,7 @@ void FPeopleSim::Horn(const FVector& At, bool bByPlayer)
 	for (FLive& L : Live)
 	{
 		const float Distance = FVector::Dist2D(L.Pos, At);
-		if (!L.bNear || L.bInVehicle || Distance > Settings->HornDistance * M || (L.Doing == EDoing::AtSpot && Data->Spots[L.Spot].bIndoor))
+		if (!L.bNear || L.bInVehicle || Distance > Settings->HornDistance * M || IsInside(L))
 		{
 			continue;
 		}
@@ -851,7 +851,7 @@ void FPeopleSim::Witness(FLive& L, const FHoamatCrime& Crime)
 
 void FPeopleSim::Chat(FLive& L, float Seconds)
 {
-	if (L.Doing != EDoing::AtSpot || L.React.Kind != EHoamatReaction::None || Data->Spots[L.Spot].Group < 0 || L.Activity == Data->Sleep || (L.ChatIn -= Seconds) > 0)
+	if (L.Doing != EDoing::AtSpot || L.bAtDoor || L.React.Kind != EHoamatReaction::None || Data->Spots[L.Spot].Group < 0 || L.Activity == Data->Sleep || (L.ChatIn -= Seconds) > 0)
 	{
 		return;
 	}

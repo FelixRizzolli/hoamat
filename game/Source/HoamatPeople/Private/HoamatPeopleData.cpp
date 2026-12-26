@@ -740,7 +740,13 @@ private:
 			}
 		}
 		P.NumSpots = Data.Spots.Num() - P.FirstSpot;
+		// only a room that was built has a list of what is behind its doors
+		const bool bNoRoom = P.bIndoor && !P.Building.IsNone() && !O->HasField(TEXT("behind"));
 		Data.Places[Index] = MoveTemp(P);
+		if (bNoRoom)
+		{
+			Data.CloseHouse(Index);
+		}
 	}
 
 	void ReadActivity(const TSharedPtr<FJsonObject>& O)
@@ -1176,6 +1182,16 @@ FVector2D FPeopleData::EntranceOf(int32 Place, int32 Spot) const
 		return FVector2D(Places[Place].Path[0]);
 	}
 	return Spots.IsValidIndex(Spot) ? Spots[Spot].Pos : Places.IsValidIndex(Place) ? Places[Place].Pos : FVector2D::ZeroVector;
+}
+
+void FPeopleData::CloseHouse(int32 Place)
+{
+	FPeoplePlace& P = Places[Place];
+	P.bClosed = P.Path.Num() > 0;
+	for (int32 i = P.FirstSpot; P.bClosed && i < P.FirstSpot + P.NumSpots; ++i)
+	{
+		Spots[i].bHidden |= Spots[i].bIndoor;
+	}
 }
 
 FVector FPeopleData::DoorOf(int32 Place) const
