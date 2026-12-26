@@ -35,6 +35,13 @@ The body has the same: the hidden slider `body_age` (stoop, slacker arms and bel
 A `swells` entry of a slider end in `shape.json` pushes the front of the body out as a soft bump around a
 bone, after the body measurements. The belly needs it, the measurements only make the middle wider.
 
+## The faces to choose from
+
+Each is a blend of three of the plugin's presets and a character. The women's characters are settings of
+the sliders, with age bringing its folds, so that one can be tried out on a finished person before a bake.
+A blend much stronger than 1 makes women look like men and cuts a fold under the ear. Their small pictures
+come from `tools\make-face-thumbs.ps1`, after a bake.
+
 ## The two sides
 
 Sliders with `"sides": true` (in `shape.json` and in the catalog) are baked as two morph targets per end,
