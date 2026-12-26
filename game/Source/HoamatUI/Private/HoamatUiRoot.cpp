@@ -412,6 +412,29 @@ void SHoamatUiRoot::ScrollTo(const TSharedRef<SHoamatUiItem>& Item)
 	}
 }
 
+TArray<FString> SHoamatUiRoot::CutItems() const
+{
+	TArray<FString> Out;
+	for (const TWeakPtr<SHoamatUiItem>& Weak : Items)
+	{
+		const TSharedPtr<SHoamatUiItem> Item = Weak.Pin();
+		for (TSharedPtr<SWidget> Around = Item ? Item->GetParentWidget() : nullptr; Around; Around = Around->GetParentWidget())
+		{
+			if (Around->GetType() == TEXT("SScrollBox"))
+			{
+				const FSlateRect Own = Item->GetTickSpaceGeometry().GetLayoutBoundingRect();
+				const FSlateRect Space = Around->GetTickSpaceGeometry().GetLayoutBoundingRect();
+				if (Own.Top < Space.Top - 1 || Own.Bottom > Space.Bottom + 1)
+				{
+					Out.Add(Item->GetId());
+				}
+				break;
+			}
+		}
+	}
+	return Out;
+}
+
 TSharedPtr<SWidget> SHoamatUiRoot::Neighbour(const FHoamatNav& From, EUINavigation Direction)
 {
 	const bool bVertical = Direction == EUINavigation::Up || Direction == EUINavigation::Down;

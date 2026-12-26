@@ -50,6 +50,8 @@ public:
 	void SetPrompt(FName Control, const FText& What);
 	/** The notebook shows them new when it is open */
 	void TasksChanged();
+	/** Items that the edge of a scrolled list cuts, for the test */
+	TArray<FString> CutItems() const;
 	/** Takes over the targets of the subsystem */
 	void ShowTargets();
 	/** Direction to the target in the display in degrees, 0 is ahead and 90 to the right. Nothing without a place. */

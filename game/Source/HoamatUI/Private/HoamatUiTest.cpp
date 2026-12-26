@@ -570,8 +570,15 @@ void FHoamatUiTest::BuildShots()
 	Add([this] { Press(EKeys::Escape); });
 	Show(EHoamatScreen::Save, TEXT("40-save"));
 	Show(EHoamatScreen::Photo, TEXT("41-photo"));
+	const auto Fits = [this]
+	{
+		const TArray<FString> Cut = Root().CutItems();
+		Check(Cut.IsEmpty(), Prefix + TEXT("all rows of the help are in the picture ") + FString::Join(Cut, TEXT(" ")));
+	};
 	Show(EHoamatScreen::Help, TEXT("42-help-game"));
+	Add(Fits);
 	Then(TEXT("45-help-foot"), [this] { Root().FocusItem(TEXT("help.walk")); Press(EKeys::Enter); });
+	Add(Fits);
 	Then(TEXT("46-help-foot-pad"), [this] { Root().FocusItem(TEXT("help.switch")); Press(EKeys::Enter); });
 	Add([this] { Press(EKeys::Enter); });
 	const auto Bill = [this](bool bHospital)
@@ -1014,6 +1021,10 @@ void FHoamatUiTest::BuildTest()
 	Tap(EKeys::F1);
 	Expect(EHoamatScreen::Help, TEXT("F1 opens the help on foot"));
 	CheckReach(TEXT("help on foot"));
+	Add([this] { Settings().SetValue(TEXT("ui_scale"), TEXT("1.5")); }, 20);
+	Add([this] { Root().FocusItem(TEXT("key.shove")); }, 30);
+	Add([this] { Check(Root().Find(TEXT("key.shove")).IsValid() && !Root().CutItems().Contains(TEXT("key.shove")), TEXT("the help scrolls to its last row at the largest text")); });
+	Add([this] { Settings().SetValue(TEXT("ui_scale"), TEXT("1")); }, 20);
 
 	// --- jobs in the notebook
 	Add([this]

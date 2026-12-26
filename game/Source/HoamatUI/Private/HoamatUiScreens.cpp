@@ -1174,12 +1174,16 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildHelp()
 	const TArray<FHoamatControl> Controls = Settings()->GetControls();
 	TSet<FName> Shown;
 	FName Group;
-	bool bStick = false;
 	int32 Side = -1;
 	int32 InGroup = 0;
-	// nothing here can take the focus, so all of it has to fit on a large scale too
+	int32 Rows[2] = { 0, 0 };
+	if (FocusId.IsEmpty())
+	{
+		FocusId = TEXT("help.switch");
+	}
+	// a little lower on a large scale. What still does not fit is scrolled to: every row takes the focus.
 	const float High = Virtual.Y < 950 ? 41 : 50;
-	const auto Line = [&](const FText& Name, const TArray<FKey>& Keys)
+	const auto Line = [&](FName Id, const FText& Name, const TArray<FKey>& Keys)
 	{
 		const TSharedRef<SHorizontalBox> Row = SNew(SHorizontalBox) + SHorizontalBox::Slot().FillWidth(1).VAlign(VAlign_Center)[Words(Name, Size::Body, C().Text)];
 		for (const FKey& Key : Keys)
@@ -1190,18 +1194,41 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildHelp()
 		{
 			Sides[Side]->AddSlot().AutoHeight()[SNew(SBox).HeightOverride(1)[SNew(SBorder).BorderImage(Box()).BorderBackgroundColor(C().Muted.CopyWithNewOpacity(0.22f))]];
 		}
-		Sides[Side]->AddSlot().AutoHeight()[SNew(SBox).HeightOverride(High)[Row]];
+		Sides[Side]->AddSlot().AutoHeight()
+		[
+			Item(TEXT("key.") + Id.ToString(), { 0, Rows[Side]++, Side }, EHoamatUiLook::Plain, SNew(SBox).HeightOverride(High).Padding(10, 0)[Row], FSimpleDelegate())
+		];
 	};
 	for (const FHoamatControl& Control : Controls)
 	{
-		if (Shown.Contains(Control.What) || (Control.Group != TEXT("general") && Control.IsOnFoot() != bHelpFoot))
+		// the four directions stand in one row
+		const auto Walks = [](const FHoamatControl& One) { return One.What.ToString().StartsWith(TEXT("walk_")); };
+		const bool bWalk = Walks(Control);
+		if (Shown.Contains(Control.What) || (bWalk && Shown.Contains(TEXT("walk_stick"))) || (Control.Group != TEXT("general") && Control.IsOnFoot() != bHelpFoot))
 		{
 			continue;
 		}
 		TArray<FKey> Keys;
+		if (bWalk && bHelpPad)
+		{
+			Keys.Add(EKeys::Gamepad_Left2D);
+		}
+		else if (bWalk)
+		{
+			for (const TCHAR* Column : { TEXT("key1"), TEXT("key2") })
+			{
+				for (const FHoamatControl& Other : Controls)
+				{
+					if (Walks(Other) && Other.Column == Column && Settings()->GetKey(Other.Id).IsValid())
+					{
+						Keys.Add(Settings()->GetKey(Other.Id));
+					}
+				}
+			}
+		}
 		for (const FHoamatControl& Other : Controls)
 		{
-			const FKey Key = Other.What == Control.What && Other.bGamepad == bHelpPad ? Settings()->GetKey(Other.Id) : EKeys::Invalid;
+			const FKey Key = !bWalk && Other.What == Control.What && Other.bGamepad == bHelpPad ? Settings()->GetKey(Other.Id) : EKeys::Invalid;
 			// on foot a button of walking opens no menu
 			const bool bTaken = bHelpFoot && bHelpPad && Control.Group == TEXT("general") && Settings()->IsUsedOnFoot(Key);
 			if (Key.IsValid() && !bTaken)
@@ -1209,7 +1236,8 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildHelp()
 				Keys.Add(Key);
 			}
 		}
-		Shown.Add(Control.What);
+		const FName Id = bWalk ? FName(TEXT("walk_stick")) : Control.What;
+		Shown.Add(Id);
 		if (Keys.IsEmpty())
 		{
 			continue;
@@ -1220,20 +1248,15 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildHelp()
 			Group = Control.Group;
 			Side = FMath::Min(Side + 1, 1);
 			InGroup = 0;
-			Sides[Side]->AddSlot().AutoHeight().Padding(0, 14, 0, 6)
+			Sides[Side]->AddSlot().AutoHeight().Padding(10, 14, 0, 6)
 			[
 				SNew(STextBlock).Text(T(TEXT("controls.") + Group.ToString()).ToUpper()).Font(Spaced(Size::Tiny, "Bold", 140)).ColorAndOpacity(C().Accent)
 			];
 		}
-		Line(T(TEXT("control.") + Control.What.ToString()), Keys);
-		if (bHelpPad && bHelpFoot && !bStick)
-		{
-			bStick = true;
-			Line(T(TEXT("control.walk_stick")), { EKeys::Gamepad_Left2D });
-		}
+		Line(Id, T(TEXT("control.") + Id.ToString()), Keys);
 	}
 	Side = FMath::Max(Side, 0);
-	Line(T(TEXT("control.pause")), { bHelpPad ? EKeys::Gamepad_Special_Right : EKeys::Escape });
+	Line(TEXT("pause"), T(TEXT("control.pause")), { bHelpPad ? EKeys::Gamepad_Special_Right : EKeys::Escape });
 	return Page(Words(T(TEXT("help.title")), Size::Heading, C().Text, "Light"),
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().FillHeight(1)
@@ -1245,11 +1268,11 @@ TSharedRef<SWidget> SHoamatUiRoot::BuildHelp()
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 12, 0, 0).HAlign(HAlign_Left)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).MinDesiredWidth(330)[ButtonItem(TEXT("help.switch"), { 0, 0, 0 }, T(bHelpPad ? TEXT("help.switch_keys") : TEXT("help.switch")),
+			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).MinDesiredWidth(330)[ButtonItem(TEXT("help.switch"), { 0, 100, 0 }, T(bHelpPad ? TEXT("help.switch_keys") : TEXT("help.switch")),
 				Do([this] { bHelpPad = !bHelpPad; Refresh(); }))]]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(16, 0, 0, 0)[SNew(SBox).MinDesiredWidth(330)[ButtonItem(TEXT("help.walk"), { 0, 0, 1 }, T(bHelpFoot ? TEXT("help.drive") : TEXT("help.foot")),
+			+ SHorizontalBox::Slot().AutoWidth().Padding(16, 0, 0, 0)[SNew(SBox).MinDesiredWidth(330)[ButtonItem(TEXT("help.walk"), { 0, 100, 1 }, T(bHelpFoot ? TEXT("help.drive") : TEXT("help.foot")),
 				Do([this] { bHelpFoot = !bHelpFoot; Refresh(); }))]]
-			+ SHorizontalBox::Slot().AutoWidth().Padding(16, 0, 0, 0)[SNew(SBox).MinDesiredWidth(330)[ButtonItem(TEXT("help.change"), { 0, 0, 2 }, T(TEXT("help.change")), Do([this]
+			+ SHorizontalBox::Slot().AutoWidth().Padding(16, 0, 0, 0)[SNew(SBox).MinDesiredWidth(330)[ButtonItem(TEXT("help.change"), { 0, 100, 2 }, T(TEXT("help.change")), Do([this]
 			{
 				Tab = FMath::Max(0, Settings()->GetPages().Find(TEXT("controls")));
 				Open(EHoamatScreen::Settings);
