@@ -1,25 +1,38 @@
 {
   "eyesAboveNose": 3.8,
-  "hairline": [[0, 40], [30, 37], [48, 33], [62, 14], [78, 6], [92, 14], [108, 8], [125, -18], [150, -30], [180, -34]],
+  "hairline": [[0, 38], [30, 35], [48, 29], [60, 13], [70, -6], [78, -19], [85, -2], [95, 8], [106, 2], [118, -15],
+               [132, -26], [150, -34], [180, -37]],
   "hairlineRagged": 1.6,
-  "capHairs": 24000,
-  "capSteps": 15,
+  "capline": [[62, -90], [74, 4], [90, 10], [110, 6], [126, -90]],
+  "roots": {"hairs": 11000, "band": [-3, 16], "feather": 7, "length": [0.4, 1.1], "lift": [0.03, 0.12], "cross": 0.06,
+            "steps": 3},
+  "baby": {"hairs": 700, "band": [-4, 4], "feather": 5, "length": [1.0, 2.4], "lift": [0.1, 0.45], "cross": 0.25,
+           "steps": 6},
+  "capHairs": 17000,
+  "capSteps": 11,
+  "braidPoints": 8,
   "width": 0.015,
   "rim": [4.7, -1.5],
-  "short": {"length": [14, 30], "lift": [0.1, 0.55], "cross": 0.15,
-            "locks": {"Woman": {"from": 80, "count": 17, "elevation": 6, "length": 8, "radius": 1.2, "hairs": 700}}},
+  "short": {"length": [14, 28], "lowest": -34, "lift": [0.05, 0.3], "cross": 0.1},
   "crown": {
     "ring": [[0, 47], [45, 40], [80, 25], [110, 8], [140, -6], [180, -12]],
-    "offset": 1.15, "width": 3.0, "period": 4.4, "hairs": 2200, "lift": [0.15, 0.8], "cross": 0.12,
+    "offset": 1.15, "width": 3.0, "period": 4.4, "hairs": 1600, "lift": [0.15, 0.8], "cross": 0.12,
     "combBack": 25
   },
   "plaits": {
-    "azimuth": 128, "elevation": -24, "width": 3.1, "period": 4.6, "hairs": 1800, "lift": [0.15, 0.9], "cross": 0.12,
+    "azimuth": 128, "elevation": -24, "width": 3.1, "period": 4.6, "hairs": 1300, "lift": [0.15, 0.9], "cross": 0.12,
     "gap": 1.2, "brush": 5,
     "way": [[8.5, -4, -9], [9.5, 0.5, -16], [10, 8, -23], [10.5, 11, -31], [10.5, 11, -40]]
   },
   "tail": {
-    "elevation": 14, "hatElevation": -22, "radius": 3.2, "locks": 17, "hairs": 9000, "length": 38, "gap": 1.6,
+    "elevation": 14, "hatElevation": -22, "radius": 3.2, "locks": 17, "hairs": 7000, "length": 38, "gap": 1.6,
     "lift": [0.15, 0.9], "cross": 0.1
-  }
+  },
+  "bun": {"elevation": -30, "depth": 1.4, "rings": [2.6, 1.2], "width": 2.2, "period": 3.4, "hairs": 700,
+          "lift": [0.1, 0.6], "cross": 0.12,
+          "side": [[18, 40], [50, 33], [75, 20], [100, 12], [130, -8], [165, -26]], "sideOffset": 0.7,
+          "sideWidth": 1.6, "sideHairs": 600},
+  "knot": {"turns": 1.7, "radius": 2.5, "rise": 1.6, "thick": 1.0, "hairs": 2200},
+  "curls": {"from": [[75, 6], [95, -2], [130, -8], [180, -20]], "overEar": 1.0, "rows": [[0.4, 0], [1.0, 4], [0.5, 12]], "around": 20,
+            "length": [3.5, 8], "radius": 0.55, "period": 1.7, "loose": 0.3, "hairs": 110, "points": 36}
 }
