@@ -360,6 +360,34 @@ namespace
 			const FHoamatVehicleTelemetry& Now = Tractor->GetTelemetry();
 			FString Out = FString::Printf(TEXT("%.1f km/h, throttle %.2f, gear %d, engine %d, %.0f kg, half %s, middle %.2f m up, feels %.1f km/h |"), Tractor->GetSpeedKmh(), Now.Throttle, Now.Gear, Now.bRunning ? 1 : 0, Body ? Body->GetMass() : 0.f,
 				*(Box.GetExtent() / 100).ToCompactString(), (Middle.Z - Start.Z) / 100, Body ? Body->GetPhysicsLinearVelocity().Size2D() * 0.036 : 0);
+			// the destruction looks after 48 bodies within 90 m
+			int32 Known = 0, Bodies = 0;
+			bool bKnown = false;
+			Break.EachVehicle([&](AActor* Actor, const FVector&) { Known += 1; bKnown |= Actor == Tractor.Get(); });
+			TArray<FOverlapResult> Found;
+			FCollisionObjectQueryParams Kinds(ECC_Vehicle);
+			Kinds.AddObjectTypesToQuery(ECC_PhysicsBody);
+			World->OverlapMultiByObjectType(Found, Tractor->GetActorLocation(), FQuat::Identity, Kinds, FCollisionShape::MakeSphere(9000));
+			// in the order in which the destruction finds them
+			int32 Mine = INDEX_NONE;
+			TSet<const UPrimitiveComponent*> Seen;
+			TArray<FString> Names;
+			for (const FOverlapResult& One : Found)
+			{
+				const UPrimitiveComponent* Near = One.GetComponent();
+				if (Near && Near->IsSimulatingPhysics() && GetNameSafe(Near->GetOwner()).Contains(TEXT("DestructionView")) == false && !Seen.Contains(Near))
+				{
+					Seen.Add(Near);
+					Mine = Near->GetOwner() == Tractor.Get() && Mine == INDEX_NONE ? Bodies : Mine;
+					Names.Add(FString::Printf(TEXT("%d %s.%s %.0f m %.1f km/h"), Bodies, *GetNameSafe(Near->GetOwner()), *Near->GetName(), FVector::Dist(Near->GetComponentLocation(), Tractor->GetActorLocation()) / 100, Near->GetPhysicsLinearVelocity().Size() * 0.036));
+					Bodies += 1;
+				}
+			}
+			Out += FString::Printf(TEXT(" watched %d, vehicles %d, tractor is number %d of %d bodies;"), bKnown ? 1 : 0, Known, Mine, Bodies);
+			if (Frames == 1 || Frames == 20)
+			{
+				UE_LOG(LogHoamatTogether, Display, TEXT("HOAMAT bodies: %s"), *FString::Join(Names, TEXT(" | ")));
+			}
 			for (int32 i = 0; i < Core.NumSlots(); ++i)
 			{
 				if (Core.IsLive(i) && Core.Get(i).Stage < 2 && FVector::Dist2D(Core.Get(i).At * 100, Middle) < 450)
