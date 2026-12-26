@@ -151,7 +151,7 @@ def backpack(body, spec):
         path = lifted(under)
         anchors = [near_anchor(body, p) for p in path]
         g.add(tube(body, path, 1.2, anchors, 'second', f'tail{side}', 8, unit(body.heights(path)[1]), 0.25), 0.0, 0.2)
-    # the chest strap between the two, with a clip
+    # the chest strap between the two, with a clip; it is tight and stays in front of a closed jacket
     z = armpit + 1
     ends = [straps[side][np.abs(straps[side][:, 2] - z) + 100 * (straps[side][:, 1] < shoulder[1]) == np.min(
         np.abs(straps[side][:, 2] - z) + 100 * (straps[side][:, 1] < shoulder[1]))][0] for side in (-1, 1)]
@@ -159,7 +159,7 @@ def backpack(body, spec):
     for share in np.linspace(0.15, 0.85, 7):
         p = ends[0] * (1 - share) + ends[1] * share
         hit = cast((p[0], 100, p[2]), (0, -1, 0))
-        across.append(np.array([p[0], max(p[1], hit[1] + above) if hit is not None else p[1], p[2]]))
+        across.append(np.array([p[0], max(p[1], hit[1] + above + 1.1 * np.sin(np.pi * share)) if hit is not None else p[1], p[2]]))
     across.append(ends[1])
     across = resample(np.array(across), 30)
     g.add(tube(body, across, 0.7, [near_anchor(body, p) for p in across], 'second', 'sternum', 6, [(0, 1, 0)] * 30, 0.25))
