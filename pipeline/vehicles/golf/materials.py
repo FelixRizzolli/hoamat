@@ -23,6 +23,7 @@ def create():
         'Glass': make('Glass', (0.020, 0.030, 0.028), 0.02, Alpha=0.22),
         'Lens': make('Lens', (0.9, 0.92, 0.92), 0.04, Alpha=0.09),
         'LensAmber': make('LensAmber', (0.62, 0.070, 0.001), 0.16),
+        'LampAmberRear': make('LampAmberRear', (0.66, 0.19, 0.003), 0.14, Coat_Weight=1.0),      # the rear ones are more yellow
         'LensRed': make('LensRed', (0.34, 0.004, 0.004), 0.1, Coat_Weight=1.0),
         'Chrome': make('Chrome', (0.82, 0.83, 0.85), 0.16, 1.0),
         'Rubber': make('Rubber', (0.012, 0.012, 0.012), 0.75),

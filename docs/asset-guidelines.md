@@ -1,6 +1,7 @@
 # Asset guidelines
 
-Every asset follows these rules, so that work done in parallel fits together.
+Every asset follows these rules, so that work done in parallel fits together. How things should look is in
+[realism.md](realism.md).
 
 ## World
 

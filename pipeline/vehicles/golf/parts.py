@@ -80,7 +80,7 @@ def chin_spoiler(materials):
         border = ([i * m for i in range(n)] + [(n - 1) * m + k for k in range(1, m)]
                   + [i * m + m - 1 for i in range(n - 2, -1, -1)] + [k for k in range(m - 2, 0, -1)])
         faces += [(a, b, n * m + b, n * m + a) for a, b in zip(border, border[1:] + border[:1])]
-        out.append(add_object('ChinSpoiler', verts, faces, materials['Plastic']))
+        out.append(add_object('ChinSpoiler', verts, faces, materials['Trim']))
         recalc_normals(out[-1])
     return out
 
@@ -402,14 +402,27 @@ def details(materials, surface, glazing, antenna_tip):
     lock = surface.front(0.0, 0.812, -1)
     out.append(revolve('Lock', [(0.0260, 0.004), (0.0250, -0.006), (0.0215, -0.0105), (0.0120, -0.0115),
                                 (0.0110, -0.0095), (0.0, -0.0095)], materials['Plastic'], 32, lock, 'x'))
-    # Red fog lamp under the rear bumper.
-    out.append(box('RearFogBody', (-1.788, 0.440, 0.312), (0.050, 0.142, 0.088), materials['Plastic'], 0.012))
-    face = [(-0.004, -0.040), (0.010, -0.040), (0.013, -0.036)]
-    for i in range(1, 9):
-        face += [(0.013, -0.036 + i * 0.008 - 0.002), (0.0118, -0.036 + i * 0.008)]
-    face += [(0.013, 0.036), (0.010, 0.040), (-0.004, 0.040)]
-    out.append(sweep('RearFogLens', [(-1.812, 0.505, 0.312), (-1.812, 0.440, 0.312), (-1.812, 0.375, 0.312)], face,
-                     materials['LensRed']))
+    # Red fog lamp under the rear bumper: a bowed lens with round corners and upright flutes, held by two screws.
+    out.append(box('RearFogBody', (-1.788, 0.440, 0.312), (0.044, 0.134, 0.080), materials['Plastic'], 0.012))
+    columns, rows, verts = 36, 14, []
+    for i in range(columns + 1):
+        for k in range(rows + 1):
+            u, v = 2 * i / columns - 1, 2 * k / rows - 1
+            far = max(abs(u), abs(v))
+            round_ = far / max((abs(u) ** 7 + abs(v) ** 7) ** (1 / 7), 1e-6)
+            edge = 0.014 if far > 0.999 else 0.0
+            flute = 0.0011 * (i % 2) + 0.0005 * (k % 2) if abs(u) < 0.80 and abs(v) < 0.86 else 0.0
+            verts.append(Vector((-1.8135 - 0.0095 * (1 - far ** 4) - flute + edge, 0.440 + u * round_ * 0.071 * (1 - 0.035 * v * v), 0.312 + v * round_ * 0.0435 * (1 - 0.06 * u * u))))
+    step = rows + 1
+    out.append(add_object('RearFogLens', verts, [(i * step + k, i * step + k + 1, (i + 1) * step + k + 1, (i + 1) * step + k) for i in range(columns) for k in range(rows)],
+                          materials['LensRed'], smooth=False))
+    if out[-1].data.polygons[len(out[-1].data.polygons) // 2].normal.x > 0:
+        out[-1].data.flip_normals()
+    for y in (0.3765, 0.5035):
+        ring = [Vector((-1.8195, y + 0.0036 * math.cos(math.tau * n / 12), 0.312 + 0.0036 * math.sin(math.tau * n / 12))) for n in range(12)]
+        out.append(add_object('RearFogScrew', ring + [p + Vector((0.006, 0, 0)) for p in ring] + [Vector((-1.8208, y, 0.312))],
+                              [(n, (n + 1) % 12, 24) for n in range(12)] + [(n + 12, (n + 1) % 12 + 12, (n + 1) % 12, n) for n in range(12)], materials['Chrome']))
+        recalc_normals(out[-1])
     out.append(box('RearFogArm', (-1.788, 0.440, 0.372), (0.026, 0.024, 0.050), materials['Trim'], 0.003))
     # Towing eyes.
     for x, y, z in ((1.735, -0.42, 0.262), (-1.760, -0.50, 0.352)):
@@ -490,14 +503,18 @@ def wipers(materials, surface, hatch_glass):
 
 
 def air_intake(materials, surface):
-    """Body-colour bars that turn the slot before the windscreen into a row of vents."""
+    """Body-colour bars that turn the slot before the windscreen into a row of vents. Thin as sheet metal: from a flat
+    angle thicker ones show only their painted sides and the vents are gone."""
     out = []
     for i in range(48):
         y = 0.0285 + (i % 24) * 0.0131
         y = y if i < 24 else -y
         x = 0.974 - 0.005 * abs(y) / 0.335
         hit = surface.nearest((x, y, surface.top(x, y).z))[0]
-        out.append(box('VentBar', hit + Vector((0, 0, -0.0033)), (0.037, 0.0055, 0.0066), materials['Paint'], 0))
+        out.append(box('VentBar', hit + Vector((0, 0, -0.0007)), (0.037, 0.0055, 0.0014), materials['Paint'], 0))
+        # dark behind the gap, where the painted wall of the recess would show
+        gap = surface.nearest((x - 0.016, y + 0.00655 * (1 if y > 0 else -1), hit.z))[0]
+        out.append(box('VentBar', gap + Vector((0, 0, -0.0068)), (0.003, 0.0125, 0.0110), materials['Rubber'], 0))
     jet = surface.top(0.985, 0.0)
     out.append(box('WasherJet', jet + Vector((0, 0, 0.002)), (0.016, 0.018, 0.010), materials['Plastic'], 0.003))
     return out

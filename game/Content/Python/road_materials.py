@@ -6,6 +6,8 @@ pipeline/roadmesh.py.
 """
 import hashlib
 
+import field_ground
+import sky_surface
 import unreal
 
 assets = unreal.EditorAssetLibrary
@@ -432,6 +434,11 @@ def materials(source, folder):
             edit.delete_all_material_expressions(m)
             m.set_editor_property('tangent_space_normal', False)
             build_material(m, code, textures, name == 'M_TerrainHole')
+            # the ground of the fields lies on the terrain, and the weather on everything
+            if name.startswith('M_Terrain') and assets.does_asset_exist(f'{field_ground.FOLDER}/MF_FieldGround'):
+                field_ground.add(m)
+            if assets.does_asset_exist(sky_surface.FUNCTION):
+                sky_surface.ground(m)
             edit.set_material_usage(m, unreal.MaterialUsage.MATUSAGE_NANITE)
             edit.recompile_material(m)
             assets.set_metadata_tag(m, TAG, version)

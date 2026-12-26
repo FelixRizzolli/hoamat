@@ -8,6 +8,7 @@ import unreal
 
 import import_area
 import road_materials
+import sky_surface
 from import_area import log
 from road_materials import COMMON, TAG, assets, edit, node
 
@@ -127,6 +128,8 @@ def materials(source, folder):
             edit.delete_all_material_expressions(m)
             m.set_editor_property('tangent_space_normal', False)
             build(m, code, textures[colour], textures['T_RockN'], noise)
+            if assets.does_asset_exist(sky_surface.FUNCTION):
+                sky_surface.ground(m)
             edit.recompile_material(m)
             assets.set_metadata_tag(m, TAG, version)
             assets.save_loaded_asset(m, False)

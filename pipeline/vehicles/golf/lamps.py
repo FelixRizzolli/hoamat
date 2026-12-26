@@ -93,6 +93,37 @@ def ribbed(depth, height, pitch, tooth, bottom=0.0):
     return out + [(depth, z0 + height - 0.003), (depth - 0.003, z0 + height), (-0.004, z0 + height)]
 
 
+def lens_grid(name, path, z0, z1, depth, material, across=0.0046, up=0.0058, tooth=0.0013):
+    """The fine square pattern of a lens: small pyramids along a path, standing on the face at this depth."""
+    path = [Vector(p) for p in path]
+    far = [0.0]
+    for a, b in zip(path, path[1:]):
+        far.append(far[-1] + (b - a).length)
+
+    def at(s):
+        k = next((i for i in range(1, len(far) - 1) if far[i] >= s), len(far) - 1)
+        a, b = path[k - 1], path[k]
+        way = (b - a).normalized()
+        n = Vector((way.y, -way.x, 0))
+        mid = (a + b) / 2
+        if n.x * (mid.x + 1.0) + n.y * mid.y < 0:
+            n = -n
+        return a + way * (s - far[k - 1]), n
+    cols, rows = max(1, round(far[-1] / across)), max(1, round((z1 - z0) / up))
+    verts, faces = [], []
+    for i in range(cols):
+        (a, na), (b, nb), (c, nc) = at(far[-1] * (i + 0.04) / cols), at(far[-1] * (i + 0.96) / cols), at(far[-1] * (i + 0.5) / cols)
+        for j in range(rows):
+            low, high = z0 + (z1 - z0) * (j + 0.04) / rows, z0 + (z1 - z0) * (j + 0.96) / rows
+            k = len(verts)
+            for p, n, z, h in ((a, na, low, 0), (b, nb, low, 0), (b, nb, high, 0), (a, na, high, 0), (c, nc, (low + high) / 2, tooth)):
+                q = p + n * (depth + 0.0002 + h)
+                verts.append(Vector((q.x, q.y, z)))
+            turn = (verts[k + 1] - verts[k]).cross(verts[k + 3] - verts[k]).dot(nc) > 0
+            faces += [((k + e, k + (e + 1) % 4, k + 4) if turn else (k + (e + 1) % 4, k + e, k + 4)) for e in range(4)]
+    return add_object(name, verts, faces, material, smooth=False)
+
+
 def tail_lamp(materials, surface, sign):
     """The small lamps of the first series: amber round the corner, red with a reflector, white inside."""
     z, height = 0.650, 0.130
@@ -110,11 +141,15 @@ def tail_lamp(materials, surface, sign):
     def block(name, path, profile, material):
         profile = [(-u if flip else u, v) for u, v in profile]
         return sweep(name, path, profile, material)
-    seat = [(-0.006, -height / 2 - 0.006), (0.004, -height / 2 - 0.006), (0.004, height / 2 + 0.006),
-            (-0.006, height / 2 + 0.006)]
-    solid = [block('TailSeat', spline(white + red + outer, 3), seat, materials['Trim']),
-             block('TailAmber', spline(outer, 5), ribbed(0.018, height, 0.0072, 0.0030), materials['LensAmber']),
-             block('TailRed', red, ribbed(0.017, height / 2 - 0.001, 0.0072, 0.0026, -height / 4), materials['LensRed'])]
+    # black frame, a little lower than the lenses; it shows between the fields too
+    seat = [(-0.006, -height / 2 - 0.0045), (0.0125, -height / 2 - 0.0045), (0.0135, -height / 2 - 0.003), (0.0135, height / 2 + 0.003),
+            (0.0125, height / 2 + 0.0045), (-0.006, height / 2 + 0.0045)]
+    frame = skin([('y', 0.4455)]) + white + red + outer + skin([('x', -1.7475)])
+    solid = [block('TailSeat', spline(frame, 3), seat, materials['Trim']),
+             block('TailAmber', spline(outer, 5), ribbed(0.017, height, height, 0.0), materials['LampAmberRear']),
+             lens_grid('TailAmber', spline(outer, 5), z - height / 2 + 0.004, z + height / 2 - 0.004, 0.017, materials['LampAmberRear']),
+             block('TailRed', red, ribbed(0.016, height / 2 - 0.001, height, 0.0, -height / 4), materials['LensRed']),
+             lens_grid('TailRed', red, z - height / 2 + 0.004, z - 0.004, 0.016, materials['LensRed'])]
     # Reflector: small pyramids in the upper half of the red field.
     solid.append(block('TailReflector', red, ribbed(0.0140, height / 2 - 0.001, 0.0080, 0.0, height / 4),
                        materials['LensRed']))
@@ -132,10 +167,11 @@ def tail_lamp(materials, surface, sign):
     if (prisms.data.polygons[0].normal.x > 0):
         prisms.data.flip_normals()
     solid.append(prisms)
-    solid.append(block('TailMirror', white, [(0.002, -height / 2 + 0.003), (0.006, -height / 2 + 0.003),
-                                             (0.006, height / 2 - 0.003), (0.002, height / 2 - 0.003)],
+    solid.append(block('TailMirror', white, [(0.002, -height / 2 + 0.003), (0.0140, -height / 2 + 0.003),
+                                             (0.0140, height / 2 - 0.003), (0.002, height / 2 - 0.003)],
                        materials['Chrome']))
-    return solid, [block('TailWhite', white, ribbed(0.016, height, 0.0065, 0.0012), materials['Lens'])]
+    solid.append(lens_grid('TailMirror', white, z - height / 2 + 0.005, z + height / 2 - 0.005, 0.0140, materials['Chrome'], 0.0050, 0.0058, 0.0014))      # the grid shines through
+    return solid, [block('TailWhite', white, ribbed(0.016, height, height, 0.0), materials['Lens'])]
 
 
 def indicator(materials, bumper_front_x, sign):

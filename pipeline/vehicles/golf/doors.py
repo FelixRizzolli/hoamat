@@ -268,7 +268,8 @@ def build(materials, surface):
         out[name] += [s.wall(s.base, door, 0.0095, inner, 'Paint'), s.skin(low, inner, 'Trim', -1)]
         hem = lambda q: -door(q) - width(q)
         ring = s.part(hem)
-        out['Body'] += [s.skin(ring, behind, 'Paint'), s.wall(ring, door, 0.0095, behind, 'Paint', -1),
+        out['Body'] += [s.skin(s.part(lambda q: hem(q) + 0.003), behind, 'Paint'), s.wall(ring, door, 0.0095, behind, 'Paint', -1),
+                        s.skin(ring, lambda q: behind(q) + 0.00005, 'Rubber'),       # the lip of the seal, 3 mm beyond the paint
                         s.wall(ring, hem, lambda q: inner(q) + 0.0005, lambda q: behind(q) + 0.005, 'Rubber')]     # the seal touches the door
         out['Interior'].append(s.skin(ring, lambda q: behind(q) + 0.005, 'Interior', -1))
         out['Body'].append(s.skin(ring, lambda q: behind(q) + 0.0001, 'Interior', -1))       # no white back of the frame beside the lining
