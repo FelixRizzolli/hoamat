@@ -366,6 +366,7 @@ def build(area, survey=None, distant=True):
         measured_steps.level(tiles, origin, np.array([at for at, n in ends.items() if n > 2]))
         G = measured_walls.below_asphalt(G, area, tiles, origin, holes)
         G = measured_portals.under_cover(G, holes, cover)
+        measured_portals.skirts(tiles, origin, G, holes, lines, portals, area, style)
     if distant:
         far.build(tiles, origin, area, base_heights, G)
     check(G, lines, area, gaps)

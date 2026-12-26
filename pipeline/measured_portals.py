@@ -264,6 +264,59 @@ def spikes(bare, G, most=1., above=.3):
     return G
 
 
+def skirts(tiles, origin, G, holes, lines, portals, area, style, most=3., deep=.5):
+    """The concrete walls of the tubes go down into the final ground: where it is lower than their feet, they would hang in the
+    air. Openings stay open: nothing below the upper edge of a mouth, over an open road, or deeper than `most`."""
+    from measured_walls import land     # it needs this module itself
+    tri, nor, own = [], [], []
+    for key, mesh in tiles.items():
+        part = mesh.parts['M_Concrete'] if key[0] == 'Tunnel' and 'M_Concrete' in mesh.parts else None
+        if part and part['idx']:
+            idx = np.concatenate(part['idx'])
+            t = np.concatenate(part['pos'])[idx] + origin[key]
+            n = np.concatenate(part['nor'])[idx[:, 0]]
+            up = np.abs(n[:, 1]) < .3
+            tri.append(t[up])
+            nor.append(n[up])
+            own += [key] * int(up.sum())
+    if not tri:
+        return
+    tri, nor = np.concatenate(tri), np.concatenate(nor)
+    ends = np.take_along_axis(tri, np.argsort(tri[:, :, 1], axis=1)[:, :2, None], axis=1)
+    run = np.hypot(*(ends[:, 1] - ends[:, 0])[:, [0, 2]].T)
+    flat = (run > .1) & (np.abs(ends[:, 1, 1] - ends[:, 0, 1]) < .5 * run)
+    ends, nor, own = ends[flat], nor[flat], [k for k, f in zip(own, flat) if f]
+    mid = ends.mean(1)
+    lowest = np.array([ends[j][:, :, 1].min() for j in cKDTree(mid[:, [0, 2]]).query_ball_point(mid[:, [0, 2]], 1.5)])
+    d, k = cKDTree([p['at'] for p in portals]).query(mid[:, [0, 2]])
+    lintel = (d < 16) & (mid[:, 1] > np.array([p['y'] for p in portals])[k] + style['tunnel']['height'] - 1.5)
+    take = np.flatnonzero(~lintel & (mid[:, 1] < lowest + .6))
+    roads = np.concatenate([np.c_[l['p'], l['y'], l['w'] / 2] for l in lines if not l['tunnel'] and l['cls'] != RIVER])
+    tree, wide, done, count = cKDTree(roads[:, :2]), roads[:, 3].max() + 4., set(), 0
+    for e, n, key in ((ends[j], nor[j], own[j]) for j in take):
+        name = tuple(sorted(tuple(np.round(q, 2)) for q in e))
+        r, c = [((e[:, a] - area[z]) / area['cell']).astype(int) for a, z in ((2, 'z0'), (0, 'x0'))]
+        if name in done or holes[np.r_[r, r, r + 1, r + 1], np.r_[c, c + 1, c, c + 1]].any():
+            continue
+        done.add(name)
+        steps = e[0] + (e[1] - e[0]) * np.linspace(0, 1, 5)[:, None]
+        ground = land(G, area, steps[:, [0, 2]])
+        if not .05 < (steps[:, 1] - ground).max() < most:
+            continue
+        here = e.mean(0)
+        near = roads[tree.query_ball_point(here[[0, 2]], wide)]
+        # points of a road may be a few metres apart: a little more than half the width
+        if ((np.hypot(*(near[:, :2] - here[[0, 2]]).T) < near[:, 3] + .8) & (near[:, 2] < e[:, 1].max() + .5)).any():
+            continue
+        foot = e.copy()
+        foot[:, 1] = np.minimum(e[:, 1], ground.min() - deep)
+        side = np.hypot(*(e[1] - e[0])[[0, 2]])
+        uv = np.array([[e[0, 1], 0], [e[1, 1], side], [foot[0, 1], 0], [foot[1, 1], side]])
+        tiles[key].add('M_Concrete', np.r_[e, foot] - origin[key], np.tile(n, (4, 1)), [uv], np.array([[0, 1, 2], [1, 3, 2]]))
+        count += 1
+    print('feet of tunnel walls made longer:', count)
+
+
 def finish(pos, n, tri):
     """Triangles in the order of the other meshes: the front is where the normal points."""
     turn = np.cross(pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]]) @ n > 0
