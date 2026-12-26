@@ -113,6 +113,10 @@ def upper(foot, spec, top):
     points, triangles = remesh(parts, spec.get('voxel', 0.55))
     cloth = Cloth(foot.body, points, triangles, [{}] * len(points))
     cloth.smooth(30, 0.55)
+    # smoothing draws the upper in until toes show: keep it off the skin
+    cloth.outside(0.3)
+    cloth.smooth(3, 0.3)
+    cloth.outside(0.2)
     cloth.points[:, 2] = np.maximum(cloth.points[:, 2], 0.0)
     return cloth
 
@@ -125,6 +129,14 @@ def opening(foot, cloth, spec, top):
     return top + spec.get('tongue', 1.2) * bump(angle, 0.5) + spec.get('tab', 0.8) * bump(np.abs(angle) - np.pi, 0.45)
 
 
+def toe_spring(foot, spec, t):
+    """
+    How far the front of the sole bends up from the ground. Never as far as the sole is thick: the upper stays
+    around the toes and would come out below.
+    """
+    return min(spec.get('spring', 1.3), spec.get('lift', 3.0) - 0.6) * step(foot.toe - 6, foot.toe + 2, t)
+
+
 def sole(foot, spec, garment, cloth_above):
     lift = spec.get('lift', 3.0)
     lip = spec.get('lip', 0.5)
@@ -132,7 +144,7 @@ def sole(foot, spec, garment, cloth_above):
     d = cloth_above.points - foot.ankle * (1, 1, 0)
     low = cloth_above.points[:, 2] < 2.2
     ts, ss = (d @ foot.ahead)[low], (d @ foot.across)[low]
-    stations = np.linspace(ts.min() - 0.1, ts.max() + 0.15, 34)
+    stations = np.linspace(ts.min() - 0.1, ts.max() + 0.4, 34)
     edges = []
     for t in stations:
         near = np.abs(ts - np.clip(t, ts.min() + 0.5, ts.max() - 0.7)) < 0.9
@@ -160,11 +172,10 @@ def sole(foot, spec, garment, cloth_above):
     inside = outline.mean(0)
     if np.dot(normals[0], outline[0] - inside) < 0:
         normals = -normals
-    toe_spring = lambda t: spec.get('spring', 1.3) * step(foot.toe - 6, foot.toe + 2, t)
     # from below: (outwards, height, bends up at the toe, material)
     profile = [(-0.9, -lift, 1), (lip - 0.25, -lift + 0.15, 1), (lip, -lift + 0.5, 1), (lip, -lift + lift * spec.get('band', 0.45), 1),
                (lip - 0.28, -lift + lift * spec.get('band', 0.45) + 0.12, 1), (lip + spec.get('flare', 0.0), -0.45, 1),
-               (lip + 0.05, 0.45, 1), (lip - 0.35, 0.95, 0.9), (-0.8, 1.05, 0.9)]
+               (lip + 0.05, 0.45, 1), (lip - 0.15, 0.95, 0.9), (-0.55, 1.1, 0.9)]
     points, anchors, uvs, triangles = [], [], [], []
     length = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(outline, axis=0, append=outline[:1]), axis=1))])
     run = 0
@@ -173,7 +184,7 @@ def sole(foot, spec, garment, cloth_above):
         for i in range(n):
             t, s = outline[i] + normals[i] * out
             lug = 0.45 if k <= 2 and spec.get('lugs', False) and (length[i] % 2.6) < 0.9 and k > 0 else 0
-            zz = z + toe_spring(t) * spring * (1 if k < 6 else 0.8) + lug
+            zz = z + toe_spring(foot, spec, t) * spring * (1 if k < 6 else 0.8) + lug
             # a heel of its own: the sole rises under the arch of the foot
             if k < 3:
                 zz += spec.get('arch', 0.0) * step(foot.heel + 5.5, foot.heel + 6.5, t) * step(foot.toe - 8.5, foot.toe - 12.5, t)
@@ -249,7 +260,10 @@ def shoes(body, spec):
             return g.add(flat, rim, 0.15)
 
         # toe cap, heel counter and the strip the laces run through
-        add_patch(lambda t, s, z: np.maximum(foot.toe - spec.get('cap', 4.5) - t + 1.5 * np.abs(s) / 5, z - 7), 0.14, spec.get('cap_material', 'second'))
+        # the edge of the cap is one round bow over the toes
+        middle = foot.s[foot.t > foot.toe - 5].mean()
+        add_patch(lambda t, s, z: np.maximum(foot.toe - spec.get('cap', 4.5) - t + 0.11 * (s - middle) ** 2, z - 6.5), 0.14,
+                  spec.get('cap_material', 'second'))
         add_patch(lambda t, s, z: np.maximum(t - (foot.heel + 5.5) + z * 0.25, z - spec.get('heel_height', 8.5)), 0.16, spec.get('cap_material', 'second'))
         lace_from, lace_to = foot.toe - spec.get('lace_end', 9.5), foot.ankle[0] * 0 + 3.0
         add_patch(lambda t, s, z: np.maximum.reduce([np.abs(s) - 3.6, 1.35 - np.abs(s), t - lace_from, -1.0 - t, 6.0 - z]), 0.22, 'second')
