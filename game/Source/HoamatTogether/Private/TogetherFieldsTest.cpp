@@ -29,8 +29,8 @@ namespace
 {
 	/** Real seconds for one step */
 	constexpr double MostSeconds = 90;
-	/** Vineyards on the valley floor near Auer, cm */
-	const FVector2D Vineyard(-537600, 2099200);
+	/** Edge of a flat vineyard with open grass beside it, cm */
+	const FVector2D Vineyard(-361033, 1710387);
 
 	class FFieldsBreakTest
 	{
@@ -117,8 +117,14 @@ namespace
 			else if (Step == 3)
 			{
 				Fastest = FMath::Max(Fastest, Tractor->GetSpeedKmh());
+				if (World->GetTimeSeconds() > Told + 1)
+				{
+					Told = World->GetTimeSeconds();
+					UE_LOG(LogHoamatTogether, Display, TEXT("HOAMAT drives: %s"), *HowItStands());
+				}
 				if (FVector::Dist2D(Tractor->GetActorLocation(), Start) > 2200 || Waited(20))
 				{
+					UE_LOG(LogHoamatTogether, Display, TEXT("HOAMAT brakes: %s"), *HowItStands());
 					Tractor->SetThrottle(0);
 					Tractor->SetBrake(1);
 					Go(4);
@@ -130,8 +136,9 @@ namespace
 				Tractor->SetHandbrake(true);
 				Go(5);
 			}
-			else if (Step == 5 && Waited(3) && Save->IsSafe())
+			else if (Step == 5 && Waited(3) && (Save->IsSafe() || Waited(15)))
 			{
+				Check(Save->IsSafe(), TEXT("the tractor stands safely: ") + HowItStands());
 				const float Went = float(FVector::Dist2D(Tractor->GetActorLocation(), Start) / 100);
 				Broken = Sections(*List);
 				const int32 Flat = Lying(*List);
@@ -201,7 +208,7 @@ namespace
 		TMap<int64, uint8> Broken;
 		FString Slot;
 		FVector Start = FVector::ZeroVector, Before = FVector::ZeroVector, Way = FVector::ForwardVector;
-		double Since, Began = 0;
+		double Since, Began = 0, Told = 0;
 		int64 First = 0, OtherId = 0;
 		float Fastest = 0;
 		int32 Failed = 0, Maps = 0, Step = 0, Other = INDEX_NONE;
@@ -232,10 +239,10 @@ namespace
 					const FVector To = FRotator(0, Thing.Yaw + Turn, 0).Vector(), Foot = Thing.At * 100;
 					bool bFree = true;
 					FVector Ground;
-					for (int32 Metre = 2; Metre <= 15 && bFree; ++Metre)
+					for (int32 Metre = 4; Metre <= 15 && bFree; ++Metre)
 					{
 						const FVector At = Foot - To * (Metre * 100);
-						bFree = Hub()->FindGround(FVector2D(At), Ground) && FMath::Abs(Ground.Z - Foot.Z) < 8 * Metre + 20 && Break.FindThing(Ground, 180) == INDEX_NONE;
+						bFree = Hub()->FindGround(FVector2D(At), Ground) && FMath::Abs(Ground.Z - Foot.Z) < 8 * Metre + 20 && Break.FindThing(Ground, 150) == INDEX_NONE;
 					}
 					if (bFree && IsRow(Break, Break.FindThing(Foot + To * 220, 150)))
 					{
@@ -267,6 +274,12 @@ namespace
 			Player.SetViewTarget(New);
 			Tractor = New;
 			return true;
+		}
+
+		FString HowItStands() const
+		{
+			return FString::Printf(TEXT("%.1f m from the start, %.1f km/h, %d wheels on the ground, up %.2f, height %.2f m above where it began"), FVector::Dist2D(Tractor->GetActorLocation(), Start) / 100, Tractor->GetSpeedKmh(),
+				Tractor->GetWheelsOnGround(), Tractor->GetActorUpVector().Z, (Tractor->GetActorLocation().Z - Start.Z) / 100);
 		}
 
 		/** A whole one far from the tractor, but near enough to be there */
