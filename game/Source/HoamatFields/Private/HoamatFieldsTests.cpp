@@ -117,7 +117,7 @@ namespace
 				FPlatformProcess::Sleep(0.004f);
 			}
 		}
-		bool Settle(const FVector& Metres, float Most = 60)
+		bool Settle(const FVector& Metres, float Most = 240)
 		{
 			View->Eye = FVector(Metres.X * 100, Metres.Y * 100, 26200);
 			Run(0.5f);

@@ -449,7 +449,18 @@ namespace
 			for (int32 i = 0; i < Core.NumSlots(); ++i)
 			{
 				const double Distance = IsRow(Break, i) ? FVector::Dist2D(Core.Get(i).At * 100, Tractor->GetActorLocation()) : 0;
-				if (Distance > 3500 && Distance < 7000 && Core.Get(i).Stage == 0)
+				if (Distance < 3500 || Distance > 9000 || Core.Get(i).Stage != 0)
+				{
+					continue;
+				}
+				// what is hit takes its neighbours with it: none of them may be a section that the tractor has touched
+				bool bFree = true;
+				for (const TPair<int64, uint8>& One : Broken)
+				{
+					const int32 Touched = Core.FindById(One.Key);
+					bFree &= !Core.IsLive(Touched) || FVector::Dist2D(Core.Get(Touched).At, Core.Get(i).At) > 20;
+				}
+				if (bFree)
 				{
 					return i;
 				}
