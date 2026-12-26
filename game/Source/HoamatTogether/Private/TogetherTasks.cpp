@@ -41,14 +41,17 @@ namespace
 	constexpr float FarthestVerge = 16;
 	/** So that a person fits between two stacks, m */
 	constexpr float RoomBetween = 2.2f;
+	/** A stranded car is put on the road; so far away from its place, m, and so far from the next one */
+	constexpr float FarthestRoad = 40;
+	constexpr float CarBetween = 7;
 	/** Rise per metre: up to here one stands well, and from here on one slides on grass */
 	constexpr float SteepStand = 0.4f;
 	constexpr float SteepSlide = 0.7f;
-	/** Then the player is put down even if the map is not complete, s */
-	constexpr float LongestWait = 30;
 
 	/** Near enough to use a thing from a vehicle, or while there are no hands for it, metres */
 	constexpr float UseReach = 4;
+	/** The same for unloading from a vehicle: doors often lie a few metres off the road or below it */
+	constexpr float UnloadReach = 8;
 	/** Standing still for that, m/s */
 	constexpr float UseSpeed = 1;
 	/** What is pushed, towed or herded moves along when the player is this near, metres */
@@ -206,7 +209,6 @@ namespace
 				return;
 			}
 			MoveThings(DeltaTime);
-			FinishMove();
 		}
 
 		virtual void TickSlow() override
@@ -372,7 +374,7 @@ namespace
 
 		// --- IHoamatTasksGame
 
-		virtual void MovePlayer(const FVector2D& To) override { MoveTo = To; MoveSince = Hub.GetWorld()->GetTimeSeconds(); }
+		virtual void MovePlayer(const FVector2D& To) override { Hub.JumpTo(To * 100); }
 		virtual void SkipMinutes(int32 Minutes) override { Hub.SkipMinutes(Minutes); }
 
 		virtual void HoldPlayer(bool bHeld) override
@@ -467,8 +469,6 @@ namespace
 		TMap<FName, FLent> Lent;
 		/** To be taken away when nobody looks */
 		TArray<TWeakObjectPtr<AHoamatVehicle>> Return;
-		TOptional<FVector2D> MoveTo;
-		double MoveSince = 0;
 		bool bHolding = false;
 
 		void Watch(AHoamatVehicle& Vehicle)
@@ -548,6 +548,11 @@ namespace
 			}
 			Thing.bPlaced = true;
 			const FName Verb = Thing.Prop.Verb;
+			if (Thing.Prop.Behaviour == TEXT("tow"))
+			{
+				FindRoad(Thing);
+				return;
+			}
 			if (Thing.Prop.Behaviour != TEXT("spot"))
 			{
 				return;
@@ -591,6 +596,43 @@ namespace
 			{
 				UE_LOG(LogHoamatTogether, Warning, TEXT("%s of %s at (%.0f, %.0f): no place beside the road where one can stand"), *Thing.Prop.What.ToString(), *Thing.Prop.Task.ToString(), Thing.At.X, Thing.At.Y);
 			}
+		}
+
+		/** One side of a car ends at the edge of the road, and on the other side there is room for a car */
+		bool IsEdge(const FThing& Thing, const FVector2D& Spot) const
+		{
+			for (int32 Angle = 0; Angle < 360; Angle += 45)
+			{
+				const FVector2D Side(FRotator(0, Angle, 0).Vector());
+				if (!IsRoad(Thing, Spot + Side * 1.6) && IsRoad(Thing, Spot - Side * 1.6) && IsRoad(Thing, Spot - Side * 3.2))
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/** What is towed has broken down on the road, not in a garden or below a wall */
+		void FindRoad(FThing& Thing) const
+		{
+			// at the edge, so that others get past; in the middle only if there is no such place
+			for (const bool bEdge : { true, false })
+			{
+				for (float Away = 0; Away <= FarthestRoad; Away += 1)
+				{
+					for (int32 Angle = 0; Angle < 360; Angle += Away > 0 ? 20 : 360)
+					{
+						const FVector2D Spot = Thing.At + FVector2D(FRotator(0, Angle, 0).Vector()) * Away;
+						const bool bTaken = Algo::AnyOf(Things, [&](const TPair<int32, FThing>& Other) { return &Other.Value != &Thing && FVector2D::Distance(Other.Value.At, Spot) < CarBetween; });
+						if (!bTaken && IsRoad(Thing, Spot) && (!bEdge || IsEdge(Thing, Spot)) && Steepness(Thing, Spot) <= SteepStand)
+						{
+							Thing.At = Spot;
+							return;
+						}
+					}
+				}
+			}
+			UE_LOG(LogHoamatTogether, Warning, TEXT("%s of %s at (%.0f, %.0f): no road near for it"), *Thing.Prop.What.ToString(), *Thing.Prop.Task.ToString(), Thing.At.X, Thing.At.Y);
 		}
 
 		/** Rise per metre in the steepest direction around a place */
@@ -642,6 +684,25 @@ namespace
 				Use->bEnabled = Thing.bOnGround;
 			}
 #endif
+		}
+
+		/** Nobody unloads through a house */
+		bool IsHouseBetween(const APawn& Pawn, const FThing& Thing) const
+		{
+			const AActor* Actor = Thing.Actor.Get();
+			if (!Actor)
+			{
+				return false;
+			}
+			TArray<FHitResult> Hits;
+			FCollisionQueryParams Query(NAME_None, false, &Pawn);
+			Query.AddIgnoredActor(Actor);
+			Hub.GetWorld()->LineTraceMultiByObjectType(Hits, Pawn.GetActorLocation() + FVector(0, 0, 100), Actor->GetActorLocation() + FVector(0, 0, 100), FCollisionObjectQueryParams(ECC_WorldStatic), Query);
+			return Hits.ContainsByPredicate([](const FHitResult& Hit)
+			{
+				const UStaticMeshComponent* Part = Cast<UStaticMeshComponent>(Hit.GetComponent());
+				return Part && GetNameSafe(Part->GetStaticMesh()).StartsWith(TEXT("SM_World_b_"));
+			});
 		}
 
 		void MoveThings(float Seconds)
@@ -696,7 +757,7 @@ namespace
 					Put(Thing);
 				}
 				// in a vehicle: standing beside it for as long as the use takes
-				const bool bUses = !bHands && IsUsed(Thing) && Far < UseReach && Speed.Size() < UseSpeed;
+				const bool bUses = Pawn && !bHands && IsUsed(Thing) && Far < (Thing.Prop.Verb == TEXT("unload") ? UnloadReach : UseReach) && Speed.Size() < UseSpeed && !IsHouseBetween(*Pawn, Thing);
 				Thing.Used = bUses ? Thing.Used + Seconds : 0;
 				if (Thing.Used > FMath::Max(0.5f, Thing.Prop.Seconds))
 				{
@@ -708,47 +769,6 @@ namespace
 			{
 				Tasks->UseThing(Used);
 			}
-		}
-
-		/** After an arrest or in hospital the player is put somewhere that may not be loaded yet */
-		void FinishMove()
-		{
-			APawn* Pawn = Hub.PlayerPawn();
-			if (!MoveTo || !Pawn)
-			{
-				return;
-			}
-			FVector Ground;
-			const FRotator Facing(0, Pawn->GetActorRotation().Yaw, 0);
-			const bool bThere = FVector2D::Distance(Hub.PlayerPlace(), *MoveTo) < 30;
-			if (!bThere)
-			{
-				Pawn->SetActorLocation(FVector(*MoveTo * 100, Pawn->GetActorLocation().Z), false, nullptr, ETeleportType::ResetPhysics);
-				return;
-			}
-			const bool bWaits = !Hub.IsGroundLoaded(*MoveTo * 100) && Hub.GetWorld()->GetTimeSeconds() - MoveSince < LongestWait;
-			if (bWaits || !Hub.FindGround(*MoveTo * 100, Ground, Pawn))
-			{
-				// it must not fall while it waits for the ground
-				if (UPawnMovementComponent* Movement = Pawn->GetMovementComponent())
-				{
-					Movement->StopMovementImmediately();
-				}
-				if (UPrimitiveComponent* Root = Cast<UPrimitiveComponent>(Pawn->GetRootComponent()); Root && Root->IsSimulatingPhysics())
-				{
-					Root->SetPhysicsLinearVelocity(FVector::ZeroVector);
-				}
-				return;
-			}
-			if (AHoamatVehicle* Driven = Cast<AHoamatVehicle>(Pawn))
-			{
-				Driven->PlaceOnGround(Ground, Facing);
-			}
-			else
-			{
-				Pawn->SetActorLocation(Ground + FVector(0, 0, 100), false, nullptr, ETeleportType::ResetPhysics);
-			}
-			MoveTo.Reset();
 		}
 
 	};

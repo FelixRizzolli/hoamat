@@ -5,6 +5,8 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HoamatEventCatcher.h"
@@ -20,6 +22,10 @@
 #if WITH_HOAMAT_PEOPLE
 #include "HoamatDeeds.h"
 #endif
+#if WITH_HOAMAT_PLAYER
+#include "HoamatPerson.h"
+#include "HoamatRider.h"
+#endif
 
 DEFINE_LOG_CATEGORY(LogHoamatTogether);
 
@@ -31,6 +37,10 @@ namespace
 	constexpr float FullSnow = 8;
 	/** Heavy rain, mm per hour */
 	constexpr float HeavyRain = 8;
+	/** After a jump the ground has to carry for so many frames; its collision can come later than its picture */
+	constexpr int32 SolidFrames = 4;
+	/** Then he is let go in any case, s */
+	constexpr float LongestJump = 30;
 }
 
 FName FTogetherWeather::KindOf(FName Sky, float Precipitation, float Celsius)
@@ -160,6 +170,97 @@ bool UHoamatTogetherSubsystem::IsGroundLoaded(const FVector2D& Centimetres) cons
 	return !Parts || Parts->IsStreamingCompleted(EWorldPartitionRuntimeCellState::Activated, { Around }, false);
 }
 
+void UHoamatTogetherSubsystem::JumpTo(const FVector2D& Centimetres)
+{
+	Jump.Emplace();
+	Jump->To = Centimetres;
+	Jump->Since = GetWorld()->GetTimeSeconds();
+}
+
+void UHoamatTogetherSubsystem::HoldJump()
+{
+	APawn* Pawn = PlayerPawn();
+	if (!Jump || !Pawn)
+	{
+		return;
+	}
+	const double Now = GetWorld()->GetTimeSeconds();
+#if WITH_HOAMAT_PLAYER
+	AHoamatPerson* Person = Cast<AHoamatPerson>(Pawn);
+	if (Person && (Person->IsDown() || Person->GetPersonState() == EHoamatPersonState::GettingUp))
+	{
+		// who lies is where his limp body is, and would be back there in the next frame
+		UE_CLOG(!Jump->bLay, LogHoamatTogether, Log, TEXT("Jump to (%.0f, %.0f) waits until the player no longer lies"), Jump->To.X / 100, Jump->To.Y / 100);
+		Jump->bLay = true;
+		Jump->Since = Now;
+		return;
+	}
+#endif
+	if (!Jump->bHeld)
+	{
+#if WITH_HOAMAT_PLAYER
+		if (Person)
+		{
+			// he may be on the way into or out of a vehicle
+			Person->GetRider()->LetGo();
+		}
+#endif
+		Jump->bHeld = true;
+		Jump->Height = Pawn->GetActorLocation().Z;
+	}
+	ACharacter* Walker = Cast<ACharacter>(Pawn);
+	if (Walker)
+	{
+		Walker->GetCharacterMovement()->StopMovementImmediately();
+		Walker->GetCharacterMovement()->DisableMovement();
+	}
+	Pawn->SetActorLocation(FVector(Jump->To, Jump->Height), false, nullptr, ETeleportType::ResetPhysics);
+	if (UPrimitiveComponent* Root = Cast<UPrimitiveComponent>(Pawn->GetRootComponent()); Root && Root->IsSimulatingPhysics())
+	{
+		Root->SetPhysicsLinearVelocity(FVector::ZeroVector);
+		Root->SetPhysicsAngularVelocityInDegrees(FVector::ZeroVector);
+	}
+
+	FVector Ground;
+	FString Surface;
+	const bool bGround = FindGround(Jump->To, Ground, Pawn, &Surface);
+	FHitResult Hit;
+	const FCollisionQueryParams Query(NAME_None, false, Pawn);
+	const bool bCarries = bGround && IsGroundLoaded(Jump->To)
+		&& GetWorld()->LineTraceSingleByChannel(Hit, Ground + FVector(0, 0, 150), Ground - FVector(0, 0, 50), ECC_Pawn, Query);
+	Jump->Solid = bCarries ? Jump->Solid + 1 : 0;
+	const bool bTooLong = Now - Jump->Since > LongestJump;
+	if (bTooLong && !Jump->bWarned)
+	{
+		Jump->bWarned = true;
+		UE_LOG(LogHoamatTogether, Warning, TEXT("Jump to (%.0f, %.0f): after %.0f s there is still %s"), Jump->To.X / 100, Jump->To.Y / 100, LongestJump, bGround ? *(TEXT("nothing to stand on, only ") + Surface) : TEXT("no ground"));
+	}
+	if (Jump->Solid < SolidFrames && !(bTooLong && bGround))
+	{
+		return;
+	}
+	Jump.Reset();
+	const float Yaw = Pawn->GetActorRotation().Yaw;
+	if (AHoamatVehicle* Car = Cast<AHoamatVehicle>(Pawn))
+	{
+		Car->PlaceOnGround(Ground, FRotator(0, Yaw, 0));
+		return;
+	}
+	if (Walker)
+	{
+		Walker->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	}
+#if WITH_HOAMAT_PLAYER
+	if (Person)
+	{
+		// also who was held by a vehicle or a bench gets his collision back; without it he would sink into the ground
+		Person->Release(Ground, Yaw);
+		return;
+	}
+#endif
+	Pawn->SetActorLocation(Ground + FVector(0, 0, 100), false, nullptr, ETeleportType::ResetPhysics);
+}
+
 void UHoamatTogetherSubsystem::ReportDeed(FName What, const FVector& Where)
 {
 #if WITH_HOAMAT_PEOPLE
@@ -236,6 +337,7 @@ void UHoamatTogetherSubsystem::Tick(float DeltaTime)
 		Connect();
 	}
 	OwnClock += FTimespan::FromSeconds(double(DeltaTime) * OwnClockSpeed);
+	HoldJump();
 	UntilSlow -= DeltaTime;
 	const bool bSlow = UntilSlow <= 0;
 	for (const TUniquePtr<FTogetherLink>& Link : Links)

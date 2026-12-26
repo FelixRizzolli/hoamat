@@ -162,6 +162,11 @@ namespace
 			}
 			AHoamatPerson* Person = Cast<AHoamatPerson>(Pawn);
 			AHoamatVehicle* Car = Cast<AHoamatVehicle>(Pawn);
+			// a jump holds him, and who lies cannot be put back on his feet yet
+			if (Hub.IsJumping() || (Person && Person->GetPersonState() != EHoamatPersonState::OnFoot))
+			{
+				return;
+			}
 			const FVector At = Person ? Person->GetBodyLocation() : Pawn->GetActorLocation();
 			FHitResult Below;
 			const FCollisionQueryParams Query(NAME_None, true, Pawn);
@@ -182,8 +187,10 @@ namespace
 			{
 				return;
 			}
-			UE_LOG(LogHoamatTogether, Warning, TEXT("The player fell through the ground at (%.0f, %.0f), %.0f m deep, and goes back to (%.0f, %.0f)"),
-				At.X / 100, At.Y / 100, ((bUnder ? Surface.Z : Back.Z) - At.Z) / 100, Back.X / 100, Back.Y / 100);
+			++Hub.Rescues;
+			UE_LOG(LogHoamatTogether, Warning, TEXT("The player fell through the ground at (%.0f, %.0f), %.0f m deep, and goes back to (%.0f, %.0f, %.0f). He was at height %.1f with %.1f m/s down, the map there is %s, a surface is %s, state %d"),
+				At.X / 100, At.Y / 100, ((bUnder ? Surface.Z : Back.Z) - At.Z) / 100, Back.X / 100, Back.Y / 100, Back.Z / 100, At.Z / 100, -Pawn->GetVelocity().Z / 100,
+				Hub.IsGroundLoaded(FVector2D(At)) ? TEXT("loaded") : TEXT("NOT loaded"), bUnder ? TEXT("far above him") : TEXT("not far above him"), Person ? int32(Person->GetPersonState()) : -1);
 			if (Person)
 			{
 				Person->FellOutOfWorld(*GetDefault<UDamageType>());
