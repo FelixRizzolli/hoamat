@@ -5,6 +5,7 @@
 #include "HoamatTogetherSubsystem.generated.h"
 
 class AHoamatVehicle;
+class FTogetherFade;
 class FTogetherLink;
 class UHoamatEventCatcher;
 
@@ -61,17 +62,21 @@ public:
 	/** Metres, as the tasks count */
 	FVector2D PlayerPlace() const;
 	/** The surface below a place, false while it is not loaded */
-	bool FindGround(const FVector2D& Centimetres, FVector& Out, const AActor* Ignored = nullptr, FString* Surface = nullptr) const;
+	bool FindGround(const FVector2D& Centimetres, FVector& Out, const AActor* Ignored = nullptr, FString* Surface = nullptr, double From = 500000) const;
 	/** True when the map around a place is there. Before that FindGround may find only the coarse land of the distance. */
-	bool IsGroundLoaded(const FVector2D& Centimetres) const;
+	bool IsGroundLoaded(const FVector2D& Centimetres, float Radius = 3000) const;
 
 	/**
 	 * Puts the player, or the vehicle he sits in, on the ground at a place, centimetres. Everything that moves him uses
 	 * this: jobs, hospital, cell, tests. It waits until he no longer lies, holds him while the map comes, and lets him go
-	 * when the ground has carried for some frames.
+	 * when the ground has carried for some frames. With Feet the ground is looked for from that height down, for places
+	 * under a roof or a bridge.
 	 */
-	void JumpTo(const FVector2D& Centimetres);
+	void JumpTo(const FVector2D& Centimetres, TOptional<double> Feet = {});
 	bool IsJumping() const { return Jump.IsSet(); }
+
+	/** Black picture for jumps in time or place. JumpTo and SkipMinutes themselves are at once. */
+	FTogetherFade& Fade() { return *Black; }
 
 	/** Tells people and radio */
 	void ReportDeed(FName What, const FVector& Where);
@@ -108,6 +113,7 @@ protected:
 
 private:
 	TArray<TUniquePtr<FTogetherLink>> Links;
+	TUniquePtr<FTogetherFade> Black;
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UHoamatEventCatcher>> Catchers;
 	TArray<TFunction<void(AHoamatVehicle&)>> VehicleTasks;
@@ -119,6 +125,7 @@ private:
 	struct FJump
 	{
 		FVector2D To;
+		TOptional<double> Feet;
 		double Since = 0;
 		/** Where he hangs until the ground is there */
 		double Height = 0;

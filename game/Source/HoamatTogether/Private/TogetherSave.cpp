@@ -9,6 +9,7 @@
 #include "HoamatVehicle.h"
 #include "HoamatVehicleData.h"
 #include "Misc/Base64.h"
+#include "TogetherFade.h"
 #include "TogetherSaveTypes.h"
 #if WITH_HOAMAT_SOUND
 #include "HoamatRadioSubsystem.h"
@@ -33,6 +34,7 @@
 #endif
 #if WITH_HOAMAT_PLAYER
 #include "GameFramework/PlayerController.h"
+#include "HoamatPerson.h"
 #include "HoamatPlayerControls.h"
 #endif
 
@@ -188,6 +190,14 @@ namespace
 			}, &Hub);
 #endif
 			bRegistering = false;
+			struct FLoaded { FString Slot; EHoamatSaveResult Result; };
+			Hub.Listen<FLoaded>(InSave.OnLoadFinished, [this](const FLoaded& In)
+			{
+				if (In.Result == EHoamatSaveResult::Ok || In.Result == EHoamatSaveResult::OkFromBackup)
+				{
+					Arrive();
+				}
+			});
 		}
 
 		virtual ~FSaveLink() override
@@ -214,6 +224,19 @@ namespace
 		 * that is the past or another game. A real load restores all blocks later, when the vehicles are there.
 		 */
 		bool bRegistering = true;
+
+		/** The map is there, but the ground may not carry yet, and the sky needs a moment for its light */
+		void Arrive()
+		{
+			Hub.Fade().BeginBlack();
+#if WITH_HOAMAT_PLAYER
+			if (const AHoamatPerson* Person = Cast<AHoamatPerson>(Hub.PlayerPawn()))
+			{
+				const FVector At = Person->GetActorLocation();
+				Hub.JumpTo(FVector2D(At), At.Z - Person->GetSimpleCollisionHalfHeight());
+			}
+#endif
+		}
 
 		template <typename T>
 		void Add(FName Name, TFunction<T()> Capture, TFunction<void(const T*)> Restore, UObject* Owner)

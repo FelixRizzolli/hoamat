@@ -1,3 +1,4 @@
+#include "TogetherFade.h"
 #include "TogetherLink.h"
 
 #if WITH_HOAMAT_TASKS
@@ -28,6 +29,9 @@
 #include "HoamatParking.h"
 #include "HoamatVehicleTypes.h"
 #endif
+#if WITH_HOAMAT_UI
+#include "HoamatUiSubsystem.h"
+#endif
 #if WITH_HOAMAT_PLAYER
 #include "HoamatInteractable.h"
 #include "HoamatPerson.h"
@@ -52,6 +56,13 @@ namespace
 	constexpr float UseReach = 4;
 	/** The same for unloading from a vehicle: doors often lie a few metres off the road or below it */
 	constexpr float UnloadReach = 8;
+	/** What a vehicle brings is unloaded at the nearest road; so far away at most, and the door is good enough if a road is so near, m */
+	constexpr float FarthestUnload = 70;
+	constexpr float RoadAtDoor = 7;
+	/** A goat gets over what is lower than this, cm */
+	constexpr float FenceJump = 160;
+	/** Higher or lower than this is another street, m */
+	constexpr float SameLevel = 1.5f;
 	/** Standing still for that, m/s */
 	constexpr float UseSpeed = 1;
 	/** What is pushed, towed or herded moves along when the player is this near, metres */
@@ -374,8 +385,19 @@ namespace
 
 		// --- IHoamatTasksGame
 
-		virtual void MovePlayer(const FVector2D& To) override { Hub.JumpTo(To * 100); }
-		virtual void SkipMinutes(int32 Minutes) override { Hub.SkipMinutes(Minutes); }
+		virtual void MovePlayer(const FVector2D& To) override
+		{
+			Hub.Fade().Begin([this, To] { Hub.JumpTo(To * 100); });
+		}
+
+		virtual void SkipMinutes(int32 Minutes) override
+		{
+			FText Line;
+#if WITH_HOAMAT_UI
+			Line = UHoamatUiSubsystem::TimeLine(Minutes, Hub.Now() + FTimespan::FromMinutes(Minutes));
+#endif
+			Hub.Fade().Begin([this, Minutes] { Hub.SkipMinutes(Minutes); }, Line);
+		}
 
 		virtual void HoldPlayer(bool bHeld) override
 		{
@@ -455,6 +477,8 @@ namespace
 			bool bOnGround = false;
 			/** A good place near the given one has been looked for */
 			bool bPlaced = false;
+			/** It goes along a wall: 1 to its right, -1 to its left */
+			int32 Side = 0;
 		};
 		struct FLent
 		{
@@ -542,12 +566,13 @@ namespace
 		 */
 		void FindStand(FThing& Thing) const
 		{
-			if (Thing.bPlaced || !Hub.IsGroundLoaded(Thing.At * 100))
+			const FName Verb = Thing.Prop.Verb;
+			const bool bUnload = Verb == TEXT("unload") && ComesByVehicle(Thing);
+			if (Thing.bPlaced || !Hub.IsGroundLoaded(Thing.At * 100, bUnload ? FarthestUnload * 100 + 1000 : 3000))
 			{
 				return;
 			}
 			Thing.bPlaced = true;
-			const FName Verb = Thing.Prop.Verb;
 			if (Thing.Prop.Behaviour == TEXT("tow"))
 			{
 				FindRoad(Thing);
@@ -556,6 +581,10 @@ namespace
 			if (Thing.Prop.Behaviour != TEXT("spot"))
 			{
 				return;
+			}
+			if (bUnload)
+			{
+				FindUnload(Thing);
 			}
 			const bool bGoods = Verb == TEXT("load") || Verb == TEXT("unload") || Verb == TEXT("take");
 			const bool bOnRoad = bGoods && IsRoad(Thing, Thing.At);
@@ -596,6 +625,124 @@ namespace
 			{
 				UE_LOG(LogHoamatTogether, Warning, TEXT("%s of %s at (%.0f, %.0f): no place beside the road where one can stand"), *Thing.Prop.What.ToString(), *Thing.Prop.Task.ToString(), Thing.At.X, Thing.At.Y);
 			}
+		}
+
+		/** The job has lent a vehicle to bring it. What is carried by hand goes to the door. */
+		bool ComesByVehicle(const FThing& Thing) const
+		{
+			const FTaskDef* Def = Tasks->GetData().Tasks.FindByPredicate([&Thing](const FTaskDef& One) { return One.Id == Thing.Prop.Task; });
+			return Def && !Def->Vehicle.IsNone();
+		}
+
+		/** Many doors lie in a yard, below a wall or behind the house. A driver unloads at the road in front, so the place moves there. */
+		void FindUnload(FThing& Thing) const
+		{
+			FVector Door;
+			if (!Hub.FindGround(Thing.At * 100, Door, Thing.Actor.Get()))
+			{
+				return;
+			}
+			const FVector2D From = Thing.At;
+			for (float Away = 0; Away <= FarthestUnload; Away += Away < 20 ? 1 : 2)
+			{
+				const int32 Turn = Away > 20 ? 10 : 20;
+				for (int32 Angle = 0; Angle < 360; Angle += Away > 0 ? Turn : 360)
+				{
+					const FVector2D Lane = From + FVector2D(FRotator(0, Angle, 0).Vector()) * Away;
+					FVector Street;
+					if (!IsRoad(Thing, Lane) || !Hub.FindGround(Lane * 100, Street, Thing.Actor.Get()))
+					{
+						continue;
+					}
+					if (Away <= RoadAtDoor && FMath::Abs(Street.Z - Door.Z) < SameLevel * 100)
+					{
+						return;
+					}
+					FVector2D Verge;
+					if (FindVerge(Thing, Lane, Street.Z, Verge))
+					{
+						Thing.At = Verge;
+						UE_LOG(LogHoamatTogether, Log, TEXT("%s of %s is unloaded at the road, %.0f m from the door"), *Thing.Prop.What.ToString(), *Thing.Prop.Task.ToString(), FVector2D::Distance(From, Verge));
+						return;
+					}
+				}
+			}
+			UE_LOG(LogHoamatTogether, Log, TEXT("%s of %s at (%.0f, %.0f): no road in %.0f m, it is unloaded there"), *Thing.Prop.What.ToString(), *Thing.Prop.Task.ToString(), From.X, From.Y, FarthestUnload);
+		}
+
+		/** Level ground beside a road that is wide enough for a vehicle */
+		bool FindVerge(const FThing& Thing, const FVector2D& Lane, double Height, FVector2D& Out) const
+		{
+			for (int32 Angle = 0; Angle < 360; Angle += 45)
+			{
+				const FVector2D Side(FRotator(0, Angle, 0).Vector());
+				float Edge = 0;
+				while (Edge < 6 && IsRoad(Thing, Lane + Side * (Edge + 0.5)))
+				{
+					Edge += 0.5f;
+				}
+				const FVector2D Spot = Lane + Side * (Edge + 1.5);
+				FVector Ground;
+				if (Edge >= 6 || IsRoad(Thing, Spot) || IsRoad(Thing, Spot + Side) || !IsRoad(Thing, Lane + Side * (Edge - 1.5)) || !IsRoad(Thing, Lane + Side * (Edge - 3))
+					|| !Hub.FindGround(Spot * 100, Ground, Thing.Actor.Get()) || FMath::Abs(Ground.Z - Height) > 60 || Steepness(Thing, Spot) > SteepStand)
+				{
+					continue;
+				}
+				if (!Algo::AnyOf(Things, [&](const TPair<int32, FThing>& Other) { return &Other.Value != &Thing && FVector2D::Distance(Other.Value.At, Spot) < RoomBetween; }))
+				{
+					Out = Spot;
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/** Goats and wheelbarrows go round posts and along walls. Over a fence a goat jumps. */
+		FVector2D WayRound(FThing& Thing, const FVector2D& Step) const
+		{
+			FVector Ground;
+			if (!Hub.FindGround(Thing.At * 100, Ground, Thing.Actor.Get()))
+			{
+				return Step;
+			}
+			FCollisionQueryParams Query(NAME_None, false, Thing.Actor.Get());
+			Query.AddIgnoredActor(Hub.PlayerPawn());
+			const double Far = Step.Size();
+			const auto IsFree = [&](const FVector2D& Try, float Height)
+			{
+				FVector Next;
+				if (!Hub.FindGround((Thing.At + Try) * 100, Next, Thing.Actor.Get()))
+				{
+					return false;
+				}
+				const FVector From = Ground + FVector(0, 0, Height);
+				// what stands there is not its ground
+				Next.Z = FMath::Clamp(Next.Z, Ground.Z - Far * 150, Ground.Z + Far * 150);
+				// a little ahead, so that it turns before it touches
+				const FVector To = From + (Next + FVector(0, 0, Height) - From) * ((Far + 0.4) / Far);
+				FHitResult Hit;
+				return !Hub.GetWorld()->SweepSingleByObjectType(Hit, From, To, FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeSphere(25), Query) || Hit.bStartPenetrating;
+			};
+			if (IsFree(Step, 70) || (Thing.Prop.Behaviour == TEXT("herd") && IsFree(Step, FenceJump)))
+			{
+				Thing.Side = 0;
+				return Step;
+			}
+			// first on the side where it went before, so that it gets round a corner
+			const int32 First = Thing.Side == 0 ? 1 : Thing.Side;
+			for (const int32 Side : { First, -First })
+			{
+				for (const int32 Angle : { 30, 60, 90, 120, 150 })
+				{
+					const FVector2D Try = Step.GetRotated(Side * Angle);
+					if (IsFree(Try, 70))
+					{
+						Thing.Side = Side;
+						return Try;
+					}
+				}
+			}
+			return FVector2D::ZeroVector;
 		}
 
 		/** One side of a car ends at the edge of the road, and on the other side there is room for a car */
@@ -748,7 +895,8 @@ namespace
 				const double Way = FVector2D::Distance(Thing.At, To);
 				if (Pace > 0 && Way > 0.1)
 				{
-					Thing.At += (To - Thing.At) * FMath::Min(1.0, Pace * Seconds / Way);
+					const FVector2D Step = (To - Thing.At) * FMath::Min(1.0, Pace * Seconds / Way);
+					Thing.At += How == TEXT("herd") || How == TEXT("push") ? WayRound(Thing, Step) : Step;
 					Put(Thing);
 				}
 				else if ((!Thing.bOnGround || !Thing.bPlaced) && Far < 400)
