@@ -528,6 +528,11 @@ void UHoamatDestructionSubsystem::OnLevelAdded(ULevel* Level, UWorld* InWorld)
 			for (USpotLightComponent* Light : Lights)
 			{
 				Found.Add(Light);
+				// a level that was away for a while comes back as it was, but its lamps may be whole again by now
+				if (Light->bHiddenInGame)
+				{
+					Light->SetHiddenInGame(false);
+				}
 			}
 		}
 		TInlineComponentArray<UStaticMeshComponent*> Meshes(Actor);
