@@ -415,7 +415,7 @@ def details(materials, surface, glazing, antenna_tip):
             verts.append(Vector((-1.8135 - 0.0095 * (1 - far ** 4) - flute + edge, 0.440 + u * round_ * 0.071 * (1 - 0.035 * v * v), 0.312 + v * round_ * 0.0435 * (1 - 0.06 * u * u))))
     step = rows + 1
     out.append(add_object('RearFogLens', verts, [(i * step + k, i * step + k + 1, (i + 1) * step + k + 1, (i + 1) * step + k) for i in range(columns) for k in range(rows)],
-                          materials['LensRed'], sharp_angle=12))
+                          materials['LensRed'], smooth=False))
     if out[-1].data.polygons[len(out[-1].data.polygons) // 2].normal.x > 0:
         out[-1].data.flip_normals()
     for y in (0.3765, 0.5035):
