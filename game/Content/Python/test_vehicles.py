@@ -184,8 +184,10 @@ class Test:
         unreal.GameplayStatics.get_game_mode(self.world).use_vehicle(self.player, index)
 
     def shot(self, name):
+        # a picture has its own size, so smoothing over several frames starts anew: too early, edges and mirrored lines are jagged
+        unreal.SystemLibrary.execute_console_command(self.world, 'r.HighResScreenshotDelay 48')
         unreal.SystemLibrary.execute_console_command(self.world, f'HighResShot {SHOT} filename="{self.out}/{name}.png"')
-        yield from frames(.5)
+        yield from frames(1.2)
 
     def view(self, angle, distance, height, fov=45):
         car = self.car()
