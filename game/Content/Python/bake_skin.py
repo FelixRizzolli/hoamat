@@ -174,14 +174,15 @@ def textures(values, folder):
         raise RuntimeError(f'no pictures in {ART}, run tools/make_skin_art.py')
     found = {}
     tasks = []
+    # always anew: the pictures may have been drawn differently since the last bake
     for path in sorted(ART.glob('*.png')):
-        if not unreal.EditorAssetLibrary.does_asset_exist(f'{folder}/T_{path.stem}'):
-            task = unreal.AssetImportTask()
-            task.filename = str(path)
-            task.destination_path = folder
-            task.destination_name = f'T_{path.stem}'
-            task.automated = True
-            tasks.append(task)
+        task = unreal.AssetImportTask()
+        task.filename = str(path)
+        task.destination_path = folder
+        task.destination_name = f'T_{path.stem}'
+        task.automated = True
+        task.replace_existing = True
+        tasks.append(task)
     if tasks:
         unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks(tasks)
     for path in sorted(ART.glob('*.png')):

@@ -356,7 +356,8 @@ for (int i = 0; i < 14; ++i)
 }
 // 0 in the gums, 1 on the crown
 float crown = UV.y > 0.39 || tooth < 0 ? 0 : top ? smoothstep(0.058, 0.074, UV.y) : 1 - smoothstep(0.29, 0.31, UV.y);
-float4 exact = UV.y < 0.24 ? Texture2DSampleLevel(Mask, MaskSampler, float2(UV.x, UV.y * 4), 0) : float4(0, 0, 0, 0);
+float4 exact = UV.y < 0.24 ? Texture2DSampleLevel(Mask, MaskSampler, float2(UV.x, UV.y * 2), 0) : float4(0.5, 0.5, 0.5, 0);
+float golden = UV.y < 0.24 ? Texture2DSampleLevel(Mask, MaskSampler, float2(UV.x, UV.y * 2 + 0.5), 0).a : 0;
 float gone = Missing > 0.5 ? smoothstep(0.4, 0.6, exact.a) : 0;
 )");
 
@@ -376,13 +377,13 @@ if (crown > 0)
 	move += float3(chance.x * 0.12, chance.y * 0.42 + (frac(chance.z * 7.3) - 0.5) * 0.65 * clamp((UV.x - centre) / half_, -1, 1), chance.z * 0.22) * Crooked;
 }
 // a missing tooth: its crown lies flat over the hole inside its gum line
-return move * crown * (1 - gone) + exact.rgb * gone;
+return move * crown * (1 - gone) + (exact.rgb - 0.5) * 4 * gone;
 )");
 
 	// steel of the braces and the gold tooth: red says gold, green steel
 	const TCHAR* ToothMetalCode = TEXT(R"(
-// gold is positive, gum in the place of a missing tooth negative
-float gold = Gold > 0.5 ? smoothstep(0.4, 0.6, -exact.a) : 0;
+// in what comes out, gold is positive and gum in the place of a missing tooth negative
+float gold = Gold > 0.5 ? smoothstep(0.4, 0.6, golden) : 0;
 float steel = 0, shine = 0, shadow = 0;
 if (Braces > 0.5 && crown > 0 && tooth >= 2 && tooth <= 11)
 {
@@ -415,9 +416,10 @@ return float4(gold - gone, steel * (1 - gone), shine, shadow * (1 - gone));
 	/**
 	 * Each row of teeth is one surface with its gums, but the gum line is a sharp hollow edge all round a
 	 * tooth: the crown is what can be reached from its tip without crossing that edge. The mask covers the
-	 * upper quarter of the texture space. Alpha is 1 on the crown of the tooth that can be missing, -1 on
-	 * the one that can be gold. Colour is the way that takes each point of the missing crown onto a smooth
-	 * surface spanning its gum line, in the space of the mesh.
+	 * upper quarter of the texture space twice, one half for each of two teeth, and holds nothing negative.
+	 * Upper half: alpha is 1 on the crown of the tooth that can be missing, colour / 0.25 - 2 is the way
+	 * that takes each of its points onto a smooth surface spanning its gum line, in the space of the mesh.
+	 * Lower half: alpha is 1 on the crown of the tooth that can be gold.
 	 */
 	UTexture2D* MakeTeethMask(const USkeletalMesh* Face, const FString& Folder)
 	{
@@ -457,9 +459,9 @@ return float4(gold - gone, steel * (1 - gone), shine, shadow * (1 - gone));
 			for (FVector3f& Normal : Normals) { Normal = -Normal; }
 		}
 
-		constexpr int32 Width = 1024, Height = 256;
+		constexpr int32 Width = 1024, Half = 256, Height = Half * 2;
 		TArray<FLinearColor> Texels;
-		Texels.Init(FLinearColor(0, 0, 0, 0), Width * Height);
+		Texels.Init(FLinearColor(0.5f, 0.5f, 0.5f, 0), Width * Height);
 		// the upper lateral incisor and canine of the own left, by their place in the texture
 		const struct { float From, To, Code; } Wanted[] = { { 0.561f, 0.613f, 1.f }, { 0.613f, 0.671f, -1.f } };
 		for (const auto& Tooth : Wanted)
@@ -544,7 +546,7 @@ return float4(gold - gone, steel * (1 - gone), shine, shadow * (1 - gone));
 				FVector3f Move[3];
 				for (int32 K = 0; K < 3; ++K)
 				{
-					P[K] = FVector2f(Teeth.Uvs[V[K]].X * Width, Teeth.Uvs[V[K]].Y * 4 * Height) - FVector2f(0.5f, 0.5f);
+					P[K] = FVector2f(Teeth.Uvs[V[K]].X * Width, Teeth.Uvs[V[K]].Y * 4 * Half + (Tooth.Code > 0 ? 0 : Half)) - FVector2f(0.5f, 0.5f);
 					Move[K] = Tooth.Code > 0 ? Settled[Point[V[K]]] - Places[Point[V[K]]] : FVector3f::ZeroVector;
 				}
 				const float Area = FVector2f::CrossProduct(P[1] - P[0], P[2] - P[0]);
@@ -563,7 +565,7 @@ return float4(gold - gone, steel * (1 - gone), shine, shadow * (1 - gone));
 						if (A >= -0.02f && B >= -0.02f && A + B <= 1.02f)
 						{
 							const FVector3f Way = Move[0] * A + Move[1] * B + Move[2] * (1 - A - B);
-							Texels[Y * Width + X] = FLinearColor(Way.X, Way.Y, Way.Z, Tooth.Code);
+							Texels[Y * Width + X] = FLinearColor(Way.X * 0.25f + 0.5f, Way.Y * 0.25f + 0.5f, Way.Z * 0.25f + 0.5f, 1);
 						}
 					}
 				}

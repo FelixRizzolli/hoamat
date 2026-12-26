@@ -548,7 +548,8 @@ void UHoamatSkinPart::Surface(AHoamatCharacter& Character)
 	const float Tone = Value(TEXT("skin_tone"));
 	const float Shows = 1 - 0.9f * Tone;
 	const float NoseShows = 1 - 0.75f * Tone;
-	const float Red = Value(TEXT("skin_redness")) * Shows;
+	// even calm skin has some blood showing in cheeks, nose and ears
+	const float Red = FMath::Lerp(0.22f, 1.f, Value(TEXT("skin_redness"))) * Shows;
 	const float Burn = Value(TEXT("skin_sunburn")) * Shows;
 	const float Circles = Value(TEXT("skin_circles"));
 	const float Oil = Value(TEXT("skin_roughness"));
@@ -565,6 +566,8 @@ void UHoamatSkinPart::Surface(AHoamatCharacter& Character)
 		return;
 	}
 
+	// the pores, to be seen from close by
+	Scalar(TEXT("Micro Skin Normal Strength"), 1.45f);
 	Scalar(TEXT("Normal Global Strength"), 1 + Age * 0.35f);
 	for (UMaterialInstanceDynamic* Material : Head)
 	{
@@ -583,7 +586,7 @@ void UHoamatSkinPart::Surface(AHoamatCharacter& Character)
 	Accent(TEXT("Cheeks"), 0.5f + Red * 0.5f + Burn * 0.08f, 0.5f + Red * 0.12f, 0.5f);
 	Accent(TEXT("Nose"), 0.5f + (Red * 0.45f + Burn * 0.12f) * NoseShows, 0.5f + Red * 0.12f * NoseShows, 0.5f - Burn * 0.04f);
 	Accent(TEXT("Chin"), 0.5f + Red * 0.25f, 0.5f, 0.5f);
-	Accent(TEXT("Ears"), 0.5f + Red * 0.25f + Burn * 0.15f, 0.5f, 0.5f);
+	Accent(TEXT("Ears"), 0.5f + Red * 0.25f + Burn * 0.15f + 0.04f * Shows, 0.5f, 0.5f);
 	Accent(TEXT("Forehead"), 0.5f + Red * 0.1f + Burn * 0.1f, 0.5f, 0.5f - Burn * 0.04f);
 	Accent(TEXT("UnderEye"), 0.5f + Circles * 0.2f, 0.5f - Circles * 0.15f, 0.5f - Circles * 0.45f);
 	// light skin has pink lips, the lips of dark skin are darker above than below
@@ -684,7 +687,9 @@ void UHoamatSkinPart::Eyes(AHoamatCharacter& Character)
 		Teeth->SetScalarParameterValue(TEXT("HoamatGold"), Work == TEXT("gold") ? 1 : 0);
 		Teeth->SetScalarParameterValue(TEXT("HoamatBraces"), bBraces ? 1 : 0);
 		Teeth->SetVectorParameterValue(TEXT("Teeth Basecolor Multiply"),
-			FMath::Lerp(FLinearColor(1.08f, 1.08f, 1.1f), FLinearColor(0.84f, 0.7f, 0.47f), Yellow));
+			// the texture of the teeth is cream by itself: the default takes that out, yellow comes with the slider
+			Yellow < 0.3f ? FMath::Lerp(FLinearColor(1.04f, 1.12f, 1.42f), FLinearColor(0.98f, 1.04f, 1.2f), Yellow / 0.3f)
+				: FMath::Lerp(FLinearColor(0.98f, 1.04f, 1.2f), FLinearColor(0.84f, 0.7f, 0.47f), (Yellow - 0.3f) / 0.7f));
 	}
 }
 
@@ -805,17 +810,19 @@ void UHoamatSkinPart::Joints(AHoamatCharacter& Character, TArray<FHoamatSkinMark
 	const FLinearColor Ink = Skin * FMath::Lerp(FMath::Lerp(FLinearColor(0.9f, 0.82f, 0.8f), FLinearColor(1.05f, 0.62f, 0.6f), Light),
 		FLinearColor(0.34f, 0.28f, 0.29f), Dark);
 	const float Strength = 0.32f + 0.3f * Light + 0.66f * Dark;
-	const auto Shade = [&](const TCHAR* Picture, const FHoamatProjection& Where, float Amount)
+	const auto Shade = [&](const TCHAR* Picture, const FHoamatProjection& Where, float Amount, const FLinearColor& Tint)
 	{
 		FHoamatSkinMark Mark;
 		Mark.Picture = Picture;
 		Mark.Where = Where;
-		Mark.Ink = Ink;
+		Mark.Ink = Tint;
 		Mark.Strength = Strength * Amount;
 		Mark.bHead = false;
 		Mark.bBody = true;
 		Marks.Add(Mark);
 	};
+	// the back of the hand is seen close: on dark skin a warm shade there, a grey one reads as a bruise
+	const FLinearColor Knuckle = FMath::Lerp(Ink, Skin * FLinearColor(0.58f, 0.46f, 0.43f), Dark);
 	for (const int32 Side : { 1, -1 })
 	{
 		const TCHAR* Suffix = Side > 0 ? TEXT("_l") : TEXT("_r");
@@ -827,13 +834,13 @@ void UHoamatSkinPart::Joints(AHoamatCharacter& Character, TArray<FHoamatSkinMark
 			Where.Size = FVector2D(16);
 			Where.Reach = 5;
 			Where.Facing = -0.1f;
-			Shade(TEXT("knuckles"), Where, 1);
+			Shade(TEXT("knuckles"), Where, 0.9f, Knuckle);
 		}
 		Where = FHoamatProjection::Flat(Bone(TEXT("lowerarm")), FVector(Side * 0.4, -1, 0), FVector2D(11), 0, 8);
 		Where.Facing = 0;
-		Shade(TEXT("joint"), Where, 0.9f);
+		Shade(TEXT("joint"), Where, 0.9f, Ink);
 		Where = FHoamatProjection::Flat(Bone(TEXT("calf")), FVector(0, 1, 0), FVector2D(14), 0, 11);
-		Shade(TEXT("joint"), Where, 0.8f);
+		Shade(TEXT("joint"), Where, 0.8f, Ink);
 	}
 }
 
@@ -1130,7 +1137,7 @@ void UHoamatSkinPart::Layers(AHoamatCharacter& Character, const FHoamatLook& Loo
 		FHoamatSkinMark Shade;
 		Shade.Picture = TEXT("stubble_region");
 		Shade.Ink = FMath::Lerp(Skin * FLinearColor(0.2f, 0.25f, 0.32f), Character.GetColour(TEXT("skin_stubble_colour")), 0.3f);
-		Shade.Strength = Stubble * 0.82f;
+		Shade.Strength = Stubble * 0.36f;
 		Shade.Where = RoundHead(Anchors, 1.5, 5.0, 2.6);
 		Marks.Add(Shade);
 
@@ -1247,6 +1254,12 @@ void UHoamatSkinPart::Layers(AHoamatCharacter& Character, const FHoamatLook& Loo
 		Mark.Ink = FMath::Lerp(Character.GetColour(*(Id + TEXT("colour"))), FLinearColor(0.035f, 0.085f, 0.085f), Age * 0.6f);
 		Mark.Strength = FMath::Lerp(0.93f, 0.42f, Age);
 		Mark.Blur = Age * 2.2f;
+		// on dark skin ink has little to stand against: it is taken deeper and cooler, and the thin lines
+		// and dots of a picture, which would sink in, are drawn fuller
+		const float Dark = FMath::Clamp((Value(TEXT("skin_tone")) - 0.35f) / 0.45f, 0.f, 1.f);
+		Mark.Ink *= FMath::Lerp(FLinearColor::White, FLinearColor(0.3f, 0.45f, 0.7f), Dark);
+		Mark.Strength = FMath::Min(Mark.Strength * (1 + 0.06f * Dark), 1.f);
+		Mark.Boost = 1.6f + 1.8f * Dark * (1 - 0.5f * Age);
 		Mark.bBody = true;
 		Marks.Add(Mark);
 	}

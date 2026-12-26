@@ -897,39 +897,71 @@ def moles(seed, count):
 
 
 def stubble(seed=5):
-    """Cut hairs on a grid with some disorder; tiles in both directions"""
+    """Short cut hairs, about 3.5 cm square and tiling both ways: each at its own place, of its own length,
+    thickness and direction, thicker in some patches than in others"""
     rng = np.random.default_rng(seed)
     big = Image.new('L', (BIG, BIG), 0)
     draw = ImageDraw.Draw(big)
-    cells = 22
+    cells = 26
     step = BIG / cells
+    waves = [(rng.integers(1, 4), rng.integers(1, 4), rng.uniform(0, 6.3)) for _ in range(4)]
     for i in range(cells):
         for k in range(cells):
-            if rng.random() > 0.86:
+            x, y = (i + rng.uniform(-0.2, 1.2)) * step, (k + rng.uniform(-0.2, 1.2)) * step
+            # waves that fit the tile a whole number of times keep it seamless
+            dense = sum(math.sin(math.tau * (m * x + n * y) / BIG + phase) for m, n, phase in waves) / 4
+            if rng.random() > 0.72 + dense * 0.45:
                 continue
-            x, y = (i + rng.random()) * step, (k + rng.random()) * step
-            dx, dy = rng.uniform(-0.1, 0.1) * step, rng.uniform(0.08, 0.4) * step
-            value = int(rng.uniform(160, 255))
+            length = step * rng.uniform(0.12, 0.85) ** 1.0
+            angle = rng.normal(0.0, 0.45)
+            dx, dy = math.sin(angle) * length, math.cos(angle) * length
+            width = step * rng.uniform(0.13, 0.25)
+            value = int(rng.uniform(110, 255))
             for ox in (-BIG, 0, BIG):
                 for oy in (-BIG, 0, BIG):
-                    draw.line([x + ox, y + oy, x + ox + dx, y + oy + dy], fill=value, width=int(step * 0.34))
+                    px, py = x + ox, y + oy
+                    # the root is thicker than the cut end
+                    draw.line([px, py, px + dx * 0.6, py + dy * 0.6], fill=value, width=max(int(width), 1))
+                    draw.line([px + dx * 0.5, py + dy * 0.5, px + dx, py + dy], fill=int(value * 0.8),
+                              width=max(int(width * 0.6), 1))
     return big.resize((SIZE, SIZE), Image.LANCZOS)
 
 
 def stubble_region():
-    """Where a beard grows, seen round the head: 31.5 cm wide, 16 cm high from 1.5 cm under the eyes"""
+    """Where a beard grows, seen round the head: 31.5 cm wide, 16 cm high from 1.5 cm under the eyes.
+    It has no edge: it thins out over a good centimetre, unevenly, towards the cheeks and down the neck."""
+    scale = 64  # pixels of a centimetre, the same both ways, so that the soft rim is as wide up as across
+    wide, high = int(31.5 * scale), 16 * scale
+
     def p(x, y):
-        return ((x / 31.5 + 0.5) * BIG, (y - 1.5) / 16 * BIG)
-    big = Image.new('L', (BIG, BIG), 0)
+        return ((x + 31.5 / 2) * scale, (y - 1.5) * scale)
+
+    big = Image.new('L', (wide, high), 0)
     draw = ImageDraw.Draw(big)
     # cheeks and jaw with the sideburns, then the throat
-    half = [(0, 9.0), (3.4, 8.6), (4.4, 7.4), (6.5, 7.0), (8.5, 5.5), (9.6, 2.0), (10.8, 2.0), (10.6, 7.5),
-            (8.5, 10.8), (5.0, 12.6), (4.2, 14.8), (0, 15.4)]
+    half = [(0, 9.0), (3.4, 8.6), (4.4, 7.6), (6.5, 7.4), (8.5, 6.0), (9.6, 2.6), (10.8, 2.6), (10.6, 7.5),
+            (8.5, 10.8), (5.0, 12.6), (4.2, 14.4), (0, 15.0)]
     draw.polygon([p(x, y) for x, y in half + [(-x, y) for x, y in reversed(half)]], fill=235)
     # upper lip and chin around the mouth, which stays bare
     draw.polygon([p(x, y) for x, y in [(0, 5.7), (1.6, 5.5), (3.4, 6.6), (3.8, 9.0), (-3.8, 9.0), (-3.4, 6.6), (-1.6, 5.5)]], fill=255)
-    draw.ellipse([*p(-2.9, 6.25), *p(2.9, 8.35)], fill=0)
-    return big.filter(ImageFilter.GaussianBlur(BIG / 60)).resize((SIZE, SIZE), Image.LANCZOS)
+    values = np.asarray(big.filter(ImageFilter.GaussianBlur(0.6 * scale)), float) / 255
+    values = np.asarray(Image.fromarray((values * 255).astype(np.uint8)).resize((SIZE, SIZE), Image.LANCZOS), float) / 255
+
+    # the rim wanders, and nowhere does a beard grow evenly
+    across, down = mottle(seed=41, cells=14, octaves=3), mottle(seed=42, cells=14, octaves=3)
+    row, column = np.mgrid[0:SIZE, 0:SIZE]
+    moved_column = np.clip(column + (across - 0.5) * 2.2 * SIZE / 31.5, 0, SIZE - 1).astype(int)
+    moved_row = np.clip(row + (down - 0.5) * 2.2 * SIZE / 16, 0, SIZE - 1).astype(int)
+    values = values[moved_row, moved_column]
+    x = (column / SIZE - 0.5) * 31.5
+    y = row / SIZE * 16 + 1.5
+    # thinner high on the cheek, but not at the sideburns, and fading down the neck
+    cheek = 0.55 + 0.45 * np.maximum(smooth(5.5, 9.5, y), smooth(8.0, 9.5, np.abs(x)))
+    neck = 1 - 0.8 * smooth(11.5, 15.5, y)
+    patches = 0.55 + 0.9 * mottle(seed=43, cells=22, octaves=3)
+    # the mouth stays bare, whatever the rim does
+    mouth = smooth(0.85, 1.15, np.sqrt((x / 2.9) ** 2 + ((y - 7.3) / 1.05) ** 2))
+    return grey(values * cheek * neck * patches * mouth)
 
 
 def wrinkles(seed=21):
@@ -1147,14 +1179,23 @@ def knuckles(seed=71):
     two thirds down the hand: fingers point down"""
     x, y = square()
     rng = np.random.default_rng(seed)
-    fine = mottle(seed, 28, 3)
+    fine, waver = mottle(seed, 28, 3), mottle(seed + 1, 12, 2)
     value = np.zeros_like(x)
-    # the knuckles at the root of the fingers, then the middle joints
-    for row, spots, rx, ry, strength in ((0.25, (-0.33, -0.11, 0.11, 0.32), 0.085, 0.07, 1.0), (0.66, (-0.36, -0.12, 0.13, 0.36), 0.065, 0.085, 0.8)):
+    # the knuckles at the root of the fingers, then the middle joints: a faint soft shade that is carried
+    # mostly by short folds across the finger, so that no round spot shows
+    for row, spots, rx, ry, strength, folds in ((0.25, (-0.33, -0.11, 0.11, 0.32), 0.11, 0.09, 0.75, 2),
+                                                (0.66, (-0.36, -0.12, 0.13, 0.36), 0.075, 0.1, 1.0, 3)):
         for at in spots:
-            d = np.sqrt(((x - at) / rx) ** 2 + ((y - row - abs(at) * 0.12) / ry) ** 2) + (fine - 0.5) * 1.4
-            value = np.maximum(value, smooth(1.4, 0.2, d) * strength * rng.uniform(0.8, 1.0))
-    return grey(value * np.clip(0.55 + fine * 0.9, 0, 1))
+            centre = row + abs(at) * 0.12
+            d = np.sqrt(((x - at) / rx) ** 2 + ((y - centre) / ry) ** 2)
+            soft = smooth(1.3, 0.0, d)
+            lines = np.zeros_like(x)
+            for fold in range(folds):
+                offset = (fold - (folds - 1) / 2) * ry * 0.55 + rng.uniform(-0.008, 0.008)
+                bend = ((x - at) / rx) ** 2 * ry * 0.25 + (waver - 0.5) * 0.05
+                lines = np.maximum(lines, np.exp(-((y - centre - offset - bend) / 0.011) ** 2))
+            value = np.maximum(value, soft * strength * rng.uniform(0.85, 1.0) * (0.3 + 0.6 * lines))
+    return grey(value * np.clip(0.75 + fine * 0.5, 0, 1))
 
 
 def joint(seed=73):
